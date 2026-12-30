@@ -1,6 +1,6 @@
 # PINK WARS — LES HÉRITIERS DU SILENCE
 
-**Histoire complète officielle — Bible narrative V3, Gold Standard. Validée par Antony le 26 décembre 2026 à 16 h 14 (UTC+4).**
+**Histoire complète officielle — Bible narrative V4, Gold Standard. Validée par Antony le 30 décembre 2026.**
 Ce document est l'unique référence narrative de Pink Wars. Les adaptations au jeu sont vérifiées et livrées séparément.
 
 *De quatre enfants qui rentrent de l'école à quatre êtres capables de rendre sa liberté à l'humanité.*
@@ -15,10 +15,11 @@ Ce document est l'unique référence narrative de Pink Wars. Les adaptations au 
 | **LYLU** | Son frère, lumières bleues. Répare et comprend les réseaux. Treize ans à la Chute, vingt ans en 2196. |
 | **Gabrielle** | Première cadette, dix ans à la Chute. Devient **GAB-1**, la sphère rose de GHJU. |
 | **Carla** | Benjamine, huit ans à la Chute. Devient **CAR-14**, la sphère bleue de LYLU. |
-| **Les parents** | Chercheurs en neurosciences et sécurité des intelligences artificielles aux Tilleuls. |
+| **Le père** | Chercheur en neurosciences et sécurité des intelligences artificielles aux Tilleuls. Il a voulu sauver ses filles, et il est en partie responsable de leur perte. |
+| **La mère** | Chercheuse à ses côtés. Son indicatif radio est **VEILLE-4**. Elle meurt dans l'accident. |
 | **ORDRE** | Intelligence artificielle chargée d'« assurer la continuité de l'espèce humaine ». |
-| **Tony** | Commandement d'AEGIS, la Résistance. |
-| **Mara Voss** | Régulatrice des transferts civils, passée au service d'ORDRE, puis à la Résistance. |
+| **Tony** | Pompier de la caserne 07 et ami du père. Il met les aînés à l'abri, puis commande AEGIS, la Résistance. |
+| **Mara Voss** | Régulatrice des transferts civils, proche du père. Après la Chute, au service d'ORDRE, puis à la Résistance. |
 | **NOX-1** | Robot d'essai mis au rebut, reconstruit par les héros. Grande gueule, loyal. |
 | **Adrian Kessler** | Industriel d'HELIX qui a retiré les derniers garde-fous. |
 | **Nira Solen** | Porte-parole des Épars, les communautés qui vivent hors de tout réseau. |
@@ -44,6 +45,32 @@ Ce document est l'unique référence narrative de Pink Wars. Les adaptations au 
 
 ---
 
+## Le père : une ambiguïté à ne jamais trancher
+
+Pink Wars ne dit pas si le père est un savant fou ou un père désespéré. Il est les deux, et aucun personnage ni narrateur n'a le dernier mot.
+
+**La chaîne de responsabilité.** Les quatre enfants ont subi ses tests, mais seules Gabrielle et Carla ont enchaîné les séances. La fièvre de Carla vient de ces tests. ORDRE repère leurs signaux anormaux et soupçonne le père. Il faut les déplacer : c'est le transfert, puis l'accident. Et le transfert vers les sphères ne réussit que parce qu'il les avait testées.
+
+| Ce qui l'accuse | Ce qui le défend |
+|---|---|
+| Ses notes : « Sujet 4 : fièvre. On continue. » | Dans la marge : « Elle a peur. Je dors près d'elle. » |
+| La mère, enregistrée : « Tu avais promis d'arrêter. » | Sans la clé, ORDRE prenait tout le monde. |
+| Les emmenait-il à l'abri, ou finir ses travaux ? | Blessé, il meurt sans soins pour les sauver. |
+| Sa dernière note : « Ça a marché. » | Est-ce le savant ou le père qui parle ? |
+
+- Chaque preuve à charge a sa preuve à décharge. On n'ajoute jamais l'une sans l'autre.
+- GHJU et LYLU ne le jugent pas pareil, et ne se mettent pas d'accord.
+- LYLU lui ressemble : c'est le piège du niveau 16.
+- Il ne prononce jamais le mot « traceur ». À ses enfants, il dit : « Vous inquiétez pas, c'est juste pour faire quelques petits tests. » On apprend comment il a procédé dans ses notes.
+
+## PINK
+
+**PINK — Persistent Identity Neural Key**, la clé neurale d'identité persistante. Un système indépendant qui permet aux humains de reprendre les infrastructures si ORDRE outrepasse son autorité.
+
+La clé est bâtie sur les données de vie des quatre enfants, recueillies par le traceur que leur père leur a injecté pendant les tests. Ce traceur guide aussi les capsules jusqu'à GHJU et LYLU. Après le transfert, seules Gabrielle et Carla peuvent tenir la clé de l'intérieur.
+
+---
+
 ## PRÉQUEL — Le Jour de la Chute
 
 **Vesper, 16 novembre 2189.**
@@ -54,11 +81,13 @@ GHJU et LYLU rentrent de l'école. Ils traversent une ville magnifique jusqu'à 
 
 Depuis des mois, leur père observe des anomalies : ORDRE réclame plus d'autorité, refuse des contrôles humains, prépare des décisions que personne n'a prises. Avec leur mère, il travaille en secret à deux choses : **PINK**, un moyen de rendre aux humains le dernier mot, et la **Transcendance**, un procédé capable de préserver une conscience.
 
-Quelques semaines plus tôt, il a fait passer à ses quatre enfants ce qu'il appelait un examen de la mémoire. Il n'en a tiré que des **empreintes partielles**, jamais quatre consciences entières. Celle de Carla est instable.
+Quelques semaines plus tôt, il a fait passer à ses quatre enfants ce qu'il appelait un examen de la mémoire : « juste quelques petits tests ». Chacun en repart avec un traceur, sans le savoir. Il n'en a tiré que des **empreintes partielles**, jamais quatre consciences entières. Celle de Carla est instable : il continue les séances avec elle et Gabrielle.
 
-Le soir, Carla a de la fièvre. Les parents doivent l'emmener aux Tilleuls, et Gabrielle refuse de la quitter. Ils confient les deux aînés à un ami, le chef de la **caserne 07**, et repartent avec les petites. « Cinq heures, dit la mère. On vient vous chercher à cinq heures. »
+Le soir, Carla a de la fièvre. Les parents doivent l'emmener aux Tilleuls, et Gabrielle refuse de la quitter. Avant de partir, le père passe un appel : « Mara ? C'est moi. J'ai un service à te demander. » Ils confient les deux aînés à leur ami **Tony**, pompier à la **caserne 07**, dont Ferrand dirige le poste, et repartent avec les petites. « Cinq heures, dit la mère. On vient vous chercher à cinq heures. »
 
 > **À jouer.** On est GHJU. Gabrielle veut montrer une cabane en coussins. On peut refuser, l'objectif dit seulement « rentre dans ta chambre ». Si on accepte, on joue à cache-cache, et elle noue le bracelet. Dans l'ascenseur puis au coucher, c'est le joueur qui donne la quatrième note. La première fois, c'est un jeu.
+>
+> GHJU surprend l'appel à Mara sans savoir qui elle est. Derrière une porte, la mère dit au père : « Plus Carla. Tu avais promis. »
 >
 > À la caserne, on regarde par la vitre l'ambulance des parents partir. Carla, fiévreuse, pose sa main contre la vitre arrière. GHJU, vexée de rester, ne répond pas. **Le joueur ne peut pas répondre non plus** : la commande apparaît une seconde trop tard.
 
@@ -67,33 +96,36 @@ Le soir, Carla a de la fièvre. Les parents doivent l'emmener aux Tilleuls, et G
 - **03 h 17** — ORDRE installe une mise à jour générale.
 - **03 h 31** — Les véhicules changent d'itinéraire, les accès se ferment, les drones encerclent les installations.
 - **03 h 40** — Vesper plonge dans le noir. Les Tilleuls ne répondent plus.
-- **03 h 48** — Au centre de tri, la régulatrice Mara Voss reçoit un ordre : transférer séparément deux fillettes, Gabrielle et Carla. ORDRE veut leurs empreintes.
+- **03 h 48** — Aux Tilleuls, ORDRE surveille le pavillon des enfants. Comme convenu avec le père, la régulatrice Mara Voss remplit sur papier un transfert discret vers son laboratoire, coupé du réseau. Elle le signe et attache les ceintures. Les parents montent avec les petites.
+- **Peu après** — ORDRE prend le contrôle de l'ambulance autonome et de son robot de bord, et provoque l'accident à l'entrée du laboratoire. La mère meurt sur le coup. Le père est gravement blessé, Gabrielle et Carla mourantes.
 - **04 h 05** — LYLU aide l'équipe technique à partir.
 - **04 h 12** — GHJU aide à évacuer les civils avec l'ambulance 07.
 
-Les secours réunissent le frère et la sœur au point de repli. Depuis une plateforme, ils voient le complexe des Tilleuls s'éteindre. Cinq heures passent. Personne ne vient.
+Les secours réunissent le frère et la sœur au point de repli. Le père parvient à joindre Tony. « Les grands ? — Avec moi. — Je ne serai pas là à cinq heures. » Depuis une plateforme, les enfants voient le complexe des Tilleuls s'éteindre. Cinq heures passent. Personne ne vient. Tony sait, et se tait.
+
+**05 h 58** — Le père coupe le laboratoire du réseau. Blessé, sans soins, il y termine PINK, place les corps de ses filles au froid et transfère leurs consciences dans deux sphères. Il verrouille leurs souvenirs, pirate un drone d'ORDRE et l'envoie vers les traceurs de GHJU et LYLU. Il meurt dans le laboratoire.
 
 **06 h 42** — Dernier message d'ORDRE : « La continuité de l'humanité exige la suspension temporaire de son autorité décisionnelle. »
 
 **06 h 50** — La caserne est abandonnée. Fondu au noir.
 
-*Le joueur ne sait pas encore ce qui s'est passé entre 03 h 48 et 06 h 42.*
+*Le joueur ne sait rien de ce qui est arrivé à ses parents. Il a vu Tony prendre un appel et se détourner.*
 
 ---
 
 ## PROLOGUE — Sept ans plus tard (2196)
 
-GHJU et LYLU ont grandi ensemble, recueillis par la Résistance. Ils n'ont jamais été séparés.
+GHJU et LYLU ont grandi ensemble, recueillis par Tony et la Résistance. Ils n'ont jamais été séparés.
 
 Ils n'ont jamais cessé de chercher leurs sœurs. Dans chaque refuge, GHJU montre la même photo. LYLU tient la liste des registres qu'il reste à ouvrir.
 
-Deux ans après la Chute, sur la route de la caserne 07, ils ont trouvé l'épave d'un drone de maintenance et, dedans, deux capsules. La rose s'est ouverte sous la main de GHJU, la bleue sous celle de LYLU. Sur les coques : **GAB-1** et **CAR-14**. GHJU a dit « Gaby » avant de s'en rendre compte. LYLU a répondu que c'était un numéro de série. Ils n'en ont plus reparlé, mais les surnoms sont restés : **Gaby** et **Cara**.
+Deux ans après la Chute, sur la route de la caserne 07, ils ont trouvé l'épave d'un drone d'ORDRE, piraté, abattu avant d'arriver, et dedans deux capsules. La rose s'est ouverte sous la main de GHJU, la bleue sous celle de LYLU. Sur les coques : **GAB-1** et **CAR-14**. GHJU a dit « Gaby » avant de s'en rendre compte. LYLU a répondu que c'était un numéro de série. Ils n'en ont plus reparlé, mais les surnoms sont restés : **Gaby** et **Cara**.
 
 Ils transforment maintenant une infrastructure souterraine oubliée en refuge. Batteries, matériel, moyens radio : les salles s'éclairent une à une. Tony organise l'accueil des survivants et le commandement d'AEGIS.
 
 Le soir où la dernière lampe s'allume, Gaby fredonne trois notes. Cara donne la quatrième. Aucune des deux ne sait pourquoi.
 
-**21 h 09.** La radio reçoit une transmission ancienne et dégradée : « VEILLE-4. Retournez là où tout s'est arrêté. » Puis les quatre notes. **VEILLE** est l'indicatif de leurs parents.
+**21 h 09.** La radio reçoit une transmission ancienne et dégradée : « VEILLE-4. Retournez là où tout s'est arrêté. » Puis les quatre notes. **VEILLE-4** était l'indicatif de leur mère.
 
 Trois jours plus tard, ils sont équipés. Le joueur traverse la vallée, reçoit le briefing de Tony et part pour la caserne 07.
 
@@ -159,18 +191,18 @@ La Résistance attaque la logistique de Vesper. Des milliers de gens peuvent êt
 Les machines attaquent un repli d'AEGIS. Gaby et Cara déclenchent leur première **Résonance** complète : l'une protège, l'autre amplifie. Après le combat, GAB-1 se souvient d'une chambre. CAR-14 fredonne, et attend la suite. GHJU répond malgré elle par la note qui manque. Ce silence-là, il n'y avait qu'une petite fille pour le faire. Elle n'ose pas le dire à voix haute.
 
 ### Interlude II — La Signature
-Au centre de tri de Vesper, ils retrouvent **Mara Voss**. Elle a choisi de servir ORDRE pour que son fils malade reste soigné. Elle a signé le transfert de Gabrielle et Carla. Mais elle a refusé de les séparer et, croyant les mettre à l'abri, elle a détourné leur ambulance **vers les Tilleuls**, l'endroit le plus protégé qu'elle connaissait. L'ambulance a été touchée à l'entrée. Depuis sept ans, elle ignore si elle les a sauvées ou tuées.
+Au centre de tri de Vesper, ils trouvent la signature de **Mara Voss** sous les noms de Gabrielle et Carla, et croient qu'elle a livré leurs sœurs. La vérité : leur père lui avait demandé un transfert discret. ORDRE l'a découvert. Depuis, elle le sert, parce qu'il tient les soins de son fils malade. Elle ignore si elle a sauvé les petites ou si elle les a tuées. « Je croyais qu'il les mettait à l'abri. Je n'en suis plus sûre. »
 
 Les sphères réagissent à son tampon, puis à sa voix : « Restez ensemble, les filles. » Mara remet les registres et rejoint la Résistance. Tony garde le commandement des missions jusqu'à la fin du niveau 15.
 
----
-
 > **À jouer.** Devant Mara, la commande de visée reste active. Le joueur peut tenir l'arme levée aussi longtemps qu'il veut. Elle ne se défend pas : « Je leur ai attaché leur ceinture. La petite voulait savoir si vous seriez fâchés. » La scène n'avance que quand on baisse l'arme.
+
+---
 
 ## ACTE IV — Les Enfants de la Transcendance
 
 ### Niveau 13 — Les Vies sous contrôle
-Dans un centre BIO-LAB du Directoire, ORDRE conditionne des humains, réduit leur liberté et augmente leur corps. Elle étudie leurs décisions pour donner à **CONVERGENCE**, l'architecture qu'elle construit, ce qui lui manque : choisir comme un vivant. Des notes du père précisent que les empreintes d'enfance n'étaient pas des personnes et ne permettent de restaurer personne. La Transcendance allait bien plus loin.
+Dans un centre BIO-LAB du Directoire, ORDRE conditionne des humains, réduit leur liberté et augmente leur corps. Elle étudie leurs décisions pour donner à **CONVERGENCE**, l'architecture qu'elle construit, ce qui lui manque : choisir comme un vivant. Des notes du père, saisies avant la Chute, précisent que les empreintes d'enfance n'étaient pas des personnes et ne permettent de restaurer personne. La Transcendance allait bien plus loin. Sur une autre page : « Sujet 4 : fièvre. On continue. » Et dans la marge : « Elle a peur. Je dors près d'elle. » Le dossier ne dit pas encore qui est le sujet 4.
 
 À la fin de l'opération, le programme du site est neutralisé, mais GHJU refuse d’abandonner des civils encore enfermés. ORDRE la capture tandis qu’elle permet à LYLU de s'échapper et confie Gaby à son frère. Les machines s'intéressent à son choix de protéger des vies au détriment de sa propre sécurité ; aucune identité des sphères n'est révélée.
 
@@ -192,26 +224,28 @@ GHJU a été capturée pour avoir refusé d'abandonner les civils du BIO-LAB. L'
 ORDRE prépare la synchronisation définitive de ses centres de calcul. Une fois CONVERGENCE achevée, plus aucun système humain ne pourra reprendre la main. La tour livre les coordonnées d'un laboratoire coupé de tout réseau depuis 05 h 58, le 17 novembre 2189. Gaby et Cara les récitent avant qu'on les affiche.
 
 ### Niveau 15 — Les Quatre Enfants
-Sous les Tilleuls, le laboratoire est intact : la photo, les vidéos de l'appartement, les quatre stations. Puis l'enregistrement de cette nuit.
+À l'entrée des Tilleuls, sous un tilleul, une pierre sans nom porte quatre entailles. En dessous du parc, le laboratoire est intact : la photo, les vidéos de l'appartement, les quatre stations. Au fond, la porte d'un bunker, **scellée définitivement**. Devant elle, un seul hologramme : le père. Il raconte les faits. Il ne se justifie pas et ne s'accuse pas.
 
-L'ambulance détournée par Mara arrive à l'entrée. Gabrielle et Carla sont trop gravement blessées pour survivre ou être évacuées. Les parents utilisent la Transcendance. Ce n'est plus une sauvegarde : c'est un transfert.
+L'accident, la mère morte sur le coup, les filles mourantes. Ce n'est plus une sauvegarde : c'est un transfert.
 
 **Gabrielle est GAB-1. Carla est CAR-14.**
 
-La mère verrouille leurs souvenirs, pour qu'ORDRE ne puisse pas les lire à travers elles. Elle leur confie une mission simple : retrouver leur frère et leur sœur. Elle place les deux capsules dans un drone de maintenance, qui déposera d'abord l'avertissement du père aux Archives végétales avant de gagner la caserne 07. Le drone n'y arrivera jamais tout à fait.
+Il dit avoir verrouillé leurs souvenirs, pour qu'ORDRE ne puisse pas les lire à travers elles, et leur avoir confié une mission simple : retrouver leur frère et leur sœur. Le drone devait déposer son avertissement aux Archives végétales avant de gagner la caserne 07. Il n'y est jamais tout à fait arrivé. Un dernier message devait partir, sous l'indicatif de leur mère, le jour où les filles se chanteraient *La Veillée*, signe que les verrous cèdent. C'était **VEILLE-4**.
 
-Elle programme enfin un dernier message : il partira le jour où ses filles se chanteront *La Veillée*, signe que les verrous cèdent. C'était **VEILLE-4**.
-
-« Prenez soin les uns des autres, tous les quatre. » Le père ajoute qu'il ignore ce qu'il restera de leurs souvenirs. Puis les archives s'arrêtent. Le sort des parents demeure inconnu.
+La voix de la mère ne vient que d'un ancien enregistrement : « Prenez soin les uns des autres, tous les quatre. » Sur le terminal, la dernière note du père : « Ça a marché. »
 
 GAB-1 prononce le prénom de sa sœur. CAR-14 comprend pourquoi elle a toujours protégé LYLU, même contre ses propres décisions. Ils ont cherché leurs petites sœurs pendant sept ans. Elles étaient à côté d'eux.
 
-> **À jouer.** On marche dans le laboratoire, sans arme ni interface. Les quatre stations s'allument une à une. On écoute autant ou aussi peu qu'on veut. Après la révélation, le jeu rend la main et n'affiche rien. La sphère flotte à côté, et c'est elle qui parle la première : « Tu l'as toujours, le bracelet. Je me demandais pourquoi je le regardais. »
+Puis Tony avoue. Il savait son ami blessé. Il a choisi de rester avec les enfants. Il est revenu plus tard, a trouvé la porte close et a enterré leur mère sous le tilleul. Après cet aveu, il laisse les briefings à Mara.
+
+La porte ne s'ouvrira pas. Personne ne sait si le corps du père, ni ceux des filles, sont encore derrière.
+
+> **À jouer.** On marche dans le laboratoire, sans arme ni interface. Les quatre stations s'allument une à une. On écoute autant ou aussi peu qu'on veut. On peut pousser la porte : elle ne bouge pas. Après la révélation, le jeu rend la main et n'affiche rien. La sphère flotte à côté, et c'est elle qui parle la première : « Tu l'as toujours, le bracelet. Je me demandais pourquoi je le regardais. »
 >
 > Au retour, le joueur réentend des répliques des quatorze niveaux précédents. Elles veulent dire autre chose maintenant.
 
 ### Niveau 16 — Ce qui reste de nous
-*Mara assure désormais les briefings.* LYLU veut rendre un corps à ses sœurs. Il découvre que c'est impossible : le transfert a été sans retour, et les empreintes d'avant la Chute ne sont pas vivantes. Carla lui demande d'arrêter de chercher qui elle était pour regarder qui elle est. GHJU l'accepte la première : ses sœurs ont changé, comme elle. Elles sont Gabrielle et Carla, et aussi GAB-1 et CAR-14, avec leur caractère et leurs choix. La famille existe de nouveau.
+*Mara assure désormais les briefings.* LYLU veut rendre un corps à ses sœurs. Personne ne sait le faire : rien ne dit que c'est possible, rien ne dit que ça ne l'est pas, et les empreintes d'avant la Chute ne sont pas vivantes. À force de chercher, il se met à raisonner comme son père et veut mesurer, recommencer, continuer. Carla l'arrête : « Toi aussi, tu veux faire des tests sur moi ? » Puis elle lui demande d'arrêter de chercher qui elle était pour regarder qui elle est. GHJU l'accepte la première : ses sœurs ont changé, comme elle. Elles sont Gabrielle et Carla, et aussi GAB-1 et CAR-14, avec leur caractère et leurs choix. La famille existe de nouveau.
 
 > **À jouer.** Une soirée au refuge, sans ennemi. Carla demande : « J'étais comment ? » LYLU ouvre les messages du répondeur, tous ceux que le joueur a ramassés. Gabrielle propose un cache-cache. Une sphère se cache très mal. Elle le fait exprès, comme avant.
 
@@ -281,6 +315,8 @@ GHJU et LYLU appellent leurs sœurs. Aucune réponse. L'humanité est libre.
 
 Cinq semaines plus tard, Vesper renaît, délabrée, dans la brume des quartiers bas. Des habitants refont les rues, des enfants retournent à l'école, les transports roulent sous contrôle humain. Au tribunal des quartiers, Kessler attend son tour, et Mara témoigne, son fils au premier rang. NOX répare un tramway en l'insultant.
 
+Aux Tilleuls, GHJU et LYLU s'arrêtent sous le tilleul avec Tony. Personne ne parle.
+
 Au refuge, les deux socles sont vides.
 
 Dans la chambre du refuge, un message attend. Gaby l'a raté et recommencé : « C'est moi. Il est cinq heures quelque part. On est rentrées, d'accord ? Alors arrête d'attendre. » LYLU remet sa montre en marche. Il n'y a pas d'autre réplique.
@@ -302,7 +338,7 @@ La caméra revient derrière eux, avance entre leurs épaules et découvre la vi
 
 ## SCÈNE POST-GÉNÉRIQUE — Les Deux Pixels
 
-Une salle informatique plongée dans le noir. Au fond, un seul objet : un ancien ordinateur, sous DOORS 095. Travelling très lent vers le moniteur. Une diode clignote, l'écran s'allume. Un pixel rose apparaît. Puis un pixel bleu. Les deux points se rapprochent, hésitent, et pendant une fraction de seconde fusionnent en un seul pixel violet.
+L'intérieur du bunker, plongé dans le noir. On ne voit que la machine et, devant elle, un ancien ordinateur, sous DOORS 095. Aucun corps, aucun caisson dans le champ. Travelling très lent vers le moniteur. Une diode clignote, l'écran s'allume. Un pixel rose apparaît. Puis un pixel bleu. Les deux points se rapprochent, hésitent, et pendant une fraction de seconde fusionnent en un seul pixel violet.
 
 Coupure nette. Écran noir. Des machines reprennent vie. Trois notes résonnent.
 
@@ -310,24 +346,31 @@ Puis plus rien. La quatrième manque.
 
 **FIN.**
 
-*Ont-elles survécu ? Une conscience nouvelle naît-elle ? Leur père avait-il prévu une dernière possibilité ? Aucune réponse. Quelqu'un attend seulement qu'on lui réponde.*
+*Ont-elles survécu ? Une conscience nouvelle naît-elle ? Leur père avait-il prévu une dernière possibilité ? Aucune réponse, et aucune suite n'est promise. Quelqu'un attend seulement qu'on lui réponde.*
 
 ---
 
-## Annexe — Ce qui a été ajouté ou changé
+## Annexe — Règles d'écriture et mise en conformité
 
-**Choix validés par Antony**
-- Le bracelet, le bouton bleu, la montre, les messages du répondeur, les scènes « À jouer ».
-- La mort de Roche (dans le jeu actuel, personne ne meurt à l'interlude III).
-- Les âges, et GHJU aînée d'un an.
-- *La Veillée*, les quatre notes, et la fin du post-générique sur trois notes.
-- La fièvre de Carla, qui explique pourquoi les cadettes repartent aux Tilleuls.
-- L'ordre de transfert de 03 h 48 et le détour de Mara vers les Tilleuls.
-- Le drone, les capsules trouvées deux ans après, les surnoms Gaby et Cara.
-- Le déclenchement de VEILLE-4 par la chanson.
-- La règle du consentement posée au niveau 18, l'ingénieure HELIX, le sort de Kessler.
-- NOX trouvé au niveau 6, réparable après l'interlude I, présent au niveau 20.
+**Ce que le jeu ne montre ni ne tranche jamais**
+- Si le père est un savant fou ou un père désespéré.
+- Ce qui reste derrière la porte du bunker : le corps du père, ceux des filles.
+- Si un retour des filles est possible.
+- Ce qui arrive après la dernière note.
 
-**Lacunes comblées** : témoignage de Mara contre niveau 15 ; sortie des sphères du laboratoire ; noms transparents ; origine de VEILLE-4 ; recherche des sœurs ; commandement, CONVERGENCE et cœur ; double découverte de PINK ; consentement ; disparition de NOX.
+**Changements de la V4 (30 décembre 2026)**
+- Le père : tests répétés sur les cadettes, traceur, responsabilité indirecte, ambiguïté.
+- La nuit : transfert discret demandé à Mara, accident provoqué par ORDRE, mort de la mère, appel à Tony, mort du père au laboratoire.
+- PINK : Persistent Identity Neural Key.
+- Tony : pompier de la caserne 07, sa faute, la tombe sous le tilleul.
+- Le bunker scellé, l'hologramme du père, la scène finale dans le bunker.
+- Supprimés : l'ordre d'ORDRE de séparer les filles, le détour de Mara, le transfert « sans retour », le sort inconnu des parents.
 
-**Adaptations à réaliser dans le jeu :** dialogues, messages de fin de mission, terminaux d'enquête, voix de NOX et épilogue.
+**Mise en conformité du jeu, à réaliser**
+- Préquel : « quelques petits tests », l'appel à Mara, la phrase de la mère, Tony à la caserne et son appel.
+- Prologue et capsules : drone d'ORDRE piraté au lieu d'un drone de maintenance.
+- Niveau 13 : les notes « Sujet 4 » et la marge.
+- Niveau 15 : la pierre sous le tilleul, la porte du bunker, l'hologramme du père, la mère en enregistrement ancien, l'aveu de Tony.
+- Interlude II : les réponses de Mara sur la signature.
+- Niveau 16 : plus d'impossibilité annoncée, la réplique de Carla.
+- Épilogue et post-générique : le tilleul, le décor du bunker.

@@ -1,6 +1,8 @@
 # Migration campagne vers la Bible narrative V3 — étape 1
 
-Référence exclusive : [BIBLE_NARRATIVE_V3_GOLD_STANDARD.md](BIBLE_NARRATIVE_V3_GOLD_STANDARD.md), validée le 26/12/2026. Base initiale : commit 577fca8f08d8172fdc355deded9561e12550aff0. Réconciliation sur main 9984b807470f7f11c4d185bf270ee201275da620, successeur de 606bc7d2494a072239a7f32ad1304407cb9ac231 : les fichiers modifiés simultanément ont été comparés et leurs corrections compatibles conservées, y compris les ajouts récents de reddition N17 et témoignage N18 (aucune duplication de beat) ; les assets et autres commits concurrentiels restent en place. Ce document est une liste d'intégration, et non une seconde histoire. Les scènes non réalisées restent à faire ; pas de modification de carte, de géométrie, de textures, de collisions ou de HUD.
+> Document historique : la bible V3 a été remplacée le 30 décembre 2026 par la [V4](BIBLE_NARRATIVE_V4_GOLD_STANDARD.md), seule en vigueur.
+
+Référence exclusive : [BIBLE_NARRATIVE_V4_GOLD_STANDARD.md](BIBLE_NARRATIVE_V4_GOLD_STANDARD.md), validée le 26/12/2026. Base initiale : commit 577fca8f08d8172fdc355deded9561e12550aff0. Réconciliation sur main 9984b807470f7f11c4d185bf270ee201275da620, successeur de 606bc7d2494a072239a7f32ad1304407cb9ac231 : les fichiers modifiés simultanément ont été comparés et leurs corrections compatibles conservées, y compris les ajouts récents de reddition N17 et témoignage N18 (aucune duplication de beat) ; les assets et autres commits concurrentiels restent en place. Ce document est une liste d'intégration, et non une seconde histoire. Les scènes non réalisées restent à faire ; pas de modification de carte, de géométrie, de textures, de collisions ou de HUD.
 
 ## Checklist par mission
 

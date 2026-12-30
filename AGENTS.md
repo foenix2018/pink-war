@@ -10,7 +10,7 @@ Pour tous les niveaux, donner une silhouette fonctionnelle et identifiable à ch
 
 ## Histoire (gold master)
 
-Suivre **impérativement** [la bible V3 — Gold Standard](docs/pink-wars/BIBLE_NARRATIVE_V3_GOLD_STANDARD.md) pour tout texte, dialogue, cinématique, niveau, menu ou voix. Elle l'emporte sur tout autre document et sur le jeu existant : en cas d'écart, corriger le jeu. Ne rien ajouter qui la contredise. Pour changer l'histoire, modifier d'abord ce document avec l'accord du créateur.
+Suivre **impérativement** [la bible V4 — Gold Standard](docs/pink-wars/BIBLE_NARRATIVE_V4_GOLD_STANDARD.md) pour tout texte, dialogue, cinématique, niveau, menu ou voix. Elle l'emporte sur tout autre document et sur le jeu existant : en cas d'écart, corriger le jeu. Ne rien ajouter qui la contredise. Pour changer l'histoire, modifier d'abord ce document avec l'accord du créateur.
 
 ## Fluidité (tout nouveau niveau)
 

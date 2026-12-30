@@ -5,7 +5,7 @@ import * as M07 from '../dist/m07-story.js';
 import {ArenaGame} from '../dist/game-logic.js';
 
 const read=path=>readFileSync(new URL('../dist/'+path,import.meta.url),'utf8');
-const bible=readFileSync(new URL('../docs/pink-wars/BIBLE_NARRATIVE_V3_GOLD_STANDARD.md',import.meta.url),'utf8');
+const bible=readFileSync(new URL('../docs/pink-wars/BIBLE_NARRATIVE_V4_GOLD_STANDARD.md',import.meta.url),'utf8');
 const all=c=>JSON.stringify(Object.keys(M07.SCRIPT).flatMap(id=>M07.linesFor(id,c)))+JSON.stringify(Object.keys(M07.LOGS).map(k=>M07.logFor(k,c)))+M07.ENDING.text[c];
 
 test('chapter 07 lasts at least 30 minutes for each hero, with a pace slower than the engine’s run',()=>{

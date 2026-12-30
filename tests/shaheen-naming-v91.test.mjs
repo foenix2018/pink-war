@@ -29,6 +29,6 @@ test('Prison objectives and dialogue name Shaheen, stage coordinates and save id
  assert.match(code('dist/m16-evacuation-route.js'),/pink-wars-m16-evacuation-film-v1/);
 });
 test('Official story documentation has the name Shaheen, no change to character roles',()=>{
- assert.match(code('docs/pink-wars/BIBLE_NARRATIVE_V3_GOLD_STANDARD.md'),/Le Shaheen évacue le groupe\. GHJU refuse/);
+ assert.match(code('docs/pink-wars/BIBLE_NARRATIVE_V4_GOLD_STANDARD.md'),/Le Shaheen évacue le groupe\. GHJU refuse/);
  assert.match(code('docs/pink-wars/M19_ILE_2026-12-25.md'),/drone AEGIS « Shaheen »/);
 });

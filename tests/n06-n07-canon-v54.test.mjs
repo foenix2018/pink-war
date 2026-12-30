@@ -16,7 +16,7 @@ import {recordHideoutArrival,readHideoutProfile} from '../dist/hideout-state.js'
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const heroes=['ghju','lylu'];
 test('Gold Master designation identifies the actual N6 prototype; the common SY-05 form is unchanged',()=>{
- assert.match(read('docs/pink-wars/BIBLE_NARRATIVE_V3_GOLD_STANDARD.md'),/N-08\*\*, une unité qui apprend/);
+ assert.match(read('docs/pink-wars/BIBLE_NARRATIVE_V4_GOLD_STANDARD.md'),/N-08\*\*, une unité qui apprend/);
  assert.match(read('docs/pink-wars/SY05_N08_REVIEW.md'),/Identifiant canonique du jeu : SY-05 \(form synth\)/);
  const a=L6.ENCOUNTERS.n08.units[0],b=L7.ENCOUNTERS.n08.units[0];
  assert.equal(a.form,'synth');assert.equal(b.form,'synth');assert.equal(a.name,S6.SPEAKERS.n08.name);assert.match(a.name,/^N-08/);assert.match(b.name,/^SY-05/);

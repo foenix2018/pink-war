@@ -1,6 +1,6 @@
 # 04 · Le Protocole interdit — Station Est de JANUS
 
-La scène jouable est `dist/niveau4.html`. Le parcours de Tony, la rencontre avec les défenses d’ORDRE et la découverte du protocole PINK suivent la [bible V3](../BIBLE_NARRATIVE_V3_GOLD_STANDARD.md). La version de départ des images est `23fec89`. La refonte a été intégrée sur `5f9564b`, avec ses nouvelles commandes de réparation et son réarmement manuel. Les vues de décor ont été relevées avant ce dernier raccord. Les essais de parcours portent sur la version intégrée.
+La scène jouable est `dist/niveau4.html`. Le parcours de Tony, la rencontre avec les défenses d’ORDRE et la découverte du protocole PINK suivent la [bible V4](../BIBLE_NARRATIVE_V4_GOLD_STANDARD.md). La version de départ des images est `23fec89`. La refonte a été intégrée sur `5f9564b`, avec ses nouvelles commandes de réparation et son réarmement manuel. Les vues de décor ont été relevées avant ce dernier raccord. Les essais de parcours portent sur la version intégrée.
 
 ## Dix séquences dans le moteur
 

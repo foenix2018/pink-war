@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {rocheTombee,halte,conversation} from '../dist/vallee-gardes.js';
 const lire=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8');
-const gold=lire('docs/pink-wars/BIBLE_NARRATIVE_V3_GOLD_STANDARD.md');
+const gold=lire('docs/pink-wars/BIBLE_NARRATIVE_V4_GOLD_STANDARD.md');
 
 test('L’histoire gold master fait foi et la règle est inscrite dans les instructions de création',()=>{
  assert.match(gold,/Gold Standard/);assert.match(gold,/unique référence narrative/);
- assert.match(lire('AGENTS.md'),/impérativement\*\* \[la bible V3 — Gold Standard\]\(docs\/pink-wars\/BIBLE_NARRATIVE_V3_GOLD_STANDARD\.md\)/);
+ assert.match(lire('AGENTS.md'),/impérativement\*\* \[la bible V4 — Gold Standard\]\(docs\/pink-wars\/BIBLE_NARRATIVE_V4_GOLD_STANDARD\.md\)/);
 });
 
 test('Les textes du jeu suivent les faits du gold master',()=>{

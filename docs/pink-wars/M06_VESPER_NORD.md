@@ -4,7 +4,7 @@
 
 La fonderie de Vesper-Nord est revue dans les huit secteurs du parcours et les quatre locaux de service. Référence Git `5a85621` et version jouable `7737972`. La revue sur appareil et la validation artistique du créateur restent ouvertes. Aucune publication en production dans cette passe.
 
-La [bible V3 Gold Standard](BIBLE_NARRATIVE_V3_GOLD_STANDARD.md) identifie l’unité expérimentale comme N-08. L’adaptation, les interventions de Kim et le journal utilisent ce nom. La transmission du modèle aux SY-05 prépare le chapitre 7. Le signal de NOX-1 complète la plaque industrielle NX-1. Les héros ramassent la tête et les autres pièces. La réparation reste liée au refuge et au plan du chapitre 8. Les répliques ajoutées sont sous-titrées. Les sons, les ambiances de machines, les matériaux photographiques, le HUD, les armes et les mouvements proviennent de Pink Wars. Aucun enregistrement supplémentaire.
+La [bible V4 Gold Standard](BIBLE_NARRATIVE_V4_GOLD_STANDARD.md) identifie l’unité expérimentale comme N-08. L’adaptation, les interventions de Kim et le journal utilisent ce nom. La transmission du modèle aux SY-05 prépare le chapitre 7. Le signal de NOX-1 complète la plaque industrielle NX-1. Les héros ramassent la tête et les autres pièces. La réparation reste liée au refuge et au plan du chapitre 8. Les répliques ajoutées sont sous-titrées. Les sons, les ambiances de machines, les matériaux photographiques, le HUD, les armes et les mouvements proviennent de Pink Wars. Aucun enregistrement supplémentaire.
 
 ## Revue dans le moteur
 

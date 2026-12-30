@@ -9,7 +9,7 @@ import * as M05 from '../dist/ligne9-story.js';
 import * as M07 from '../dist/m07-story.js';
 
 const read=path=>readFileSync(new URL('../dist/'+path,import.meta.url),'utf8');
-const bible=readFileSync(new URL('../docs/pink-wars/BIBLE_NARRATIVE_V3_GOLD_STANDARD.md',import.meta.url),'utf8');
+const bible=readFileSync(new URL('../docs/pink-wars/BIBLE_NARRATIVE_V4_GOLD_STANDARD.md',import.meta.url),'utf8');
 const inside=(o,x,z,y=0,r=.6,h=1.8)=>Math.abs(x-o.x)<o.hx+r&&Math.abs(z-o.z)<o.hz+r&&y<(o.y||0)+o.height-.02&&y+h>(o.y||0);
 function mission(characterId='lylu'){
   const traversal=L.createTraversal(),g=new ArenaGame(L.buildCollisions(),()=>.5,traversal);g.reset(characterId);g.enableArmorShield();

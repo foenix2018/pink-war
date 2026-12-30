@@ -4,7 +4,7 @@
 
 L’entrée de campagne est `dist/foret.html`. La comparaison part de la version V72 `5bf4bd70`. La refonte jouable correspond à `e85a87c6`. Les fichiers restent sur la branche de travail `codex/m07-sources`. La revue sur iPhone et la validation du créateur restent ouvertes.
 
-La [bible V3](BIBLE_NARRATIVE_V3_GOLD_STANDARD.md) place la découverte de TRANSCENDANCE au Centre de la Cascade. L’itinéraire passe par la forêt, la remise en eau du moulin et la turbine avant le retour aux archives. La feuille de tilleul suit les anciennes installations de VEILLE. Dans la cour, une unité SY-05 exploite les données du prototype N-08 détruit à la fonderie. Le panneau brûlé demeure dans la salle d’examen. Les deux parcours conservent leurs dialogues, leurs sphères et leurs voix d’origine. Aucun enregistrement ajouté.
+La [bible V4](BIBLE_NARRATIVE_V4_GOLD_STANDARD.md) place la découverte de TRANSCENDANCE au Centre de la Cascade. L’itinéraire passe par la forêt, la remise en eau du moulin et la turbine avant le retour aux archives. La feuille de tilleul suit les anciennes installations de VEILLE. Dans la cour, une unité SY-05 exploite les données du prototype N-08 détruit à la fonderie. Le panneau brûlé demeure dans la salle d’examen. Les deux parcours conservent leurs dialogues, leurs sphères et leurs voix d’origine. Aucun enregistrement ajouté.
 
 ## Construction
 
