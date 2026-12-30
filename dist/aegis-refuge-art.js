@@ -26,7 +26,7 @@ import {attachGalleyExhaust,GALLEY_EXHAUST_ID} from './aegis-canteen-exhaust.js'
 import {createForumWelcome} from './aegis-forum-welcome.js?v=accueil-2-rd3';
 import {createCanteenArt} from './aegis-canteen-art.js?v=blender-1';
 import {createCourTree} from './aegis-cour-tree.js?v=vie-2';
-import {AEGIS_LIFE,createRefugeLife,refugeLifePhase} from './aegis-refuge-life.js?v=radio-v26';
+import {AEGIS_LIFE,createRefugeLife,refugeLifePhase} from './aegis-refuge-life.js?v=radio-v26-rd-work';
 import {bevelBox} from './geo.js';
 import {REFUGE_VENTS} from './aegis-refuge-acoustics.js?v=rd3';
 import {createMapInfoPanel} from './world-info-panel.js';
@@ -684,7 +684,7 @@ export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=fals
   }
  }
  for(const [text,sub,x,z,y,w] of [
-  ['FORUM','BRIEFING / CARTOGRAPHIE',-18.2,15.46,social,3.7],
+  ['FORUM','ZONE A · BRIEFING / CARTOGRAPHIE',-18.2,15.46,social,3.7],
   ['RÉFECTOIRE','CUISINE COLLECTIVE',18.4,28.49,social,3.8],['SALLE DE REPOS','ESPACE COMMUN',-18.5,28.28,social,3.6],
   ['ARMURERIE','PRÉPARER LES ARMES',-7.45,33.01,service,3.3],
   ['ÉQUIPEMENT','VESTIAIRE AEGIS',4.15,33.01,service,3.3],['LOGISTIQUE','RÉSERVES / SECOURS',14.85,33.01,service,3.0],
@@ -694,10 +694,10 @@ export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=fals
   stairs:REFUGE_STAIRS.find(s=>s.id==='escalier-cour'),box,beam,slab,sign,put,geometries,metal,steel,dark,signal:neutralWork});
  sign('SORTIE AEGIS','MISSION / SURFACE',23.55,service+3.06,21.03,{w:3.58});
  if(!courEntryBlender)sign('APPARTEMENT','GHJU & LYLU',0,3.11,12.11,{w:3.9});
- sign('ÉTAGE APPARTEMENT','GHJU & LYLU',8.55,3.06,12.18,{w:2.02,h:.42});
+ sign('ÉTAGE APPARTEMENT','ZONE A · GHJU & LYLU',8.55,3.06,12.18,{w:2.02,h:.42});
  sign('ARCHIVES · ÉTAGES','COURSIVES TECHNIQUES',24.64,2.77,16.79,{w:2.35,h:.42,yaw:Math.PI});
  sign('SALLE DE REPOS','PAR LE PALIER OUEST',-21.92,.86,27.76,{w:1.55,h:.30,yaw:Math.PI/2});
- sign('COUR CENTRALE','FORUM · RÉFECTOIRE',0,social+.29,32.055,{w:1.55,h:.29});
+ sign('ZONE A','COUR CENTRALE · FORUM',0,social+.29,32.055,{w:1.55,h:.29});
  // Reinforced steel uprights and ceiling luminaires between the three floors.
  // The old free-standing column row crossed four service doorway openings
  // and had no matching physical colliders. Integrate the load into existing
@@ -1075,7 +1075,7 @@ export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=fals
 
  }
  update(0);
- return{root,update,briefingDisplay,setResidentNavigation:life.setNavigation,updateDaylight:referenceLighting.updateDaylight,updateCeilings:publicCeilings.applyPlayer,ready:cavern.ready,setInterior(value,cutaway){ceilings.visible=!!value;cavern.setCutaway(cutaway);lanterns.setCutaway(cutaway);referenceLighting.setCutaway(cutaway);},snapshot:()=>({briefingFeed:briefingFeed.stats(),briefingMap:briefingDisplay?.snapshot(),upperGallery:upperGallery.stats(),revision:9,referenceLighting:referenceLighting.stats(),ceilings:publicCeilings.stats(),shaft:cavern.snapshot(),galleyExhaust:galleyExhaust.snapshot(),courtyardTree:{triangles:cour.triangles,batches:cour.batches,planterBlender:!!planterBlender},life:life.stats(),canteen:{...canteen.snapshot(),diningBlender:diningBlender?{assemblies:diningBlender.assemblies,batches:diningBlender.batches,triangles:diningBlender.triangles}:null},forum:forum.snapshot(),library:{stacks:libraryStacks,front:ARCHIVE_INDEX.front,index:true,taskFixtures:3,seats:ARCHIVE_CHAIRS.length},freightBays:1,sasBlender:!!sasBlender,briefingBlender:!!briefingBlender,vents:REFUGE_VENTS.length,levels:3,stairs:REFUGE_STAIRS.length,landingBlender:landingBlender?{rails:landingBlender.rails,posts:landingBlender.posts,batches:landingBlender.batches,triangles:landingBlender.triangles}:null,stairBlender:stairBlender?{flights:stairBlender.flights,batches:stairBlender.batches,triangles:stairBlender.triangles}:null,people:REFUGE_STAFF.length,instances,triangles,batches:instanceMeshes.length,rooms:REFUGE_ROOMS.length,lights:lights.length}),dispose(){briefingFeed.dispose();briefingDisplay?.dispose();upperGallery.dispose();publicCeilings.dispose();
+ return{root,update,briefingDisplay,rdDialogue:life.rdDialogue,setResidentNavigation:life.setNavigation,updateDaylight:referenceLighting.updateDaylight,updateCeilings:publicCeilings.applyPlayer,ready:cavern.ready,setInterior(value,cutaway){ceilings.visible=!!value;cavern.setCutaway(cutaway);lanterns.setCutaway(cutaway);referenceLighting.setCutaway(cutaway);},snapshot:()=>({briefingFeed:briefingFeed.stats(),briefingMap:briefingDisplay?.snapshot(),upperGallery:upperGallery.stats(),revision:9,referenceLighting:referenceLighting.stats(),ceilings:publicCeilings.stats(),shaft:cavern.snapshot(),galleyExhaust:galleyExhaust.snapshot(),courtyardTree:{triangles:cour.triangles,batches:cour.batches,planterBlender:!!planterBlender},life:life.stats(),canteen:{...canteen.snapshot(),diningBlender:diningBlender?{assemblies:diningBlender.assemblies,batches:diningBlender.batches,triangles:diningBlender.triangles}:null},forum:forum.snapshot(),library:{stacks:libraryStacks,front:ARCHIVE_INDEX.front,index:true,taskFixtures:3,seats:ARCHIVE_CHAIRS.length},freightBays:1,sasBlender:!!sasBlender,briefingBlender:!!briefingBlender,vents:REFUGE_VENTS.length,levels:3,stairs:REFUGE_STAIRS.length,landingBlender:landingBlender?{rails:landingBlender.rails,posts:landingBlender.posts,batches:landingBlender.batches,triangles:landingBlender.triangles}:null,stairBlender:stairBlender?{flights:stairBlender.flights,batches:stairBlender.batches,triangles:stairBlender.triangles}:null,people:REFUGE_STAFF.length,instances,triangles,batches:instanceMeshes.length,rooms:REFUGE_ROOMS.length,lights:lights.length}),dispose(){briefingFeed.dispose();briefingDisplay?.dispose();upperGallery.dispose();publicCeilings.dispose();
   galleyExhaust.dispose();life.dispose();canteen.dispose();forum.dispose();cour.dispose();cavern.dispose();lanterns.dispose();referenceLighting.dispose();root.removeFromParent();for(const mesh of instanceMeshes)mesh.dispose();
   for(const g of geometries)g.dispose();for(const m of own)m.dispose();for(const t of textures)t.dispose();
   const disposables=new Set();for(const s of signs)s.traverse(o=>{if(o.geometry)disposables.add(o.geometry);if(o.material){disposables.add(o.material);if(o.material.map)disposables.add(o.material.map);}});for(const d of disposables)d.dispose();

@@ -34,3 +34,11 @@ body[data-pw-hero=lylu] #t01-hud{--a:#6fbcff}
 @media(orientation:portrait){.t01-cadran{bottom:calc(var(--b) + 172px);width:196px}.t01-haut{max-width:calc(100vw - 110px)}#t01-dit{top:calc(var(--h) + 172px);max-width:84vw}.t01-stick{width:46vw}.t01-stick>div{width:118px;height:118px}.t01-pedale{width:66px}#t01-aide{display:none}}
 @media(max-height:430px){.t01-carte{min-height:37px;padding:4px 10px 4px 8px;font-size:10px!important}.t01-colonne{top:calc(var(--h) + 56px);gap:5px}.t01-spheres{gap:5px;top:calc(var(--h) + 58px)}.t01-pedale.gaz{height:120px}.t01-pedale.frein{height:88px}.t01-vitesse b{font-size:36px}.t01-cadran{padding:7px 16px 8px}}
 @media(prefers-reduced-motion:reduce){.t01-cadran{transition:none}}
+
+/* Accès physiques au T-01 : les pédales disparaissent à pied, deux postes distincts. */
+.t01-acces{display:none!important}.t01-pieton{position:absolute;right:var(--d);bottom:calc(var(--b) + 10px);gap:10px}
+#t01-hud:not([data-poste=pied]) .t01-pieton,[data-poste=pied] :is(.t01-pedales,.t01-spheres,.t01-cadran,[data-a=esp]),[data-poste=transition] :is(.t01-stick,.t01-pedales,.t01-spheres,.t01-cadran,[data-a=esp],[data-a=poste]),[data-poste=tireur] .t01-stick{display:none!important}
+[data-poste=pied] .t01-acces{display:flex!important}[data-poste=pied] .t01-acces[aria-disabled=true]{opacity:.47}
+[data-poste=pied] [data-a=poste],[data-poste=pilote] [data-a=poste],[data-poste=tireur] [data-a=poste]{border-color:var(--a)}
+[data-poste=pied] .t01-pieton .t01-rond{width:60px;height:60px}
+@media(max-height:430px){[data-poste=pied] .t01-colonne{gap:4px}[data-poste=pied] .t01-acces{min-height:42px}}

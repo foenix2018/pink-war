@@ -4,7 +4,7 @@ import {V106_MEDICAL_COLLIDERS,V106_MEDICAL_LIGHTS} from './m16-clinique-v106.js
 import {V105_WORKSHOP_COLLIDERS,V105_WORKSHOP_LIGHTS,V105_WORKSHOP_ORIGINAL_CELLS} from './m16-workshop-v105-spec.js';
 import {mountN16Architecture} from './m16-architecture-stream.js?v=106-asp-v107-ext-v108';
 import {makeMedicalVisual} from './m16-pweis-render.js?v=1';
-import {prepareN16Residual} from './m16-residual-authored.js?v=101-104';
+import {prepareN16Residual} from './m16-residual-authored.js?v=101-108-audit2';
 import {auditN16Authored} from './m16-authored-audit.js?v=1';
 import {createM16PhotoKit} from './m16-hf-materials.js';
 import {registerCampaignFixture} from './campaign-optics.js?v=1';

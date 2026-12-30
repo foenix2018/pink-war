@@ -86,7 +86,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m16-layout.js?v=shared-navigation-v106-asp-v107-ext-v108';
-import {createM16Art} from './m16-art.js?v=pweis-medical-1-shared-plan-v76-101-105-v106-asp-v107-ext-v108';
+import {createM16Art} from './m16-art.js?v=pweis-medical-1-shared-plan-v76-101-105-v106-asp-v107-ext-v108-audit2';
 import {createM16Mission} from './m16-mission.js?v=pweis-medical-1-world-v75-world-v76-105-v106-asp-v107-ext-v108';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m16-story.js?v=nox-radio-1';
 

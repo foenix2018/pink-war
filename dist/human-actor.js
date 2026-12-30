@@ -107,7 +107,7 @@ export function createHumanActor(id, body, clips, {seed = 1} = {}) {
  const bone = n => model.getObjectByName(n.replace(/ /g, '_'));
  const B = {
   pelvis: bone('Bip01 Pelvis'), spine: bone('Bip01 Spine'), spine1: bone('Bip01 Spine1'), spine2: bone('Bip01 Spine2'),
-  neck: bone('Bip01 Neck'), head: bone('Bip01 Head'), jaw: bone('Bip01 MJaw'), handR: bone('Bip01 R Hand'), handL: bone('Bip01 L Hand'),
+  clavicleL: bone('Bip01 L Clavicle'), clavicleR: bone('Bip01 R Clavicle'), ankleL: bone('Bip01 L Foot'), ankleR: bone('Bip01 R Foot'), neck: bone('Bip01 Neck'), head: bone('Bip01 Head'), jaw: bone('Bip01 MJaw'), handR: bone('Bip01 R Hand'), handL: bone('Bip01 L Hand'),
   foreR: bone('Bip01 R Forearm'), thighL: bone('Bip01 L Thigh'), thighR: bone('Bip01 R Thigh'), calfL: bone('Bip01 L Calf'), calfR: bone('Bip01 R Calf'), upperR: bone('Bip01 R UpperArm'), upperL: bone('Bip01 L UpperArm'), foreL: bone('Bip01 L Forearm')
  };
  // Un enfant a les jambes plus courtes : sa foulée suit la hauteur de son bassin.
@@ -127,7 +127,8 @@ export function createHumanActor(id, body, clips, {seed = 1} = {}) {
   const armed = st.armed && !st.dead && weapon, amounts = armed ? [0.8, 0.85] : [st.dead ? 0.15 : 0.3, st.dead ? 0.15 : 0.3];
   if(meta.role==='civil'&&st.refugeActivity&&!st.dead){amounts[0]*=1-.78*contactState.R;amounts[1]*=1-.78*contactState.L;}
   FING.forEach((h, hi) => h.bones.forEach((chain, fi) => chain.forEach((b, k) => {
-   const a = amounts[hi] * (fi === 0 ? [0.25, 0.45, 0.3][k] : [0.9, 1.1, 0.8][k]);
+   const tap=meta.role==='civil'&&st.refugeActivity?.standingContact&&fi===1?clamp(Number(st.refugeActivity[hi===0?'digitR':'digitL'])||0,0,.65):0;
+   const a = amounts[hi] * (fi === 0 ? [0.25, 0.45, 0.3][k] : [0.9, 1.1, 0.8][k])+tap*[.22,.42,.32][k];
    b.quaternion.copy(b.userData.base0).multiply(qCurl.setFromAxisAngle(axZ, a));
   })));
  }
@@ -224,7 +225,7 @@ export function createHumanActor(id, body, clips, {seed = 1} = {}) {
  // Optional civilian refuge layer. Restore its exact previous pose before
  // evaluating the next animation frame, so gestures never accumulate on
  // a bone with a constant/missing track. Nothing uses this layer in combat.
- const refugeChannels={torso:[B.spine1,axX],upperL:[B.upperL,axX],foreL:[B.foreL,axX],upperR:[B.upperR,axX],foreR:[B.foreR,axX],headRoll:[B.head,axZ],torsoRoll:[B.spine1,axZ],headPitch:[B.head,axX],jaw:[B.jaw,axX],thighL:[B.thighL,axX],thighR:[B.thighR,axX],calfL:[B.calfL,axX],calfR:[B.calfR,axX]};
+ const refugeChannels={torso:[B.spine1,axX],upperL:[B.upperL,axX],foreL:[B.foreL,axX],upperR:[B.upperR,axX],foreR:[B.foreR,axX],headRoll:[B.head,axZ],torsoRoll:[B.spine1,axZ],headPitch:[B.head,axX],clavicleL:[B.clavicleL,axX],clavicleR:[B.clavicleR,axX],ankleL:[B.ankleL,axX],ankleR:[B.ankleR,axX],jaw:[B.jaw,axX],thighL:[B.thighL,axX],thighR:[B.thighR,axX],calfL:[B.calfL,axX],calfR:[B.calfR,axX]};
  const refugePose=Object.fromEntries(Object.keys(refugeChannels).map(k=>[k,0])),refugeBases=new Map();
  function rememberRefugeBase(b){if(b&&!refugeBases.has(b))refugeBases.set(b,b.quaternion.clone());}
  function restoreRefugeActivity(){for(const [bone,base] of refugeBases)bone.quaternion.copy(base);refugeBases.clear();}
@@ -247,7 +248,7 @@ export function createHumanActor(id, body, clips, {seed = 1} = {}) {
   for(const [side,k] of [[-1,'L'],[1,'R']]){
    const upper=B['upper'+k],fore=B['fore'+k],hand=B['hand'+k],thigh=B['thigh'+k],calf=B['calf'+k];
    if(!upper||!fore||!hand)continue;
-   const table=a['table'+k],lap=a['lap'+k]??0,requested=(table?Number(a['contact'+k])||0:lap)*st.sit;
+   const table=a['table'+k],lap=a['lap'+k]??0,requested=(table?Number(a['contact'+k])||0:lap)*(table&&a.standingContact===true?1:st.sit);
    contactState[k]=smooth(contactState[k],clamp(requested,0,1),dt,9);
    if(contactState[k]<.005||(!table&&!lap))continue;
    model.updateWorldMatrix(true,true);

@@ -16,6 +16,7 @@ import {createSuit6TargetLock} from './suit6-target-lock.js?v=guidage-2';
 import {missionCountdown} from './mission-countdown.js';
 import {createRefugeHeroTextureLoader} from './refuge-hero-textures.js';
 import {compactMissionArt} from './mission-quality.js';
+import {m18SafeLaunch,m18RecoveryURL,m18CheckpointZ} from './m18-safe-launch.js?v=2';
 import {createLightBudget} from './light-budget.js';
 import {showMissionFailure} from './mission-failure.js';
 import {creatorMode} from './creator-mode.js';
@@ -84,10 +85,14 @@ const characterId=params.get('character')==='lylu'?'lylu':'ghju';
 document.documentElement.dataset.universe=characterId==='lylu'?'blue':'pink';
 const shade=$('shade'),startButton=$('start'),status=$('status'),quality=$('quality'),hud=$('hud');
 const activeQuality=prepareMissionQuality(quality,params);
-let compactByDefault=false,compactHeroTextures;
+let compactByDefault=false,compactHeroTextures,safeLaunch=false,bootBusy=false,bootFailed=false,presentedFrames=0;
 const low=()=>usesLightMissionArt(activeQuality)||compactByDefault;
 let sunShadows=null;
 let canvas=$('game'),renderer,scene,camera,game,weapon,art,clock=0,running=false,started=false,last=0,framePending=false,recovering=false,bootStep='modules';
+const setBootStep=(step,message)=>{bootStep=step;status.textContent=message;window.__pwDiag?.phase('N18 · '+step+(safeLaunch?' · démarrage sûr':''));};
+const bootCanContinue=()=>!recovering&&!bootFailed;
+const contextStillAlive=()=>!renderer?.isWebGLRenderer||!renderer.getContext().isContextLost();
+function checkBoot(){if(!bootCanContinue())return false;if(!contextStillAlive()){onRenderFailure(new Error('Contexte WebGL perdu'));return false;}return true;}
 let yaw=0,pitch=0,noticeUntil=0,hitUntil=0,paused=false,view=readPreferredView(),aimBlend=0,mouseAim=false,playerRig=null,touchControls=null;
 const heroPoseGate=createCampaignHeroPoseGate();
 let jumpQueued=false,crouchQueued=false,firePressQueued=false,heldFire=false,weaponReady=false,audioCtx=null;
@@ -211,7 +216,7 @@ function closeDocument(){
 // ---------- World ----------
 async function createWorld(profile){
  arrivalPresentation?.dispose();arrivalPresentation=createCampaignArrivalPresentation(T,scene,{renderer,low:low()||navigator.maxTouchPoints>1,getContext:()=>audioCtx,getListener:()=>game?.player,getYaw:()=>yaw,enabled:()=>enableAudio&&running&&!paused});
- art=useBis?(await import('./m18bis-campaign-art.js?v=pweis-isolement-local-1-nav-v77')).createM18BisCampaignArt(T,scene,{compact:low(),characterId,loadHeroTexture:compactHeroTextures,renderer}):(await import('./m18-art.js?v=m18-art-v2-entree-bunker-optique-1-blender-synoptic-1-residual-1')).createM18Art(T,scene,{webgpu:!!renderer.backend?.isWebGPUBackend,onPortalClose:source=>{if(enableAudio)playPortalLaser(audioCtx,'close',{source,listener:game?.player||{},yaw});},quality:low()?'low':activeQuality==='high'?'high':'normal',mobile:!!profile.phone,spatialBudget:profile.economy&&!params.has('aerial'),loadHeroTexture:compactHeroTextures,characterId,reunion:true,accent:characterId==='lylu'?0x6fb8ff:0xff6fb4});
+ art=useBis?(await import('./m18bis-campaign-art.js?v=pweis-isolement-local-1-nav-v77-safe-launch-2')).createM18BisCampaignArt(T,scene,{compact:low(),safe:safeLaunch,canContinue:bootCanContinue,characterId,loadHeroTexture:compactHeroTextures,renderer}):(await import('./m18-art.js?v=m18-art-v2-entree-bunker-optique-1-blender-synoptic-1-residual-1')).createM18Art(T,scene,{webgpu:!!renderer.backend?.isWebGPUBackend,onPortalClose:source=>{if(enableAudio)playPortalLaser(audioCtx,'close',{source,listener:game?.player||{},yaw});},quality:low()?'low':activeQuality==='high'?'high':'normal',mobile:!!profile.phone,spatialBudget:profile.economy&&!params.has('aerial'),loadHeroTexture:compactHeroTextures,characterId,reunion:true,accent:characterId==='lylu'?0x6fb8ff:0xff6fb4});
  art.build(L.buildCollisions());
  // Head lamp of the AEGIS helmet: on automatically in the dark, L to force it.
  lamp=new T.SpotLight(0xf4f1e6,0,30,.46,.6,1.15);lamp.position.set(.12,.05,0);lamp.target.position.set(0,-.4,-6);camera.add(lamp);camera.add(lamp.target);
@@ -524,6 +529,7 @@ function updateHUD(){
 
 // ---------- Loop, pause, boot ----------
 function animation(t,frame){
+ if(recovering||bootFailed)return;
  if(!running||paused||reading||xr?.active||skillMenu?.isOpen||combatHud?.isOpen)suitLock.clear();
  if(started)setScreenMusic(running&&!paused&&!reading&&!skillMenu?.isOpen&&game?.state==='playing'?'gameplay':'paused',18,undefined,{game,dialogue:!!subtitle,finale:['arena','wave-b','extract'].includes(mission?.stageId)});
  if(xr?.active&&!frame)return;
@@ -546,15 +552,16 @@ function animation(t,frame){
  if(!framePending&&!recovering){
   sunShadows?.update(clock,game.player,{entities:[...visibleCampaignEnemies(game),game.player],heightAt:e=>game.surfaceHeight(e.x,e.z,game.time,(e.elevation||0)+.3)});
   try{lampes?.tenir();updateCampaignOptics(T,renderer,scene,camera,{enabled:running&&!paused&&!recovering&&!reading&&!xr?.active,walls:game?.obstacles||[],floor:game?.player?.elevation});const result=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
-   if(result&&typeof result.then==='function'){framePending=true;result.then(()=>{framePending=false;}).catch(err=>{framePending=false;onRenderFailure(err);});}}
+   if(result&&typeof result.then==='function'){framePending=true;result.then(()=>{framePending=false;if(!recovering&&contextStillAlive())presentedFrames++;}).catch(err=>{framePending=false;onRenderFailure(err);});}else if(contextStillAlive())presentedFrames++;}
   catch(err){onRenderFailure(err);}
  }
 }
 function onRenderFailure(error){
- if(recovering)return;console.error('M18 / rendu',error);recovering=true;running=false;shade.style.display='grid';
+ if(recovering)return;console.error('M18 / rendu',error);recovering=true;running=false;shade.style.display='grid';document.body.classList.add('pw-shaded');hud.hidden=true;touchControls?.reset();pinkControls.reset();fireInput.reset();
+ setBootStep('affichage interrompu','Affichage interrompu. Reprenez au point de contrôle en démarrage sûr.');
  const url=new URL(location.href);
- if(url.searchParams.get('renderer')!=='webgl'){status.textContent='Le rendu WebGPU a échoué. Relance en mode compatible WebGL…';url.searchParams.set('renderer','webgl');location.replace(url.href);return;}
- status.textContent='Échec du rendu : '+(error?.message||String(error));startButton.textContent='RECHARGER →';startButton.disabled=false;startButton.onclick=()=>location.reload();
+ if(url.searchParams.get('renderer')!=='webgl'){location.replace(m18RecoveryURL(url.href));return;}
+ startButton.textContent='REPRENDRE EN MODE SÛR →';startButton.disabled=false;
 }
 function resize(){
  if(!renderer)return;const width=innerWidth,height=innerHeight;camera.aspect=width/height;camera.updateProjectionMatrix();
@@ -572,66 +579,74 @@ function unpauseMission(){
  if(!touchControls?.root&&!xr?.active)canvas.requestPointerLock?.().catch?.(()=>{});
 }
 async function boot(){
- bootStep='rendu';status.textContent='Préparation du moteur…';startButton.disabled=true;
+ if(bootBusy||recovering||bootFailed)return;bootBusy=true;setBootStep('rendu','Préparation du moteur…');startButton.disabled=true;
  try{
   const environment={userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu};
   const profile=graphicsProfile(environment,activeQuality,useBis||params.get('renderer')==='webgl'||activeQuality==='low'||await immersiveRendererPreferred());
-  compactByDefault=compactMissionArt(profile,activeQuality);
-  if(profile.economy&&!params.has('aerial')&&creatorMode(params)!=='control')compactHeroTextures??=createRefugeHeroTextureLoader(T,512);
+  safeLaunch=m18SafeLaunch(params,profile,{journal:window.__pwDiag?.etat()?.journal||[],campaign18bis:useBis});
+  compactByDefault=compactMissionArt(profile,activeQuality)||safeLaunch;
+  if(safeLaunch)setBootStep('rendu','Reprise sûre : préparation des ressources adaptées…');
+  if(profile.phone&&creatorMode(params)!=='control'&&!params.has('aerial'))window.__pwDiag?.metrics(()=>['N18 · ressources '+(compactByDefault?'compactes':'pleine définition'),'images terminées : '+presentedFrames],{noReadback:true,recoveryState:()=>({phase:started&&!recovering&&!bootFailed?'running':recovering?'lost':'booting',frames:presentedFrames})});
+  if((profile.economy||safeLaunch)&&!params.has('aerial')&&creatorMode(params)!=='control')compactHeroTextures??=createRefugeHeroTextureLoader(T,512);
   const prepared=await createCompatibleRenderer({canvas,WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile:{...profile,antialias:profile.antialias&&!low()}});
-  canvas=prepared.canvas;renderer=prepared.renderer;
+  canvas=prepared.canvas;renderer=prepared.renderer;if(!bootCanContinue())return;
   renderer.onDeviceLost=info=>onRenderFailure(new Error('Périphérique graphique perdu : '+(info?.message||info?.reason||'WebGPU')));
   canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();onRenderFailure(new Error('Contexte WebGL perdu'));});
   renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
   renderer.shadowMap.enabled=false;
-  bootStep='décor';status.textContent='Chargement du complexe BIO-LAB…';
+  setBootStep('décor','Chargement du complexe BIO-LAB…');
   traversal=L.createTraversal();
   scene=new T.Scene();camera=new T.PerspectiveCamera(70,innerWidth/innerHeight,.06,3600);scene.add(camera);enemyDestructionFX=createEnemyDestructionFX(T,scene,{camera,low:low()||profile.phone||profile.headset,maxDeaths:7,onSound:(kind,source)=>robotShutdownAudio.play(kind,source)});
-  await createWorld(profile);
-  await art.ready;
+  await createWorld(profile);if(!checkBoot())return;
+  await art.ready;if(!checkBoot())return;
   if(creatorMode(params)==='control'){
    resize();
-   const {startCreatorInspection}=await import('./creator-inspection.js');
-   startCreatorInspection({T,scene,camera,renderer,chapter:18,characterId,layout:L,art,onError:onRenderFailure});
+   const {startCreatorInspection}=await import('./creator-inspection.js');if(!checkBoot())return;
+   setBootStep('inspection prête','Inspection prête');startCreatorInspection({T,scene,camera,renderer,chapter:18,characterId,layout:L,art,onError:onRenderFailure});
    return;
   }
   const nativeMaps=!profile.phone&&!profile.headset&&!low();
   sunShadows=createWorldShadows(T,{scene,renderer,light:art.sun,profile:{...profile,localOnly:!nativeMaps,shadowMoveThreshold:2,artQuality:quality.value==='high'?'high':'low',mapsAllowed:()=>nativeMaps||localShadowMapsAllowed(profile,activeQuality)},direction:art.sunDirection??art.sun.position.clone()});
-  bootStep='jouabilité';status.textContent='Armes, commandes et machines…';
+  setBootStep('jouabilité','Armes, commandes et machines…');
   setupPlayer();
   if(useBis) ordreHumains=mountCampaignGuards(T,scene,game,{level:18,characterId,stage:()=>mission?.stageId??L.STAGES[mission?.stage]?.id,stages:L.STAGES,low:low(),notice,canAct:()=>running&&!paused&&!reading&&!skillMenu?.isOpen});
-  await ordreHumains?.ready;
+  await ordreHumains?.ready;if(!checkBoot())return;
   if(useBis){
    defenses=(await import('./m18-defenses.js')).createM18Defenses(T,scene,{notice});
    const propAvant=game.campaignPropTarget,impactAvant=game.onCampaignPropImpact;
    game.campaignPropTarget=(a,b,max,bullet)=>{const prior=propAvant?.call(game,a,b,max,bullet)??null;return bullet?.hostile||bullet?.partner||bullet?.companion?prior:defenses.findHit(a,b,prior?.t??max)??prior;};
    game.onCampaignPropImpact=(target,hit)=>target?.net?defenses.impact(target,game):impactAvant?.call(game,target,hit);
   }
- resize();
+ if(!checkBoot())return;resize();
   xr=createMissionXR({getWorld:()=>({T,scene,camera,renderer,game,weapon,soldier:playerRig?.model.root,obstacles:collisions,accent:characterId==='lylu'?'#80baff':'#ef91b4',
    createGun:()=>playerRig?.createGun({sleeve:false})||fallbackGun(),createHand:()=>playerRig?createGlove(playerRig.kit.gloves,{sleeve:false}):fallbackHand()}),
    getYaw:()=>yaw,setYaw:value=>{yaw=value;},onFrame:animation,isPaused:()=>paused||game.state!=='playing',onPause:pauseMission,
    onResume:()=>{unpauseMission();pauseMenu.hide(false);},onHome:()=>location.assign('./index.html'),onExit:()=>{snapCamera();resize();requestAnimationFrame(animation);},skillsInput:args=>skillMenu?.xrInput(args)});
   $('renderer').textContent=rendererLabel(renderer);
-  bootStep='premier rendu';status.textContent='Premier rendu…';
+  setBootStep('premier rendu','Premier rendu…');
   // Grilles de plafond préparées ici, une fois par salle : sinon le premier saut dans chaque salle figerait l'image.
   if(useBis)for(const q of L.STAGES){const g=Number.isFinite(q.x)?L.groundSample(q.x,q.z):NaN;if(Number.isFinite(g))game.playerCeiling(q.x,q.z,g+1.8,g+12,.4);}
   // Une zone à la fois, avant toute image entière : d'un seul bloc, le décor complet dépassait ce qu'un téléphone accepte.
   lampes=createLightBudget(T,scene,{ignorer:[art.root]});lampes.tenir();
-  if(useBis)await art.prechauffer?.({renderer,camera,etape:(i,n)=>{status.textContent='Préparation de l’image · '+i+' / '+n;}});
+  let startZ;if(safeLaunch){let save=null;try{const key=(isBisPreview?L.CHECKPOINT_NAMESPACE:'pink-wars-m18-checkpoint-v1-')+characterId;save=JSON.parse(localStorage.getItem(key)||'null');}catch{}startZ=m18CheckpointZ({resume:params.get('resume')!=='0',save,interactions:L.INTERACTIONS,stages:L.STAGES});}
+  if(useBis)await art.prechauffer?.({renderer,camera,startZ,canContinue:bootCanContinue,etape:(i,n)=>setBootStep('préchauffage '+i+'/'+n,'Préparation de l’image · '+i+' / '+n)});
+  if(!checkBoot())return;
   art.update(0,0,camera,game.player);
-  await arrivalPresentation.prepare(renderer,camera);
+  await arrivalPresentation.prepare(renderer,camera);if(!checkBoot())return;
   startMission();snapCamera();art.update(0,0,camera,game.player);sunShadows?.update(0,game.player,{force:true});
   if(renderer.renderAsync)await renderer.renderAsync(scene,camera);else renderer.render(scene,camera);
-  bootStep='prêt';hud.hidden=false;started=true;requestAnimationFrame(animation);
+  if(!checkBoot())return;presentedFrames++;setBootStep('prêt','Prêt');hud.hidden=false;started=true;requestAnimationFrame(animation);
   touchControls=createPinkWarsTouch(canvas,{onAimView:a=>a==='enter'?view==='third'&&!!changeView('fps'):view==='fps'&&!!changeView('third'),onFire:down=>{if(down)audioReady();heldFire=down;if(down)firePressQueued=true;},onJump:()=>{jumpQueued=true;},onInteract:()=>interact(),
    onNext:()=>game.cycleWeapon(),onReload:()=>game.reload(),onCrouch:()=>{crouchQueued=true;},onView:()=>changeView(),onPause:()=>pauseMission(),onAim:down=>{if(down)audioReady();mouseAim=down;}});
   if(params.has('aerial')){shade.style.display='none';hud.hidden=true;running=false;pauseMenu.setVisible(false);touchControls?.root?.setAttribute?.('hidden','');}else{begin();pauseMenu.setVisible(true);void loadAuthenticSoldier();}
  }catch(error){
+  if(recovering)return;
+  bootFailed=true;running=false;hud.hidden=true;
   console.error('[M18] démarrage impossible ('+bootStep+')',error);
-  status.textContent='Impossible de lancer ('+bootStep+') : '+(error?.message||error);startButton.textContent='RÉESSAYER →';startButton.disabled=false;
-  if(params.get('renderer')!=='webgl'){const retry=new URL(location.href);retry.searchParams.set('renderer','webgl');status.textContent+=' · Mode compatible…';location.replace(retry.href);}
- }
+  setBootStep('échec '+bootStep,'Impossible de lancer : '+(error?.message||error)+' · Reprise sûre disponible.');
+  startButton.textContent='REPRENDRE EN MODE SÛR →';startButton.disabled=false;
+  if(params.get('renderer')!=='webgl')location.replace(m18RecoveryURL(location.href));
+ }finally{bootBusy=false;}
 }
 function begin(){
  running=true;paused=false;shade.style.display='none';shade.classList.remove('ended','lost');document.body.classList.remove('pw-shaded');startButton.disabled=false;
@@ -641,6 +656,8 @@ function begin(){
 }
 function retryMissionCheckpoint(){playerCover.show(false);shade.classList.remove('lost');subtitles.length=0;subtitle=null;comms.clear();defenses?.reset();mission.restoreCheckpoint();if(useBis&&mission.done.includes('s8-0')){art.restoreDoor?.();traversal.setCoreOpen?.(true);}lookFrom(L.STAGES[mission.stage].checkpoint);lastDevices='';begin();}
 startButton.addEventListener('click',()=>{
+ if(recovering||bootFailed){location.assign(m18RecoveryURL(location.href));return;}
+ if(bootBusy)return;
  audioReady();
  if(!started){startButton.disabled=true;boot();return;}
  if(shade.classList.contains('lost')){retryMissionCheckpoint();return;}
@@ -700,7 +717,7 @@ window.__PINK_M18=Object.freeze({
   position:game&&{x:+game.player.x.toFixed(2),z:+game.player.z.toFixed(2),elevation:+game.player.elevation.toFixed(2)},
   weapon:game?.weapon.id,ammo:game?.ammo[game.weaponIndex],enemies:game?.enemies.length,kills:game?.kills,opened:mission?.opened,done:mission?.done,reads:mission?.reads,
   hold:mission?.hold,localIsolation:mission?.localIsolation,pending:mission?.pending,groups:mission?.groups(),n08:mission?.n08,reading,vr:!!xr?.active,lamp:lampOn,subtitle:subtitle&&{who:subtitle.who,text:subtitle.text},queued:subtitles.length,
-  backend:renderer?rendererBackend(renderer):null,rig:!!playerRig,art:art?.stats(),shadows:sunShadows?.stats(),render:renderer?.info?.render,heroPose:heroPoseGate.stats()}),
+  safeLaunch,bootStep,presentedFrames,backend:renderer?rendererBackend(renderer):null,rig:!!playerRig,art:art?.stats(),shadows:sunShadows?.stats(),render:renderer?.info?.render,heroPose:heroPoseGate.stats()}),
  // QA hooks (?debug=1): move the player, look, clear an encounter, fast-forward the mission clock, use an interaction.
  debug:params.has('debug')?{cover:()=>playerCover.snapshot(),architectureAudit:()=>art?.auditArchitecture?.(),teleport:(x,z)=>{Object.assign(game.player,{x,z,elevation:traversal.height(x,z),grounded:true,verticalSpeed:0});snapCamera();if(game.state==='playing'){game.step(1/60,{});mission.update(1/60);}},
   look:(y,p)=>{yaw=y;pitch=p;snapCamera();},clear:(keepBoss=false)=>{game.enemies=game.enemies.filter(e=>keepBoss&&e.n08);mission.update(1/60);},
@@ -708,6 +725,6 @@ window.__PINK_M18=Object.freeze({
   use:id=>{const it=L.objectiveStations().find(i=>i.id===id);Object.assign(game.player,{x:it.face.x,z:it.face.z,elevation:it.y||0,grounded:true,verticalSpeed:0});interact();return {reading,stage:mission.stageId};},
   weapon:i=>{game.ownedWeapons?.add(i);game.selectWeapon(i);return game.weaponIndex;},aimRay:()=>{const r=aimRay(),f=new T.Vector3();camera.getWorldDirection(f);return {origin:r.origin.toArray(),direction:r.direction.toArray(),eye:camera.position.toArray(),forward:f.toArray()};},game:()=>game,portal:(x,z)=>art.openPortal(x,0,z,{charge:30}),view:()=>changeView(),lamp:()=>toggleLamp(),vr:()=>xr.enter()}:null
 });
-if(params.get('manual')!=='1'){startButton.disabled=true;void boot();}
+if(params.get('manual')!=='1'){startButton.disabled=true;void boot();}else{startButton.disabled=false;setBootStep('manuel','Prêt à préparer le moteur.');}
 
 window.addEventListener('pagehide',e=>{if(!e.persisted){arrivalPresentation?.dispose();defenses?.dispose();art?.disposePweis?.();cityBed?.dispose();ambience?.dispose();}});

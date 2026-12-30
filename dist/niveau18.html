@@ -60,6 +60,12 @@ body.pw-graphics-open #quality{display:block}
 /* Briefing, defeat and ending panels cover the combat HUD. */
 body.pw-shaded .pw-hud,body.pw-shaded #hud,body.pw-shaded .pw-minimal-action{visibility:hidden}
 @supports(height:100dvh){html,body{height:100dvh;min-height:100dvh}canvas#game{position:fixed;top:0;left:0;right:auto;bottom:auto;width:100vw;height:100dvh}}
+
+/* N18 : le panneau de reprise ne superpose pas le retour et le bouton sur iPhone. */
+#shade.pw-briefing.pwb-error .chars{display:none!important}
+#shade.pw-briefing.pwb-error #start{position:fixed!important;top:auto!important;left:50%!important;right:auto!important;bottom:calc(max(20px,env(safe-area-inset-bottom)) + 62px)!important;transform:translateX(-50%)!important;width:min(440px,calc(100vw - 32px))!important;min-width:0!important;padding:14px 18px!important;justify-content:space-between!important;white-space:normal!important;text-align:left!important}
+#shade.pw-briefing.pwb-error #status{position:fixed!important;top:auto!important;left:50%!important;right:auto!important;bottom:calc(max(20px,env(safe-area-inset-bottom)) + 134px)!important;transform:translateX(-50%)!important;width:min(440px,calc(100vw - 32px))!important;max-width:none!important;margin:0!important;padding:10px 12px!important;background:#0a0d19df!important;border:1px solid #ff6fb066;border-radius:10px;text-align:center!important;font-size:13px!important;line-height:1.35!important}
+body:has(#shade.pwb-error) :is(.pw-hud,#hud,.pw-minimal-action){visibility:hidden!important}
 </style>
 <link rel="stylesheet" href="mobile-controls-v7.css?v=3.76.0"><link rel="stylesheet" href="fracture.css?v=3.76.0">
 <script defer src="./pw-identity.js?v=3.92.0"></script>
@@ -88,22 +94,23 @@ body.pw-shaded .pw-hud,body.pw-shaded #hud,body.pw-shaded .pw-minimal-action{vis
   <p id="panel-text">Une ingénieure de HELIX connaît le prix de la coupure. Retrouvez-la.</p>
   <p class="small" id="panel-small">HELIX · centre JANUS · 21 objectifs · 4 itinéraires secondaires et archives. Durée cible : 30 minutes.</p>
   <div class="chars"><a href="?character=ghju" id="pick-ghju">GHJU · GAB-1</a><a href="?character=lylu" id="pick-lylu">LYLU · CAR-14</a></div>
-  <button id="start" class="primary">COMMENCER</button>
+  <button id="start" class="primary" disabled>COMMENCER</button>
   <button id="home" class="primary" hidden onclick="location.assign('./planque.html')">RETOUR À LA PLANQUE →</button>
-  <a href="./niveau18.html?renderer=webgl" id="compat" style="display:inline-block;color:#c9a6ff;font-size:13px;margin-bottom:12px">Mode compatibilité WebGL (si écran noir)</a>
-  <a href="./index.html" style="color:#ff8cbe;font-size:13px">RETOUR AU MENU</a><div id="status" class="small">Clavier / souris, manette, tactile ou casque WebXR · rendu WebGPU avec repli WebGL</div>
+  <a href="./niveau18.html?renderer=webgl" id="compat" style="display:inline-block;color:#c9a6ff;font-size:13px;margin-bottom:12px">Reprise compatible WebGL · démarrage sûr</a>
+  <a href="./index.html" style="color:#ff8cbe;font-size:13px">RETOUR AU MENU</a><div id="status" class="small">Chargement des modules du niveau 18…</div>
 </div></div>
+<script>window.__pwDiag?.phase("N18 · chargement des modules");{const u=new URL(location.href);u.searchParams.set("renderer","webgl");u.searchParams.set("safe","1");document.getElementById("compat").href=u.href;}</script>
 <script type="module">
 
 import {decorateShade} from './mission-briefing.js?v=20261226-cinema-hd-2';
 decorateShade(document.getElementById('shade'),{mission:18,characterId:new URLSearchParams(location.search).get('character')==='lylu'?'lylu':'ghju'});
 const lylu=new URLSearchParams(location.search).get('character')==='lylu';
 document.getElementById(lylu?'pick-lylu':'pick-ghju').setAttribute('aria-current','true');
-if(lylu)document.getElementById('compat').href='./niveau18.html?character=lylu&renderer=webgl';
-import('./niveau18.js?v=r1-v84-blender-synoptic-1-residual-1-hud-ready-1-replay-pair-1-ordre-1-jambes-1-equipement-5-renforts-couvert-3p2-hero-escort-1-couvert-3p3-pause-restart-1-accroupi-fixe-1-viseur214-nano-v2-plafond-1-visee-1-blender-1-optique-1-cycle-1-motion-committed-1-pose-v30-nav-v77-feel-v80').catch(error=>{
+
+import('./niveau18.js?v=r1-v84-blender-synoptic-1-residual-1-hud-ready-1-replay-pair-1-ordre-1-jambes-1-equipement-5-renforts-couvert-3p2-hero-escort-1-couvert-3p3-pause-restart-1-accroupi-fixe-1-viseur214-nano-v2-plafond-1-visee-1-blender-1-optique-1-cycle-1-motion-committed-1-pose-v30-nav-v77-feel-v80-safe-launch-2').catch(error=>{
  const status=document.getElementById('status'),button=document.getElementById('start');
  if(status)status.textContent='Erreur de chargement : '+(error?.message||String(error))+' — essaye le mode compatibilité WebGL.';
- if(button){button.disabled=false;button.textContent='RECHARGER';button.addEventListener('click',()=>location.reload());}
+ if(button){button.disabled=false;button.textContent='RECHARGER';button.addEventListener('click',()=>location.assign(document.getElementById('compat').href),{once:true});}
  console.error('[M18] chargement impossible',error);
 });
 </script>

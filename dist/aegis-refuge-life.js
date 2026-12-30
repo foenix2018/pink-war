@@ -1,7 +1,8 @@
+import {rdStaffVisible,rdWorkCue} from './aegis-rd-staff-performance.js?v=1';
 import {loadCrowdPack} from './campaign-crowd.js';
-import {createHumanActor,loadHumanBody,loadHumanClips,HUMAN_CIVIL} from './human-actor.js?v=melee-1';
+import {createHumanActor,loadHumanBody,loadHumanClips,HUMAN_CIVIL} from './human-actor.js?v=melee-1-rd-work';
 import {createAegisFeaturedCast} from './aegis-featured-cast.js';
-import {REFUGE_STAFF,REFUGE_DINING_CHAIRS} from './aegis-refuge-layout.js?v=radio-v26';
+import {REFUGE_STAFF,REFUGE_DINING_CHAIRS} from './aegis-refuge-layout.js?v=radio-v26-zones-abc-rd-work';
 import {refugeDayPeriod,planRefugeResidents,placeSleepingResident} from './aegis-resident-clock.js';
 import {createResidentTravel} from './aegis-resident-travel.js';
 import {residentIdleOffset,residentLook,residentSeatBlend,residentVisualYaw,residentConversationPairs,residentSocialCue,residentNaturalActivity,residentLoungeFit} from './aegis-resident-performance.js?v=radio-v26';
@@ -142,7 +143,7 @@ export function createRefugeLife(T,root,{low=false,maraHere=true,loadCrowd=loadC
   loaded=rigs.filter(r=>!r.p.backup).length===people.length;
   startHumans(people);
  }).catch(error=>{if(!disposed){ready=null;retryAt=lastUpdate+2.5;console.warn('AEGIS / habitants détaillés indisponibles',error);}});}
- let tour=0,socialPairs=new Map(),nextSocial=-Infinity;
+ let tour=0,socialPairs=new Map(),nextSocial=-Infinity,rdDialogue=null;
  function poseYaw(holder,p,dt,snap=false){
   const prev=holder.refugePoint,relocated=prev&&Math.hypot(p.x-prev.x,p.y-prev.y,p.z-prev.z)>2.4;
   holder.refugeYaw=residentVisualYaw(holder.refugeYaw,p.yaw||0,dt,{snap:snap||relocated,reduced});
@@ -151,7 +152,7 @@ export function createRefugeLife(T,root,{low=false,maraHere=true,loadCrowd=loadC
  }
  function update(t,player,complete=[]){
   if(disposed)return;
-  lastUpdate=t;
+  lastUpdate=t;rdDialogue=null;
   if(t>0&&!ready&&crowdAttempts<2&&t>=retryAt)start();
   phase=refugeLifePhase(complete);count=0;tour++;
   const dt=lastT===null?.016:Math.min(.1,Math.max(0,t-lastT));
@@ -174,7 +175,8 @@ export function createRefugeLife(T,root,{low=false,maraHere=true,loadCrowd=loadC
    const p=resident??original;
    const current=original.backup?featured.useBackup(original.id):scheduled?!!resident:true;
    const distance=player?Math.hypot(p.x-player.x,p.z-player.z):0;
-   const shown=!featured.visible(p.id)&&current&&(!player||(distance<(low?22:34)&&Math.abs((player.elevation??0)-p.y)<5.4));
+   const rdStaff=p.id.startsWith('rd-research');
+   const shown=!featured.visible(p.id)&&current&&(!rdStaff||rdStaffVisible(player))&&(!player||(distance<(low?22:34)&&Math.abs((player.elevation??0)-p.y)<5.4));
    const human=!original.backup?humans.get(original.id+'|'+original.role):null;
    if(human){
     body.visible=false;human.root.visible=shown;human.setActive(shown);
@@ -195,7 +197,8 @@ export function createRefugeLife(T,root,{low=false,maraHere=true,loadCrowd=loadC
      human.setActive(false);continue;
     }
     const waking=human.sleepKey!==null&&human.sleepKey!==undefined;human.sleepKey=null;
-    const social=residentSocialCue(p,socialPairs.get(p.id),t,reduced),near=residentLook(p,player,{reduced}),look=(social.speaking+social.listening>.08?social.look:near??social.look),c=refugeBodyCue(p.role,i,t,reduced,!!look),activity=residentNaturalActivity(p,i,t,social,reduced);
+    const rdCue=rdStaff?rdWorkCue(p,t,player,reduced):null;
+    const social=residentSocialCue(p,socialPairs.get(p.id),t,reduced),near=residentLook(p,player,{reduced}),look=rdCue?.look??(social.speaking+social.listening>.08?social.look:near??social.look),c=refugeBodyCue(p.role,i,t,reduced,!!look),activity=rdCue?.activity??residentNaturalActivity(p,i,t,social,reduced);
     // Les postes gardent le cap de l'ancien modèle (regard vers +Z à yaw 0) ; le jeu regarde −Z : on ajoute π.
     const loungeDepth=(p.role==='lounge'||p.role==='rise'&&p.previousRole==='lounge')?loungeFit.depth*(reveal||waking?Number(c.sitting):human.state.sit):0;
     human.root.position.set(p.x-Math.sin(p.yaw||0)*loungeDepth,p.y-.004,p.z-Math.cos(p.yaw||0)*loungeDepth);human.root.rotation.set(0,poseYaw(human,p,dt,reveal||waking)+Math.PI,0,'YXZ');
@@ -207,12 +210,14 @@ export function createRefugeLife(T,root,{low=false,maraHere=true,loadCrowd=loadC
     if(human.peau===undefined){human.peau=null;human.root.traverse(o=>{if(o.isSkinnedMesh)human.peau??=o;});}
     const du=Math.min(.1,(human.retard||0)+dt);if(!reveal&&(human.peau?.layers.mask===0||low&&distance>9&&(tour+i)%2)){human.retard=du;continue;}
     human.retard=0;if(du>0||reveal||waking)human.update(du||.016);
+    if(rdCue?.speech&&human.bones?.jaw)rdDialogue=rdCue.speech;
     continue;
    }
    body.visible=shown;
    if(!body.visible){rig.presented=false;continue;}count++;
    const reveal=!rig.presented;rig.presented=true;
-   const social=residentSocialCue(p,socialPairs.get(p.id),t,reduced),near=residentLook(p,player,{reduced}),look=(social.speaking+social.listening>.08?social.look:near??social.look),c=refugeBodyCue(p.role,i,t,reduced,!!look),activity=residentNaturalActivity(p,i,t,social,reduced);
+   const rdCue=rdStaff?rdWorkCue(p,t,player,reduced):null;
+    const social=residentSocialCue(p,socialPairs.get(p.id),t,reduced),near=residentLook(p,player,{reduced}),look=rdCue?.look??(social.speaking+social.listening>.08?social.look:near??social.look),c=refugeBodyCue(p.role,i,t,reduced,!!look),activity=rdCue?.activity??residentNaturalActivity(p,i,t,social,reduced);
    if(p.role==='sleep'){
     const bedKey=p.slot;
     if(rig.sleepKey!==bedKey){
@@ -249,10 +254,10 @@ export function createRefugeLife(T,root,{low=false,maraHere=true,loadCrowd=loadC
   lastT=t;
  }
  update(0);
- return{get ready(){return ready;},update,setNavigation:travel.setNavigation,stats:()=>({phase,period,localHour:realMinute===null?null:String(Math.floor(realMinute/60)).padStart(2,'0')+':'+String(realMinute%60).padStart(2,'0'),
+ return{get ready(){return ready;},update,rdDialogue:()=>rdDialogue,setNavigation:travel.setNavigation,stats:()=>({phase,period,localHour:realMinute===null?null:String(Math.floor(realMinute/60)).padStart(2,'0')+':'+String(realMinute%60).padStart(2,'0'),
    travel:travel.stats(),scheduled:[...schedule.values()].map(({id,role,slot,x,y,z})=>({id,role,slot,x,y,z})),
    asleep:[...schedule.values()].filter(p=>p.role==='sleep').length,
    seated:[...schedule.values()].filter(p=>isSeated(p.role)).length,
-   bulletin:AEGIS_LIFE[phase].headline,loaded,cast:rigs.filter(r=>!r.p.backup).length,featured:featured.stats(),visible:count,repair:repair.visible,triage:triage.visible}),
+   bulletin:AEGIS_LIFE[phase].headline,rdDialogue,rdStaffReady:[...humans.keys()].filter(k=>k.startsWith('rd-research')).length,loaded,cast:rigs.filter(r=>!r.p.backup).length,featured:featured.stats(),visible:count,repair:repair.visible,triage:triage.visible}),
   dispose(){disposed=true;for(const h of humans.values())h.dispose();humans.clear();featured.dispose();group.removeFromParent();for(const a of assets)a.dispose();for(const m of mats)m?.dispose?.();}};
 }

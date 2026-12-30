@@ -1,5 +1,6 @@
 import {eligibleN16Residual,geometryKey} from './m16-residual-rules.js?v=2-104';
 import {orderedShardDownload,fetchN16Asset} from './n16-startup-budget.js';
+import {auditN16ResidualCatalog} from './n16-residual-v108-audit.js';
 const keyFor=o=>geometryKey(o.geometry)+(Array.isArray(o.material)?'_m'+o.material.length:'_s');
 function freeSource(s){const geometries=new Set(),materials=new Set(),textures=new Set();s?.traverse(o=>{if(o.geometry)geometries.add(o.geometry);for(const mat of Array.isArray(o.material)?o.material:o.material?[o.material]:[]){materials.add(mat);for(const v of Object.values(mat))if(v?.isTexture)textures.add(v);}});geometries.forEach(x=>x.dispose());materials.forEach(x=>x.dispose());textures.forEach(x=>x.dispose());}
 // The physical geometry is authored in Blender and swapped onto the exact original game
@@ -36,17 +37,18 @@ export async function prepareN16Residual(T,scene,{low,onProgress=()=>{}}){
   },{width:3});
   const report={ready:true,active:false,variant:tag,expected:manifest.expectedPlacements,referencePlacements:manifest.expectedPlacements,expectedInstances:manifest.expectedInstances,matchedInstances:0,unique:lookup.size,transport:manifest.transport,compressedBytes:manifest.compressedBytes,rawBytes:manifest.rawBytes,matched:0,unmatched:[],roles:{},sourceTriangles:0,blenderTriangles:0};
   function apply(){if(disposed||report.active)return report.active;const candidates=[];scene.traverse(o=>{const role=eligibleN16Residual(o);if(role)candidates.push({o,role,key:keyFor(o)});});
-   for(const {o,role,key} of candidates)if(!lookup.has(key))report.unmatched.push({role,key,name:o.name});
-   // Spatial culling may divide a fixed native batch on Mac/tablet, but the
-   // exact per-template instance count remains invariant. Do not change any matrices.
-   const counts=new Map();
-   for(const {o,key}of candidates)counts.set(key,(counts.get(key)||0)+Math.max(1,o.isInstancedMesh?o.count:1));
-   const expected=manifest.instanceCounts;
-   const bad=Object.entries(expected||{}).filter(([key,n])=>counts.get(key)!==n);
-   if(!expected||bad.length||report.unmatched.length||counts.size!==Object.keys(expected).length){report.error='Unexpected scene change; originals retained';report.countMismatches=bad.map(([key,n])=>({key,expected:n,actual:counts.get(key)||0}));return false;}
-   report.expected=candidates.length;report.matchedInstances=[...counts.values()].reduce((a,b)=>a+b,0);
-   const originals=[];for(const {o,role,key} of candidates){const part=lookup.get(key);originals.push(o.geometry);o.geometry=part.g;o.userData.blenderResidualN16=true;o.userData.blenderGeometryKey=key;if(o.isInstancedMesh&&o.count>0){o.computeBoundingSphere();o.computeBoundingBox();}report.matched++;report.roles[role]=(report.roles[role]||0)+1;report.sourceTriangles+=part.record.sourceTriangles*(o.count??1);report.blenderTriangles+=part.record.blenderTriangles*(o.count??1);}
-   const live=new Set();scene.traverse(o=>{if(o.geometry)live.add(o.geometry)});for(const g of new Set(originals))if(!live.has(g))g.dispose();report.active=report.matched===report.expected;return report.active;
+   const instances=o=>Math.max(1,o.isInstancedMesh?o.count:1);
+   for(const {o,role,key} of candidates)if(!lookup.has(key))report.unmatched.push({role,key,name:o.name,instances:instances(o)});
+   // Exact audit of all geometry templates and instance counts. Recognize
+   // only the recorded V108 compact migration; leave new geometry untouched.
+   const counts=new Map();for(const {o,key}of candidates)counts.set(key,(counts.get(key)||0)+instances(o));
+   const audit=auditN16ResidualCatalog(manifest,counts,report.unmatched);report.countMismatches=audit.bad;
+   if(!audit.accepted){report.error='Unexpected scene change; originals retained';return false;}
+   const matched=candidates.filter(({key})=>lookup.has(key));report.catalogRevision=audit.revision;report.scenePlacements=candidates.length;
+   report.expected=matched.length;report.matchedInstances=matched.reduce((n,{o})=>n+instances(o),0);report.preservedNewPlacements=report.unmatched.length;report.preservedNewInstances=report.unmatched.reduce((n,x)=>n+x.instances,0);
+   const originals=[];for(const {o,role,key} of matched){const part=lookup.get(key);originals.push(o.geometry);o.geometry=part.g;// Per-object metadata: objective assemblies can share the same userData.
+    o.userData={...o.userData,blenderResidualN16:true,blenderGeometryKey:key};if(o.isInstancedMesh&&o.count>0){o.computeBoundingSphere();o.computeBoundingBox();}report.matched++;report.roles[role]=(report.roles[role]||0)+1;report.sourceTriangles+=part.record.sourceTriangles*(o.count??1);report.blenderTriangles+=part.record.blenderTriangles*(o.count??1);}
+   const live=new Set();scene.traverse(o=>{if(o.geometry)live.add(o.geometry)});for(const g of new Set(originals))if(!live.has(g))g.dispose();report.active=report.matched===report.expected;report.complete=report.active&&report.preservedNewPlacements===0;return report.active;
   }
   function dispose(){if(disposed)return;disposed=true;for(const {g} of lookup.values())g.dispose();lookup.clear();}
   return {report,apply,dispose};

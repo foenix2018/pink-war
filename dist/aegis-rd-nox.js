@@ -153,7 +153,7 @@ function removeModel(model){
 }
 export function createRDNox(T,{scene,diagnostic,navigation,layout=null,doorStates,doorBodies,openDoor,airlock,onAssembled=()=>{},loadAsset=defaultLoad,onVariant=applyRobotVariant}={}){
  if(!diagnostic)return null;
- const root=new T.Group();root.name='AEGIS Z2 / NOX-1';root.visible=false;scene.add(root);
+ const root=new T.Group();root.name='AEGIS ZONE B / NOX-1';root.visible=false;scene.add(root);
  const state=createRDResidentState(),recall=createRDRecall(navigation,layout,{doorStates,doorBodies,openDoor,airlock});
  const collider={id:'rd-nox-resident',kind:'refuge-staff',...rdPoint(-2.2,25),hx:.27,hz:.27,height:1.3,noCollision:true,mantle:false,traversalFloor:true,passageDoor:true};
  let status={found:false,repaired:false,stage:0,shown:0,reserve:0},shown=0,model=null,mixer=null,loaded=false,loading=null,error=null,gone=false,activeClip=null,idle=null,walk=null,scale=1,talkUntil=0,face=null,firstShown=false;

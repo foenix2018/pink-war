@@ -1,11 +1,11 @@
 import {createHelixTestimony} from './m18-helix-testimony.js?v=blender-synoptic-1';
-import {buildM18Blender,PORTE,porteOuverture} from './m18-decor.js';
+import {buildM18Blender,PORTE,porteOuverture} from './m18-decor.js?v=safe-launch-2';
 import {INTERACTIONS,EXPLORATION_LOGS} from './m18bis-campaign-layout.js?v=nav-v77';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
 import {automaticStage} from './campaign-zone-progression.js';
 import {createLocalDefenseVisual} from './m18-pweis-render.js?v=1';
 
-export function createM18BisCampaignArt(T,scene,{compact,characterId,loadHeroTexture,renderer=null}){
+export function createM18BisCampaignArt(T,scene,{compact,characterId,loadHeroTexture,renderer=null,safe=false,canContinue=()=>true}){
  let art,door=0,opened=false,pweis=null;
  const unit=new T.Group();unit.name='18 bis / indicateurs diégétiques de campagne';scene.add(unit);
  const active=new T.MeshBasicMaterial({color:0xe98bba,toneMapped:false});
@@ -22,7 +22,9 @@ export function createM18BisCampaignArt(T,scene,{compact,characterId,loadHeroTex
  }
  const partner=createHeroPartnerActor(T,scene,{characterId,low:compact,showcase:{x:-2.1,y:0,z:-5.2},loadHeroTexture});
  const testimony=createHelixTestimony(T,scene,{mark:{x:8.10,y:0,z:-110.95,yaw:.33},synoptic:{x:4.98,y:0,z:-114.18,yaw:1.55},serviceRacks:[],compact,edition:'18bis'});
- const ready=Promise.all([buildM18Blender(T,scene,{compact,renderer}),partner.ready,testimony.ready,createLocalDefenseVisual(T,scene)]).then(([rendered,,,visual])=>{art=rendered;pweis=visual;});
+ const rendered=buildM18Blender(T,scene,{compact,renderer,safe,canContinue});
+ const visual=safe?rendered.then(()=>{if(!canContinue())throw Error('Démarrage N18 interrompu');return createLocalDefenseVisual(T,scene);}):createLocalDefenseVisual(T,scene);
+ const ready=Promise.all([rendered,partner.ready,testimony.ready,visual]).then(([rendered,,,visual])=>{art=rendered;pweis=visual;});
  const apply=(s)=>{s.marker.material=s.done?done:s.available?active:off;};
  const reset=()=>{opened=false;door=0;art?.coreDoor?.(0);};
  return {ready,get pweisReady(){return !!pweis;},setPweis(s){pweis?.set(s);},disposePweis(){pweis?.dispose();},get root(){return art?.root;},prechauffer:options=>art?.prechauffer(options),get sun(){return art?.sun;},get sunDirection(){return art?.sunDirection;},partner,

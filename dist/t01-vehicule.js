@@ -35,13 +35,18 @@ export function monterVehicule(T,scene,glb,{hero='ghju'}={}){
  const fut=N('Mat');let mat=0,recul=0,eclat=0,tFlash=0,personne=null,t=0;
  const v=new T.Vector3(),tete={os:null,s:null};
  const api={racine,caisse,modele,mailles,postes,phares,azimut,canon,sortie,
-  get mat(){return mat;},get mains(){return mains;},
+  get mat(){return mat;},get mains(){return mains;},get personne(){return personne;},
+  seatPose(poste,az=0){return poste==='tireur'?{x:Math.sin(az)*.74,y:PLATEAU,z:PIVOT.z+Math.cos(az)*.74}:{x:OEIL.x,y:.62,z:-.36};},
+  beginMontage(){if(!personne)return;if(tete.os)tete.os.scale.setScalar(1);personne.root.visible=true;racine.updateMatrixWorld(true);if(personne.root.parent!==caisse)caisse.attach(personne.root);},
+  animerAcces(temps,dt,pos,yaw,access){if(!personne)return;if(tete.os)tete.os.scale.setScalar(1);personne.root.visible=true;personne.update(temps,dt,{position:{x:pos.x,z:pos.z,elevation:pos.y,grounded:false},yaw,velocity:{x:0,y:0,z:0},moving:true,speed:1.1,ground:()=>pos.y,station:null,access,visible:true,followCampaign:false});personne.root.position.set(pos.x,pos.y,pos.z);personne.root.rotation.set(0,yaw,0);personne.root.updateWorldMatrix(true,true);},
+  finDescente(){if(!personne)return;personne.root.updateWorldMatrix(true,true);scene.attach(personne.root);if(tete.os)tete.os.scale.setScalar(1);personne.setSpots({});},
+  animerAPied(temps,dt,p,premiere,ground){if(!personne)return;if(tete.os)tete.os.scale.setScalar(1);personne.update(temps,dt,{position:{x:p.x,z:p.z,elevation:p.elevation,grounded:p.grounded},yaw:p.yaw,velocity:{x:p.vx,y:p.vy,z:p.vz},speed:p.speed,moving:p.speed>.08,sprint:p.speed>2.65,crouched:p.crouched,ground,station:null,visible:true,followCampaign:false});if(tete.os)tete.os.scale.setScalar(premiere?.001:1);},
   /** Pose l'engin d'après la conduite : châssis sur le terrain, caisse sur ses ressorts, chaque roue au sol. */
   poser(e){
    racine.position.set(e.x,e.y,e.z);racine.rotation.set(e.pente||0,e.yaw,-(e.devers||0));
    caisse.rotation.set(borne(e.tangage,-.07,.07),0,borne(e.roulis,-.08,.08));caisse.position.y=-.012*Math.abs(e.ax)/6;
    const lp=Math.sin(e.pente||0),ld=Math.sin(e.devers||0);
-   essieux.forEach((o,i)=>{const long=i<2?T01.avant:-T01.arriere,cote=(i%2?-1:1)*T01.voie/2,plan=e.y+long*lp+cote*ld;o.position.y=hautRoues[i]+borne(e.roueY[i]-plan,-.28,.28);});
+   essieux.forEach((o,i)=>{const long=i<2?T01.avant:-T01.arriere,cote=(i%2?-1:1)*T01.voie/2,plan=e.y+long*lp+cote*ld;o.position.y=hautRoues[i]+borne(e.roueY[i]-plan,-.44,.44);});
    avG.rotation.y=avD.rotation.y=e.braquage;for(let i=0;i<4;i++)roues[i].rotation.z=e.roue[i];
    volant.quaternion.copy(qVolant).premultiply(qt.setFromAxisAngle(axeVolant,e.braquage*4.2));
   },
@@ -65,9 +70,9 @@ export function monterVehicule(T,scene,glb,{hero='ghju'}={}){
    }
   },
   // ---- personne à bord : assise au volant ou debout derrière la tourelle, mains sur les commandes
-  embarquer(p){personne=p;caisse.add(p.root);p.setSpots({pilote:{kind:'sit',x:OEIL.x,y:.62,z:-.36,yaw:0,tablet:false},tireur:{kind:'debout',x:0,y:PLATEAU,z:2.3,yaw:0}});p.root.traverse(o=>{if(o.isMesh)o.castShadow=true;});tete.os=p.root.getObjectByName('Head');for(const c of ['L','R'])mains[c]=calibrer(c);},
+  embarquer(p){personne=p;caisse.add(p.root);p.setSpots({pilote:{kind:'sit',x:OEIL.x,y:.62,z:-.36,yaw:0,tablet:false},tireur:{kind:'debout',x:0,y:PLATEAU,z:2.3,yaw:0}});p.root.traverse(o=>{if(o.isMesh)o.castShadow=true;});tete.os=p.head??p.root.getObjectByName('Head');if(!p.armor)for(const c of ['L','R'])mains[c]=calibrer(c);},
   animerPersonne(temps,dt,{poste,premiere,azimut:az=0}){
-   if(!personne)return;const place=poste==='tireur'?{x:Math.sin(az)*.74,y:PLATEAU,z:PIVOT.z+Math.cos(az)*.74}:{x:OEIL.x,y:.62,z:-.36},yaw=poste==='tireur'?az:0;
+   if(!personne)return;if(personne.root.parent!==caisse)api.beginMontage();const place=api.seatPose(poste,az),yaw=poste==='tireur'?az:0;
    personne.setSpots({pilote:{kind:'sit',...place,yaw:0,tablet:false},tireur:{kind:'debout',...place,yaw}});
    if(tete.os)tete.os.scale.setScalar(1);
    personne.update(temps,dt,{position:{x:place.x,z:place.z,elevation:place.y,grounded:true},yaw,velocity:{x:0,y:0,z:0},ground:()=>place.y,station:poste,visible:true,followCampaign:false});
@@ -94,6 +99,7 @@ export function monterVehicule(T,scene,glb,{hero='ghju'}={}){
  function serrer(c,repere,point,avant,haut,ecart=.028){
   const m=mains[c];F.set(...avant).transformDirection(repere.matrixWorld);U.set(...haut).transformDirection(repere.matrixWorld);U.addScaledVector(F,-U.dot(F)).normalize();X.crossVectors(F,U);
   G.set(...point);repere.localToWorld(G);const vers=c==='L'?-1:1;G.addScaledVector(F,-(m?m.longueur*.52*personne.root.scale.x:.09)).addScaledVector(X,vers*ecart);
+  if(personne.armor){personne.grip(c,repere.localToWorld(new T.Vector3(...point)),repere,F);return;}
   const os=prendre(c,G);if(!os||!m)return;
   M1.makeBasis(m.doigts,m.pouce,B.crossVectors(m.doigts,m.pouce)).transpose();M2.makeBasis(F,U,X).multiply(M1);qa.setFromRotationMatrix(M2);os.parent.getWorldQuaternion(qp);os.quaternion.copy(qp.invert().multiply(qa));os.updateWorldMatrix(false,true);
  }

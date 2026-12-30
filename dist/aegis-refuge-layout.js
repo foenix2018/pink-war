@@ -1,5 +1,5 @@
 import {RADIO_OPERATORS} from './refuge-radio-life.js?v=26';
-import {RD_DECKS,RD_ROOMS,RD_STATIONS,RD_STAFF,RD_COLLIDERS} from './aegis-rd-layout.js?v=rd5-z2';
+import {RD_DECKS,RD_ROOMS,RD_STATIONS,RD_STAFF,RD_COLLIDERS} from './aegis-rd-layout.js?v=rd5-z2-zones-abc-rd-work';
 import {RESIDENT_DECK,RESIDENT_ROOMS,RESIDENT_DOORS,RESIDENT_BUNKS,RESIDENT_FIXTURES,RESIDENT_REST} from './aegis-lylu-dorm-layout.js?v=3';
 import {FORUM_BRIDGE_DECKS,FORUM_BRIDGE_STAIR,addForumBridgeColliders,forumStairAt,forumStairHeight} from './aegis-forum-bridge.js';
 import {addUpperGalleryLayout,upperGallerySurfaces} from './aegis-upper-gallery-layout.js?v=refuge-dortoir-lylu-1-raccords-3';

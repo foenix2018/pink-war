@@ -1,0 +1,95 @@
+{
+  "author": "Adobe Mixamo",
+  "source": "https://www.mixamo.com/",
+  "terms": "https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html",
+  "sourceTakes": {
+    "Driving": {
+      "title": "Driving",
+      "description": "Male Driving A Car",
+      "sha256": "4575cc9a658851da37bba3ef7a074ab15aa75e374e4bfa01f0f0a33a357626ee",
+      "download": "https://www.mixamo.com/",
+      "format": "FBX Binary, X Bot, without skin, 30 fps, no key reduction",
+      "frames": 151
+    },
+    "Entering_Car": {
+      "title": "Entering Car",
+      "description": "Entering Into The Driverside Of A Car",
+      "sha256": "90bb5a09a5dee092bd87eb54f4411f9b28610ea604b3221952601e4a641b7227",
+      "download": "https://www.mixamo.com/",
+      "format": "FBX Binary, X Bot, without skin, 30 fps, no key reduction",
+      "frames": 165
+    },
+    "Exiting_Car": {
+      "title": "Exiting Car",
+      "description": "Exiting Out Of The Driverside Of A Car",
+      "sha256": "9d9192ced62672a8c395f56c2cbf1ddfb445e6fdbaeeb45eb6dd2e3846cdb178",
+      "download": "https://www.mixamo.com/",
+      "format": "FBX Binary, X Bot, without skin, 30 fps, no key reduction",
+      "frames": 175
+    },
+    "Climbing": {
+      "title": "Climbing",
+      "description": "Starting To Climb Onto A Box Or Short Fence",
+      "sha256": "9efc6408143a9fc38b50f1e5a9d1642b213d567c24d36209f97f97ec39d59613",
+      "download": "https://www.mixamo.com/",
+      "format": "FBX Binary, X Bot, without skin, 30 fps, no key reduction",
+      "frames": 69
+    },
+    "Climbing_Down": {
+      "title": "Climbing Down",
+      "description": "Climbing Down To Standing",
+      "sha256": "2f6db942daed36b1e63411167c9e4a7a9d4fbfe91fa36984e8a14cc1f17432fd",
+      "download": "https://www.mixamo.com/",
+      "format": "FBX Binary, X Bot, without skin, 30 fps, no key reduction",
+      "frames": 104
+    }
+  },
+  "targets": {
+    "armor": {
+      "file": "rlh-firefighter-rig.pwgz",
+      "sha256": "90e0fd565a589baaa21a8401b1e995f6ca8e65d919ac6f67a1b10f8fc79b08b5",
+      "clips": [
+        "pilote-conduite",
+        "pilote-monter",
+        "pilote-descendre",
+        "tireur-monter",
+        "tireur-descendre",
+        "pilote-monter-miroir",
+        "pilote-descendre-miroir",
+        "tireur-monter-miroir",
+        "tireur-descendre-miroir"
+      ]
+    },
+    "ghju-civil": {
+      "file": "ghju-civil-v5.glb",
+      "sha256": "193f56cfc70301ba1350c9d722a3c29f98f155eba30a9a5c27d2f78449325a1f",
+      "clips": [
+        "pilote-conduite",
+        "pilote-monter",
+        "pilote-descendre",
+        "tireur-monter",
+        "tireur-descendre",
+        "pilote-monter-miroir",
+        "pilote-descendre-miroir",
+        "tireur-monter-miroir",
+        "tireur-descendre-miroir"
+      ]
+    },
+    "lylu-civil": {
+      "file": "lylu-civil-v10.glb",
+      "sha256": "de23a58e397f4875a39bfabdfc23205d7e4f023d2860bbe7b46c982c7708c34b",
+      "clips": [
+        "pilote-conduite",
+        "pilote-monter",
+        "pilote-descendre",
+        "tireur-monter",
+        "tireur-descendre",
+        "pilote-monter-miroir",
+        "pilote-descendre-miroir",
+        "tireur-monter-miroir",
+        "tireur-descendre-miroir"
+      ]
+    }
+  },
+  "assetPolicy": "Retargeted in-game animation only. Do not redistribute FBX source."
+}

@@ -9,20 +9,20 @@ const deck=(id,a,b,c,d)=>Object.freeze({id,y:RD_ORIGIN.y,x1:RD_ORIGIN.x+b,z1:RD_
 export const RD_DECKS=Object.freeze([deck('rd-passerelle',-2.6,-.12,2.6,20.05),deck('rd-grotte',-15,20,15,60)]);
 const room=(id,name,a,b,c,d)=>{const r=deck(id,a,b,c,d);return Object.freeze({id,name,y:r.y,bounds:[r.x1,r.z1,r.x2,r.z2]});};
 export const RD_ROOMS=Object.freeze([
- room('rd-passerelle','Passerelle vers la deuxième grotte',-2.6,0,2.6,20),
- room('rd-labo','Laboratoire AEGIS — recherche et développement',3.45,22.4,14.55,45.6),
- room('rd-grotte','Deuxième grotte AEGIS',-15,20,15,60)
+ room('rd-passerelle','Sas / passerelle Zone A ↔ Zone B',-2.6,0,2.6,20),
+ room('rd-labo','Zone B — laboratoire de recherche et développement',3.45,22.4,14.55,45.6),
+ room('rd-grotte','Zone B — R&D',-15,20,15,60)
 ]);
 export const RD_AIRLOCK_DOORS=Object.freeze([{id:'a',z:2.4},{id:'b',z:7.6}].map(Object.freeze));
 export const RD_AIRLOCK_STATIONS=Object.freeze(RD_AIRLOCK_DOORS.flatMap(d=>[-1,1].map(side=>Object.freeze({
- id:'rd-sas-'+d.id+'-'+(side<0?'avant':'apres'),name:'Sas R&D · porte '+d.id.toUpperCase(),action:'Ouvrir / fermer la porte '+d.id.toUpperCase(),
+ id:'rd-sas-'+d.id+'-'+(side<0?'avant':'apres'),name:'Sas Zone A / Zone B · porte '+d.id.toUpperCase(),action:'Ouvrir / fermer la porte '+d.id.toUpperCase(),
  ...rdPoint(side*1.95,d.z+side*.70),room:'rd-passerelle',radius:2.45,rdDoor:d.id,rdSide:side,
 }))));
 // Standalone maintenance bay. This fictional hangar is sealed inside the
 // existing cavern perimeter; opening its doors never opens exterior terrain.
 export const RD_HANGAR=Object.freeze({x:-5.4,z:55,width:16.8,height:4.5,depth:.38,travel:4.65});
 export const RD_HANGAR_STATIONS=Object.freeze([-1,1].map(side=>Object.freeze({
- id:'rd-hangar-'+(side<0?'avant':'apres'),name:'Hangar · porte de maintenance',
+ id:'rd-hangar-'+(side<0?'avant':'apres'),name:'Zone B · hangar Shaheen — porte de maintenance',
  action:'Ouvrir / fermer la porte du hangar',...rdPoint(3.1,RD_HANGAR.z+side*1.1),
  room:'rd-grotte',radius:2.45,rdDoor:'hangar',rdSide:side,
 })));
@@ -34,7 +34,7 @@ export const RD_STATIONS=Object.freeze([
   'Les ingénieurs comparent les assemblages et les matériaux des prototypes dans les cellules d’essai IMPACT et THERMIQUE, sous observation derrière les vitrages. Aucun équipement n’est remis ici ; les tests ne modifient pas les réserves ni les tenues débloquées.')
 ]);
 const staff=(id,x,z)=>Object.freeze({id,...rdLabPoint(x,z),yaw:Math.PI});
-export const RD_STAFF=Object.freeze([staff('rd-research-nano',-6,38),staff('rd-research-armor',3.55,36.70)]);
+export const RD_STAFF=Object.freeze([staff('rd-research-nano',-5.3,34.84),staff('rd-research-armor',3.55,34.84)]);
 const box=(id,lx,lz,w,d,h,y=0,kind='rd-wall')=>({id,kind,...rdPoint(lx,lz,y),hx:d/2,hz:w/2,height:h,mantle:false,traversalFloor:true});
 const labBox=(id,lx,lz,w,d,h,y=0,kind='rd-wall')=>{const a=rdLabLocal(lx,lz);return box(id,a.x,a.z,d,w,h,y,kind);};
 export const RD_COLLIDERS=Object.freeze([

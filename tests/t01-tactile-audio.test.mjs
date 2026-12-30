@@ -46,6 +46,15 @@ test('T01 : doigt TIR capturé, mouvement hors du cercle, deuxième doigt et sé
  z.emit('click',{pointerType:'mouse',detail:1});assert.deepEqual(actions,['zoom','zoom']);
 });
 
+test('Safari : touchend avant pointerup valide une fois, touchcancel ne déclenche pas la sortie',()=>{
+ const win=new Element(),doc=new Element();doc.body=new Element();doc.createElement=()=>new Element();
+ globalThis.document=doc;globalThis.matchMedia=()=>({matches:true});globalThis.addEventListener=win.addEventListener.bind(win);
+ const actions=[],hud=monterHudT01({hero:'ghju',action:k=>actions.push(k)}),b=hud.racine.querySelector('[data-a=poste]');
+ const t={identifier:8,target:b,clientX:50,clientY:50};
+ b.emit('pointerdown');doc.emit('touchstart',{changedTouches:[t],touches:[t]});doc.emit('touchend',{changedTouches:[t],touches:[]});b.emit('pointerup');b.emit('click',{pointerType:'touch',detail:1});assert.deepEqual(actions,['poste']);
+ b.emit('pointerdown',{pointerId:2});doc.emit('touchstart',{changedTouches:[t],touches:[t]});doc.emit('touchcancel',{changedTouches:[t],touches:[]});b.emit('pointerup',{pointerId:2});assert.deepEqual(actions,['poste']);
+});
+
 function audioContext(){
  const c={state:'running',currentTime:0,sampleRate:32000,destination:{},sources:[],panners:[],gains:[],decodeAudioData:async b=>({duration:b.byteLength/64000,length:b.byteLength/2})};
  const param=()=>({value:0,setValueAtTime(v,t){this.value=v;},linearRampToValueAtTime(){},setTargetAtTime(){}});

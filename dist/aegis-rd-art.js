@@ -1,3 +1,5 @@
+import {installShaheenStation} from './shaheen-refuge-station.js?v=1';
+import {installRDZoneSignage} from './aegis-rd-zone-signage.js?v=2';
 import {RD_C_DOOR} from './aegis-rd-refuge-links.js?v=1';
 import {loadT01} from './aegis-t01.js?v=2';
 import {createRDResearch} from './aegis-rd-research.js?v=rd-astra-7';
@@ -10,16 +12,20 @@ export async function loadAegisRD(T,{low=false}={}){
  const url=new URL('./assets/aegis-rd/aile-rd.glb.gz?v=rd-cavern-z2-nox',import.meta.url);
  // Installation atomique du banc et de ses collisions. Une panne de son GLB
  // laisse le reste du laboratoire, le passage et le hangar utilisables.
- const [{root,byteLength},t01,cAsset,craft,apron]=await Promise.all([
+ const [{root,byteLength},t01,cAsset,craft,apron,shaheenConsole]=await Promise.all([
   readRDAsset(url),
   loadT01(T,async url=>(await readRDAsset(url)).root).catch(error=>{console.warn('AEGIS T-01 indisponible',error);return null;}),
   readRDAsset(new URL('./assets/aegis-rd/porte-c.glb.gz?v=1',import.meta.url)).catch(error=>{console.warn('AEGIS porte C conservée fermée dans le mur',error);return null;}),
   fetchGoeland(),
-  readRDAsset(new URL('./assets/aegis-rd/hangar-02.glb.gz?v=1',import.meta.url)).catch(error=>{console.warn('Fronton d’origine conservé',error);return null;})
+  readRDAsset(new URL('./assets/aegis-rd/hangar-02.glb.gz?v=1',import.meta.url)).catch(error=>{console.warn('Fronton d’origine conservé',error);return null;}),
+  readRDAsset(new URL('./assets/aegis-rd/pupitre-shaheen.glb.gz?v=1',import.meta.url)).catch(error=>{console.warn('Pupitre SHAHEEN indisponible',error);return null;})
  ]);
  const cPortal=cAsset?.root??null;if(cPortal){cPortal.userData.toujoursVu=true;cPortal.name='AEGIS / Porte future zone C — condamnée';cPortal.position.set(RD_C_DOOR.x,RD_C_DOOR.y,RD_C_DOOR.z);cPortal.rotation.y=RD_C_DOOR.yaw;cPortal.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=!low;o.userData.noWorldShadow=true;}});}
- root.name='AEGIS / deuxième grotte Blender — R&D';root.position.set(RD_ORIGIN.x,RD_ORIGIN.y,RD_ORIGIN.z);root.rotation.y=RD_ORIGIN.yaw;
+ root.name='AEGIS / ZONE B — R&D';root.position.set(RD_ORIGIN.x,RD_ORIGIN.y,RD_ORIGIN.z);root.rotation.y=RD_ORIGIN.yaw;
  const goeland=installHangarGoeland(root,craft,apron?.root);
+ // Keep the new Blender-built Shaheen fronton. Do not mask it or rename the old nodes before the replacement loader runs.
+ const signage=installRDZoneSignage(T,root,cPortal,{useNewHangar:!!(goeland&&apron?.root)});
+ const shaheenStation=installShaheenStation(root,shaheenConsole?.root,!!goeland);
  const doorNodes={};for(const id of ['A','B'])for(const side of ['L','R']){const name='RD_Door_'+id+'_'+side;doorNodes[name]=root.getObjectByName(name);}
  const airlock=createRDAirlock(doorNodes),statusMaterials={a:[],b:[]};
  const hangar=createRDHangar(root.getObjectByName('RD_Hangar_Gate'));
@@ -49,8 +55,8 @@ export async function loadAegisRD(T,{low=false}={}){
  }
  if(t01)root.add(t01.root);
  const research=createRDResearch(T,{low});
- const stats=()=>({loaded:true,meshes,triangles,bytes:byteLength,visible:root.visible,animatedMaterials:indicators.length,airlock:airlock.snapshot(),hangar:hangar.snapshot(),research:research.snapshot(),goeland:goeland?.snapshot()??null,t01:t01?.snapshot()??null,cPortal:!!cPortal});
- return {root,lights,stats,t01,goeland,cPortal,airlock,hangar,research,noxDiagnostic,update(p,wide=false,t=0){
+ const stats=()=>({loaded:true,meshes,triangles,bytes:byteLength,visible:root.visible,animatedMaterials:indicators.length,airlock:airlock.snapshot(),hangar:hangar.snapshot(),research:research.snapshot(),goeland:goeland?.snapshot()??null,shaheenStation:shaheenStation?.snapshot()??null,t01:t01?.snapshot()??null,cPortal:!!cPortal,signage});
+ return {root,lights,stats,t01,goeland,shaheenStation,cPortal,airlock,hangar,research,noxDiagnostic,update(p,wide=false,t=0){
   const l=rdLocal(p.x,p.z);root.visible=wide||(l.z>-15&&l.z<67&&Math.abs(l.x)<25&&Math.abs((p.elevation??p.y??0)-RD_ORIGIN.y)<7);
   lights.visible=root.visible&&(!wide||l.z>0);if(root.visible){updateDoorStatus();goeland?.update(l,wide);t01?.update(l,wide,t);}
   if(root.visible&&l.z>24)for(const {m,base,phase} of indicators)m.emissiveIntensity=base*(.91+.09*Math.sin(t*1.25+phase));
