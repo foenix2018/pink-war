@@ -48,7 +48,10 @@ function charge(id){
 function menage(i){const garde=new Set();for(let k=Math.max(0,i-1);k<PLANS.length&&k<=i+2;k++)if(PLANS[k].id)garde.add(PLANS[k].id);for(const id of garde)charge(id);for(const [id,e] of cache)if(!garde.has(id)){if(e.tex){gl.deleteTexture(e.tex);gl.deleteTexture(e.z);}cache.delete(id);}}
 function taille(){const r=toile.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2),l=Math.min(1600,Math.round(r.width*d)),h=Math.max(1,Math.round(l*r.height/Math.max(1,r.width)));if(toile.width!==l||toile.height!==h){toile.width=l;toile.height=h;}}
 const doux=x=>x*x*(3-2*x);
-function camera(p,dt){const k=Math.min(1,Math.max(0,dt/p.d)),e=.35*k+.65*doux(k),[a,b]=p.m??[[0,0,1],[0,0,1]],m=reduit?0:1,mi=i=>a[i]+(b[i]-a[i])*(m?e:.5);return [mi(0)*(m||.3),mi(1),Math.max(1.03,mi(2))*1.02,m*(mi(2)-1)*.35];}
+// Le zoom de départ laisse juste la marge du déplacement et du relief : aucun bord d'image étiré à l'écran.
+function camera(p,dt){const k=Math.min(1,Math.max(0,dt/p.d)),e=.35*k+.65*doux(k),[a,b]=p.m??[[0,0,1],[0,0,1]],m=reduit?0:1,mi=i=>a[i]+(b[i]-a[i])*(m?e:.5);
+ const M=Math.max(...[a,b].flatMap(c=>[Math.abs(c[0]),Math.abs(c[1])])),w=Math.max(a[2],b[2])-1,marge=.5/(.5-.93*M-.12*Math.abs(w)-.004)/Math.min(a[2],b[2]);
+ return [mi(0)*(m||.3),mi(1),mi(2)*Math.max(1.01,marge),m*(mi(2)-1)*.35];}
 const effets=p=>[p.fx==='alerte'?1:0,p.fx==='ordre'?1:0,p.fx==='capsules'?1:.25];
 const lie=(u,x)=>{gl.activeTexture(gl.TEXTURE0+u);gl.bindTexture(gl.TEXTURE_2D,x||vide);};
 function dessine({i,p,t:dt}){
