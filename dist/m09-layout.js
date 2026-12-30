@@ -1,3 +1,5 @@
+import {BASSINS_SOLIDS} from './m09-bassins-solids.js?v=bassins1';
+import {VERRIERES_SOLIDS} from './m09-verrieres-solids.js?v=verrieres1';
 import {authoredRound} from './authored-patrol.js';
 import {attachGardenRailShots} from './m09-rail-shots.js';
 import {cultureTubeCollisions} from './m09-botanical-plan.js';
@@ -96,4 +98,4 @@ export const ENCOUNTERS=Object.freeze({
 
 let midSpacesCache=null;
 export function midChapterSpaces(){if(!midSpacesCache){const t=createTraversal(),routes=DATA.links.flatMap(l=>{const [a,b]=linkEnds(l),n=Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/1.5);return Array.from({length:n+1},(_,i)=>{const p=linkPoint(l,i/n);return [p.x,p.height,p.z]});});midSpacesCache=planMidChapter({chapter:9,areas:AREAS.map(p=>({...p,height:p.height??p.y??0})),base:baseBuildCollisions({open:DOORS.map(d=>d.id)}),interactions:INTERACTIONS,encounters:ENCOUNTERS,supplies:SUPPLIES,stages:STAGES,doors:DOORS.map(d=>({...d,fixed:d.fixed??(d.axis==='x'?d.z:d.x),centre:d.centre??(d.axis==='x'?d.x:d.z)})),heightAt:(x,z,y)=>t.height(x,z,0,y),specs:[["research","bench","PINK / ANALYSES BOTANIQUES"],["pavilion","bench","JANUS / CULTURES"],["control","server","ORDRE / DISTRIBUTION OPTIQUE"],["extraction","control","AEGIS / LOGISTIQUE"]],routes});}return midSpacesCache;}
-export function buildCollisions(options={}){return [...baseBuildCollisions(options),...chapterSpaceCollisions(midChapterSpaces()),...reunionWalls(options.reunionBroken)];}
+export function buildCollisions(options={}){return [...baseBuildCollisions(options),...chapterSpaceCollisions(midChapterSpaces()),...reunionWalls(options.reunionBroken),...VERRIERES_SOLIDS,...BASSINS_SOLIDS];}

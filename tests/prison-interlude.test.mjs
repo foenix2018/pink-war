@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {ArenaGame} from '../dist/game-logic.js';
 import {advancePrisonState,newPrisonState,normalizePrisonState,prisonColliders,OBJECTIVES,readPrisonProgress,savePrisonProgress,CELLS,CAPTIVE,EXIT,ISOLATION,GATE_VENT,GATE_SURVEILLANCE,GATE_SERVICE,RELEASED,objectiveAt,createPrisonTraversal,rescueSuitChoice,scanExposure,prisonGrappleAim,createPrisonMantle,advancePrisonMantle} from '../dist/prison-state.js';
-const manifest=JSON.parse(readFileSync(process.env.PW_PRISON_MANIFEST || new URL('../dist/assets/prison/prison-collisions.json',import.meta.url)));
+const manifest=JSON.parse(readFileSync(process.env.PW_PRISON_MANIFEST || new URL('../dist/assets/prison/prison-v93-collisions.json',import.meta.url)));
 test('V68 checkpoint migration preserves routing identity and completed saves',()=>{
  const old={version:1,started:true,returnCharacter:'ghju',stage:3,captureSuit:5,completed:false,opened:[CAPTIVE]};
  const s=normalizePrisonState(old);assert.equal(s.stage,0);assert.equal(s.layoutVersion,3);assert.equal(s.captureSuit,5);assert.equal(s.started,true);assert.equal(s.returnCharacter,'ghju');assert.deepEqual(s.opened,[]);
@@ -49,7 +49,7 @@ test('ArenaGame real collision: closed hatch blocks roof; standing cannot enter 
  g.player.crouched=true;move(g,650);assert.ok(g.player.z<104.2&&g.player.elevation>7.9,'crouched roof transition '+JSON.stringify(g.player));
 });
 test('ArenaGame real floor: both sloped connections walk cleanly between roof and underground',()=>{
- const {g,traversal}=fixture([GATE_VENT,GATE_SURVEILLANCE,GATE_SERVICE]);
+ const {g,traversal}=fixture([GATE_VENT,GATE_SURVEILLANCE,GATE_SERVICE,"Door_Sewer_In","Door_Sewer_Out"]);
  assert.equal(traversal.height(0,93),8);assert.ok(Math.abs(traversal.height(0,68)+3)<.001);assert.ok(Math.abs(traversal.height(0,43)+3)<.001);assert.ok(Math.abs(traversal.height(0,29))<.001);
  place(g,0,92,7.56);move(g,820);assert.ok(g.player.z<67&&g.player.elevation>-3.05&&g.player.elevation<-2.9,JSON.stringify(g.player));
  move(g,1150);assert.ok(g.player.z<29&&g.player.elevation>-.1&&g.player.elevation<.1,JSON.stringify(g.player));
@@ -111,7 +111,7 @@ test('Native held double jump powers jetpack across void; real landing is requir
  assert.ok(used,'native jetpack did not start');assert.ok(coastJetpackLanded(g,gap,used),JSON.stringify(g.player));assert.ok(!coastJetpackLanded(g,gap,false));
 });
 test('Falling into the water hits death threshold, checkpoint remains the last balcony',async()=>{
- const {coastFall,coastCheckpoint}=await import('../dist/prison-state.js');const {g}=fixture([]);place(g,2,192,-19);g.player.grounded=false;for(let i=0;i<240&&!coastFall(g.player);i++)g.step(1/60,{x:0,z:0});assert.ok(coastFall(g.player));assert.deepEqual(coastCheckpoint({coast:2}),{x:7,y:-19,z:198});
+ const {coastFall,coastCheckpoint}=await import('../dist/prison-state.js');const {g}=fixture([]);place(g,-8,224,-28);let groundedBefore=g.player.grounded;for(let i=0;i<400&&!coastFall(g.player);i++)g.step(1/60,{x:0,z:1,yaw:0});assert.ok(groundedBefore&&g.player.z>228&&!g.player.grounded&&coastFall(g.player),JSON.stringify(g.player));assert.deepEqual(coastCheckpoint({coast:0}),{x:-8,y:-28,z:224});assert.deepEqual(coastCheckpoint({coast:2}),{x:7,y:-19,z:198});
 });
 test('Final coastal ramp and frontier aperture are continuously walkable',()=>{
  const {g}=fixture([]);place(g,0,159.9,-4.4);move(g,260);assert.ok(g.player.z<151&&Math.abs(g.player.elevation)<.06,JSON.stringify(g.player));

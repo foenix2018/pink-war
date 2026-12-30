@@ -1,3 +1,4 @@
+import {helixEnvelopeCollisions} from './m10-enveloppes-plan.js?v=1';
 import {HELIX_ANNEXE_FIXTURES} from './m10-refonte-annexe-v195.js?v=195';
 import {HELIX_QUAI_FIXTURES} from './m10-refonte-quai-v194.js?v=194';
 import {HELIX_EDGE_FIXTURES} from './m10-refonte-terrasses-v193.js?v=193';
@@ -142,4 +143,4 @@ export const READINGS=Object.freeze([
  {id:'liaison-kessler',x:-6,z:-55,y:12,radius:2.2,label:'RELIRE L’HISTORIQUE DE LA LIAISON',after:'kessler'}
 ].map(Object.freeze));
 const posteBox=()=>{const v=VEILLE_POST;return box('poste de recherche',v.x-v.desk.hx,v.x+v.desk.hx,v.z-v.desk.hz,v.z+v.desk.hz,v.y,v.desk.height);};
-export function buildCollisions(options={}){return [...baseBuildCollisions(options).map(c=>c.kind==='rail liaison'||c.kind==='rail AEGIS'?attachMidRailShots(10,c):c),...chapterSpaceCollisions(midChapterSpaces()),posteBox(),...HELIX_SERVICE_BAYS,...HELIX_HALL_FIXTURES,...HELIX_EDGE_FIXTURES,...HELIX_QUAI_FIXTURES,...HELIX_ANNEXE_FIXTURES];}
+export function buildCollisions(options={}){return [...(options.linksReady===false?[]:helixEnvelopeCollisions()),...baseBuildCollisions(options).map(c=>c.kind==='rail liaison'||c.kind==='rail AEGIS'?attachMidRailShots(10,c):c),...chapterSpaceCollisions(midChapterSpaces()),posteBox(),...HELIX_SERVICE_BAYS,...HELIX_HALL_FIXTURES,...HELIX_EDGE_FIXTURES,...HELIX_QUAI_FIXTURES,...HELIX_ANNEXE_FIXTURES];}

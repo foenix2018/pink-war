@@ -165,6 +165,17 @@ export function createFamilyMemory(T,{root,light,compact}){
  a.build(stage);for(const q of a.items)q.geometry.dispose();geo.push(...a.meshes.map(o=>o.geometry));
  const sideLights=[light(-36,32.8,-116.2,0xff89bd,0,16),light(-13.95,32.8,-116.2,0x77caff,0,16)];
  let loaded=false,disposed=false,at=-1,lastActive=false,seen=false;
+ // Existing physical steel scan is shared with the memory-frame hardware only.
+ // Domestic wood, printed photo, child silhouettes and all reveal timing stay.
+ function applyEquipmentSurface(surface){
+  if(disposed||!surface?.map)return false;
+  for(const [mat,color,normal,rough] of [[steel,0x9fb3bb,.35,.72],[graphite,0x71899a,.30,.68],[bronze,0xc6a085,.27,.68]]){
+   mat.map=surface.map;mat.normalMap=surface.normalMap||null;mat.roughnessMap=surface.roughnessMap||null;
+   mat.color.setHex(color);mat.normalScale.set(normal,normal);mat.roughness=rough;mat.needsUpdate=true;
+  }
+  return true;
+ }
+
  const ready=new T.TextureLoader().loadAsync(new URL(MEMORY_TEXTURE,import.meta.url).href).then(src=>{
   if(disposed){src.dispose();return;}
   textures.push(src);src.colorSpace=T.SRGBColorSpace;
@@ -192,7 +203,7 @@ export function createFamilyMemory(T,{root,light,compact}){
    if(i>0)sideLights[i-1].intensity=alpha*(compact?17:24);
   }
  }
- return{ready,update,stats:()=>({loaded,phase:familyPhase(at,seen),visible:displays.filter(d=>d.screen.visible).map(d=>d.kind),batches:a.meshes.length}),dispose(){
+ return{ready,update,applyEquipmentSurface,stats:()=>({loaded,phase:familyPhase(at,seen),visible:displays.filter(d=>d.screen.visible).map(d=>d.kind),batches:a.meshes.length}),dispose(){
   disposed=true;stage.removeFromParent();for(const t of textures)t.dispose();for(const m of mats)m.dispose();for(const g of geo)g.dispose();
  }};
 }

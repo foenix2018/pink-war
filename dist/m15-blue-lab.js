@@ -26,6 +26,17 @@ export function createBlueLab(T,{root,light,concrete,floor,compact=false}){
  };
  M.concrete.color.setHex(0x64666a);M.concrete.roughness=.91;M.slab.color.setHex(0x46525b);M.slab.roughness=.34;
  const owned=new Set(),mapped=[],states=new Map(),fixedFrames=new Set();let atlas,disposed=false,surfaceReady=false;
+ // N15 V99: reuse the already resident, physically scanned steel of the corridor.
+ // No map clones, no additional decode, no new light/geometry runtime allocation.
+ function applyEquipmentSurface(surface){
+  if(disposed||!surface?.map)return false;
+  for(const [mat,color,normal,rough] of [[M.alloy,0xc0cbd2,.45,.56],[M.edge,0x9ca8af,.38,.76],[M.dark,0x657785,.32,.82]]){
+   mat.map=surface.map;mat.normalMap=surface.normalMap||null;mat.roughnessMap=surface.roughnessMap||null;
+   mat.color.setHex(color);mat.normalScale.set(normal,normal);mat.roughness=rough;mat.needsUpdate=true;
+  }
+  return true;
+ }
+
  const unit=new T.BoxGeometry(1,1,1),ball=new T.SphereGeometry(1,compact?10:18,compact?7:13),cyl=new T.CylinderGeometry(1,1,1,compact?8:12);
  const d=new T.Object3D(),up=new T.Vector3(0,1,0),buckets=new Map();
  function stash(parent,mat,g,x,y,z,sx=1,sy=1,sz=1,rotation=null){
@@ -95,8 +106,8 @@ export function createBlueLab(T,{root,light,concrete,floor,compact=false}){
    cube(lab,M.alloy,X+side*6.01,Y+yy,Z+4.12,1.30,.067,.065);
   }
   for(let j=0;j<4;j++)cube(lab,M.seal,inner,Y+.23+j*1.42,Z,.083,.045,8.64);
-  light(X+side*5.1,Y+6.8,Z,0xed3c4e,15,7.3);
-  light(X+side*5.4,Y+3.78,Z+.05,0xb6cddb,21,6.6);
+  light(X+side*5.1,Y+6.8,Z,0xed3c4e,12,7.3);
+  light(X+side*5.4,Y+3.78,Z+.05,0xc2d7e5,18,6.6);
   // Articulated maintenance arm on each bench, with visible pins and a folded tool.
   const A=[X+side*6.10,Y+1.30,Z-.02],B=[X+side*6.05,Y+2.44,Z-.59],C=[X+side*5.77,Y+2.01,Z+.14],E=[X+side*5.64,Y+1.70,Z+.16];
   cube(lab,M.alloy,X+side*6.15,Y+1.03,Z+.58,1.04,.065,2.34);
@@ -271,6 +282,6 @@ export function createBlueLab(T,{root,light,concrete,floor,compact=false}){
   atlas=t;t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;
   for(const m of mapped){m.material.map=t;m.material.needsUpdate=true;m.visible=true;}surfaceReady=true;
  }).catch(()=>{});
- return{root:lab,states,ready,stats:()=>({ceilingVaults,batches,triangles,surfaceReady,pods:[...states].map(([id,s])=>({id,open:s.open,body:s.figure.visible,blue:s.color}))}),
+ return{root:lab,states,ready,applyEquipmentSurface,stats:()=>({ceilingVaults,batches,triangles,surfaceReady,pods:[...states].map(([id,s])=>({id,open:s.open,body:s.figure.visible,blue:s.color}))}),
  dispose(){disposed=true;technical.dispose();lab.removeFromParent();atlas?.dispose();for(const d of owned)d.dispose();for(const m of mapped)m.material.dispose();for(const m of Object.values(M))m.dispose();for(const s of states.values())s.indicatorMat.dispose();}};
 }

@@ -1,11 +1,10 @@
+import {RD_C_DOOR} from './aegis-rd-refuge-links.js?v=1';
+import {loadT01} from './aegis-t01.js?v=1';
 import {createRDResearch} from './aegis-rd-research.js?v=rd-astra-7';
 import {createRDAirlock} from './aegis-rd-airlock.js';
 import {createRDHangar} from './aegis-rd-hangar.js';
 import {RD_ORIGIN,rdPoint,rdLabPoint,rdLocal} from './aegis-rd-layout.js?v=rd5-z2';
-// The entire wing comes from the same Blender-authored GLB. No placeholder
-// geometry is invented; if the asset is absent, the old aperture stays closed.
-export async function loadAegisRD(T,{low=false}={}){
- const url=new URL('./assets/aegis-rd/aile-rd.glb.gz?v=rd-cavern-z2-nox',import.meta.url);
+async function readRDAsset(url){
  const r=await fetch(url);if(!r.ok)throw Error('AEGIS R&D indisponible ('+r.status+')');
  let bytes=await r.arrayBuffer();
  const magic=new Uint8Array(bytes,0,Math.min(3,bytes.byteLength));
@@ -16,6 +15,18 @@ export async function loadAegisRD(T,{low=false}={}){
  if(bytes.byteLength<20||new DataView(bytes).getUint32(0,true)!==0x46546c67||new DataView(bytes).getUint32(8,true)!==bytes.byteLength)throw Error('GLB R&D invalide');
  const {GLTFLoader}=await import('./vendor/s19-gltf-loader.js');
  const byteLength=bytes.byteLength;const asset=await new GLTFLoader().parseAsync(bytes,new URL('.',url).href),root=asset.scene;bytes=null;
+ return {root,byteLength};
+}
+export async function loadAegisRD(T,{low=false}={}){
+ const url=new URL('./assets/aegis-rd/aile-rd.glb.gz?v=rd-cavern-z2-nox',import.meta.url);
+ // Installation atomique du banc et de ses collisions. Une panne de son GLB
+ // laisse le reste du laboratoire, le passage et le hangar utilisables.
+ const [{root,byteLength},t01,cAsset]=await Promise.all([
+  readRDAsset(url),
+  loadT01(T,async url=>(await readRDAsset(url)).root).catch(error=>{console.warn('AEGIS T-01 indisponible',error);return null;}),
+  readRDAsset(new URL('./assets/aegis-rd/porte-c.glb.gz?v=1',import.meta.url)).catch(error=>{console.warn('AEGIS porte C conservée fermée dans le mur',error);return null;})
+ ]);
+ const cPortal=cAsset?.root??null;if(cPortal){cPortal.userData.toujoursVu=true;cPortal.name='AEGIS / Porte future zone C — condamnée';cPortal.position.set(RD_C_DOOR.x,RD_C_DOOR.y,RD_C_DOOR.z);cPortal.rotation.y=RD_C_DOOR.yaw;cPortal.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=!low;o.userData.noWorldShadow=true;}});}
  root.name='AEGIS / deuxième grotte Blender — R&D';root.position.set(RD_ORIGIN.x,RD_ORIGIN.y,RD_ORIGIN.z);root.rotation.y=RD_ORIGIN.yaw;
  const doorNodes={};for(const id of ['A','B'])for(const side of ['L','R']){const name='RD_Door_'+id+'_'+side;doorNodes[name]=root.getObjectByName(name);}
  const airlock=createRDAirlock(doorNodes),statusMaterials={a:[],b:[]};
@@ -44,11 +55,12 @@ export async function loadAegisRD(T,{low=false}={}){
  for(const [x,z,c,intensity,radius] of [[-2.8,29,0xf7f5eb,94,15],[-7,41,0xffeccf,108,14],[8,34,0xe7f4ff,70,12]]){
   const q=rdPoint(x,z,z===48.4?5.8:4.7),l=new T.PointLight(c,intensity,radius,2);l.position.set(q.x,q.y,q.z);lights.add(l);
  }
+ if(t01)root.add(t01.root);
  const research=createRDResearch(T,{low});
- const stats=()=>({loaded:true,meshes,triangles,bytes:byteLength,visible:root.visible,animatedMaterials:indicators.length,airlock:airlock.snapshot(),hangar:hangar.snapshot(),research:research.snapshot()});
- return {root,lights,stats,airlock,hangar,research,noxDiagnostic,update(p,wide=false,t=0){
+ const stats=()=>({loaded:true,meshes,triangles,bytes:byteLength,visible:root.visible,animatedMaterials:indicators.length,airlock:airlock.snapshot(),hangar:hangar.snapshot(),research:research.snapshot(),t01:t01?.snapshot()??null,cPortal:!!cPortal});
+ return {root,lights,stats,t01,cPortal,airlock,hangar,research,noxDiagnostic,update(p,wide=false,t=0){
   const l=rdLocal(p.x,p.z);root.visible=wide||(l.z>-15&&l.z<67&&Math.abs(l.x)<25&&Math.abs((p.elevation??p.y??0)-RD_ORIGIN.y)<7);
-  lights.visible=root.visible&&(!wide||l.z>0);if(root.visible)updateDoorStatus();
+  lights.visible=root.visible&&(!wide||l.z>0);if(root.visible){updateDoorStatus();t01?.update(l,wide,t);}
   if(root.visible&&l.z>24)for(const {m,base,phase} of indicators)m.emissiveIntensity=base*(.91+.09*Math.sin(t*1.25+phase));
  }};
 }

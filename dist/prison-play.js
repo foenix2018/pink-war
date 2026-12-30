@@ -30,6 +30,7 @@ import {campaignHeroMotion,resetCampaignHeroMotion} from './campaign-hero-motion
 import {heroFlightFlags,createHeroCapabilityAudio} from './hero-capabilities.js';
 import {createPrisonCoastWater,prisonBatchVisible} from './prison-coast-water.js?v=73';
 import {createNatureAudio} from './nature-audio.js';
+import {createPrisonCoastGround,createPrisonCoastSurf} from './prison-coast-audio.js?v=97';
 import {createCompatibleRenderer,graphicsProfile,renderPixelRatio} from './renderer-policy.js';
 import {weaponOptic,attachViewmodelLight} from './weapons.js';
 import {aimSensitivity,magnifiedFov,flatSightPose} from './optics.js';
@@ -45,7 +46,9 @@ import {createRefugeHeroTextureLoader} from './refuge-hero-textures.js';
 import {createHumanActor,loadHumanBody,loadHumanClips} from './human-actor.js';
 import {showMissionFailure} from './mission-failure.js';
 import {prisonCampaignReplay} from './prison-campaign-route.js';
-import {PRISON_KEY_PREFIX,GUARDS,CELLS,CAPTIVE,PRISONER_PLAN,COAST_DONE,COAST_OBJECTIVES,COAST_STORIES,coastObjective,coastCheckpoint,beginCoastLedge,holdCoastLedge,coastJetpackLanded,coastFall,APPROACH,approachObjective,currentObjective,RELEASED,ISOLATION,EXIT,CHECKPOINTS,OBJECTIVES,STORIES,objectiveAt,advancePrisonState,newPrisonState,normalizePrisonState,readPrisonProgress,savePrisonProgress,prisonColliders,createPrisonTraversal,rescueSuitChoice,scanExposure,prisonGrappleAim,createPrisonMantle,advancePrisonMantle,prisonResumeURL,prisonCameraFraction,nearbyPrisonLadder,beginPrisonLadder,stepPrisonLadder,coastMilestone} from './prison-state.js?v=v73-nav-v78';
+import {createPrisonSecurityDoors} from './prison-security-doors.js?v=95';
+import {createPrisonSpherePuzzles,normalizeSpherePuzzleProgress,requiredSpherePuzzle,spherePuzzleRule,spherePuzzleSolved,markSpherePuzzleSolved} from './prison-sphere-puzzles.js?v=95';
+import {PRISON_KEY_PREFIX,GUARDS,CELLS,CAPTIVE,PRISONER_PLAN,COAST_DONE,COAST_OBJECTIVES,COAST_STORIES,coastObjective,coastCheckpoint,beginCoastLedge,holdCoastLedge,coastJetpackLanded,coastFall,APPROACH,approachObjective,currentObjective,RELEASED,ISOLATION,EXIT,CHECKPOINTS,OBJECTIVES,STORIES,objectiveAt,advancePrisonState,newPrisonState,normalizePrisonState,readPrisonProgress,savePrisonProgress,prisonColliders,createPrisonTraversal,rescueSuitChoice,scanExposure,prisonGrappleAim,createPrisonMantle,advancePrisonMantle,prisonResumeURL,prisonCameraFraction,nearbyPrisonLadder,beginPrisonLadder,stepPrisonLadder,coastMilestone} from './prison-state.js?v=v73-nav-v78-shaheen-v91';
 const $=id=>document.getElementById(id);
 const query=new URLSearchParams(location.search);
 const compatible=new URL(location.href);compatible.searchParams.set('renderer','webgl');$('compat').href=compatible.href;
@@ -54,7 +57,7 @@ const returnCharacter=query.get('returnCharacter')==='ghju'?'ghju':'lylu',hero='
 document.documentElement.dataset.universe='blue';
 let campaign=query.get('source')==='campaign'&&!prisonCampaignReplay(location.search)&&!query.has('debug')&&query.get('official')!=='0';
 if(!campaign)query.set('replay','1');
-let state=readPrisonProgress(campaign?localStorage:sessionStorage,returnCharacter,{resume:query.get('resume')!=='0'});
+let state=normalizeSpherePuzzleProgress(readPrisonProgress(campaign?localStorage:sessionStorage,returnCharacter,{resume:query.get('resume')!=='0'}));
 const store=()=>campaign?localStorage:sessionStorage;
 const custody=readRefugeCycle(returnCharacter),lyluNano=readNanoProfile('lylu'),ghjuNano=readNanoProfile('ghju'),lyluRefuge=readHideoutProfile('lylu');
 const captureSuit=query.get('capturedSuit')||query.get('suit')||state.captureSuit||(custody?.phase==='deployed'&&custody?.level===13?custody.suit:null);
@@ -66,23 +69,41 @@ const profile=graphicsProfile({userAgent:navigator.userAgent,platform:navigator.
 let scene,camera,renderer,canvas=$('game'),game,world,rig,ghju,weapon,hud,touch,pause,fx,destruction,armor,companion,gaby,civilians=[],factory,manifest,loading,audio,framePending=false;
 let running=false,paused=false,view=readPreferredView(),yaw=0,pitch=0,aimBlend=0,heldFire=false,mouseAim=false,sprintTouch=false,fireEdge=false,jump=false,crouch=false,melee=false,charge=false,last=0;
 const heroAudio=createHeroCapabilityAudio(()=>soundEnabled&&audio?.state==='running'?audio:null);
-const keys=new Set(),pad=createPinkWarsInput(),cover=createPlayerCover(),feel=createWeaponFeel(),fireBuffer=createFireBuffer(),footfalls=createMissionFootfallAudio({surfaces:['concrete','metal']});
+const keys=new Set(),pad=createPinkWarsInput(),cover=createPlayerCover(),feel=createWeaponFeel(),fireBuffer=createFireBuffer(),footfalls=createMissionFootfallAudio({surfaces:['metal','concrete','sand','stone']});
 const enemyMeshes=new Map(),bulletMeshes=new Map(),doors=new Map(),pendingDoors=new Set();
+let securityDoors=null,spherePuzzles=null,sphereView=null,sphereOpticLight=null;
+const sphereIndicators=new Map();const sphereBusy=()=>!!sphereView;
 let soundEnabled=true;try{soundEnabled=JSON.parse(localStorage.getItem('rosee-settings')||'{}').sound!==false;}catch{}
-let story=[],line=null,lineTimer=0,stageTime=0,failed=false,traversal,scannerActors=[],cameraScanners=[],suspicion=0,alarmAt=0,nextPressure=0,aircraft=null,rotor=null,skyLight=null,localLight=null,aircraftAge=0,evacuation=null,convoyReady=false,aircraftReady=false,priorVentView=null,goelandPromise=null,goelandLoaded=false,worldBatches=[],worldLODNames=new Set(),mantleAssist=null,grappleFlight=false,nativeGrapple=null,isolationReveal=0,goelandAsset=null,goelandHarnesses=[],goelandRendu=null,detaineePromise=null,detaineesReady=false,heroTextureLoader=null,activeAnchor=null,coastLedgeActive=null,coastJetUsed=false,coastNature=null,coastWater=null,coastFog=null,fpsClimbMeshes=[],moonCoast=null;
+let story=[],line=null,lineTimer=0,stageTime=0,failed=false,traversal,scannerActors=[],cameraScanners=[],suspicion=0,alarmAt=0,nextPressure=0,aircraft=null,rotor=null,skyLight=null,localLight=null,aircraftAge=0,evacuation=null,convoyReady=false,aircraftReady=false,priorVentView=null,goelandPromise=null,goelandLoaded=false,worldBatches=[],worldLODNames=new Set(),mantleAssist=null,grappleFlight=false,nativeGrapple=null,isolationReveal=0,goelandAsset=null,goelandHarnesses=[],goelandRendu=null,detaineePromise=null,detaineesReady=false,heroTextureLoader=null,activeAnchor=null,coastLedgeActive=null,coastJetUsed=false,coastNature=null,coastSurf=null,coastGround=null,coastWater=null,coastFog=null,fpsClimbMeshes=[],moonCoast=null;
 const materials=(blue=true)=>{const m=(color,roughness=.55,metalness=.5)=>new T.MeshStandardMaterial({color,roughness,metalness}),g=color=>new T.MeshBasicMaterial({color,toneMapped:false});return {monster:m(0x3d4955),monsterFace:m(0x121720),dark:m(0x121a25),iron:m(0x3b4752),black:m(0x071019),cyan:g(0xff3a4c),white:g(0xc2e5eb),armor:m(blue?0x356fa6:0xb64472),armorLight:m(0xb6d9e8),steel:m(0x3b4752),rose:g(blue?0x4da8ff:0xff4fa1),pale:g(0xffc2c8),violet:g(0xff6a3d)}};
-function configureCollisions(){game.replaceObstacles(prisonColliders(manifest,state.opened.filter(n=>!pendingDoors.has(n))));}
+const securityAuthorized=name=>state.coast>=COAST_DONE&&state.approach>=2&&state.stage>=3&&(name==='Door_Sewer_In'?spherePuzzleSolved(state,'sewer-in'):name==='Door_Sewer_Out'?spherePuzzleSolved(state,'sewer-out'):false);
+function configureCollisions(){game.replaceObstacles(prisonColliders(manifest,[...state.opened.filter(n=>!pendingDoors.has(n)),...(securityDoors?.openNames()||[])]));}
+function securityActors(){
+ const actors=game.enemies.filter(e=>e.hp>0);
+ for(const root of [companion?.root,gaby?.root,ghju?.model?.root,...civilians.map(c=>c.actor?.root)])if(root?.visible&&root.position){
+  const p=root.position;actors.push({x:p.x,z:p.z,elevation:p.y,bodyHeight:1.8,radius:.55});
+ }
+ return actors;
+}
 
 function syncDoors(snap=false){
- for(const [name,d] of doors){const open=state.opened.includes(name);d.target=open?1:0;if(snap){d.f=d.target;d.node.position.copy(d.base).addScaledVector(d.slide,d.f);}else if(Math.abs(d.f-d.target)>.001)pendingDoors.add(name);}
+ if(snap)securityDoors?.reset();
+ for(const [name,d] of doors){
+  if(securityDoors?.has(name)){if(snap){d.f=d.target=0;d.node.position.copy(d.base);}continue;}
+  const open=state.opened.includes(name);d.target=open?1:0;if(snap){d.f=d.target;d.node.position.copy(d.base).addScaledVector(d.slide,d.f);}else if(Math.abs(d.f-d.target)>.001)pendingDoors.add(name);}
  configureCollisions();
 }
 function updateDoors(dt){
- let changed=false;
- for(const [name,d] of doors){d.f=d.target>d.f?Math.min(d.target,d.f+dt/(name.startsWith('Door_Isolation')?1.5:.65)):Math.max(d.target,d.f-dt/(name.startsWith('Door_Isolation')?1.5:.65));d.node.position.copy(d.base).addScaledVector(d.slide,d.f);
+ const securityChanged=securityDoors?.step(dt,{authorized:securityAuthorized,player:game.player,actors:securityActors})||false;
+ let changed=securityChanged;
+ for(const [name,d] of doors){
+  if(securityDoors?.has(name)){d.f=securityDoors.fraction(name);d.node.position.copy(d.base).addScaledVector(d.slide,d.f);continue;}
+  d.f=d.target>d.f?Math.min(d.target,d.f+dt/(name.startsWith('Door_Isolation')?1.5:.65)):Math.max(d.target,d.f-dt/(name.startsWith('Door_Isolation')?1.5:.65));d.node.position.copy(d.base).addScaledVector(d.slide,d.f);
   if(Math.abs(d.f-d.target)<.001&&pendingDoors.delete(name))changed=true;
  }
  if(changed)configureCollisions();
+ // The closing collider is active before the next draw, including the boom.
+ if(securityChanged&&running&&!isolationReveal&&!evacuation&&!sphereBusy())updateCamera();
 }
 let ladderActive=null,cameraFloorBoxes=[];
 function installApproachGrapple(){
@@ -232,7 +253,7 @@ function poseGoeland(y,dt,visible){
  for(const h of goelandHarnesses){const local=aircraft.worldToLocal(new T.Vector3(h.x,y-5,-80+h.z));h.group.position.copy(local);h.group.visible=true;h.group.updateWorldMatrix(true,true);for(const {s,mesh} of h.cables){const a=new T.Vector3(h.x+s*.22,.10,h.z+.06),b=h.group.position.clone().add(new T.Vector3(s*.23,.66,.06)),d=a.clone().sub(b);mesh.position.copy(a).add(b).multiplyScalar(.5);mesh.scale.set(1,d.length(),1);mesh.quaternion.setFromUnitVectors(goelandUp,d.normalize());mesh.visible=true;}}
 }
 function updateAircraft(dt){if(!goelandLoaded||!aircraft)return;const visible=state.stage>=9;if(!visible){aircraft.visible=false;return;}aircraftAge+=dt;const y=state.stage>=10?Math.max(6.12,10-aircraftAge*1.1):10;poseGoeland(y,dt,true);}
-function beginExtraction(){running=false;heroAudio.stop();coastNature?.mute();clearInput();document.body.classList.add('prison-extraction');$('notice').style.display='none';skyLight.position.set(-12,18,-69);skyLight.target.position.set(0,5,-80);document.exitPointerLock?.();hud.setVisible(false);pause.setVisible(false);evacuation={age:0,y:aircraft?.position.y||6.12,dialogue:-1};rig.model.root.visible=true;weapon.visible=false;camera.fov=60;camera.updateProjectionMatrix();$('subtitle').textContent='GHJU : On ne peut pas les laisser là.';$('subtitle').style.display='block';}
+function beginExtraction(){running=false;heroAudio.stop();coastNature?.mute();coastSurf?.mute();footfalls.reset();clearInput();document.body.classList.add('prison-extraction');$('notice').style.display='none';skyLight.position.set(-12,18,-69);skyLight.target.position.set(0,5,-80);document.exitPointerLock?.();hud.setVisible(false);pause.setVisible(false);evacuation={age:0,y:aircraft?.position.y||6.12,dialogue:-1};rig.model.root.visible=true;weapon.visible=false;camera.fov=60;camera.updateProjectionMatrix();$('subtitle').textContent='GHJU : On ne peut pas les laisser là.';$('subtitle').style.display='block';}
 function stepExtraction(dt){const ev=evacuation;if(!ev)return;ev.age+=dt;const lift=Math.max(0,ev.age-3.0)*1.25;poseGoeland(ev.y+lift,dt,true);const gy=lift,prig=rig.model.root,g=ghju.model.root;
  // Reuse the stock N16 suspension pose and its real harness contact points.
  for(const [i,actor] of [ghju.model,rig.model].entries()){const h=goelandHarnesses[i],x=i===0?-.78:.78;actor.root.position.set(x,gy,-80.25);actor.root.rotation.y=Math.PI;actor.root.visible=true;actor.gun.visible=false;const grip=Math.min(1,ev.age/.7),contacts=[.23,-.23].map(x=>h.group.localToWorld(new T.Vector3(x,.14,.065)).toArray());const fall={w:grip,poids:{suspendu:1},temps:ev.age,vent:.1,virage:0,sol:false,gripTargets:contacts,gripMix:grip,suspensionBlend:Math.min(1,lift/.8)};actor.animate(ev.age,false,0,0,0,Math.max(dt,1/60),{campaignClock:true,moving:false,speed:0,airborne:lift>.015,verticalSpeed:lift>0?1.25:0,jetpack:false,fall,bareHead:false});}
@@ -254,21 +275,136 @@ function clearPressure(){if(state.stage>=10||state.stage>=9&&game.player.z<-59){
 function pressureWarning(){if(state.stage!==8)return;$('notice').textContent='ALERTE · ORDRE ENVOIE DES RENFORTS';$('notice').style.display='block';alarmAt=game.time+5;if(!soundEnabled)return;audioReady();if(!audio)return;try{for(let i=0;i<5;i++){const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.42;o.type='sine';o.frequency.value=i%2?520:760;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.075,t+.04);g.gain.exponentialRampToValueAtTime(.0001,t+.32);o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+.34);}}catch{}}
 function clearActors(){for(const o of enemyMeshes.values())o.removeFromParent();enemyMeshes.clear();for(const o of bulletMeshes.values())o.removeFromParent();bulletMeshes.clear();destruction?.reset();fx?.reset();}
 function checkpoint(){
+ coastSurf?.mute();footfalls.reset();
+ if(sphereBusy())companion?.reset?.();spherePuzzles?.reset();sphereView=null;document.body.classList.remove('prison-sphere-control');if(sphereOpticLight)sphereOpticLight.intensity=0;refreshSphereIndicators();
  const cp=state.coast<COAST_DONE?coastCheckpoint(state):state.approach===0?{x:0,z:151,y:0}:state.approach===1?{x:0,z:126.1,y:3.55}:CHECKPOINTS[state.stage];configureGame();clearActors();pendingDoors.clear();syncDoors(true);
  Object.assign(game.player,{x:cp.x,z:cp.z,elevation:cp.y,grounded:true,verticalSpeed:0,crouched:state.stage===1&&cp.z<=112});
  yaw=0;pitch=0;stageTime=0;mantleAssist=null;grappleFlight=false;activeAnchor=null;ladderActive=null;coastLedgeActive=null;coastJetUsed=false;syncFPSClimbHands(false);isolationReveal=0;suspicion=0;alarmAt=0;convoyReady=false;aircraftReady=false;aircraftAge=state.stage>=10?1:0;evacuation=null;rig.model.setLevel(game.suitStage||suits.rescuer);weapon.userData.setVariant(game.weaponIndex);resetCampaignHeroMotion(game);spawnSector();game.drainEvents();pressureWarning();
  story=state.coast<COAST_DONE?(state.coast===0?[COAST_STORIES[0],COAST_STORIES[1]]:[COAST_STORIES[Math.min(state.coast+1,COAST_STORIES.length-1)]]):state.approach<2?[[state.approach===0?'GAB-1':'CAR-14',state.approach===0?'La prison se trouve à la frontière de Vesper. Deux ancrages donnent accès au toit.':'Utilise le second ancrage pour rejoindre le toit.']]:[...STORIES[state.stage]];line=null;lineTimer=0;save();
  updateCamera();updateActors(0);updateHUD();placeStoryActors(0,true);
 }
+// Fictional manual sphere command: player physics, enemy simulation and
+// campaign time are suspended only while a local authored interaction is active.
+// The original escort model is flown along a radius-checked Blender route.
+function setupSphereIndicators(){
+ for(const spec of manifest.spherePuzzles){
+  const node=world.getObjectByName(spec.indicator),core=world.getObjectByName(spec.core);
+  if(!node||!core)throw Error('Indicateur Blender manquant : '+spec.id);
+  const mats=[];node.traverse(o=>{if(!o.isMesh||!o.material)return;
+   o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();
+   mats.push(...(Array.isArray(o.material)?o.material:[o.material]));
+  });sphereIndicators.set(spec.id,{node,mats,active:null});
+ }refreshSphereIndicators();
+}
+function refreshSphereIndicators(){
+ for(const [id,d] of sphereIndicators){
+  const active=spherePuzzleSolved(state,id)||(spherePuzzles?.id===id&&spherePuzzles.activated);
+  if(d.active===active)continue;d.active=active;
+  for(const m of d.mats){m.color?.setHex(active?0x72e7ff:0xff9f3c);m.emissive?.setHex(active?0x28ddff:0xff761c);if(m.emissive)m.emissiveIntensity=active?1.35:1.05;}
+ }
+}
+function sphereApproach(origin,spec){
+ const p=game.player,head=[p.x,p.elevation+(p.crouched?1.05:1.60),p.z],high=[p.x,p.elevation+2.03,p.z];
+ const candidates=[[],[head],[head,high],[high]],v=a=>({x:a[0],y:a[1],z:a[2]});
+ for(const intermediate of candidates){
+  const path=[origin,...intermediate,spec.path[0]];
+  if(path.every((q,i)=>!i||prisonCameraFraction(v(path[i-1]),v(q),game.obstacles,spec.radius)>=.999))return intermediate;
+ }
+ return null;
+}
+function startSphereControl(){
+ const p=game.player,spec=spherePuzzles?.near(state,p),root=companion?.root;
+ if(!spec||!root?.visible||p.mantle||ladderActive||mantleAssist||game.grapple.phase!=='idle')return false;
+ const origin=root.position.toArray(),approach=sphereApproach(origin,spec);
+ if(!approach){$('hint').textContent='Rapproche-toi de la bouche pour dégager CAR-14.';return false;}
+ if(!spherePuzzles.start(state,p,origin,approach))return false;
+ sphereView={age:0,from:camera.position.clone(),fromQ:camera.quaternion.clone(),entryHead:new T.Vector3(p.x,p.elevation+(p.crouched?1.05:1.55),p.z),lookYaw:0,lookPitch:0,returning:false,flash:0};
+ clearInput();hud.reset?.();heroAudio.stop();footfalls.reset();heldFire=mouseAim=jump=crouch=melee=charge=fireEdge=false;
+ weapon.visible=false;rig.model.root.visible=true;document.body.classList.add('prison-sphere-control');updateHUD();return true;
+}
+function sphereCommandAction(){
+ if(!spherePuzzles?.active)return;
+ const action=spherePuzzles.interact();
+ if(action==='activated'){sphereView.flash=.68;refreshSphereIndicators();if(spherePuzzles.id==='surveillance')for(const s of cameraScanners)if(s.name==='Camera_Control')s.line.visible=false;}
+ updateHUD();
+}
+function commitSphereResult(result){
+ if(result.success){
+  const rule=spherePuzzleRule(result.id);
+  if(rule.key){state=markSpherePuzzleSolved(state,result.id);save();}
+  else commitPrisonObjective(advancePrisonState(state,game.enemies.filter(e=>e.hp>0).length,game.player,context()));
+ }
+ refreshSphereIndicators();
+}
+function sphereHUD(){
+ const rule=spherePuzzleRule(spherePuzzles?.id),phase=spherePuzzles?.phase,progress=spherePuzzles?.progress||0;
+ const action=sphereView?.returning?null:spherePuzzles?.action();
+ const detail=sphereView?.returning?'Retour au joueur':phase==='armed'?'Interface PINK validée · R1 pour revenir':phase==='return'?'Retour de CAR-14':phase==='cancel'?'Intervention annulée · retour de CAR-14':spherePuzzles?.atTerminal?'Cible atteinte · R1 pour valider':'Contrôle CAR-14 · '+Math.round(progress*100)+' %';
+ $('objective').textContent=rule?.label||'CAR-14';$('hint').textContent=sphereView?.returning?'Reprise du contrôle de LYLU.':'Joystick avant/arrière · regard caméra · R1 au coffret ou retour.';
+ hud.setObjective({label:'INTERLUDE · LE PRIX DU CHOIX',detail});hud.setContext(action);$('prompt').style.display=action?'block':'none';if(action)$('prompt').textContent='ACTION / R1 · '+action;
+ $('timer').hidden=false;$('timer-label').textContent=detail;$('timer-bar').style.width=Math.round(progress*100)+'%';$('timer-bar').style.background='#69bbff';
+}
+const sphereFace=new T.Matrix4(),sphereLocalLook=new T.Quaternion(),sphereUp=new T.Vector3(),sphereDir=new T.Vector3(),sphereTarget=new T.Vector3(),sphereQuat=new T.Quaternion(),sphereCameraTarget=new T.Vector3();
+function placeControlledSphere(pose,dt){
+ const root=companion.root;root.visible=true;root.position.set(...pose.position);
+ sphereDir.set(...pose.direction).normalize();sphereTarget.copy(root.position).add(sphereDir);
+ sphereUp.set(0,Math.abs(sphereDir.y)>.94?0:1,Math.abs(sphereDir.y)>.94?1:0);
+ sphereQuat.setFromRotationMatrix(sphereFace.lookAt(sphereTarget,root.position,sphereUp));
+ root.quaternion.slerp(sphereQuat,1-Math.exp(-dt*16));root.updateMatrixWorld(true);companion.preview?.(dt);
+ // Camera near the actual front optic, inside the validated .20m swept radius.
+ sphereCameraTarget.copy(root.position).addScaledVector(sphereDir,.16);
+ sphereQuat.setFromRotationMatrix(sphereFace.lookAt(root.position,sphereTarget,sphereUp));
+ sphereLocalLook.setFromEuler(new T.Euler(sphereView.lookPitch,sphereView.lookYaw,0,'YXZ'));sphereQuat.multiply(sphereLocalLook);
+ const blend=Math.min(1,sphereView.age/.30),smooth=blend*blend*(3-2*blend);
+ if(blend<1){
+  const a=blend<.5?sphereView.from:sphereView.entryHead,b=blend<.5?sphereView.entryHead:sphereCameraTarget,t=blend<.5?blend*2:(blend-.5)*2,u=t*t*(3-2*t);
+  camera.position.copy(a).lerp(b,u);const safe=prisonCameraFraction(a,camera.position,[...game.obstacles,...cameraFloorBoxes],.07);if(safe<1){const desired=camera.position.clone();camera.position.copy(a).lerp(desired,safe);}camera.quaternion.copy(sphereView.fromQ).slerp(sphereQuat,smooth);
+ }
+ else{camera.position.copy(sphereCameraTarget);camera.quaternion.slerp(sphereQuat,1-Math.exp(-dt*15));}
+ if(sphereOpticLight)sphereOpticLight.intensity=.7*smooth;
+ if(camera.fov!==74){camera.fov=74;camera.updateProjectionMatrix();}weapon.visible=false;rig.model.root.visible=true;
+}
+function stepSphereControl(dt,c,st){
+ if(!sphereView)return;
+ if(hud.isOpen)hud.reset?.();
+ if(sphereView.returning){
+  sphereView.age+=dt;const v=sphereView,b=Math.min(1,v.age/.36),smooth=b*b*(3-2*b);
+  updateCamera();const target=camera.position.clone(),targetQ=camera.quaternion.clone();
+  camera.position.copy(v.from).lerp(target,smooth);camera.quaternion.copy(v.fromQ).slerp(targetQ,smooth);
+  const p=game.player,center={x:p.x,y:p.elevation+.9,z:p.z},safe=prisonCameraFraction(center,camera.position,[...game.obstacles,...cameraFloorBoxes]);
+  if(safe<1)camera.position.set(center.x+(camera.position.x-center.x)*safe,center.y+(camera.position.y-center.y)*safe,center.z+(camera.position.z-center.z)*safe);
+  if(sphereOpticLight)sphereOpticLight.intensity=.7*(1-smooth);
+  weapon.visible=b>=1&&view==='fps';rig.model.root.visible=b<1||view==='third';
+  if(b>=1){sphereView=null;document.body.classList.remove('prison-sphere-control');clearInput();jump=crouch=melee=charge=fireEdge=false;aimBlend=0;last=0;updateCamera();}
+  updateDoors(dt);updateHUD();return;
+ }
+ if(c.interact)sphereCommandAction();
+ sphereView.age+=dt;
+ sphereView.lookYaw=clamp(sphereView.lookYaw-(c.lookX+st.lookX)*dt*1.1-(st.lookDX||0)*TOUCH_LOOK_YAW-(touch.step(dt)||0)*TOUCH_LOOK_HOLD,-.55,.55);
+ sphereView.lookPitch=clamp(sphereView.lookPitch-(c.lookY+st.lookY)*dt*.9-(st.lookDY||0)*TOUCH_LOOK_PITCH,-.40,.40);st.lookDX=st.lookDY=0;
+ const move=sphereView.age<.30?0:-clamp(c.moveZ+st.z,-1,1);
+ const result=spherePuzzles.step(dt,move),pose=result?.pose||spherePuzzles.pose();if(pose)placeControlledSphere(pose,dt);
+ if(sphereView.flash>0){sphereView.flash=Math.max(0,sphereView.flash-dt);const d=sphereIndicators.get(spherePuzzles.id);if(d)for(const m of d.mats)if(m.emissive)m.emissiveIntensity=1.35+sphereView.flash*3;}
+ if(result){const from=camera.position.clone(),fromQ=camera.quaternion.clone();sphereView={returning:true,age:0,from,fromQ,lookYaw:0,lookPitch:0};commitSphereResult(result);refreshSphereIndicators();}
+ updateHUD();
+}
 function interact(){
- if(!running||paused||!game||pendingDoors.size||isolationReveal>0)return;
+ if(!running||paused||!game)return;
+ if(sphereBusy()){sphereCommandAction();return;}
+ if(pendingDoors.size||isolationReveal>0)return;
  if(ladderActive)return;if(game.grapple.phase!=='idle'&&game.grapple.phase!=='glide'&&!mantleAssist){game.toggleGrapple(aimRay());return;}if(state.coast>=COAST_DONE&&nearbyPrisonLadder(manifest,game.player)){startLadder();return;}if(state.coast<COAST_DONE){if(coastObjective(state)?.kind==='grapple'){launchApproachGrapple();return;}if(!objectiveAt(state,0,game.player,context()))return;const o=coastObjective(state);if(o.kind==='ledge')launchCoastLedge();else if(o.kind==='grapple')launchApproachGrapple();else if(o.kind==='jetpack')alignCoastJetpack();else if(o.kind==='walk')coastAdvance();return;}
  if(state.approach<2){launchApproachGrapple();return;}
- const next=advancePrisonState(state,game.enemies.filter(e=>e.hp>0).length,game.player,context());if(next===state)return;
- state=next;if(state.stage===9){isolationReveal=1.85;$('notice').textContent='PORTE BLINDÉE · VERROUILLAGE';$('notice').style.display='block';alarmAt=game.time+2.6;}
+ const required=requiredSpherePuzzle(state);
+ if(required){if(spherePuzzles?.near(state,game.player))startSphereControl();return;}
+ if(securityDoors?.request(game.player,securityAuthorized)){updateHUD();return;}
+ const next=advancePrisonState(state,game.enemies.filter(e=>e.hp>0).length,game.player,context());commitPrisonObjective(next);
+}
+function commitPrisonObjective(next){
+ if(next===state)return false;
+ state=normalizeSpherePuzzleProgress(next);refreshSphereIndicators();if(state.stage===9){isolationReveal=1.85;$('notice').textContent='PORTE BLINDÉE · VERROUILLAGE';$('notice').style.display='block';alarmAt=game.time+2.6;}
  if(state.completed){beginExtraction();return;}
  save();stageTime=0;syncDoors();spawnSector();clearPressure();pressureWarning();if(state.stage===2&&priorVentView){chooseView(priorVentView);priorVentView=null;}if(state.stage>=3){suspicion=0;if(!detaineesReady)void ensureDetainees().catch(e=>{if(state.stage>=5)fail(e);});}if(state.stage>=6&&!goelandLoaded)void ensureGoeland().catch(e=>{if(state.stage>=9)fail(e);});
- story.push(...STORIES[state.stage]);line=null;lineTimer=0;updateHUD();
+ story.push(...STORIES[state.stage]);line=null;lineTimer=0;updateHUD();return true;
 }
 async function finish(){
  running=false;save();pause.setVisible(false);hud.setVisible(false);document.exitPointerLock?.();clearInput();
@@ -279,8 +415,12 @@ function updateHUD(){
  if(!game||!hud)return;
  const o=currentObjective(state),remaining=game.enemies.filter(e=>e.hp>0).length;
  $('objective').textContent=o.label;$('hint').textContent=o.hint;
- hud.update(game);hud.setObjective({label:'INTERLUDE · LE PRIX DU CHOIX',detail:o.label+(state.stage===5&&!detaineesReady?' · CHARGEMENT DES DÉTENUS':state.stage===8&&!convoyReady?' · ATTENDRE LE GROUPE':remaining?' · '+remaining+' gardiens':'')});
- const near=state.coast>=COAST_DONE&&nearbyPrisonLadder(manifest,game.player);const target=coastObjective(state)?.kind==='grapple'?manifest.grapples?.find(g=>g.name===coastObjective(state).name):state.coast>=COAST_DONE&&state.approach<2?manifest.grapples?.[state.approach]:null;const gp=game.player,grappleAction=target&&Math.hypot(target.anchor[0]-gp.x,target.anchor[1]-gp.elevation,target.anchor[2]-gp.z)<18? 'Grappin · ancrage visible':null;const action=ladderActive?null:game.grapple.phase!=='idle'&&game.grapple.phase!=='glide'?'Relâcher le grappin':near?(near.side==='up'?'Monter à l’échelle':'Descendre à l’échelle'):objectiveAt(state,remaining,gp,context())||grappleAction;hud.setContext(action);if(state.coast<COAST_DONE||state.approach<2){$('hint').textContent=near?'Action tactile / R1 : '+(near.side==='up'?'monter':'descendre')+' à l’échelle.':o.hint;}
+ hud.update(game);
+ const rule=spherePuzzleRule(requiredSpherePuzzle(state));
+ if(sphereBusy()){sphereHUD();return;}
+ if(rule)$('hint').textContent=rule.hint;
+ hud.setObjective({label:'INTERLUDE · LE PRIX DU CHOIX',detail:(rule?rule.label+' · CAR-14':o.label)+(state.stage===5&&!detaineesReady?' · CHARGEMENT DES DÉTENUS':state.stage===8&&!convoyReady?' · ATTENDRE LE GROUPE':remaining?' · '+remaining+' gardiens':'')});
+ const near=state.coast>=COAST_DONE&&nearbyPrisonLadder(manifest,game.player);const target=coastObjective(state)?.kind==='grapple'?manifest.grapples?.find(g=>g.name===coastObjective(state).name):state.coast>=COAST_DONE&&state.approach<2?manifest.grapples?.[state.approach]:null;const gp=game.player,grappleAction=target&&Math.hypot(target.anchor[0]-gp.x,target.anchor[1]-gp.elevation,target.anchor[2]-gp.z)<18? 'Grappin · ancrage visible':null;const action=ladderActive?null:game.grapple.phase!=='idle'&&game.grapple.phase!=='glide'?'Relâcher le grappin':near?(near.side==='up'?'Monter à l’échelle':'Descendre à l’échelle'):rule?(spherePuzzles?.near(state,gp)?'Prendre le contrôle de CAR-14':null):securityDoors?.prompt(gp,securityAuthorized)||objectiveAt(state,remaining,gp,context())||grappleAction;hud.setContext(action);if(state.coast<COAST_DONE||state.approach<2){$('hint').textContent=near?'Action tactile / R1 : '+(near.side==='up'?'monter':'descendre')+' à l’échelle.':o.hint;}
  $('prompt').style.display=action?'block':'none';if(action)$('prompt').textContent='ACTION / R1 · '+action;
  const bar=$('timer');bar.hidden=state.stage>2||state.approach<2;document.body.classList.toggle('prison-stealth',!bar.hidden);if(state.stage<=2&&state.approach>=2){$('timer-label').textContent=suspicion>.1?'REPÉRAGE · '+Math.round(suspicion*100)+' %':'SURVEILLANCE · DISCRET';$('timer-bar').style.width=Math.round(suspicion*100)+'%';$('timer-bar').style.background=suspicion>.5?'#ff5362':'#69bbff';}
 }
@@ -297,7 +437,7 @@ function updateCamera(){if(!game||!rig)return;
  else{const start={x:p.x,y:p.elevation+eye-.2-.45*stance,z:p.z},distance=3.0,end={x:p.x+Math.sin(yaw)*distance*Math.cos(pitch)+Math.cos(yaw)*.5,y:start.y-Math.sin(pitch)*distance+.18,z:p.z+Math.cos(yaw)*distance*Math.cos(pitch)-Math.sin(yaw)*.5};cover.cameraEnd(end);const f=smoothShoulderBoom(camera,shoulderClearance(start,end,game.obstacles),game.time,start);camera.position.set(start.x+(end.x-start.x)*f,start.y+(end.y-start.y)*f,start.z+(end.z-start.z)*f);}
  const center={x:p.x,y:p.elevation+Math.min(.9,eye-.55*stance),z:p.z},target={x:camera.position.x,y:camera.position.y,z:camera.position.z},safe=prisonCameraFraction(center,target,[...game.obstacles,...cameraFloorBoxes]);if(safe<1)camera.position.set(center.x+(target.x-center.x)*safe,center.y+(target.y-center.y)*safe,center.z+(target.z-center.z)*safe);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);weapon.visible=view==='fps'&&!game.player.mantle&&!ladderActive;rig.model.root.visible=view==='third';
 }
-function chooseView(next=view==='fps'?'third':'fps'){if(state.stage===1&&game?.player.z<112&&game.player.z>104&&next==='third')return false;view=next==='third'?'third':'fps';savePreferredView(view);resetCampaignHeroMotion(game);updateCamera();return true;}
+function chooseView(next=view==='fps'?'third':'fps'){if(sphereBusy())return false;if(state.stage===1&&game?.player.z<112&&game.player.z>104&&next==='third')return false;view=next==='third'?'third':'fps';savePreferredView(view);resetCampaignHeroMotion(game);updateCamera();return true;}
 function aimRay(){
  const forward=new T.Vector3();camera.getWorldDirection(forward);const far=camera.position.clone().addScaledVector(forward,90);let near=1;
  for(const box of game.obstacles){const h=shotIntersection(camera.position,far,box);if(h!==null&&h<near)near=h;}
@@ -348,20 +488,20 @@ async function loadCivilians(){
  const ids=[...new Set(PRISONER_PLAN.map(c=>c.id))],list=await Promise.all([loadHumanClips(),...ids.map(loadHumanBody)]),clips=list[0],bodies=new Map(ids.map((id,i)=>[id,list[i+1]]));
  civilians=PRISONER_PLAN.map((c,i)=>{const actor=createHumanActor(c.id,bodies.get(c.id),clips,{seed:71+i});scene.add(actor.root);return {...c,actor,rank:i};});
 }
-function audioReady(){if(!soundEnabled)return;try{if(!audio){audio=new (window.AudioContext||window.webkitAudioContext)();coastNature=createNatureAudio(audio,{waterfall:{x:-8,y:-32.7,z:216}});setLaserAudioEnabled(audio,true);void loadRealLaserSample(audio);void loadCombatSamples(audio);}void audio.resume();footfalls.unlock(audio);}catch{}}
+function audioReady(){if(!soundEnabled)return;try{if(!audio){audio=new (window.AudioContext||window.webkitAudioContext)();coastNature=createNatureAudio(audio);coastSurf=createPrisonCoastSurf(audio);setLaserAudioEnabled(audio,true);void loadRealLaserSample(audio);void loadCombatSamples(audio);}void audio.resume();footfalls.unlock(audio);}catch{}}
 function clearInput(){keys.clear();touch?.reset();pad.reset();heldFire=mouseAim=fireEdge=sprintTouch=false;fireBuffer.reset();}
-function setPaused(value){paused=value;running=!value;clearInput();if(value){heroAudio.stop();coastNature?.mute();footfalls.reset();document.exitPointerLock?.();save();pause.show(false);}else{pause.hide(false);last=0;audioReady();}}
-function perform(kind,value){if(!running||paused)return;if(kind==='sprint')sprintTouch=!!value;else if(kind==='interact')interact();else if(kind==='grapple')game.toggleGrapple(aimRay());else if(kind==='melee')melee=true;else if(kind==='charge'||kind==='grenade')charge=true;else if(kind==='crouch')crouch=true;else if(kind==='reload')game.reload();else if(kind==='next')game.cycleWeapon();}
+function setPaused(value){paused=value;running=!value;clearInput();if(value){heroAudio.stop();coastNature?.mute();coastSurf?.mute();footfalls.reset();document.exitPointerLock?.();save();pause.show(false);}else{pause.hide(false);last=0;audioReady();}}
+function perform(kind,value){if(!running||paused)return;if(sphereBusy()){if(kind==='interact')interact();return;}if(kind==='sprint')sprintTouch=!!value;else if(kind==='interact')interact();else if(kind==='grapple')game.toggleGrapple(aimRay());else if(kind==='melee')melee=true;else if(kind==='charge'||kind==='grenade')charge=true;else if(kind==='crouch')crouch=true;else if(kind==='reload')game.reload();else if(kind==='next')game.cycleWeapon();}
 const lock=new T.Vector3();const suitLock=createSuit6TargetLock(T,{traceEnemyHit});
 function step(dt,c){
  if(isolationReveal>0){isolationReveal=Math.max(0,isolationReveal-dt);updateDoors(dt);camera.position.set(game.player.x,game.player.elevation+1.68,game.player.z);camera.lookAt(0,1.8,-46);weapon.visible=false;rig.model.root.visible=false;updateHUD();return;}
- const st=touch.state;if(c.pause){setPaused(true);return;}if(hud.isOpen){heldFire=false;fireBuffer.reset();return;}
+ const st=touch.state;if(c.pause){setPaused(true);return;}if(sphereBusy()){stepSphereControl(dt,c,st);return;}if(hud.isOpen){heldFire=false;fireBuffer.reset();return;}
  const sen=aimSensitivity(weaponOptic(game.weapon)?.magnification,aimBlend);
  yaw-=(c.lookX*1.8+st.lookX*1.8)*sen*dt+(st.lookDX||0)*TOUCH_LOOK_YAW*sen+(touch.step(dt)||0)*TOUCH_LOOK_HOLD*sen;
  pitch=clamp(pitch-(c.lookY+st.lookY)*1.35*sen*dt-(st.lookDY||0)*TOUCH_LOOK_PITCH*sen,-1.15,.85);st.lookDX=st.lookDY=0;
  const x=clamp(c.moveX+st.x,-1,1),z=clamp(c.moveZ+st.z,-1,1),aiming=mouseAim||st.aim||c.aim;
  aimBlend+=(Number(!!aiming)-aimBlend)*(1-Math.exp(-dt*14));document.body.classList.toggle('aiming',!!aiming);
- if(c.next)game.cycleWeapon();if(c.reload)game.reload();if(c.interact)interact();if(!running)return;
+ if(c.next)game.cycleWeapon();if(c.reload)game.reload();if(c.interact)interact();if(!running||sphereBusy())return;
  if(grappleFlight&&game.grapple.phase==='hold'&&!mantleAssist)beginMantleAssist();else if(grappleFlight&&['idle','glide'].includes(game.grapple.phase)&&!mantleAssist){grappleFlight=false;activeAnchor=null;}if(coastLedgeActive&&game.player.mantle)holdCoastLedge(game.player.mantle,dt);if(state.coast<COAST_DONE&&coastObjective(state)?.kind==='ledge'&&(jump||c.jumpPressed))launchCoastLedge();
  const inVent=state.stage===1&&game.player.z<112.25&&game.player.z>103.75;if(inVent&&view==='third'){priorVentView='third';chooseView('fps');}
  const coastKind=coastObjective(state)?.kind,allowJump=!ladderActive&&!mantleAssist;const j=allowJump&&!inVent&&(jump||c.jump||st.jump),sprint=!inVent&&!aiming&&(c.sprint||st.sprint||sprintTouch),cv=cover.step(game.player,game.obstacles,{dt,x,z,yaw,allow:view==='third'&&game.grapple.phase==='idle'&&!mantleAssist&&!ladderActive&&!game.player.mantle,jump:j,aim:aiming||heldFire||st.fire||c.fire});if(cv?.newYaw!=null)yaw=cv.newYaw;
@@ -378,34 +518,36 @@ function step(dt,c){
  const ads=flatSightPose(weaponOptic(game.weapon),aimBlend),held=feel.state;weapon.position.set(ads.x+held.yaw*.15,ads.y-held.kick*.18,ads.z+held.kick);weapon.rotation.set(held.pitch,held.yaw+ads.yaw,-held.yaw*.35+ads.roll);
  if(meleeKick(game))MELEE_POSE.apply(weapon,game);if(weapon.userData.index!==game.weaponIndex)weapon.userData.setVariant(game.weaponIndex);weapon.userData.setSight?.(aimBlend>.55,camera);weapon.userData.setCombatState?.({weaponSpec:game.weapon,nanoReload:game.nanoReloading,ammo:game.ammo[game.weaponIndex],capacity:game.weapon.capacity,time:game.time,dualState:game.dual,charge:game.charge,reloading:game.reloadRemaining>0,reloadProgress:game.weapon.reload?1-game.reloadRemaining/game.weapon.reload:0});weapon.userData.setFlash?.(running,game.time);weapon.userData.animateHands?.(Number(firing),firing?.34:.18,game.reloadRemaining>0?.8:0,dt);
  fx.update(game,dt,camera);armor.update(game,dt);const duct=p.elevation>7.5&&p.z>=103.75&&p.z<=112.25||state.coast<COAST_DONE&&!!p.mantle;companion.update(dt,{game,camera,escort:!duct,communicationsEnabled:false,reloadGun:duct?null:view==='third'?model.gun:weapon,audioContext:audio,sound:soundEnabled});gaby.update(dt,{game,camera,active:!duct,escort:!duct,assistance:false,communicationsEnabled:false,followPlayer:state.stage>=8?{...p,x:ghju.model.root.position.x,z:ghju.model.root.position.z,elevation:0,yaw:ghju.model.root.rotation.y}:{...p,x:p.x+.50},audioContext:audio,sound:soundEnabled});
- updateDoors(dt);placeStoryActors(dt);updateAircraft(dt);updateHUD();updateStory(dt);footfalls.update(dt,p,{active:true,moving:Math.hypot(x,z)>.01,surface:()=> 'metal',room:()=> 'corridor'});
+ updateDoors(dt);placeStoryActors(dt);updateAircraft(dt);updateHUD();updateStory(dt);const moving=Math.hypot(x,z)>.01,contact=coastGround(p,{moving,suppressed:!!ladderActive||!!mantleAssist||grappleFlight||game.grapple.phase!=='idle'});footfalls.update(dt,p,{active:soundEnabled,moving,...contact,room:()=> 'corridor'});
 }
 function tick(t){requestAnimationFrame(tick);if(failed)return;const dt=frameDelta(last?(t-last)/1000:1/60);last=t;
- try{const c=pad.read(dt,keys,navigator.getGamepads?.()||[],{focused:!document.hidden});if(evacuation)stepExtraction(dt);else if(running&&!paused)step(dt,c);else if(paused&&c.pause)setPaused(false);if(!framePending){const outdoor=state.approach<2||state.stage<=1&&game.player.z>=112;const coast=state.coast<COAST_DONE;if(moonCoast!==coast&&!evacuation){moonCoast=coast;skyLight.position.set(coast?-18:-20,coast?10:42,coast?223:160);skyLight.target.position.set(0,coast?-12:7,coast?193:125);}skyLight.intensity=outdoor?2.45:evacuation?2.1:0;renderer.toneMappingExposure=outdoor?1.32:evacuation?1.25:1.15;const pp=game.player,hall=pp.z<=-12&&pp.z>=-44;localLight.intensity=hall?38:0;if(hall){const z=[-16,-23,-30,-37,-43].reduce((a,b)=>Math.abs(b-pp.z)<Math.abs(a-pp.z)?b:a,-16);localLight.position.set(0,pp.elevation>3.5?7.1:3.85,z);}const wantedFar=outdoor?(profile.phone?150:185):95;if(camera.far!==wantedFar){camera.far=wantedFar;camera.updateProjectionMatrix();}if(outdoor){coastFog??=new T.Fog(0x18152b,85,profile.phone?150:185);if(scene.fog!==coastFog)scene.fog=coastFog;}else if(scene.fog===coastFog)scene.fog=null;for(const b of worldBatches)b.node.visible=!(/^[Q-U]_/.test(b.node.name)&&!outdoor)&&!(b.node.name==='P_Fortifications'&&!outdoor&&state.approach>=2&&state.stage>=1)&&prisonBatchVisible(b.node.name,b.box.distanceToPoint(camera.position),outdoor,profile.phone,worldLODNames.has(b.node.name));updateCoastWater(game.time);updateCampaignOptics(T,renderer,scene,camera,{enabled:running&&!paused,walls:game.obstacles,floor:game.player.elevation});const result=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);if(result?.then){framePending=true;result.then(()=>{framePending=false;}).catch(fail);}}}catch(e){fail(e);}}
-function fail(e){if(failed)return;failed=true;running=false;heroAudio.stop();coastNature?.mute();clearInput();console.error(e);$('shade').style.display='grid';loading.show();loading.fail('Interlude : '+e.message);$('start').disabled=true;}
+ try{const c=pad.read(dt,keys,navigator.getGamepads?.()||[],{focused:!document.hidden});if(evacuation)stepExtraction(dt);else if(running&&!paused)step(dt,c);else if(paused&&c.pause)setPaused(false);const coastAudible=soundEnabled&&running&&!paused&&!document.hidden&&!evacuation&&!sphereBusy()&&!isolationReveal&&!hud?.isOpen&&state.coast<COAST_DONE;coastSurf?.update({enabled:coastAudible,position:game.player,yaw});if(!running||paused||document.hidden||evacuation||sphereBusy()||isolationReveal||hud?.isOpen)footfalls.reset();if(!framePending){const outdoor=state.approach<2||state.stage<=1&&game.player.z>=112;const coast=state.coast<COAST_DONE;if(moonCoast!==coast&&!evacuation){moonCoast=coast;skyLight.position.set(coast?-18:-20,coast?10:42,coast?223:160);skyLight.target.position.set(0,coast?-12:7,coast?193:125);}skyLight.intensity=outdoor?2.45:evacuation?2.1:0;renderer.toneMappingExposure=outdoor?1.32:evacuation?1.25:1.15;const pp=game.player,hall=pp.z<=-12&&pp.z>=-44;localLight.intensity=hall?38:0;if(hall){const z=[-16,-23,-30,-37,-43].reduce((a,b)=>Math.abs(b-pp.z)<Math.abs(a-pp.z)?b:a,-16);localLight.position.set(0,pp.elevation>3.5?7.1:3.85,z);}const wantedFar=outdoor?(profile.phone?150:185):95;if(camera.far!==wantedFar){camera.far=wantedFar;camera.updateProjectionMatrix();}if(outdoor){coastFog??=new T.Fog(0x18152b,85,profile.phone?150:185);if(scene.fog!==coastFog)scene.fog=coastFog;}else if(scene.fog===coastFog)scene.fog=null;for(const b of worldBatches)b.node.visible=!(/^[Q-U]_/.test(b.node.name)&&!outdoor)&&!(b.node.name==='P_Fortifications'&&!outdoor&&state.approach>=2&&state.stage>=1)&&prisonBatchVisible(b.node.name,b.box.distanceToPoint(camera.position),outdoor,profile.phone,worldLODNames.has(b.node.name));updateCoastWater(game.time);updateCampaignOptics(T,renderer,scene,camera,{enabled:running&&!paused,walls:game.obstacles,floor:game.player.elevation});const result=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);if(result?.then){framePending=true;result.then(()=>{framePending=false;}).catch(fail);}}}catch(e){fail(e);}}
+function fail(e){if(failed)return;failed=true;running=false;heroAudio.stop();coastNature?.mute();coastSurf?.mute();footfalls.reset();clearInput();console.error(e);$('shade').style.display='grid';loading.show();loading.fail('Interlude : '+e.message);$('start').disabled=true;}
 function recoverContext(e){if(failed)return;save();fail(e);const a=document.createElement('a');a.textContent=query.get('quality')==='low'?'Reprendre le dernier point de contrôle':'Reprendre en qualité basse';a.href=prisonResumeURL(location.href);a.id='prison-resume-low';loading.root.querySelector('.pw-refuge-load-actions')?.prepend(a);loading.retryButton.hidden=true;}
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(renderPixelRatio(profile,devicePixelRatio,innerWidth,innerHeight));renderer.setSize(innerWidth,innerHeight,false);}
 function attachControls(){
- touch=createPinkWarsTouch(canvas,{swipeLook:true,lookSurface:document,canStartLook:e=>running&&!paused&&!hud.isOpen&&!e.target?.closest?.('button,a,input,select,textarea,[role="button"],#m02-move'),onAimView:a=>a==='enter'?view==='third'&&chooseView('fps'):view==='fps'&&chooseView('third'),onAim:down=>mouseAim=down,onFire:down=>{heldFire=down;if(down){fireEdge=true;audioReady()}},onJump:()=>jump=true,onInteract:interact,onNext:()=>game.cycleWeapon(),onReload:()=>game.reload(),onCrouch:()=>crouch=true,onView:()=>chooseView(),onPause:()=>setPaused(true)});
- addEventListener('keydown',e=>{if(e.code==='Escape')return;if(!running||paused)return;keys.add(e.code);if(e.repeat)return;if(['Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();if(e.code==='KeyF')interact();if(e.code==='Space'||e.code==='KeyJ')jump=true;if(e.code==='KeyR')game.reload();if(e.code==='KeyE')game.cycleWeapon();if(e.code==='KeyC')crouch=true;if(e.code==='KeyX')melee=true;if(e.code==='KeyG')perform('grapple');});
+ // A real user gesture also unlocks ambient audio after autostart on Safari.
+ const unlock=()=>{if(running&&!paused&&soundEnabled&&audio?.state!=='running')audioReady();};document.addEventListener('pointerdown',unlock,{capture:true,passive:true});document.addEventListener('keydown',unlock,{capture:true});
+ touch=createPinkWarsTouch(canvas,{swipeLook:true,lookSurface:document,canStartLook:e=>running&&!paused&&!hud.isOpen&&!e.target?.closest?.('button,a,input,select,textarea,[role="button"],#m02-move'),onAimView:a=>a==='enter'?view==='third'&&chooseView('fps'):view==='fps'&&chooseView('third'),onAim:down=>{if(!sphereBusy())mouseAim=down;},onFire:down=>{if(sphereBusy())return;heldFire=down;if(down){fireEdge=true;audioReady()}},onJump:()=>{if(!sphereBusy())jump=true;},onInteract:interact,onNext:()=>{if(!sphereBusy())game.cycleWeapon();},onReload:()=>{if(!sphereBusy())game.reload();},onCrouch:()=>{if(!sphereBusy())crouch=true;},onView:()=>chooseView(),onPause:()=>setPaused(true)});
+ addEventListener('keydown',e=>{if(e.code==='Escape')return;if(!running||paused)return;keys.add(e.code);if(e.repeat)return;if(['Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();if(e.code==='KeyF')interact();if(sphereBusy())return;if(e.code==='Space'||e.code==='KeyJ')jump=true;if(e.code==='KeyR')game.reload();if(e.code==='KeyE')game.cycleWeapon();if(e.code==='KeyC')crouch=true;if(e.code==='KeyX')melee=true;if(e.code==='KeyG')perform('grapple');});
  addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>{clearInput();if(running)setPaused(true)});document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)setPaused(true)});
- canvas.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||!running)return;audioReady();if(e.button===0){heldFire=true;fireEdge=true;try{canvas.requestPointerLock?.()?.catch?.(()=>{});}catch{}}if(e.button===2)mouseAim=true;});
- addEventListener('pointerup',e=>{if(e.button===0)heldFire=false;if(e.button===2)mouseAim=false});canvas.addEventListener('contextmenu',e=>e.preventDefault());document.addEventListener('mousemove',e=>{if(!running||document.pointerLockElement!==canvas)return;const s=aimSensitivity(weaponOptic(game.weapon)?.magnification,aimBlend);yaw-=e.movementX*.004*s;pitch=clamp(pitch-e.movementY*.004*s,-1.15,.85);});
+ canvas.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||!running||sphereBusy())return;audioReady();if(e.button===0){heldFire=true;fireEdge=true;try{canvas.requestPointerLock?.()?.catch?.(()=>{});}catch{}}if(e.button===2)mouseAim=true;});
+ addEventListener('pointerup',e=>{if(e.button===0)heldFire=false;if(e.button===2)mouseAim=false});canvas.addEventListener('contextmenu',e=>e.preventDefault());document.addEventListener('mousemove',e=>{if(!running||document.pointerLockElement!==canvas)return;if(sphereBusy()){sphereView.lookYaw=clamp(sphereView.lookYaw-e.movementX*.004,-.55,.55);sphereView.lookPitch=clamp(sphereView.lookPitch-e.movementY*.004,-.40,.40);return;}const s=aimSensitivity(weaponOptic(game.weapon)?.magnification,aimBlend);yaw-=e.movementX*.004*s;pitch=clamp(pitch-e.movementY*.004*s,-1.15,.85);});
 }
 export async function boot(ui){
  loading=ui;ui.set(.08,'Préparation du moteur…');const prepared=await createCompatibleRenderer({canvas,WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile});renderer=prepared.renderer;canvas=prepared.canvas;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;renderer.shadowMap.enabled=false;canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();recoverContext(Error('Contexte WebGL perdu. Le dernier contrôle est conservé.'));});renderer.onDeviceLost=()=>recoverContext(Error('Périphérique graphique perdu. Le dernier contrôle est conservé.'));
- scene=new T.Scene();scene.background=new T.Color(0x070b10);camera=new T.PerspectiveCamera(72,innerWidth/innerHeight,.025,95);scene.add(camera);scene.add(new T.HemisphereLight(0xb8c9da,0x44404b,1.05));scene.add(new T.AmbientLight(0xffffff,.25));skyLight=new T.DirectionalLight(0xa6b8dd,0);skyLight.position.set(-20,42,160);skyLight.target.position.set(0,7,125);skyLight.castShadow=false;scene.add(skyLight,skyLight.target);localLight=new T.PointLight(0xd0dce8,0,10,2);localLight.castShadow=false;scene.add(localLight);
- ui.set(.22,'Chargement du décor Blender…');const asset='./assets/prison/',r=await fetch(asset+'prison-collisions.json');if(!r.ok)throw Error('Collisions Blender indisponibles');manifest=await r.json();cameraFloorBoxes=manifest.static.filter(b=>b.walkable&&b.height<.5);traversal=createPrisonTraversal(manifest);const modelNames=['prison-v73-a.glb.gz','prison-v73-b.glb.gz'];const modelChunks=await Promise.all(modelNames.map(async name=>{const response=await fetch(asset+name);if(!response.ok)throw Error('Décor Blender indisponible : '+name);let bytes=await response.arrayBuffer();const hdr=new Uint8Array(bytes,0,Math.min(2,bytes.byteLength));if(hdr[0]===31&&hdr[1]===139){if(typeof DecompressionStream==='function')bytes=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();else{const {gunzipSync}=await import('./vendor/fflate.module.js');const decoded=gunzipSync(new Uint8Array(bytes));bytes=decoded.buffer.slice(decoded.byteOffset,decoded.byteOffset+decoded.byteLength);}}return new Uint8Array(bytes);}));const modelArray=new Uint8Array(modelChunks.reduce((n,a)=>n+a.length,0));let modelOffset=0;for(const bytes of modelChunks){modelArray.set(bytes,modelOffset);modelOffset+=bytes.length;}const modelBytes=modelArray.buffer;const gltf=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(modelBytes,asset);world=gltf.scene;scene.add(world);world.updateMatrixWorld(true);worldBatches=world.children.filter(n=>/^[A-U]_/.test(n.name)).map(node=>({node,box:new T.Box3().setFromObject(node)}));worldLODNames=new Set(worldBatches.filter(b=>b.node.name.endsWith('_LOD')).map(b=>b.node.name.slice(0,-4)));
- setupCoastWater();for(const d of manifest.doors){const node=world.getObjectByName(d.name);if(!node)throw Error('Porte Blender manquante : '+d.name);doors.set(d.name,{node,base:node.position.clone(),slide:new T.Vector3(...d.slide),target:0,f:0});}
+ scene=new T.Scene();scene.background=new T.Color(0x070b10);camera=new T.PerspectiveCamera(72,innerWidth/innerHeight,.025,95);scene.add(camera);sphereOpticLight=new T.PointLight(0xbde9ff,0,1.6,2);sphereOpticLight.castShadow=false;camera.add(sphereOpticLight);scene.add(new T.HemisphereLight(0xb8c9da,0x44404b,1.05));scene.add(new T.AmbientLight(0xffffff,.25));skyLight=new T.DirectionalLight(0xa6b8dd,0);skyLight.position.set(-20,42,160);skyLight.target.position.set(0,7,125);skyLight.castShadow=false;scene.add(skyLight,skyLight.target);localLight=new T.PointLight(0xd0dce8,0,10,2);localLight.castShadow=false;scene.add(localLight);
+ ui.set(.22,'Chargement du décor Blender…');const asset='./assets/prison/',r=await fetch(asset+'prison-v93-collisions.json');if(!r.ok)throw Error('Collisions Blender indisponibles');manifest=await r.json();coastGround=createPrisonCoastGround(manifest);securityDoors=createPrisonSecurityDoors(manifest);spherePuzzles=createPrisonSpherePuzzles(manifest);cameraFloorBoxes=manifest.static.filter(b=>b.walkable&&b.height<.5);traversal=createPrisonTraversal(manifest);const modelNames=['prison-v93-a.glb.gz','prison-v93-b.glb.gz'];const modelChunks=await Promise.all(modelNames.map(async name=>{const response=await fetch(asset+name);if(!response.ok)throw Error('Décor Blender indisponible : '+name);let bytes=await response.arrayBuffer();const hdr=new Uint8Array(bytes,0,Math.min(2,bytes.byteLength));if(hdr[0]===31&&hdr[1]===139){if(typeof DecompressionStream==='function')bytes=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();else{const {gunzipSync}=await import('./vendor/fflate.module.js');const decoded=gunzipSync(new Uint8Array(bytes));bytes=decoded.buffer.slice(decoded.byteOffset,decoded.byteOffset+decoded.byteLength);}}return new Uint8Array(bytes);}));const modelArray=new Uint8Array(modelChunks.reduce((n,a)=>n+a.length,0));let modelOffset=0;for(const bytes of modelChunks){modelArray.set(bytes,modelOffset);modelOffset+=bytes.length;}const modelBytes=modelArray.buffer;const gltf=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(modelBytes,asset);world=gltf.scene;scene.add(world);world.updateMatrixWorld(true);worldBatches=world.children.filter(n=>/^[A-U]_/.test(n.name)).map(node=>({node,box:new T.Box3().setFromObject(node)}));worldLODNames=new Set(worldBatches.filter(b=>b.node.name.endsWith('_LOD')).map(b=>b.node.name.slice(0,-4)));
+ setupCoastWater();setupSphereIndicators();for(const d of manifest.doors){const node=world.getObjectByName(d.name);if(!node)throw Error('Porte Blender manquante : '+d.name);doors.set(d.name,{node,base:node.position.clone(),slide:new T.Vector3(...d.slide),target:0,f:0});}
  ui.set(.56,'Personnages et équipement…');game=new ArenaGame(prisonColliders(manifest),Math.random,traversal,hero);installApproachGrapple();factory=createEnemyFactory(materials(),{detail:profile.phone?'low':'high'});
  heroTextureLoader=profile.phone?createRefugeHeroTextureLoader(T,512):undefined;rig=await installPinkWarsSoldier(T,scene,hero,materials(),{loadHeroTexture:heroTextureLoader});rig.model.setLevel(suits.rescuer);weapon=rig.createGun();weapon.position.set(.19,-.24,-.56);camera.add(weapon);attachViewmodelLight(camera,{rim:0x5fb0ff});
  await preloadProbeS19V3();setupScanners();if(state.stage>=5)await ensureDetainees();else if(state.stage>=3)void ensureDetainees().catch(()=>{});if(state.stage>=8)await ensureGoeland();companion=createCampaignPlayerCompanion(T,scene,hero);gaby=createCampaignPlayerCompanion(T,scene,'ghju');fx=createCampaignCombatEffects(T,scene,hero,{low:profile.economy});destruction=createEnemyDestructionFX(T,scene,{camera,low:profile.economy,maxDeaths:3});armor=createArmorFeedback({T,scene,camera,renderer,getGame:()=>game,getModel:()=>rig.model,getWeapon:()=>weapon,canControl:()=>running&&!paused,low:profile.economy,accent:0x80baff,audio:()=>audio?.state==='running'?audio:null,listener:()=>game.player});
- pause=createPauseMenu({title:'Interlude — Le Prix du choix',canOpen:()=>running||paused,view:{getView:()=>view,onSelect:chooseView,canChange:()=>true},onPause:()=>{paused=true;running=false;heroAudio.stop();coastNature?.mute();clearInput();save();},onResume:()=>{paused=false;running=true;last=0;audioReady();},onCheckpoint:()=>{checkpoint();setPaused(false);},onHome:()=>{save();location.assign('./index.html?screen=chapters');},onVR:()=>{throw Error('WebXR non vérifié pour cet interlude.');}});
- hud=mountCombatHud({characterId:hero,aimView:()=>({camera,view,active:running&&!paused}),onAction:perform});hud.setVisible(false);pause.setVisible(false);attachControls();resize();addEventListener('resize',resize);
- if(state.completed){campaign=false;state={...newPrisonState(),captureSuit:suits.captured,rescueSuit:suits.rescuer};query.set('replay','1');}checkpoint();const outdoor=state.approach<2||state.stage<=1&&game.player.z>=112;const coast=state.coast<COAST_DONE;if(moonCoast!==coast&&!evacuation){moonCoast=coast;skyLight.position.set(coast?-18:-20,coast?10:42,coast?223:160);skyLight.target.position.set(0,coast?-12:7,coast?193:125);}skyLight.intensity=outdoor?2.45:0;renderer.toneMappingExposure=outdoor?1.32:1.15;ui.set(.87,'Premier rendu…');if(renderer.renderAsync)await renderer.renderAsync(scene,camera);else renderer.render(scene,camera);
+ pause=createPauseMenu({title:'Interlude — Le Prix du choix',canOpen:()=>running||paused,view:{getView:()=>view,onSelect:chooseView,canChange:()=>!sphereBusy()},onPause:()=>{paused=true;running=false;heroAudio.stop();coastNature?.mute();coastSurf?.mute();footfalls.reset();clearInput();save();},onResume:()=>{paused=false;running=true;last=0;audioReady();},onCheckpoint:()=>{checkpoint();setPaused(false);},onHome:()=>{save();location.assign('./index.html?screen=chapters');},onVR:()=>{throw Error('WebXR non vérifié pour cet interlude.');}});
+ hud=mountCombatHud({characterId:hero,aimView:()=>({camera,view,active:running&&!paused&&!sphereBusy()}),onAction:perform});hud.setVisible(false);pause.setVisible(false);attachControls();resize();addEventListener('resize',resize);
+ if(state.completed){campaign=false;state=normalizeSpherePuzzleProgress({...newPrisonState(),captureSuit:suits.captured,rescueSuit:suits.rescuer});query.set('replay','1');}checkpoint();const outdoor=state.approach<2||state.stage<=1&&game.player.z>=112;const coast=state.coast<COAST_DONE;if(moonCoast!==coast&&!evacuation){moonCoast=coast;skyLight.position.set(coast?-18:-20,coast?10:42,coast?223:160);skyLight.target.position.set(0,coast?-12:7,coast?193:125);}skyLight.intensity=outdoor?2.45:0;renderer.toneMappingExposure=outdoor?1.32:1.15;ui.set(.87,'Premier rendu…');if(renderer.renderAsync)await renderer.renderAsync(scene,camera);else renderer.render(scene,camera);
  ui.finish();ui.hide();$('start').disabled=false;$('start').textContent='COMMENCER →';$('hud').hidden=false;
  const start=()=>{audioReady();running=true;paused=false;$('shade').style.display='none';hud.setVisible(true);pause.setVisible(true);last=0;};
  $('start').onclick=start;if(query.get('autostart')==='1')start();
- if(query.has('debug'))window.__PW_PRISON={snapshot:()=>({draws:renderer.info?.render?.calls??null,triangles:renderer.info?.render?.triangles??null,ladder:ladderActive?{name:ladderActive.l.name,side:ladderActive.side,phase:ladderActive.phase}:null,camera:{x:camera.position.x,y:camera.position.y,z:camera.position.z},cameraInSolid:game.obstacles.some(b=>segmentBox(camera.position,camera.position,b)!==null),coast:state.coast,coastJetUsed,nativeMantle:game.player.mantle?.progress??null,hang:!!game.player.mantle?.coastHold,approach:state.approach,stage:state.stage,grapplePhase:game.grapple.phase,mantle:!!mantleAssist,completed:state.completed,opened:state.opened,position:{x:game.player.x,z:game.player.z,y:game.player.elevation},convoyReady,aircraftReady,suspicion,goelandLoaded,scannerCount:scannerActors.length,enemies:game.enemies.length,health:game.player.hp,hero,returnCharacter,view,suit:game.suitStage,ghjuSuit:ghju?.model.equipmentLevel,rig:!!rig,ghju:!!ghju,civilians:civilians.length,liberated:civilians.filter(c=>c.liberated).length,hud:!document.querySelector('.pw-hud')?.hidden}),game,look:(y,p)=>{yaw=y;pitch=p;},interact,goeland:()=>ensureGoeland(),detainees:()=>ensureDetainees(),advanceTime:(seconds)=>{const dt=Math.max(0,Math.min(30,Number(seconds)||0));if(evacuation){for(let t=0;t<dt&&evacuation;t+=.1)stepExtraction(.1);return;}stageTime+=dt;isolationReveal=Math.max(0,isolationReveal-dt);updateDoors(dt);for(let t=0;t<dt;t+=.1){placeStoryActors(.1);updateAircraft(.1);}updateHUD();}};
+ if(query.has('debug'))window.__PW_PRISON={snapshot:()=>({draws:renderer.info?.render?.calls??null,triangles:renderer.info?.render?.triangles??null,ladder:ladderActive?{name:ladderActive.l.name,side:ladderActive.side,phase:ladderActive.phase}:null,camera:{x:camera.position.x,y:camera.position.y,z:camera.position.z},cameraInSolid:game.obstacles.some(b=>segmentBox(camera.position,camera.position,b)!==null),coast:state.coast,coastJetUsed,nativeMantle:game.player.mantle?.progress??null,hang:!!game.player.mantle?.coastHold,approach:state.approach,stage:state.stage,grapplePhase:game.grapple.phase,mantle:!!mantleAssist,completed:state.completed,opened:state.opened,securityDoors:securityDoors?.snapshot(),spherePuzzle:spherePuzzles?.snapshot(),sphereSolved:state.spherePuzzleSolved,sphereControl:sphereBusy(),position:{x:game.player.x,z:game.player.z,y:game.player.elevation},convoyReady,aircraftReady,suspicion,goelandLoaded,scannerCount:scannerActors.length,enemies:game.enemies.length,health:game.player.hp,hero,returnCharacter,view,suit:game.suitStage,ghjuSuit:ghju?.model.equipmentLevel,rig:!!rig,ghju:!!ghju,civilians:civilians.length,liberated:civilians.filter(c=>c.liberated).length,hud:!document.querySelector('.pw-hud')?.hidden}),game,look:(y,p)=>{yaw=y;pitch=p;},interact,goeland:()=>ensureGoeland(),detainees:()=>ensureDetainees(),advanceTime:(seconds)=>{const dt=Math.max(0,Math.min(30,Number(seconds)||0));if(evacuation){for(let t=0;t<dt&&evacuation;t+=.1)stepExtraction(.1);return;}stageTime+=dt;isolationReveal=Math.max(0,isolationReveal-dt);updateDoors(dt);for(let t=0;t<dt;t+=.1){placeStoryActors(.1);updateAircraft(.1);}updateHUD();}};
  requestAnimationFrame(tick);
 }

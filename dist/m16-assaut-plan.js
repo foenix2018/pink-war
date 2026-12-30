@@ -19,7 +19,7 @@ export const ASSAUT_FACADE=f([
  p('belvedere-toit',125.76,-82.89,25.46,4.59,4.61,.265,'metal'),
 ]);
 export const ASSAUT_GATE=Object.freeze({x:101.20,z:-79.22,y:Y,w:8.37,h:6.25,backZ:-84.30});
-export const ASSAUT_SHELTER=Object.freeze({x:92.58,z:-80.46,id:'s16-arena-0'});
+export const ASSAUT_SHELTER=Object.freeze({x:90.95,z:-80.46,id:'s16-arena-0'});
 export function relocateAssautShelter(space){
  const original=space.shelters.find(p=>p.id===ASSAUT_SHELTER.id);
  if(!original)return space;

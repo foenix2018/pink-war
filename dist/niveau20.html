@@ -1,4 +1,4 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="color-scheme" content="dark"><title>Pink Wars — 20 Convergence</title>
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="color-scheme" content="dark"><script src="./pw-diag.js?v=112-n20"></script><title>Pink Wars — 20 Convergence</title>
 <meta name="description" content="Essai autonome du niveau 20, sans compte ni intégration à la campagne.">
 <link data-pw-hud rel="help" href="#panel"><style>
 /* PINK WARS — règle mobile RLH, 22 octobre 2026.
@@ -1183,11 +1183,14 @@ body.m20-film-open .fracture-session-actions,body.m20-film-open #quality{visibil
 (async()=>{
  const task=document.getElementById('load');
  let progress;
+ const phase20=label=>globalThis.__pwDiag?.phase?.(label);
+ globalThis.__pwDiag?.metrics?.(null,{noReadback:true});
+ phase20('Vérification de la mission…');
  try {
  const {createRefugeLoadingProgress}=await import('./refuge-loading-progress.js?v=1');progress=createRefugeLoadingProgress(document.getElementById('sheet'),{label:'Ouverture de Convergence…'});globalThis.__pwM20Loading=progress;progress.set(.02,'Vérification de la mission…');
  const cycleModule=await import('./refuge-mission-cycle.js');globalThis.__PW_M20_REFUGE_CYCLE=cycleModule;
  await (await import('./refuge-mission-entry.js')).requireMissionCycleEntry(20);
- progress.set(.08,'Téléchargement des ressources de Convergence…');
+ progress.set(.08,'Téléchargement des ressources de Convergence…');phase20('Téléchargement des ressources de Convergence…');
  const filesPacked=JSON.parse(document.getElementById('pw-modules').textContent);
  const packedText=await Promise.all([0,1].map(async i=>{
    const r=await fetch('./convergence-v32-assets-'+i+'.bin',{cache:'force-cache'});
@@ -1200,7 +1203,7 @@ body.m20-film-open .fracture-session-actions,body.m20-film-open #quality{visibil
    const sum=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(encoded)));
    if(Array.from(sum,x=>x.toString(16).padStart(2,'0')).join('')!==expected)throw Error('Ressource Convergence V32 incomplète');
  }
- progress.set(.18,'Ressources vérifiées · finitions…');
+ progress.set(.18,'Ressources vérifiées · finitions…');phase20('Ressources vérifiées · finitions…');
  const embeddedPack=JSON.parse(encoded);
  const embedded=embeddedPack.__base85||embeddedPack;
  // Les corrections cumulatives de Convergence V43 sont indépendantes des ressources V32 conservées.
@@ -1275,16 +1278,18 @@ body.m20-film-open .fracture-session-actions,body.m20-film-open #quality{visibil
    // campaign entry after applying its existing compatibility patches.
    // V81: calibrated N19 input only, on the live decoded entry after previous patches.
    try{const {patchM20GameFeel}=await import('./m20-v81-gamefeel-patch.js?v=1');files=patchM20GameFeel(files);}catch(e){console.warn('Convergence : commandes originales conservées',e);}
+   // V114 : affichage extérieur sélectif, sans modification de la physique ou des modèles.
+   try{const {patchM20ValleyBudget}=await import('./m20-v114-valley-budget.js?v=1');files=patchM20ValleyBudget(files);}catch(e){console.warn('Convergence : rendu extérieur original conservé',e);}
    const loadSource=files['v32-campaign-entry.mjs'];
-   const anchors=[["if(loading)return;loading=true;paused=true;valley=null;","if(loading)return;if(globalThis.__pwM20Loading?.progress===1||globalThis.__pwM20Loading?.root.dataset.loadingState==='error')globalThis.__pwM20Loading.reset();globalThis.__pwM20Loading?.show();globalThis.__pwM20Loading?.set(.30,'Préparation du moteur et du décor…');loading=true;paused=true;valley=null;"],
-    ["status.textContent='Chargement de la vallée et des tourelles…';","status.textContent='Chargement de la vallée et des tourelles…';globalThis.__pwM20Loading?.set(.60,status.textContent);"],
-    ["status.textContent='Préparation des unités de campagne…';","status.textContent='Préparation des unités de campagne…';globalThis.__pwM20Loading?.set(.85,status.textContent);"],
-    ["openRun();if(valley.active)sayNative('s0-0');","globalThis.__pwM20Loading?.set(.92,'Premier rendu…');openRun();if(valley.active)sayNative('s0-0');"],
-    ["status.textContent=e.message;console.error(e);","status.textContent=e.message;globalThis.__pwM20Loading?.fail('Chargement impossible : '+e.message);console.error(e);"],
-    ["renderer.render(scene,camera);","renderer.render(scene,camera);if(globalThis.__pwM20Loading?.progress<1){globalThis.__pwM20Loading.finish();globalThis.__pwM20Loading.hide();}"]];
+   const anchors=[["if(loading)return;loading=true;paused=true;valley=null;","if(loading)return;if(globalThis.__pwM20Loading?.progress===1||globalThis.__pwM20Loading?.root.dataset.loadingState==='error')globalThis.__pwM20Loading.reset();globalThis.__pwM20Loading?.show();globalThis.__pwM20Loading?.set(.30,'Préparation du moteur et du décor…');globalThis.__pwDiag?.phase?.('Préparation du moteur et du décor…');loading=true;paused=true;valley=null;"],
+    ["status.textContent='Chargement de la vallée et des tourelles…';","status.textContent='Chargement de la vallée et des tourelles…';globalThis.__pwM20Loading?.set(.60,status.textContent);globalThis.__pwDiag?.phase?.(status.textContent);"],
+    ["status.textContent='Préparation des unités de campagne…';","status.textContent='Préparation des unités de campagne…';globalThis.__pwM20Loading?.set(.85,status.textContent);globalThis.__pwDiag?.phase?.(status.textContent);"],
+    ["openRun();if(valley.active)sayNative('s0-0');","globalThis.__pwM20Loading?.set(.92,'Premier rendu…');globalThis.__pwDiag?.phase?.('Premier rendu…');openRun();if(valley.active)sayNative('s0-0');"],
+    ["status.textContent=e.message;console.error(e);","status.textContent=e.message;globalThis.__pwM20Loading?.fail('Chargement impossible : '+e.message);globalThis.__pwDiag?.phase?.('Erreur : '+e.message);console.error(e);"],
+    ["renderer.render(scene,camera);","renderer.render(scene,camera);if(globalThis.__pwM20Loading?.progress<1){globalThis.__pwM20Loading.finish();globalThis.__pwM20Loading.hide();globalThis.__pwDiag?.phase?.('prêt');globalThis.__pwDiag?.metrics?.(()=>{const info=renderer?.info,m=info?.memory,r=info?.render;return ['zone : '+(valley?.active?'vallée':mission?.phase||'?'),'GPU : '+(m?.geometries??0)+' géométries · '+(m?.textures??0)+' textures','rendu : '+(r?.calls??0)+' appels · '+(r?.triangles??0)+' triangles'];},{noRepeatedReadback:matchMedia('(pointer:coarse)').matches,noReadback:true});}"]];
    let loadPatched=loadSource;
    for(const [from,to] of anchors){if(!loadPatched.includes(from))throw Error('Convergence : ancre de chargement manquante');loadPatched=loadPatched.replace(from,to);}
-   files['v32-campaign-entry.mjs']=loadPatched;progress.set(.24,'Modules du jeu vérifiés…');
+   files['v32-campaign-entry.mjs']=loadPatched;progress.set(.24,'Modules du jeu vérifiés…');phase20('Modules du jeu vérifiés…');
    const imports=Object.fromEntries(Object.entries(files).map(([name,code])=>['pw/'+name,URL.createObjectURL(new Blob([code],{type:'text/javascript'}))]));
    imports.three=imports['pw/vendor/three.module.min.js'];
    imports['pw/armor-contact.js']=new URL('./armor-contact.js',location.href).href;
@@ -1295,7 +1300,7 @@ body.m20-film-open .fracture-session-actions,body.m20-film-open #quality{visibil
    for(const name of ['desktop-input.js','level2-input.js','controller-journal.js','combat-hud.js','fracture-menu.js','pause-view.js','campaign-gold-look.js'])imports['pw/'+name]=new URL('./'+name,location.href).href;
    const map=document.createElement('script');map.type='importmap';map.textContent=JSON.stringify({imports});document.head.append(map);
    await import('pw/v32-campaign-entry.mjs');task.textContent='';if(new URLSearchParams(location.search).get('manual')==='1')progress.hide();
- }catch(e){task.textContent='Impossible de préparer Convergence : '+e.message;progress?.fail(task.textContent);console.error(e);}
- }catch(e){task.textContent='Impossible de charger Convergence : '+e.message;progress?.fail(task.textContent);console.error(e);}
+ }catch(e){task.textContent='Impossible de préparer Convergence : '+e.message;progress?.fail(task.textContent);phase20(task.textContent);console.error(e);}
+ }catch(e){task.textContent='Impossible de charger Convergence : '+e.message;progress?.fail(task.textContent);phase20(task.textContent);console.error(e);}
 })();
 </script></body></html>

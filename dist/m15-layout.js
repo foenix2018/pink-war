@@ -1,3 +1,4 @@
+import {v103UpperSurfaces} from './m15-v103-architecture-spec.js';
 import {mergeCampaignSquads,packCombatReserves} from './campaign-wave-rhythm.js';
 import {NYX_LAB,NYX_PASSAGE} from './m15-nyx-lab-spec.js';
 import {automaticStage} from './campaign-zone-progression.js';
@@ -51,14 +52,14 @@ export const inside=(x,z)=>!!(exact(x,z)||near(x,z));
 export function walkSurfaces(x,z,t=0){
  if(x<-190||x>190||z<-190||z>190)return [];
  const supply=trailSupplySurface(x,z);
- return [{id:'mountain',height:groundSample(x,z),surface:m15GroundSound(x,z,ROOMS)},...blueLabSurfaces(x,z),...(supply?[supply]:[])];
+ return [{id:'mountain',height:groundSample(x,z),surface:m15GroundSound(x,z,ROOMS)},...blueLabSurfaces(x,z),...v103UpperSurfaces(x,z),...(supply?[supply]:[])];
 }
 export function createTraversal(){const height=(x,z,t=0,max=Infinity)=>{
  // AI, collisions and navigation need an altitude, not an array of footsteps/materials.
  if(x<-190||x>190||z<-190||z>190)return -65;
  let h=groundSample(x,z);const ceiling=max+.001,supply=trailSupplySurface(x,z);
  if(supply&&supply.height<=ceiling)h=Math.max(h,supply.height);
- for(const deck of blueLabSurfaces(x,z))if(deck.height<=ceiling)h=Math.max(h,deck.height);
+ for(const deck of [...blueLabSurfaces(x,z),...v103UpperSurfaces(x,z)])if(deck.height<=ceiling)h=Math.max(h,deck.height);
  return h;
  };return{routes:[],lifts:[],bounds:{min:-190,max:190},surfaces:walkSurfaces,height,traceGround:(a,b)=>heightfieldHit(a,b,groundSample,GROUND_GRID),routeForSurface:()=>null,maxMoveStep:.055,navigation:{edge:-189,size:190,surface:height}};}
 export const areaAt=(x,z)=>(exact(x,z)||near(x,z))?.id||'montagne';

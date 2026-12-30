@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AEGIS T-01 • Pink Wars</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;font:14px Arial,sans-serif;--rose:#ff6ba7;--blue:#79ccff;--muted:#a19fac;--line:#ffffff26}
+body{margin:0;color:#f8f6fa;background:radial-gradient(ellipse at 54% 36%,#252631 0,#12121b 55%,#090a0f);height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;padding:max(env(safe-area-inset-top),3vh) 4vw max(env(safe-area-inset-bottom),3vh)}
+header,footer,nav,.tools,.group{display:flex;align-items:center}
+header,footer{justify-content:space-between}
+header{border-bottom:1px solid var(--line);padding-bottom:18px}
+header .id{display:flex;align-items:center;gap:15px}
+svg{width:39px;color:var(--rose)}
+h1{font-size:clamp(23px,3vw,40px);margin:0;letter-spacing:-.04em;font-style:italic;line-height:1;font-weight:900}h1 span{color:var(--rose)}
+small,.cap,#count,#msg{font:11px/1.5 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.13em;color:var(--muted)}
+main{flex:1;min-height:0;position:relative}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab;position:relative;z-index:1}
+canvas:active{cursor:grabbing}
+#shade{background:radial-gradient(ellipse,#000d,transparent 71%);position:absolute;height:8%;width:79%;left:10%;bottom:2%;pointer-events:none;opacity:.78}
+#stamp{position:absolute;top:17px;left:0;display:flex;align-items:center;gap:10px}
+#stamp::before{content:'';height:5px;width:5px;border-radius:50%;background:var(--rose);box-shadow:0 0 11px var(--rose)}
+button{cursor:pointer;background:#ffffff05;color:#d4d3df;font:inherit;border:1px solid var(--line);border-radius:8px;min-height:42px;padding:0 15px;transition:background .14s,border-color .14s;touch-action:manipulation}
+button:hover,button:focus-visible{background:#ffffff16;border-color:#ebe9f0}
+button[aria-pressed=true]{color:white;border-color:#b7b7c3;background:#ffffff12}
+button:disabled{opacity:.52}
+nav,.group,.tools{gap:7px;justify-content:center}
+nav{margin:0 0 21px}
+.tools{position:absolute;z-index:2;right:0;bottom:18px}
+.tools button{font:20px monospace;width:41px;padding:0;background:#11121bdd}
+#info{position:absolute;bottom:15px;left:0;z-index:1;pointer-events:none}
+#info small{letter-spacing:.07em;color:#d2cfda}
+#msg{color:#cac9d8;letter-spacing:.05em}
+footer{border-top:1px solid var(--line);padding-top:18px;gap:15px}
+#test{background:var(--rose);color:#230a17;font-weight:bold;border:0}
+#test:hover{background:#ff99c2}
+#cara,#gaby{text-align:left;display:flex;align-items:center;gap:10px}
+#gaby[aria-pressed=true]{border-color:#ff6ba77d;color:var(--rose)}
+#cara[aria-pressed=true]{border-color:#79ccff7d;color:var(--blue)}
+.dot{width:7px;height:7px;border-radius:100%;background:#666}
+[aria-pressed=true] .dot{background:currentColor;box-shadow:0 0 9px currentColor}
+#issue{position:absolute;top:45%;text-align:center;width:100%;color:#e0dfe6}
+@media(max-width:850px){
+ body{padding-left:3vw;padding-right:3vw}button{padding:0 10px;font-size:12px}
+ footer{flex-direction:column;gap:7px;padding-top:12px}nav{margin-bottom:13px}
+}
+@media(max-width:600px){
+ header{padding-bottom:12px}header .id{gap:6px}svg{width:25px}small,.cap,#count,#msg{font-size:9px;letter-spacing:.06em}
+ #msg{text-align:center}.tools{bottom:9px}#info{bottom:10px}
+ button{padding:0 9px}nav{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+ .group{gap:5px}.tools button{min-height:37px;width:36px}
+ #gaby,#cara{gap:5px}footer .group{flex-wrap:wrap}
+}
+@media(max-height:540px){
+ body{padding-top:7px;padding-bottom:7px}header,footer{border:0;padding:0}
+ header svg,#stamp,#info,#msg{display:none}header h1{font-size:23px}
+ button{min-height:34px;font-size:12px;padding:0 10px}
+ nav{margin-bottom:7px}.tools{flex-direction:column}.tools button{min-height:35px}
+}
+</style>
+<header>
+ <div class="id"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3"><path d="M24 3 44 14v20L24 45 4 34V14Z M11 31l13-20 13 20-13-6Z"/></svg>
+ <div><small>PINK WARS &nbsp; / &nbsp; R&amp;D</small><h1>AEGIS <span>T-01</span></h1></div></div>
+ <div class="group"><button id="solo" aria-pressed="true">4×4 seul</button><button id="dock" aria-pressed="false">Sur le pont</button></div>
+</header>
+<main>
+ <div id="issue" role="status">Préparation du 4×4…</div>
+ <div id="stamp"><span id="count">01 / 06</span><span class="cap" id="name">Trois quarts</span></div>
+ <div id="shade"></div><canvas aria-label="Vue 3D du T-01, glisser pour tourner et pincer pour zoomer"></canvas>
+ <div class="tools"><button id="out" aria-label="Réduire">−</button><button id="home" aria-label="Recadrer">⤢</button><button id="in" aria-label="Agrandir">+</button></div>
+ <div id="info"><small>Glisser pour tourner</small></div>
+</main>
+<nav aria-label="Angles de vue"><button>Trois quarts</button><button>Profil</button><button>Dessus</button><button>Dessous</button><button>Face</button><button>Arrière</button></nav>
+<footer>
+ <div class="group"><button id="gaby" aria-pressed="true"><i class="dot"></i>Gaby · Bouclier</button><button id="cara" aria-pressed="true"><i class="dot"></i>Cara · Visée</button></div>
+ <div id="msg" role="status">Deux postes connectés</div>
+ <div class="group"><button id="drive" aria-pressed="false">Train roulant</button><button id="test">Tir d’essai</button></div>
+</footer>
+<!-- /*LICENCE*/ -->
+<script type="module">
+const assets=/*ASSETS*/null;
+const $=id=>document.getElementById(id);
+async function start(){
+ const raw=key=>Uint8Array.from(atob(assets[key]),v=>v.charCodeAt(0));
+ const mod=(key,find,repl)=>URL.createObjectURL(new Blob([new TextDecoder().decode(raw(key)).replaceAll(find,repl)],{type:'text/javascript'}));
+ const [T,{GLTFLoader},{createT01Bench}]=await Promise.all([import(mod('three','./three.core.min.js',mod('core'))),import(mod('gltf')),import(mod('bench','./aegis-rd-layout.js?v=rd5-z2',mod('rd')))]);
+ const parse=async k=>{const b=new Blob([raw(k)]).stream().pipeThrough(new DecompressionStream('gzip'));return (await new GLTFLoader().parseAsync(await new Response(b).arrayBuffer(),'')).scene;};
+ const root=new T.Group();
+ root.add(...await Promise.all(['vehicle','bay'].map(parse)));
+ const bench=createT01Bench(root);
+ const canvas=document.querySelector('canvas'),renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true,preserveDrawingBuffer:true});
+ renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+ const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,80);
+ scene.add(root,new T.HemisphereLight(0xfffaff,0x897f9e,1));
+ function key(p,color,e){const l=new T.DirectionalLight(color,e);l.position.set(...p);scene.add(l)}
+ key([-4,6,3],0xfff9f4,1.8);key([3,5,-4],0xe9efff,2.1);key([2,-4,1],0xe9ebfc,1.15);
+ const env=document.createElement('canvas');env.width=512;env.height=256;
+ const ctx=env.getContext('2d');ctx.fillStyle='#44434e';ctx.fillRect(0,0,512,256);
+ for(const [x,y,w,h,c] of [[0,18,512,53,'#e1e2ee'],[358,84,38,53,'#faf4eb'],[36,73,71,55,'#fff6f1'],[206,120,76,15,'#bbbfd7'],[112,166,224,45,'#858697']]){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
+ const tex=new T.CanvasTexture(env);tex.colorSpace=T.SRGBColorSpace;tex.mapping=T.EquirectangularReflectionMapping;scene.environment=tex;scene.environmentIntensity=.92;
+ root.traverse(o=>{if(o.isMesh&&o.material.transparent)o.material.depthWrite=false});
+ // Ombre de contact sur fond transparent, sans sol opaque pour la vue basse.
+ const ground=document.createElement('canvas');ground.width=512;ground.height=256;
+ const g=ground.getContext('2d');
+ function shade(x,y,rx,ry,opacity){
+  g.save();g.translate(x,y);g.scale(rx,ry);
+  const a=g.createRadialGradient(0,0,0,0,0,1);a.addColorStop(0,'rgba(0,0,0,'+opacity+')');a.addColorStop(.68,'rgba(0,0,0,'+opacity*.58+')');a.addColorStop(1,'#0000');
+  g.fillStyle=a;g.fillRect(-1,-1,2,2);g.restore();
+ }
+ shade(256,128,255,124,.95);
+ for(const x of [149,377])for(const y of [63,193])shade(x,y,45,24,.97);
+ const shadow=new T.Mesh(new T.PlaneGeometry(7,3.5),new T.MeshBasicMaterial({map:new T.CanvasTexture(ground),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:2}));
+ shadow.rotation.x=-Math.PI/2;shadow.position.y=-.003;scene.add(shadow);
+ const nav=[...document.querySelectorAll('nav button')],angles=[[-.62,.35],[0,0],[0,Math.PI/2],[0,-Math.PI/2],[-Math.PI/2,0],[Math.PI/2,0]];
+ let yaw,pitch,zoom=1,docked=false,index=0,dirty=true,spin=false,now=0,last=0;
+ const wheels=['AV_G','AV_D','AR_G','AR_D'].map(k=>root.getObjectByName('Roue_'+k));
+ const steering=['Direction_G','Direction_D'].map(k=>root.getObjectByName(k));
+ const set=(b,on)=>b.setAttribute('aria-pressed',String(on));
+ const roll=on=>{spin=on;set($('drive'),on);if(!on){for(const o of [...steering,...wheels])o.rotation.set(0,0,0)}dirty=true;};
+ const select=i=>{
+  [yaw,pitch]=angles[i];index=i;zoom=1;dirty=true;
+  if(i===3&&docked)platform(false);
+  nav.forEach((b,j)=>set(b,j===i));
+  $('name').textContent=nav[i].textContent;$('count').textContent='0'+(i+1)+' / 06';
+ };
+ function platform(on){
+  docked=on;bench.platform.visible=on;set($('dock'),on);set($('solo'),!on);dirty=true;
+  if(on){roll(false);if(index===3)select(0)}
+ }
+ function paint(){
+  const w=canvas.clientWidth,h=canvas.clientHeight,aspect=w/h;
+  const ratio=Math.min(2,devicePixelRatio);if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio);if(renderer.domElement.width!==Math.floor(w*renderer.getPixelRatio())||renderer.domElement.height!==Math.floor(h*renderer.getPixelRatio()))renderer.setSize(w,h,false);
+  const x=Math.sin(yaw),z=Math.cos(yaw),width=(docked?7.4:5.38)*Math.abs(z)+(docked?3.7:2.24)*Math.abs(x);
+  const depth=(docked?7.4:5.38)*Math.abs(x)+(docked?3.7:2.24)*Math.abs(z);
+  const height=Math.abs(Math.sin(pitch))*depth+(docked?3.18:2.12)*Math.abs(Math.cos(pitch));
+  const fit=docked?1:1-.17*Math.min(1,Math.abs(Math.sin(pitch*2)*Math.sin(yaw*2))*1.6);
+  const size=Math.max(width*1.07/aspect,height*fit*(innerHeight<540?1.06:1.14))/zoom;
+  shadow.visible=!docked&&pitch>.05;
+  camera.left=-size*aspect/2;camera.right=-camera.left;camera.top=size/2;camera.bottom=-size/2;
+  const center=new T.Vector3(docked?.38:0,docked?1.33:1.04,0);
+  camera.position.set(x*Math.cos(pitch),Math.sin(pitch),z*Math.cos(pitch)).multiplyScalar(15).add(center);
+  camera.up.set(-x*Math.sin(pitch),Math.cos(pitch),-z*Math.sin(pitch));
+  camera.lookAt(center);camera.updateProjectionMatrix();renderer.render(scene,camera);
+  $('shade').hidden=docked||Math.abs(pitch)>.1||zoom>1.1;
+  $('shade').style.top=(46+104/size)+'%';
+  dirty=false;
+ }
+ function status(){
+  const a=bench.snapshot();
+  for(const name of ['gaby','cara'])set($(name),a[name]);
+  for(const name of ['gaby','cara','test','drive'])$(name).disabled=a.running;
+  $('msg').textContent=a.running?'Cycle de tir en cours…':a.shots?a.hits+'/3 cibles · '+a.blocked+'/3 impacts bloqués':a.gaby&&a.cara?'Deux postes connectés':a.gaby?'Protection seule':a.cara?'Visée assistée':'Mode manuel';
+  dirty=true;
+ }
+ for(const id of ['gaby','cara','test'])$(id).onclick=()=>{if(id==='test'){roll(false);select(1);pitch=.27;last=performance.now();}bench.command(id);status()};
+ $('dock').onclick=()=>platform(true);$('solo').onclick=()=>platform(false);
+ $('drive').onclick=()=>{platform(false);roll(!spin)};
+ nav.forEach((b,i)=>b.onclick=()=>select(i));$('home').onclick=()=>select(index);
+ const scale=f=>{zoom=Math.min(3.2,Math.max(.7,zoom*f));dirty=true};
+ $('in').onclick=()=>scale(1.24);$('out').onclick=()=>scale(.8);
+ canvas.onwheel=e=>{e.preventDefault();scale(Math.exp(-e.deltaY*.0012))};
+ const touches=new Map();
+ canvas.onpointerdown=e=>{touches.set(e.pointerId,e);canvas.setPointerCapture(e.pointerId)};
+ canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>touches.delete(e.pointerId);
+ canvas.onpointermove=e=>{
+  const a=touches.get(e.pointerId);if(!a)return;
+  if(touches.size===1){
+   yaw-=(e.clientX-a.clientX)*.009;pitch=Math.max(-Math.PI/2,Math.min(Math.PI/2,pitch+(e.clientY-a.clientY)*.008));
+   $('name').textContent='Vue libre';$('count').textContent='360°';nav.forEach(b=>set(b,false));dirty=true;
+  }else{
+   const b=[...touches.values()].find(t=>t!==a);
+   scale(Math.hypot(e.clientX-b.clientX,e.clientY-b.clientY)/Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)));
+  }
+  touches.set(e.pointerId,e);
+ };
+ window.onresize=()=>dirty=true;
+ function tick(t){
+  const dt=Math.max(0,(t-last)/1000);last=t;now+=dt;
+  const active=$('test').disabled;
+  if(bench.update(now))status();
+  if(spin){
+   for(const w of wheels)w.rotation.z+=dt*2.7;
+   for(const n of steering)n.rotation.y=.23*Math.sin(now*1.65);
+  }
+  if(active||dirty||spin)paint();
+  requestAnimationFrame(tick);
+ }
+ platform(false);select(0);status();paint();last=performance.now();$('issue').hidden=true;requestAnimationFrame(tick);
+}
+start().catch(e=>{console.error(e);$('issue').textContent='Impossible de charger la 3D. Ouvre le fichier dans un navigateur récent compatible WebGL 2.'});
+</script></html>

@@ -1,10 +1,11 @@
+import {v103ArchitectureCollisions} from './m15-v103-architecture-spec.js';
 import {assignAuthoredRound} from './authored-patrol.js';
 import {syncChapterRound} from './campaign-local-patrols.js';
 import {createZoneProgression,stageCycleSeconds} from './campaign-zone-progression.js';
-import {m15WorldCollisions} from './m15-environment.js?v=cretes-1';
+import {m15WorldCollisions} from './m15-environment.js?v=cretes-1-103';
 import {WEAPONS,weaponAllowedForCharacter} from './game-logic.js';
 import {configureUnit} from './ligne9-mission.js';
-import * as L from './m15-layout.js';
+import * as L from './m15-layout.js?v=103';
 import {VEILLE_POST,posteBox} from './m15-veille.js';
 import {createNyxEncounter,nyxGeneratorCollisions,restoreNyxCheckpoint,NYX_STAGE} from './m15-nyx.js';
 import {NYX_ENTRY,NYX_APPROACH,enteredNyxLab,pastNyxReturn,nyxLabCollision} from './m15-nyx-lab-spec.js';
@@ -20,7 +21,7 @@ export function createM15Mission({game,characterId='ghju',hooks={},storage=globa
  const sasCollider=nyxLabCollision(false).at(-1),nyxStageIndex=L.INTERACTIONS.findIndex(i=>i.id===NYX_STAGE);
  function doorOpen(){return nyxCleared||(stage===nyxStageIndex&&nyxReady&&!nyx.enemy)||stage>nyxStageIndex;}
  function world(force=false){
-  const open=done.has('gate'),geometry=String(open);
+  const open=done.has('gate'),geometry=String(open)+':'+v103ArchitectureCollisions().length;
   if(force||worldKey!==geometry){
    worldKey=geometry;const cols=m15WorldCollisions({open:open?[L.ACCESS_DOOR.id]:[]});
    cols.push(...nyxLabCollision(true),...nyxGeneratorCollisions(),sasCollider,posteBox());

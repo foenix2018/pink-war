@@ -1,7 +1,7 @@
 // N16: all actual physical scenery except known original Blender masters,
 // approved character models, runtime/shader surfaces and dynamic scene displays.
 export function eligibleN16Residual(o){
- if(!o.isMesh||o.isSkinnedMesh||!o.geometry?.attributes.position||o.geometry.attributes.position.usage===35048||o.userData?.blenderSecurityReader||o.userData?.blenderResidualN16)return null;
+ if(!o.isMesh||o.isSkinnedMesh||!o.geometry?.attributes.position||o.geometry.attributes.position.usage===35048||o.userData?.blenderSecurityReader||o.userData?.blenderResidualN16||o.userData?.n16ArchitectureV104)return null;
  const n=o.name||'',parents=[];let root=null;for(let p=o;p;p=p.parent){if(p.userData?.pwAnimatedS19Patrol===true)return null;parents.push(p.name||'');if(p.name==='M16 — Ce qui reste de nous')root=p;}
  if(!root)return null;
  const has=re=>parents.some(v=>re.test(v)),mats=Array.isArray(o.material)?o.material:[o.material],type=o.geometry.type,shape=n.split('|')[0];

@@ -66,8 +66,8 @@ export const OBJECTIVES=[
  O('Libérer les détenus accessibles',2.05,-39.55,0,'Neutraliser les gardiens et ouvrir uniquement les cellules raccordées au terminal.','Libérer les détenus accessibles',2.2,{clear:true}),
  O('Retrouver GHJU',2.63,-37,0,'Retrouver GHJU et l’aider à débloquer le verrou intérieur.','Débloquer la cellule de GHJU',2),
  O('Évacuer et isoler les machines',2.4,-49,0,'Passez le sas avec GHJU et le groupe de détenus, puis fermez la porte blindée.','Fermer la porte blindée',2.3,{evac:true}),
- O('Rejoindre le Goéland',0,-62,0,'Le Goéland approche du quai. Ouvrir la porte extérieure.','Ouvrir la sortie blindée',2.5),
- O('Extraction',0,-81,0,'Rejoindre le point d’arrimage du Goéland.','Embarquer vers le refuge',2.5,{aircraft:true}),
+ O('Rejoindre le Shaheen',0,-62,0,'Le Shaheen approche du quai. Ouvrir la porte extérieure.','Ouvrir la sortie blindée',2.5),
+ O('Extraction',0,-81,0,'Rejoindre le point d’arrimage du Shaheen.','Embarquer vers le refuge',2.5,{aircraft:true}),
 ];
 export const STORIES=[
  [['GAB-1','GHJU m’a ordonné de te rejoindre. Je sais à quel endroit ils la retiennent.'],['LYLU','On entre par le toit. On ne déclenche pas l’alerte.']],
@@ -79,8 +79,8 @@ export const STORIES=[
  [['LYLU','Seulement quelques cellules répondent au terminal. Ouvrons-les avant que le verrouillage ne revienne.']],
  [['GHJU','LYLU ! J’ai coupé le verrou intérieur. Les détenus que tu as libérés nous attendent.'],['GAB-1','GHJU ! Je te retrouve enfin.']],
  [['GHJU','Gaby, reste avec moi. On guide les détenus.'],['CAR-14','ORDRE envoie des machines. Fermez la porte blindée une fois tout le monde passé.']],
- [['LYLU','Le sas est verrouillé. Goéland, nous arrivons.'],['GHJU','On quitte cette prison.']],
- [['GAB-1','Le Goéland est là. Dépêchons-nous.'],['CAR-14','Point d’arrimage prêt.']],
+ [['LYLU','Le sas est verrouillé. Shaheen, nous arrivons.'],['GHJU','On quitte cette prison.']],
+ [['GAB-1','Le Shaheen est là. Dépêchons-nous.'],['CAR-14','Point d’arrimage prêt.']],
 ];
 export function newPrisonState(){return {version:1,layoutVersion:PRISON_LAYOUT_VERSION,stage:0,approach:0,coast:0,opened:[],completed:false};}
 export function normalizePrisonState(data){

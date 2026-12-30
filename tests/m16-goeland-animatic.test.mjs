@@ -33,10 +33,10 @@ test('fallback preserves query and valid return state without clearing handoff',
  assert.equal(readEvacuation({search:u.search,storage:a.s,progressStorage:a.p}).mission,true);
 });
 test('exact delivered asset, canonical caption timings, no replacement or voice path',()=>{
- assert.equal(GOELAND_ANIMATIC_SECONDS,28);assert.equal(goelandCaption(5.5).who,'GHJU');assert.equal(goelandCaption(8.1).who,'LYLU');assert.equal(goelandCaption(10).who,'GABY');assert.equal(goelandCaption(14.5).who,'CARA');assert.equal(goelandCaption(19),null);
+ assert.equal(GOELAND_ANIMATIC_SECONDS,28);assert.equal(goelandCaption(5.5).who,'GHJU');assert.equal(goelandCaption(8.1).who,'LYLU');assert.equal(goelandCaption(8.1).text,'Shaheen ! On arrive !');assert.equal(goelandCaption(10).who,'GABY');assert.equal(goelandCaption(14.5).who,'CARA');assert.equal(goelandCaption(19),null);
  const f=new URL('../dist/assets/films/m16-goeland-animatic-v2.mp4',import.meta.url);
- assert.equal(statSync(f).size,3828181);assert.equal(createHash('sha256').update(readFileSync(f)).digest('hex'),'57cae01a7aca4c8c8b9e793eb5b7fb1a8078d0b6295b98219eb3303e8fcd4a4f');
- assert(GOELAND_ANIMATIC_SRC.endsWith('/assets/films/m16-goeland-animatic-v2.mp4'));
+ assert.equal(statSync(f).size,3828123);assert.equal(createHash('sha256').update(readFileSync(f)).digest('hex'),'4b97e8f1ec7556fdccbb5151a8170483306d6b858e5ba8274ca08fd9f479f8bf');
+ assert(new URL(GOELAND_ANIMATIC_SRC).pathname.endsWith('/assets/films/m16-goeland-animatic-v2.mp4'));assert.equal(new URL(GOELAND_ANIMATIC_SRC).searchParams.get('v'),'91-shaheen');
  const legacy=readFileSync(new URL('../dist/m16-evacuation.js',import.meta.url),'utf8'),entry=readFileSync(new URL('../dist/m16-evacuation-entry.js',import.meta.url),'utf8');
  assert.doesNotMatch(legacy,/createCampaignVoicePlayer|createTimedCampaignVoice|speechSynthesis|textToSpeech|campaign-voice\.js/);
  assert.doesNotMatch(entry,/createCampaignVoicePlayer|createTimedCampaignVoice|speechSynthesis|textToSpeech/);

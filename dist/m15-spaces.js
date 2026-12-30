@@ -1,7 +1,8 @@
+import {reshapeN15Walls} from './m15-v103-architecture-spec.js';
 import {lateRoomShotCollisions} from './late-room-shot-collisions.js';
 import {chapterSpaceCollisions} from './campaign-space-plan.js';
 import {renderCampaignSpaces} from './campaign-space-render.js';
-import * as L from './m15-layout.js';
+import * as L from './m15-layout.js?v=103';
 const THEMES={lab:['CHIMIE / ANALYSES','BIOLOGIE CELLULAIRE','PRÉPARATION STÉRILE','OBSERVATION'],archives:['REGISTRES PHYSIQUES','CONSERVATION','LECTURE / INDEX','TRANSFERTS'],data:['BAIES DE CALCUL','RÉSEAU OPTIQUE','STOCKAGE','SUPERVISION'],destruct:['CONTRÔLE THERMIQUE','CIRCUITS SECONDAIRES','ISOLATION','MAINTENANCE'],pods:['SURVEILLANCE BIOLOGIQUE','ASSISTANCE / STASE']};
 const TYPES={lab:'bench',archives:'archive',data:'server',destruct:'control',pods:'medical'};
 const solid=(id,room,x,z,y,w,d,h,kind='partition')=>({id,room,x,z,y,w,d,h,kind});
@@ -93,7 +94,7 @@ export function spacePlan(){
    }
   }
  }
- cached={walls,doors,furniture,shelters,rooms,cover};return cached;
+ cached={walls:reshapeN15Walls(walls),originalWalls:walls,doors,furniture,shelters,rooms,cover};return cached;
 }
 export function spaceCollisions(){const p=spacePlan();return lateRoomShotCollisions(p,15,chapterSpaceCollisions(p));}
 export function renderM15Spaces(plan,api){return renderCampaignSpaces(plan,{...api,floors:L.FLOORS});}

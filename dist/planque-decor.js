@@ -1,7 +1,7 @@
 // La planque : pièces calculées dans Blender (m18-rendu.js), posées dans l'ancien refuge à la place de ce qu'elles remplacent.
 import {lecteur} from './decor-compact.js';
 import {collectRefugeLamps} from './planque-lens.js?v=4-campaign';
-import {createM18Rendu} from './m18-rendu.js?v=optique-1-refuge-repos-3-rd3';
+import {createM18Rendu} from './m18-rendu.js?v=optique-1-refuge-repos-3-rd3-c1';
 import {chargerVisibilite,createVisibles} from './decor-visible.js';
 import {viderPieces,reunirRestes,PLANQUE_VIVANT} from './planque-coupe.js';
 // `boite` : volume habitable (x0,y0,z0,x1,y1,z1) ; `plafond` : hauteur à partir de laquelle on ne garde rien en vue de plan ;
@@ -63,9 +63,9 @@ export function rangerPlafond(mesh,limite){
  mesh.userData.planqueBas=bas.length;if(!haut.length||!bas.length)return;
  a.set(bas);a.set(haut,bas.length);idx.needsUpdate=true;
 }
-export function createPlanqueDecor(T,scene,{compact=false,renderer=null,economie=false,lampes=[],zones=PLANQUE_ZONES.map(z=>z.id),rdPortal=false}={}){
+export function createPlanqueDecor(T,scene,{compact=false,renderer=null,economie=false,lampes=[],zones=PLANQUE_ZONES.map(z=>z.id),rdPortal=false,rdC=false}={}){
  const root=new T.Group();root.name='Planque / décor Blender';scene.add(root);
- const rendu=createM18Rendu(T,root,{compact,dossier:'planque',renderer,economie,niveaux:compact,fusion:compact,rdPortal}),pretes=new Set(),stats={blender:1,zones:0,triangles:0,ancien:null,get zone(){return courante;}};
+ const rendu=createM18Rendu(T,root,{compact,dossier:'planque',renderer,economie,niveaux:compact,fusion:compact,rdPortal,rdC}),pretes=new Set(),stats={blender:1,zones:0,triangles:0,ancien:null,get zone(){return courante;}};
  let courante,plan=null,clarte=1;const oeil=new T.Vector3();const avant={env:null,force:1},ombres=[];
  async function charger(id){
   if(pretes.has(id))return;
@@ -119,13 +119,13 @@ export function createPlanqueDecor(T,scene,{compact=false,renderer=null,economie
   const etat=vrai?(y>3?'haut':'bas'):'non';if(plan===etat)return;plan=etat;
   for(const [id,z] of rendu.zones){const limite=PAR_ID.get(id).plafond,coupe=vrai&&!(id==='coursives'&&etat==='haut');z.group.updateWorldMatrix(true,true);z.group.traverse(o=>{if(!o.isMesh||!o.geometry.index)return;if(coupe)rangerPlafond(o,limite);if(o.userData.planqueBas!==undefined){o.geometry.setDrawRange(0,coupe?o.userData.planqueBas:Infinity);}});}
  }
- function suivre({x,y,z,vue='sol',ouverte,camera=null}){
+ function suivre({x,y,z,vue='sol',ouverte,camera=null,rdIsolated=false}){
   const tout=vue==='plan'||vue==='drone';if(compact&&vue==='plan'){for(const q of rendu.zones.values())q.group.visible=true;rendu.eloigner(oeil,{force:2});}enPlan(vue==='plan',y);
-  const vues=tout?null:planqueVisibles(x,y,z,ouverte),id=tout?null:planqueZoneAt(x,y,z);
+  const vues=tout?null:rdIsolated?new Set():planqueVisibles(x,y,z,ouverte),id=tout||rdIsolated?null:planqueZoneAt(x,y,z);
   for(const [n,q] of rendu.zones){const v=!vues||vues.has(n);if(q.group.visible!==v)q.group.visible=v;}
-  if(visibles){if(tout||!camera)visibles.tout();else{if(--recense<0){recense=90;recenser();}visibles.suivre(camera,vues);}}
+  if(visibles&&!rdIsolated){if(tout||!camera)visibles.tout();else{if(--recense<0){recense=90;recenser();}visibles.suivre(camera,vues);}}
   // Téléphone : arrondis et petites pièces seulement de près.
-  if(compact&&vue!=='plan')rendu.eloigner(oeil.set(x,y+1.6,z));
+  if(compact&&vue!=='plan'&&!rdIsolated)rendu.eloigner(oeil.set(x,y+1.6,z));
   if(id===courante)return id;
   const q=id&&rendu.zones.get(id),dedans=!!(courante&&rendu.zones.get(courante));if(!!q!==dedans)ombrer(!q);
   if(!avant.env){avant.env=scene.environment;avant.force=scene.environmentIntensity;}

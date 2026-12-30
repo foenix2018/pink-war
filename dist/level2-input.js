@@ -67,9 +67,10 @@ export function createPinkWarsTouch(host,{onFire,onJump,onInteract,onNext,onRelo
    '<div class="m02-actions"><button data-m02="aim">VISER</button><button data-m02="fire">TIR</button><button data-m02="jump" aria-label="Sauter">SAUT</button><button data-m02="interact">F · ACTION</button><button data-m02="next">ARME</button><button data-m02="reload">↻</button><button data-m02="crouch">ACCROUPI</button><button data-m02="pause">Ⅱ</button></div>';
  document.body.append(root);
  const state={x:0,z:0,lookX:0,lookY:0,lookDX:0,lookDY:0,fire:false,aim:false,sprint:false,jump:false};
- const aimButton=root.querySelector('[data-m02="aim"]');let aimLatched=false,aimFps=false,aimHold=0;
+ const aimButton=root.querySelector('[data-m02="aim"]');let aimLatched=false,aimFps=false,aimHold=0,aimPointer=null,aimTouchId=null;
  const setAim=value=>{state.aim=!!value;aimButton.setAttribute('aria-pressed',String(state.aim));onAim?.(state.aim);};
- const resetAim=()=>{clearTimeout(aimHold);aimHold=0;aimFps=false;aimLatched=false;setAim(false);};
+ const cancelAimHold=()=>{clearTimeout(aimHold);aimHold=0;aimPointer=null;aimTouchId=null;};
+ const resetAim=()=>{cancelAimHold();aimFps=false;aimLatched=false;setAim(false);};
  aimButton.setAttribute('aria-pressed','false');aimButton.setAttribute('aria-label','Activer ou désactiver la visée');
  // iOS Safari can lose a pointerup / pointercancel (system gesture, notification, a second finger, the page losing
  // focus). Held controls register a forced release; latched touch aim persists until the next tap or a lifecycle reset.
@@ -78,8 +79,9 @@ export function createPinkWarsTouch(host,{onFire,onJump,onInteract,onNext,onRelo
  let firePointer=null;
  const releasers=new Set();let fingers=0,idleFor=0,sawTouch=false;
  const releaseAll=()=>{for(const release of [...releasers])release();};
- const countFingers=e=>{fingers=e.touches?e.touches.length:fingers;if(fingers===0)releaseAll();};
- document.addEventListener('touchstart',e=>{sawTouch=true;fingers=e.touches.length;},{passive:true,capture:true});
+ // Pointer and Touch identifiers are independent. Track the first real touch on VISER so a missing pointerup cannot leave the long-press timer armed.
+ const countFingers=e=>{fingers=e.touches?e.touches.length:fingers;if(aimTouchId!==null&&Array.from(e.changedTouches||[]).some(t=>t.identifier===aimTouchId))cancelAimHold();if(fingers===0)releaseAll();};
+ document.addEventListener('touchstart',e=>{sawTouch=true;fingers=e.touches.length;if(aimTouchId===null){const t=Array.from(e.changedTouches||[]).find(t=>aimButton.contains(t.target));if(t)aimTouchId=t.identifier;}},{passive:true,capture:true});
  document.addEventListener('touchend',countFingers,{passive:true,capture:true});
  document.addEventListener('touchcancel',countFingers,{passive:true,capture:true});
  const suspend=()=>{resetAim();releaseAll();state.lookDX=state.lookDY=0;};
@@ -134,7 +136,7 @@ export function createPinkWarsTouch(host,{onFire,onJump,onInteract,onNext,onRelo
   const name=b.dataset.m02;
   if(name==='jump')releasers.add(()=>{state.jump=false;});
   if(name==='fire')releasers.add(()=>{firePointer=null;if(state.fire){state.fire=false;onFire?.(false);}});
-  if(name==='aim')releasers.add(()=>{if(state.aim&&!aimLatched)setAim(false);});
+  if(name==='aim')releasers.add(()=>{cancelAimHold();if(state.aim&&!aimLatched)setAim(false);});
   b.addEventListener('pointerdown',e=>{
    e.preventDefault();e.stopPropagation();
    if(name==='fire'&&firePointer!==null&&firePointer!==e.pointerId)return;
@@ -142,6 +144,8 @@ export function createPinkWarsTouch(host,{onFire,onJump,onInteract,onNext,onRelo
    if(name==='fire'){firePointer=e.pointerId;state.fire=true;onFire?.(true);}
    else if(name==='aim'){
     if(e.pointerType==='touch'){
+     if(aimPointer!==null&&aimPointer!==e.pointerId)return;
+     aimPointer=e.pointerId;
      // Déjà en vue FPS d'un appui long : cet appui ramène à la posture normale (3e personne), visée coupée.
      if(aimFps){aimFps=false;if(onAimView?.('exit')){savePreferredView('third');aimLatched=false;setAim(false);return;}}
      aimLatched=!aimLatched;setAim(aimLatched);
@@ -165,7 +169,7 @@ export function createPinkWarsTouch(host,{onFire,onJump,onInteract,onNext,onRelo
   }
   for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,e=>{
    if(name==='fire'&&e.pointerId===firePointer){firePointer=null;state.fire=false;onFire?.(false);}
-   else if(name==='aim'){clearTimeout(aimHold);aimHold=0;if(!aimLatched)setAim(false);}
+   else if(name==='aim'){if(e.pointerType==='touch'&&e.pointerId!==aimPointer)return;cancelAimHold();if(!aimLatched)setAim(false);}
   });
  }
  // Watchdog: a control still marked held while no finger has touched the screen for a moment is a stale one.

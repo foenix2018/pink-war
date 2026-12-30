@@ -1,4 +1,5 @@
-const GLB='./assets/m15-memoire/caisson-transcendance.glb';
+const GLB='./assets/m15-memoire/caisson-transcendance.glb?v=99-clinical';
+const GLB_COMPACT='./assets/m15-memoire/caisson-transcendance-compact.glb?v=99-clinical';
 const SHELL_POINTS=[[-.54,.61],[.54,.61],[.80,.89],[.94,1.52],[.97,2.65],[.92,3.54],[.71,4.14],[.48,4.38],[-.48,4.38],[-.71,4.14],[-.92,3.54],[-.97,2.65],[-.94,1.52],[-.80,.89]];
 const glassDepth=y=>1.36-y*.40;
 const colors=[0xb8a68f,0xacc7ce,0xed73ad,0x70bdff];
@@ -31,7 +32,7 @@ export function createTranscendance(T,{root,pods,compact=false}){
   states.set(pod.id,{container,doors,indicatorMat:lampMat,color:c});
  }
  let loaded=false,disposed=false,modelMeshes=0,source=null;
- const ready=import('./vendor/s19-gltf-loader.js').then(({GLTFLoader})=>new GLTFLoader().loadAsync(new URL(GLB,import.meta.url).href)).then(gltf=>{
+ const ready=Promise.all([import('./vendor/s19-gltf-loader.js'),import('./vendor/addons/libs/meshopt_decoder.module.js')]).then(([{GLTFLoader},{MeshoptDecoder}])=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(new URL(compact?GLB_COMPACT:GLB,import.meta.url).href)).then(gltf=>{
   source=gltf.scene;source.updateMatrixWorld(true);
   if(disposed){source.traverse(o=>{o.geometry?.dispose();o.material?.dispose?.();});return;}
   source.traverse(o=>{

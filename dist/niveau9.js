@@ -20,7 +20,7 @@ import {creatorMode} from './creator-mode.js';
 import {DOTO_CANVAS} from './doto-canvas.js';
 import {playWorldControl} from './world-controls-audio.js';
 import {prepareMissionQuality,rememberMissionQuality,usesLightMissionArt,missionQualityURL,compactAutoCanvas} from './mission-quality.js';
-import {createAcoustics,mix as acousticMix} from './m09-acoustics.js?v=m09-sols-v1';
+import {createAcoustics,mix as acousticMix} from './m09-acoustics.js?v=m09-sols-v1-bassins1';
 import {createCampaignArrivalPresentation} from './campaign-arrival-presentation.js';
 import {activeCampaignEnemies,visibleCampaignEnemies} from './campaign-arrivals.js';
 let arrivalPresentation=null;
@@ -68,10 +68,10 @@ import {createMissionXR,immersiveRendererPreferred} from './mission-xr.js';
 import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
-import * as L from './m09-layout.js?v=m09-botanique-v1-pweis1';
-import {createM09Art} from './m09-art.js?v=amenagement-pieces-v1-projecteurs-fluides-1-optique-1-hf-v1-blender-objects-3-pweis1-residual-v44';
+import * as L from './m09-layout.js?v=m09-botanique-v1-pweis1-n9verrieres1-bassins1';
+import {createM09Art} from './m09-art.js?v=amenagement-pieces-v1-projecteurs-fluides-1-optique-1-hf-v1-blender-objects-3-pweis1-residual-v44-n9verrieres1-bassins1-massifs2';
 import {createReunionFilm} from './m09-reunion-film.js';
-import {createM09Mission} from './m09-mission.js?v=rondes-3-fluidite-1-pweis1';
+import {createM09Mission} from './m09-mission.js?v=rondes-3-fluidite-1-pweis1-bassins1';
 import {makeGardenNavigationRaster} from './m09-terrain-navigation.js';
 import {createArrivalModelWarmup,createArrivalShaderWarmup,primeCampaignEnemyTemplates} from './campaign-encounter-performance.js';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m09-story.js?v=nox-radio-1';
@@ -85,6 +85,7 @@ const activeQuality=prepareMissionQuality(quality,params);
 let compactByDefault=false;
 const low=()=>usesLightMissionArt(activeQuality)||compactByDefault;
 let sunShadows=null;
+let creatorRecovery=null,creatorRecoveryNotice=null,creatorInspection=null;
 let canvas=$('game'),renderer,scene,camera,game,weapon,art,clock=0,running=false,started=false,last=0,framePending=false,recovering=false,bootStep='modules';
 let yaw=0,pitch=0,noticeUntil=0,hitUntil=0,paused=false,view=readPreferredView(),aimBlend=0,mouseAim=false,playerRig=null,touchControls=null;
 let jumpQueued=false,crouchQueued=false,firePressQueued=false,heldFire=false,weaponReady=false,audioCtx=null;
@@ -193,9 +194,11 @@ function closeDocument(){
 
 // ---------- World ----------
 function createWorld(baseCollisions){
- arrivalPresentation?.dispose();arrivalPresentation=createCampaignArrivalPresentation(T,scene,{renderer,low:low()||navigator.maxTouchPoints>1,getContext:()=>audioCtx,getListener:()=>game?.player,getYaw:()=>yaw,enabled:()=>enableAudio&&running&&!paused});
- art=createM09Art(T,scene,{webgpu:!!renderer.backend?.isWebGPUBackend,onPortalClose:source=>{if(enableAudio)playPortalLaser(audioCtx,'close',{source,listener:game?.player||{},yaw});},quality:low()?'low':'normal',characterId,reunion:true,accent:characterId==='lylu'?0x6fb8ff:0xff6fb4});
+ const inspection=creatorMode(params)==='control';
+ if(!inspection){arrivalPresentation?.dispose();arrivalPresentation=createCampaignArrivalPresentation(T,scene,{renderer,low:low()||navigator.maxTouchPoints>1,getContext:()=>audioCtx,getListener:()=>game?.player,getYaw:()=>yaw,enabled:()=>enableAudio&&running&&!paused});}
+ art=createM09Art(T,scene,{webgpu:!!renderer.backend?.isWebGPUBackend,onPortalClose:source=>{if(enableAudio)playPortalLaser(audioCtx,'close',{source,listener:game?.player||{},yaw});},quality:low()?'low':'normal',characterId,reunion:true,inspection,accent:characterId==='lylu'?0x6fb8ff:0xff6fb4});
  art.build(baseCollisions);
+ if(inspection)return; // No player/film/subtitles/arrival assets in inspection.
  reunionFilm=createReunionFilm(T,scene,{low:low(),createBrute:()=>enemyFactory?.create(false,true,'brute')});
  // Head lamp of the AEGIS helmet: on automatically in the dark, L to force it.
  lamp=new T.SpotLight(0xf4f1e6,0,30,.46,.6,1.15);lamp.position.set(.12,.05,0);lamp.target.position.set(0,-.4,-6);camera.add(lamp);camera.add(lamp.target);
@@ -606,15 +609,18 @@ function animation(t,frame){
  }
 }
 function onRenderFailure(error){
+ if(creatorRecovery){creatorRecovery.fail(error);return;}
  if(recovering)return;console.error('M09 / rendu',error);recovering=true;running=false;shade.style.display='grid';
  const url=new URL(location.href);
+ if(creatorMode(params)==='control'){status.textContent='Rendu interrompu. Relance le contrôle en mode léger pour reprendre.';startButton.textContent='RELANCER EN MODE LÉGER →';startButton.disabled=false;startButton.onclick=()=>{url.searchParams.set('renderer','webgl');url.searchParams.set('quality','low');location.replace(url.href);};return;}
  if(url.searchParams.get('renderer')!=='webgl'){status.textContent='Le rendu WebGPU a échoué. Relance en mode compatible WebGL…';url.searchParams.set('renderer','webgl');location.replace(url.href);return;}
  status.textContent='Échec du rendu : '+(error?.message||String(error));startButton.textContent='RECHARGER →';startButton.disabled=false;startButton.onclick=()=>location.reload();
 }
 function resize(){
- if(!renderer)return;const width=innerWidth,height=innerHeight;camera.aspect=width/height;camera.updateProjectionMatrix();
+ if(!renderer||!camera||creatorRecovery&&!creatorRecovery.canResize())return;const width=innerWidth,height=innerHeight;camera.aspect=width/height;camera.updateProjectionMatrix();
  const profile=graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu},activeQuality);
- renderer.setPixelRatio(renderPixelRatio(compactAutoCanvas(profile,activeQuality),devicePixelRatio,width,height));renderer.setSize(width,height,false);
+ const ratio=renderPixelRatio(compactAutoCanvas(profile,activeQuality),devicePixelRatio,width,height);
+ renderer.setPixelRatio(creatorRecovery?.pixelRatio(ratio)??ratio);renderer.setSize(width,height,false);
 }
 function pauseMission(){playerCover.show(false);heroAudio.stop();
  combatHud?.reset();touchSprinting=false;
@@ -629,26 +635,30 @@ function unpauseMission(){
 async function boot(){
  bootStep='rendu';status.textContent='Préparation du moteur…';startButton.disabled=true;
  try{
+  const creatorModule=creatorMode(params)==='control'?await import('./m09-creator-recovery.js?v=n09-context2'):null;
+  if(creatorModule)window.__pwDiag?.metrics(()=>{const s=creatorRecovery?.snapshot();return ['N09 contrôle : '+(s?.phase||'initialisation')+' · images réellement achevées : '+(s?.frames||0)+' · images de reprise : '+(s?.restoredFrames||0)];},{noRepeatedReadback:true,recoveryState:()=>creatorRecovery?.snapshot()??{phase:'initialisation',frames:0}});
   const environment={userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu};
   const profile=graphicsProfile(environment,activeQuality,params.get('renderer')==='webgl'||activeQuality==='low'||await immersiveRendererPreferred());
   compactByDefault=compactMissionArt(profile,activeQuality);
   const prepared=await createCompatibleRenderer({canvas,WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile:{...profile,antialias:profile.antialias&&!low()}});
   canvas=prepared.canvas;renderer=prepared.renderer;
   renderer.onDeviceLost=info=>onRenderFailure(new Error('Périphérique graphique perdu : '+(info?.message||info?.reason||'WebGPU')));
-  canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();onRenderFailure(new Error('Contexte WebGL perdu'));});
+  if(creatorModule){
+   creatorRecoveryNotice=creatorModule.mountN09RecoveryNotice();
+   creatorRecovery=creatorModule.createN09ContextRecovery({canvas,renderer,resize,notify:creatorRecoveryNotice.update,safe:params.get('safe')==='1'});
+  }else canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();onRenderFailure(new Error('Contexte WebGL perdu'));});
   renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
   renderer.shadowMap.enabled=false;
   bootStep='décor';status.textContent='Chargement des Jardins suspendus de Blender…';
   traversal=L.createTraversal();
   traversal.navigation.rasterizeSolid=makeGardenNavigationRaster(traversal.navigation.surface);
-  scene=new T.Scene();camera=new T.PerspectiveCamera(70,innerWidth/innerHeight,.06,3600);scene.add(camera);enemyDestructionFX=createEnemyDestructionFX(T,scene,{camera,low:low()||profile.phone||profile.headset,maxDeaths:7,onSound:(kind,source)=>robotShutdownAudio.play(kind,source)});
+  scene=new T.Scene();camera=new T.PerspectiveCamera(70,innerWidth/innerHeight,.06,3600);scene.add(camera);if(creatorMode(params)!=='control')enemyDestructionFX=createEnemyDestructionFX(T,scene,{camera,low:low()||profile.phone||profile.headset,maxDeaths:7,onSound:(kind,source)=>robotShutdownAudio.play(kind,source)});
   const baseCollisions=L.buildCollisions();
   createWorld(baseCollisions);
   await art.ready;
-  if(creatorMode(params)==='control'){
+  if(creatorModule){
    resize();
-   const {startCreatorInspection}=await import('./creator-inspection.js');
-   startCreatorInspection({T,scene,camera,renderer,chapter:9,characterId,layout:L,art,onError:onRenderFailure});
+   creatorInspection=creatorModule.startN09CreatorInspection({T,scene,camera,renderer,characterId,layout:L,art,recovery:creatorRecovery});
    return;
   }
   const nativeMaps=!profile.phone&&!profile.headset&&!low();
@@ -675,6 +685,7 @@ async function boot(){
   begin();pauseMenu.setVisible(true);void loadAuthenticSoldier();
  }catch(error){
   console.error('[M09] démarrage impossible ('+bootStep+')',error);
+  if(creatorRecovery){creatorRecovery.fail(error);return;}
   status.textContent='Impossible de lancer ('+bootStep+') : '+(error?.message||error);startButton.textContent='RÉESSAYER →';startButton.disabled=false;
   if(params.get('renderer')!=='webgl'){const retry=new URL(location.href);retry.searchParams.set('renderer','webgl');status.textContent+=' · Mode compatible…';location.replace(retry.href);}
  }
@@ -747,7 +758,7 @@ window.__PINK_M09=Object.freeze({
   position:game&&{x:+game.player.x.toFixed(2),z:+game.player.z.toFixed(2),elevation:+game.player.elevation.toFixed(2)},
   weapon:game?.weapon.id,ammo:game?.ammo[game.weaponIndex],enemies:game?.enemies.length,kills:game?.kills,opened:mission?.opened,done:mission?.done,reads:mission?.reads,
   hold:mission?.hold,pending:mission?.pending,groups:mission?.groups(),n08:mission?.n08,reading,vr:!!xr?.active,lamp:lampOn,subtitle:subtitle&&{who:subtitle.who,text:subtitle.text},queued:subtitles.length,
-  backend:renderer?rendererBackend(renderer):null,rig:!!playerRig,art:art?.stats(),shadows:sunShadows?.stats(),render:renderer?.info?.render,heroPose:heroPoseGate.stats()}),
+  backend:renderer?rendererBackend(renderer):null,rig:!!playerRig,art:art?.stats(),shadows:sunShadows?.stats(),render:renderer?.info?.render,heroPose:heroPoseGate.stats(),creatorRecovery:creatorRecovery?.snapshot()}),
  // QA hooks (?debug=1): move the player, look, clear an encounter, fast-forward the mission clock, use an interaction.
  debug:params.has('debug')?{cover:()=>playerCover.snapshot(),advanceReunion:seconds=>{if(!running||!inReunion())return;mission.update(seconds);renderReunion(0);},teleport:(x,z)=>{Object.assign(game.player,{x,z,elevation:traversal.height(x,z),grounded:true,verticalSpeed:0});snapCamera();if(game.state==='playing'){game.step(1/60,{});mission.update(1/60);}},
   look:(y,p)=>{yaw=y;pitch=p;snapCamera();},clear:(keepBoss=false)=>{game.enemies=game.enemies.filter(e=>keepBoss&&e.n08);mission.update(1/60);},
@@ -760,4 +771,4 @@ const reunionUI=document.createElement('style');reunionUI.textContent='.m09-reun
 document.head.append(reunionUI);
 if(params.get('manual')!=='1'){startButton.disabled=true;void boot();}
 
-window.addEventListener('pagehide',e=>{if(!e.persisted){arrivalPresentation?.dispose();reunionFilm?.dispose();cityBed?.dispose();ambience?.dispose();}});
+window.addEventListener('pagehide',e=>{if(!e.persisted){creatorRecovery?.dispose();creatorRecoveryNotice?.dispose();creatorInspection?.dispose();arrivalPresentation?.dispose();reunionFilm?.dispose();cityBed?.dispose();ambience?.dispose();}});

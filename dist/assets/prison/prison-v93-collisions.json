@@ -1,0 +1,9034 @@
+{
+  "ladders": [
+    {
+      "name": "Ladder_A",
+      "x": 0,
+      "z": 128.45,
+      "base": [
+        0,
+        0,
+        129.0
+      ],
+      "top": [
+        0,
+        3.55,
+        126.1
+      ],
+      "climbZ": 128.78
+    },
+    {
+      "name": "Ladder_B",
+      "x": 0,
+      "z": 122.6,
+      "base": [
+        0,
+        3.55,
+        123.4
+      ],
+      "top": [
+        0,
+        8,
+        120.9
+      ],
+      "climbZ": 122.93
+    }
+  ],
+  "ledges": [
+    {
+      "name": "Ledge_Coast_01",
+      "from": [
+        -1,
+        -28,
+        213.1
+      ],
+      "hand": [
+        -1,
+        -26.4,
+        212.0
+      ],
+      "land": [
+        -1,
+        -26.4,
+        209.8
+      ]
+    },
+    {
+      "name": "Ledge_Coast_02",
+      "from": [
+        0,
+        -8,
+        165.1
+      ],
+      "hand": [
+        0,
+        -6.2,
+        164.0
+      ],
+      "land": [
+        0,
+        -6.2,
+        162.6
+      ]
+    },
+    {
+      "name": "Ledge_Coast_03",
+      "from": [
+        0,
+        -6.2,
+        162.3
+      ],
+      "hand": [
+        0,
+        -4.4,
+        161.3
+      ],
+      "land": [
+        0,
+        -4.4,
+        159.9
+      ]
+    }
+  ],
+  "jetpackGaps": [
+    {
+      "name": "Jetpack_Coast_01",
+      "from": [
+        5,
+        -19,
+        192
+      ],
+      "land": [
+        -2,
+        -17.2,
+        190
+      ],
+      "horizontalMetres": 7.28,
+      "verticalMetres": 1.8
+    }
+  ],
+  "coastCheckpoints": [
+    [
+      -8,
+      -28,
+      224
+    ],
+    [
+      -1,
+      -26.4,
+      209.8
+    ],
+    [
+      7,
+      -19,
+      198.0
+    ],
+    [
+      -2,
+      -17.2,
+      190
+    ],
+    [
+      -3,
+      -8,
+      174.8
+    ],
+    [
+      0,
+      0,
+      151
+    ]
+  ],
+  "seaLevel": -32.7,
+  "killY": -33.3,
+  "coastAtmosphere": {
+    "fogColor": "#435965",
+    "near": 44,
+    "far": 170
+  },
+  "grapples": [
+    {
+      "name": "Grapple_A",
+      "from": [
+        0,
+        0,
+        130.3
+      ],
+      "anchor": [
+        1.35,
+        4.35,
+        128.05
+      ],
+      "land": [
+        0,
+        3.55,
+        126.1
+      ]
+    },
+    {
+      "name": "Grapple_B",
+      "from": [
+        0,
+        3.55,
+        124.2
+      ],
+      "anchor": [
+        1.35,
+        8.75,
+        122.05
+      ],
+      "land": [
+        0,
+        8,
+        120.9
+      ]
+    },
+    {
+      "name": "Grapple_Coast_01",
+      "from": [
+        6,
+        -26.4,
+        204.5
+      ],
+      "anchor": [
+        7,
+        -18.2,
+        201.1
+      ],
+      "land": [
+        7,
+        -19,
+        198.0
+      ]
+    },
+    {
+      "name": "Grapple_Coast_02",
+      "from": [
+        -4,
+        -17.2,
+        179.1
+      ],
+      "anchor": [
+        -3,
+        -7.2,
+        178.1
+      ],
+      "land": [
+        -3,
+        -8,
+        174.8
+      ]
+    }
+  ],
+  "surfaces": [
+    {
+      "name": "D_Roof",
+      "x": 0,
+      "hx": 7.1,
+      "zStart": 122,
+      "zEnd": 112,
+      "yStart": 8,
+      "yEnd": 8,
+      "ceiling": null,
+      "x1": -7.1,
+      "x2": 7.1,
+      "z1": 112,
+      "z2": 122,
+      "axis": "z",
+      "from": 122,
+      "to": 112,
+      "y0": 8,
+      "y1": 8,
+      "height": 8
+    },
+    {
+      "name": "E_Vent",
+      "x": 0,
+      "hx": 1.175,
+      "zStart": 112,
+      "zEnd": 104,
+      "yStart": 8,
+      "yEnd": 8,
+      "ceiling": 1.32,
+      "x1": -1.175,
+      "x2": 1.175,
+      "z1": 104,
+      "z2": 112,
+      "axis": "z",
+      "from": 112,
+      "to": 104,
+      "y0": 8,
+      "y1": 8,
+      "height": 8
+    },
+    {
+      "name": "F_Control",
+      "x": 0,
+      "hx": 6,
+      "zStart": 104,
+      "zEnd": 93,
+      "yStart": 8,
+      "yEnd": 8,
+      "ceiling": 4.7,
+      "x1": -6,
+      "x2": 6,
+      "z1": 93,
+      "z2": 104,
+      "axis": "z",
+      "from": 104,
+      "to": 93,
+      "y0": 8,
+      "y1": 8,
+      "height": 8
+    },
+    {
+      "name": "G_Descent",
+      "x": 0,
+      "hx": 3.5,
+      "zStart": 93,
+      "zEnd": 68,
+      "yStart": 8,
+      "yEnd": -3,
+      "ceiling": 4.06,
+      "x1": -3.5,
+      "x2": 3.5,
+      "z1": 68,
+      "z2": 93,
+      "axis": "z",
+      "from": 93,
+      "to": 68,
+      "y0": 8,
+      "y1": -3
+    },
+    {
+      "name": "H_Sewer",
+      "x": 0,
+      "hx": 2.365,
+      "zStart": 68,
+      "zEnd": 43,
+      "yStart": -3,
+      "yEnd": -3,
+      "ceiling": 5.2,
+      "x1": -2.365,
+      "x2": 2.365,
+      "z1": 43,
+      "z2": 68,
+      "axis": "z",
+      "from": 68,
+      "to": 43,
+      "y0": -3,
+      "y1": -3,
+      "height": -3
+    },
+    {
+      "name": "I_Ascent",
+      "x": 0,
+      "hx": 3.5,
+      "zStart": 43,
+      "zEnd": 29,
+      "yStart": -3,
+      "yEnd": 0,
+      "ceiling": 4.2,
+      "x1": -3.5,
+      "x2": 3.5,
+      "z1": 29,
+      "z2": 43,
+      "axis": "z",
+      "from": 43,
+      "to": 29,
+      "y0": -3,
+      "y1": 0
+    },
+    {
+      "name": "J_Technical",
+      "x": 0,
+      "hx": 6.2,
+      "zStart": 29,
+      "zEnd": 4,
+      "yStart": 0,
+      "yEnd": 0,
+      "ceiling": 5.6,
+      "x1": -6.2,
+      "x2": 6.2,
+      "z1": 4,
+      "z2": 29,
+      "axis": "z",
+      "from": 29,
+      "to": 4,
+      "y0": 0,
+      "y1": 0,
+      "height": 0
+    },
+    {
+      "name": "upper_gallery",
+      "x": -5.4,
+      "hx": 1.975,
+      "zStart": -12,
+      "zEnd": -28,
+      "yStart": 4.76,
+      "yEnd": 4.76,
+      "ceiling": 4.76,
+      "x1": -7.375,
+      "x2": -3.4250000000000003,
+      "z1": -28,
+      "z2": -12,
+      "axis": "z",
+      "from": -12,
+      "to": -28,
+      "y0": 4.76,
+      "y1": 4.76,
+      "height": 4.76
+    },
+    {
+      "name": "upper_gallery",
+      "x": -4.47,
+      "hx": 2.94,
+      "zStart": -28,
+      "zEnd": -44,
+      "yStart": 4.76,
+      "yEnd": 4.76,
+      "ceiling": 4.76,
+      "x1": -7.41,
+      "x2": -1.5299999999999998,
+      "z1": -44,
+      "z2": -28,
+      "axis": "z",
+      "from": -28,
+      "to": -44,
+      "y0": 4.76,
+      "y1": 4.76,
+      "height": 4.76
+    },
+    {
+      "name": "upper_gallery",
+      "x": 4.47,
+      "hx": 2.94,
+      "zStart": -12,
+      "zEnd": -28,
+      "yStart": 4.76,
+      "yEnd": 4.76,
+      "ceiling": 4.76,
+      "x1": 1.5299999999999998,
+      "x2": 7.41,
+      "z1": -28,
+      "z2": -12,
+      "axis": "z",
+      "from": -12,
+      "to": -28,
+      "y0": 4.76,
+      "y1": 4.76,
+      "height": 4.76
+    },
+    {
+      "name": "upper_gallery",
+      "x": 4.47,
+      "hx": 2.94,
+      "zStart": -28,
+      "zEnd": -44,
+      "yStart": 4.76,
+      "yEnd": 4.76,
+      "ceiling": 4.76,
+      "x1": 1.5299999999999998,
+      "x2": 7.41,
+      "z1": -44,
+      "z2": -28,
+      "axis": "z",
+      "from": -28,
+      "to": -44,
+      "y0": 4.76,
+      "y1": 4.76,
+      "height": 4.76
+    },
+    {
+      "name": "upper_stair",
+      "x": -2.39,
+      "hx": 0.83,
+      "zStart": -12.4,
+      "zEnd": -28,
+      "yStart": 0,
+      "yEnd": 4.76,
+      "ceiling": null,
+      "x1": -3.22,
+      "x2": -1.56,
+      "z1": -28,
+      "z2": -12.4,
+      "axis": "z",
+      "from": -12.4,
+      "to": -28,
+      "y0": 0,
+      "y1": 4.76
+    },
+    {
+      "name": "bridge",
+      "x": 0,
+      "hx": 2.2,
+      "zStart": -40.98,
+      "zEnd": -42.82,
+      "yStart": 4.76,
+      "yEnd": 4.76,
+      "ceiling": 4.76,
+      "x1": -2.2,
+      "x2": 2.2,
+      "z1": -42.82,
+      "z2": -40.98,
+      "axis": "z",
+      "from": -40.98,
+      "to": -42.82,
+      "y0": 4.76,
+      "y1": 4.76,
+      "height": 4.76
+    },
+    {
+      "name": "M_Goeland",
+      "x": 0,
+      "hx": 7.6,
+      "zStart": -66,
+      "zEnd": -84,
+      "yStart": 0,
+      "yEnd": 0,
+      "ceiling": null,
+      "x1": -7.6,
+      "x2": 7.6,
+      "z1": -84,
+      "z2": -66,
+      "axis": "z",
+      "from": -66,
+      "to": -84,
+      "y0": 0,
+      "y1": 0,
+      "height": 0
+    },
+    {
+      "name": "A_Service",
+      "x": 0,
+      "hx": 3.75,
+      "zStart": 4,
+      "zEnd": -12,
+      "yStart": 0,
+      "yEnd": 0,
+      "ceiling": 4.35,
+      "x1": -3.75,
+      "x2": 3.75,
+      "z1": -12,
+      "z2": 4,
+      "axis": "z",
+      "from": 4,
+      "to": -12,
+      "y0": 0,
+      "y1": 0,
+      "height": 0
+    },
+    {
+      "name": "B_Detention",
+      "x": 0,
+      "hx": 7.4,
+      "zStart": -12,
+      "zEnd": -44,
+      "yStart": 0,
+      "yEnd": 0,
+      "ceiling": 9.52,
+      "x1": -7.4,
+      "x2": 7.4,
+      "z1": -44,
+      "z2": -12,
+      "axis": "z",
+      "from": -12,
+      "to": -44,
+      "y0": 0,
+      "y1": 0,
+      "height": 0
+    },
+    {
+      "name": "C_Extraction",
+      "x": 0,
+      "hx": 3.75,
+      "zStart": -44,
+      "zEnd": -48,
+      "yStart": 0,
+      "yEnd": 0,
+      "ceiling": 4.76,
+      "x1": -3.75,
+      "x2": 3.75,
+      "z1": -48,
+      "z2": -44,
+      "axis": "z",
+      "from": -44,
+      "to": -48,
+      "y0": 0,
+      "y1": 0,
+      "height": 0
+    },
+    {
+      "name": "C_Extraction_bay",
+      "x": 0,
+      "hx": 5.5,
+      "zStart": -48,
+      "zEnd": -66,
+      "yStart": 0,
+      "yEnd": 0,
+      "ceiling": 5.45,
+      "x1": -5.5,
+      "x2": 5.5,
+      "z1": -66,
+      "z2": -48,
+      "axis": "z",
+      "from": -48,
+      "to": -66,
+      "y0": 0,
+      "y1": 0,
+      "height": 0
+    },
+    {
+      "name": "N_Frontier",
+      "x": 0,
+      "hx": 7.6,
+      "zStart": 152,
+      "zEnd": 128,
+      "yStart": 0,
+      "yEnd": 0,
+      "ceiling": null,
+      "x1": -7.6,
+      "x2": 7.6,
+      "z1": 128,
+      "z2": 152,
+      "axis": "z",
+      "from": 152,
+      "to": 128,
+      "y0": 0,
+      "y1": 0,
+      "height": 0
+    },
+    {
+      "name": "O_Facade_landing",
+      "x": 0,
+      "hx": 4.4,
+      "zStart": 128,
+      "zEnd": 122.2,
+      "yStart": 3.55,
+      "yEnd": 3.55,
+      "ceiling": null,
+      "x1": -4.4,
+      "x2": 4.4,
+      "z1": 122.2,
+      "z2": 128,
+      "axis": "z",
+      "from": 128,
+      "to": 122.2,
+      "y0": 3.55,
+      "y1": 3.55,
+      "height": 3.55
+    },
+    {
+      "name": "Q_Coast_00",
+      "x": -5.5,
+      "hx": 6.5,
+      "zStart": 228,
+      "zEnd": 212,
+      "yStart": -28,
+      "yEnd": -28,
+      "ceiling": null,
+      "x1": -12.0,
+      "x2": 1.0,
+      "z1": 212,
+      "z2": 228,
+      "axis": "z",
+      "from": 228,
+      "to": 212,
+      "y0": -28,
+      "y1": -28,
+      "height": -28
+    },
+    {
+      "name": "Q_Coast_01",
+      "x": 2.5,
+      "hx": 5.5,
+      "zStart": 212,
+      "zEnd": 203,
+      "yStart": -26.4,
+      "yEnd": -26.4,
+      "ceiling": null,
+      "x1": -3.0,
+      "x2": 8.0,
+      "z1": 203,
+      "z2": 212,
+      "axis": "z",
+      "from": 212,
+      "to": 203,
+      "y0": -26.4,
+      "y1": -26.4,
+      "height": -26.4
+    },
+    {
+      "name": "Q_Coast_02",
+      "x": 9.0,
+      "hx": 5.0,
+      "zStart": 201,
+      "zEnd": 189,
+      "yStart": -19,
+      "yEnd": -19,
+      "ceiling": null,
+      "x1": 4.0,
+      "x2": 14.0,
+      "z1": 189,
+      "z2": 201,
+      "axis": "z",
+      "from": 201,
+      "to": 189,
+      "y0": -19,
+      "y1": -19,
+      "height": -19
+    },
+    {
+      "name": "Q_Coast_03",
+      "x": -5.5,
+      "hx": 5.5,
+      "zStart": 195,
+      "zEnd": 178,
+      "yStart": -17.2,
+      "yEnd": -17.2,
+      "ceiling": null,
+      "x1": -11.0,
+      "x2": 0.0,
+      "z1": 178,
+      "z2": 195,
+      "axis": "z",
+      "from": 195,
+      "to": 178,
+      "y0": -17.2,
+      "y1": -17.2,
+      "height": -17.2
+    },
+    {
+      "name": "Q_Coast_04",
+      "x": -3.5,
+      "hx": 5.5,
+      "zStart": 178,
+      "zEnd": 164,
+      "yStart": -8,
+      "yEnd": -8,
+      "ceiling": null,
+      "x1": -9.0,
+      "x2": 2.0,
+      "z1": 164,
+      "z2": 178,
+      "axis": "z",
+      "from": 178,
+      "to": 164,
+      "y0": -8,
+      "y1": -8,
+      "height": -8
+    },
+    {
+      "name": "Q_Coast_05a",
+      "x": 0.5,
+      "hx": 3.5,
+      "zStart": 164,
+      "zEnd": 161.3,
+      "yStart": -6.2,
+      "yEnd": -6.2,
+      "ceiling": null,
+      "x1": -3.0,
+      "x2": 4.0,
+      "z1": 161.3,
+      "z2": 164,
+      "axis": "z",
+      "from": 164,
+      "to": 161.3,
+      "y0": -6.2,
+      "y1": -6.2,
+      "height": -6.2
+    },
+    {
+      "name": "Q_Coast_05b",
+      "x": 0.5,
+      "hx": 3.5,
+      "zStart": 161.3,
+      "zEnd": 158.6,
+      "yStart": -4.4,
+      "yEnd": -4.4,
+      "ceiling": null,
+      "x1": -3.0,
+      "x2": 4.0,
+      "z1": 158.6,
+      "z2": 161.3,
+      "axis": "z",
+      "from": 161.3,
+      "to": 158.6,
+      "y0": -4.4,
+      "y1": -4.4,
+      "height": -4.4
+    },
+    {
+      "name": "Q_Coast_06",
+      "x": 0.5,
+      "hx": 3.5,
+      "zStart": 158.6,
+      "zEnd": 152,
+      "yStart": -4.4,
+      "yEnd": 0,
+      "ceiling": null,
+      "x1": -3.0,
+      "x2": 4.0,
+      "z1": 152,
+      "z2": 158.6,
+      "axis": "z",
+      "from": 158.6,
+      "to": 152,
+      "y0": -4.4,
+      "y1": 0
+    }
+  ],
+  "cameras": [
+    {
+      "name": "Camera_Roof",
+      "x": -4.1,
+      "y": 10.65,
+      "z": 113.9,
+      "yaw": 0,
+      "range": 13,
+      "halfAngle": 0.45
+    },
+    {
+      "name": "Camera_Control",
+      "x": 4.6,
+      "y": 11.38,
+      "z": 95.0,
+      "yaw": 180,
+      "range": 13,
+      "halfAngle": 0.45
+    },
+    {
+      "name": "Camera_Detention",
+      "x": -3.18,
+      "y": 3.95,
+      "z": -13.2,
+      "yaw": 0,
+      "range": 13,
+      "halfAngle": 0.45
+    },
+    {
+      "name": "Camera_R04",
+      "x": -3.18,
+      "y": 3.85,
+      "z": -32.6,
+      "yaw": 0,
+      "range": 13,
+      "halfAngle": 0.45
+    }
+  ],
+  "axis": "right-handed Y-up; y is AABB base; slide is local translation delta in world-frame metres; static floor ceilings should be excluded from horizontal obstruction when below/above capsule",
+  "static": [
+    {
+      "name": "A_Service_floor",
+      "x": 0,
+      "z": -4.0,
+      "hx": 3.75,
+      "hz": 8.0,
+      "y": -0.24,
+      "height": 0.24,
+      "walkable": true
+    },
+    {
+      "name": "A_Service_ceiling",
+      "x": 0,
+      "z": -4.0,
+      "hx": 3.75,
+      "hz": 8.0,
+      "y": 4.35,
+      "height": 0.18,
+      "walkable": false
+    },
+    {
+      "name": "A_Service_wall-1",
+      "x": -3.83,
+      "z": -4.0,
+      "hx": 0.1,
+      "hz": 8.0,
+      "y": 0,
+      "height": 4.35,
+      "walkable": false
+    },
+    {
+      "name": "A_Service_wall1",
+      "x": 3.83,
+      "z": -4.0,
+      "hx": 0.1,
+      "hz": 8.0,
+      "y": 0,
+      "height": 4.35,
+      "walkable": false
+    },
+    {
+      "name": "B_Detention_floor",
+      "x": 0,
+      "z": -28.0,
+      "hx": 7.4,
+      "hz": 16.0,
+      "y": -0.24,
+      "height": 0.24,
+      "walkable": true
+    },
+    {
+      "name": "B_Detention_ceiling",
+      "x": 0,
+      "z": -28.0,
+      "hx": 7.4,
+      "hz": 16.0,
+      "y": 9.52,
+      "height": 0.18,
+      "walkable": false
+    },
+    {
+      "name": "cell_back",
+      "x": -7.42,
+      "z": -28,
+      "hx": 0.13,
+      "hz": 16,
+      "y": 0,
+      "height": 4.76,
+      "walkable": false
+    },
+    {
+      "name": "B_Detention_bulkhead",
+      "x": -5.45,
+      "z": -12.08,
+      "hx": 1.97,
+      "hz": 0.09,
+      "y": 0,
+      "height": 4.76,
+      "walkable": false
+    },
+    {
+      "name": "B_Detention_bulkhead",
+      "x": -5.45,
+      "z": -19.5,
+      "hx": 1.97,
+      "hz": 0.09,
+      "y": 0,
+      "height": 4.76,
+      "walkable": false
+    },
+    {
+      "name": "B_Detention_bulkhead",
+      "x": -5.45,
+      "z": -26.5,
+      "hx": 1.97,
+      "hz": 0.09,
+      "y": 0,
+      "height": 4.76,
+      "walkable": false
+    },
+    {
+      "name": "B_Detention_bulkhead",
+      "x": -5.45,
+      "z": -33.5,
+      "hx": 1.97,
+      "hz": 0.09,
+      "y": 0,
+      "height": 4.76,
+      "walkable": false
+    },
+    {
+      "name": "B_Detention_bulkhead",
+      "x": -5.45,
+      "z": -43.9,
+      "hx": 1.97,
+      "hz": 0.09,
+      "y": 0,
+      "height": 4.76,
+      "walkable": false
+    },
+    {
+      "name": "Door_L01_fixed",
+      "x": -3.4,
+      "z": -13.555,
+      "hx": 0.13,
+      "hz": 1.505,
+      "y": 0,
+      "height": 4.76,
+      "walkable": false
+    },
+    {
+      "name": "Door_L01_fixed",
+      "x": -3.4,
+      "z": -18.195,
+      "hx": 0.13,
+      "hz": 1.255,
+      "y": 0,
+      "height": 4.76,
+      "walkable": false
+    },
+    {
+      "name": "Door_L02_fixed",
+      "x": -3.4,
+      "z": -20.805,
+      "hx": 0.13,
+      "hz": 1.255,
+      "y": 0,
+      "height": 4.76,
+      "walkable": false
+    },
+    {
+      "name": "Door_L02_fixed",
+      "x": -3.4,
+      "z": -25.195,
+      "hx": 0.13,
+      "hz": 1.255,
+      "y": 0,
+      "height": 4.76,
+      "walkable": false
+    },
+    {
+      "name": "Door_L03_fixed",
+      "x": -3.4,
+      "z": -27.805,
+      "hx": 0.13,
+      "hz": 1.255,
+      "y": 0,
+      "height": 4.76,
+      "walkable": false
+    },
+    {
+      "name": "Door_L03_fixed",
+      "x": -3.4,
+      "z": -32.195,
+      "hx": 0.13,
+      "hz": 1.255,
+      "y": 0,
+      "height": 4.76,
+      "walkable": false
+    },
+    {
+      "name": "Door_L04_fixed",
+      "x": -3.4,
+      "z": -34.805,
+      "hx": 0.13,
+      "hz": 1.255,
+      "y": 0,
+      "height": 4.76,
+      "walkable": false
+    },
+    {
+      "name": "Door_L04_fixed",
+      "x": -3.4,
+      "z": -40.945,
+      "hx": 0.13,
+      "hz": 3.005,
+      "y": 0,
+      "height": 4.76,
+      "walkable": false
+    },
+    {
+      "name": "cell_back",
+      "x": 7.42,
+      "z": -28,
+      "hx": 0.13,
+      "hz": 16,
+      "y": 0,
+      "height": 4.76,
+      "walkable": false
+    },
+    {
+      "name": "B_Detention_bulkhead",
+      "x": 5.45,
+      "z": -12.08,
+      "hx": 1.97,
+      "hz": 0.09,
+      "y": 0,
+      "height": 4.76,
+      "walkable": false
+    },
+    {
+      "name": "B_Detention_bulkhead",
+      "x": 5.45,
+      "z": -19.5,
+      "hx": 1.97,
+      "hz": 0.09,
+      "y": 0,
+      "height": 4.76,
+      "walkable": false
+    },
+    {
+      "name": "B_Detention_bulkhead",
+      "x": 5.45,
+      "z": -26.5,
+      "hx": 1.97,
+      "hz": 0.09,
+      "y": 0,
+      "height": 4.76,
+      "walkable": false
+    },
+    {
+      "name": "B_Detention_bulkhead",
+      "x": 5.45,
+      "z": -33.5,
+      "hx": 1.97,
+      "hz": 0.09,
+      "y": 0,
+      "height": 4.76,
+      "walkable": false
+    },
+    {
+      "name": "B_Detention_bulkhead",
+      "x": 5.45,
+      "z": -43.9,
+      "hx": 1.97,
+      "hz": 0.09,
+      "y": 0,
+      "height": 4.76,
+      "walkable": false
+    },
+    {
+      "name": "Door_R01_fixed",
+      "x": 3.4,
+      "z": -13.555,
+      "hx": 0.13,
+      "hz": 1.505,
+      "y": 0,
+      "height": 4.76,
+      "walkable": false
+    },
+    {
+      "name": "Door_R01_fixed",
+      "x": 3.4,
+      "z": -18.195,
+      "hx": 0.13,
+      "hz": 1.255,
+      "y": 0,
+      "height": 4.76,
+      "walkable": false
+    },
+    {
+      "name": "Door_R02_fixed",
+      "x": 3.4,
+      "z": -20.805,
+      "hx": 0.13,
+      "hz": 1.255,
+      "y": 0,
+      "height": 4.76,
+      "walkable": false
+    },
+    {
+      "name": "Door_R02_fixed",
+      "x": 3.4,
+      "z": -25.195,
+      "hx": 0.13,
+      "hz": 1.255,
+      "y": 0,
+      "height": 4.76,
+      "walkable": false
+    },
+    {
+      "name": "Door_R03_fixed",
+      "x": 3.4,
+      "z": -27.805,
+      "hx": 0.13,
+      "hz": 1.255,
+      "y": 0,
+      "height": 4.76,
+      "walkable": false
+    },
+    {
+      "name": "Door_R03_fixed",
+      "x": 3.4,
+      "z": -32.195,
+      "hx": 0.13,
+      "hz": 1.255,
+      "y": 0,
+      "height": 4.76,
+      "walkable": false
+    },
+    {
+      "name": "Door_R04_fixed",
+      "x": 3.4,
+      "z": -34.805,
+      "hx": 0.13,
+      "hz": 1.255,
+      "y": 0,
+      "height": 4.76,
+      "walkable": false
+    },
+    {
+      "name": "Door_R04_fixed",
+      "x": 3.4,
+      "z": -40.945,
+      "hx": 0.13,
+      "hz": 3.005,
+      "y": 0,
+      "height": 4.76,
+      "walkable": false
+    },
+    {
+      "name": "rescue_console",
+      "x": 2.92,
+      "z": -40.0,
+      "hx": 0.41,
+      "hz": 0.38,
+      "y": 0,
+      "height": 1.53,
+      "walkable": false
+    },
+    {
+      "name": "C_Extraction_floor",
+      "x": 0,
+      "z": -46.0,
+      "hx": 3.75,
+      "hz": 2.0,
+      "y": -0.24,
+      "height": 0.24,
+      "walkable": true
+    },
+    {
+      "name": "C_Extraction_ceiling",
+      "x": 0,
+      "z": -46.0,
+      "hx": 3.75,
+      "hz": 2.0,
+      "y": 4.76,
+      "height": 0.18,
+      "walkable": false
+    },
+    {
+      "name": "C_Extraction_wall-1",
+      "x": -3.83,
+      "z": -46.0,
+      "hx": 0.1,
+      "hz": 2.0,
+      "y": 0,
+      "height": 4.76,
+      "walkable": false
+    },
+    {
+      "name": "C_Extraction_wall1",
+      "x": 3.83,
+      "z": -46.0,
+      "hx": 0.1,
+      "hz": 2.0,
+      "y": 0,
+      "height": 4.76,
+      "walkable": false
+    },
+    {
+      "name": "C_Extraction_floor",
+      "x": 0,
+      "z": -57.0,
+      "hx": 5.5,
+      "hz": 9.0,
+      "y": -0.24,
+      "height": 0.24,
+      "walkable": true
+    },
+    {
+      "name": "C_Extraction_ceiling",
+      "x": 0,
+      "z": -57.0,
+      "hx": 5.5,
+      "hz": 9.0,
+      "y": 5.45,
+      "height": 0.18,
+      "walkable": false
+    },
+    {
+      "name": "C_Extraction_wall-1",
+      "x": -5.58,
+      "z": -57.0,
+      "hx": 0.1,
+      "hz": 9.0,
+      "y": 0,
+      "height": 5.45,
+      "walkable": false
+    },
+    {
+      "name": "C_Extraction_wall1",
+      "x": 5.58,
+      "z": -57.0,
+      "hx": 0.1,
+      "hz": 9.0,
+      "y": 0,
+      "height": 5.45,
+      "walkable": false
+    },
+    {
+      "name": "C_Extraction_bulkhead",
+      "x": -4.625,
+      "z": -48.06,
+      "hx": 0.875,
+      "hz": 0.105,
+      "y": 0,
+      "height": 5.45,
+      "walkable": false
+    },
+    {
+      "name": "C_Extraction_bulkhead",
+      "x": -3.68,
+      "z": -64,
+      "hx": 1.825,
+      "hz": 0.21,
+      "y": 0,
+      "height": 5.45,
+      "walkable": false
+    },
+    {
+      "name": "extraction_rack",
+      "x": -4.78,
+      "z": -51.92,
+      "hx": 0.32,
+      "hz": 1.15,
+      "y": 0,
+      "height": 2.0,
+      "walkable": false
+    },
+    {
+      "name": "extraction_rack",
+      "x": -4.78,
+      "z": -55.82,
+      "hx": 0.32,
+      "hz": 1.15,
+      "y": 0,
+      "height": 2.0,
+      "walkable": false
+    },
+    {
+      "name": "extraction_rack",
+      "x": -4.78,
+      "z": -59.72,
+      "hx": 0.32,
+      "hz": 1.15,
+      "y": 0,
+      "height": 2.0,
+      "walkable": false
+    },
+    {
+      "name": "extraction_rack",
+      "x": -4.78,
+      "z": -63.62,
+      "hx": 0.32,
+      "hz": 1.15,
+      "y": 0,
+      "height": 2.0,
+      "walkable": false
+    },
+    {
+      "name": "C_Extraction_bulkhead",
+      "x": 4.625,
+      "z": -48.06,
+      "hx": 0.875,
+      "hz": 0.105,
+      "y": 0,
+      "height": 5.45,
+      "walkable": false
+    },
+    {
+      "name": "C_Extraction_bulkhead",
+      "x": 3.68,
+      "z": -64,
+      "hx": 1.825,
+      "hz": 0.21,
+      "y": 0,
+      "height": 5.45,
+      "walkable": false
+    },
+    {
+      "name": "extraction_rack",
+      "x": 4.78,
+      "z": -51.92,
+      "hx": 0.32,
+      "hz": 1.15,
+      "y": 0,
+      "height": 2.0,
+      "walkable": false
+    },
+    {
+      "name": "extraction_rack",
+      "x": 4.78,
+      "z": -55.82,
+      "hx": 0.32,
+      "hz": 1.15,
+      "y": 0,
+      "height": 2.0,
+      "walkable": false
+    },
+    {
+      "name": "extraction_rack",
+      "x": 4.78,
+      "z": -59.72,
+      "hx": 0.32,
+      "hz": 1.15,
+      "y": 0,
+      "height": 2.0,
+      "walkable": false
+    },
+    {
+      "name": "extraction_rack",
+      "x": 4.78,
+      "z": -63.62,
+      "hx": 0.32,
+      "hz": 1.15,
+      "y": 0,
+      "height": 2.0,
+      "walkable": false
+    },
+    {
+      "name": "D_Roof_floor",
+      "x": 0,
+      "z": 117.0,
+      "hx": 7.1,
+      "hz": 5.0,
+      "y": 7.76,
+      "height": 0.24,
+      "walkable": true
+    },
+    {
+      "name": "D_Roof_safe_parapet",
+      "x": -6.91,
+      "z": 117.0,
+      "hx": 0.17,
+      "hz": 5.0,
+      "y": 8,
+      "height": 0.94,
+      "walkable": false
+    },
+    {
+      "name": "D_Roof_safe_parapet",
+      "x": 6.91,
+      "z": 117.0,
+      "hx": 0.17,
+      "hz": 5.0,
+      "y": 8,
+      "height": 0.94,
+      "walkable": false
+    },
+    {
+      "name": "Roof_HVAC",
+      "x": -4.75,
+      "z": 119,
+      "hx": 1.325,
+      "hz": 1.1,
+      "y": 8,
+      "height": 1.65,
+      "walkable": false
+    },
+    {
+      "name": "Roof_HVAC",
+      "x": 4.9,
+      "z": 117,
+      "hx": 1.325,
+      "hz": 1.1,
+      "y": 8,
+      "height": 1.65,
+      "walkable": false
+    },
+    {
+      "name": "Roof_HVAC",
+      "x": -4.8,
+      "z": 114,
+      "hx": 1.325,
+      "hz": 1.1,
+      "y": 8,
+      "height": 1.65,
+      "walkable": false
+    },
+    {
+      "name": "Roof_duct_wing",
+      "x": -3.1,
+      "z": 112,
+      "hx": 1.9,
+      "hz": 0.225,
+      "y": 8,
+      "height": 3.4,
+      "walkable": false
+    },
+    {
+      "name": "Roof_duct_wing",
+      "x": 3.1,
+      "z": 112,
+      "hx": 1.9,
+      "hz": 0.225,
+      "y": 8,
+      "height": 3.4,
+      "walkable": false
+    },
+    {
+      "name": "E_Vent_floor",
+      "x": 0,
+      "z": 108.0,
+      "hx": 1.175,
+      "hz": 4.0,
+      "y": 7.76,
+      "height": 0.24,
+      "walkable": true
+    },
+    {
+      "name": "E_Vent_ceiling",
+      "x": 0,
+      "z": 108.0,
+      "hx": 1.175,
+      "hz": 4.0,
+      "y": 9.32,
+      "height": 0.18,
+      "walkable": false
+    },
+    {
+      "name": "E_Vent_wall-1",
+      "x": -1.255,
+      "z": 108.0,
+      "hx": 0.1,
+      "hz": 4.0,
+      "y": 8,
+      "height": 1.32,
+      "walkable": false
+    },
+    {
+      "name": "E_Vent_wall1",
+      "x": 1.255,
+      "z": 108.0,
+      "hx": 0.1,
+      "hz": 4.0,
+      "y": 8,
+      "height": 1.32,
+      "walkable": false
+    },
+    {
+      "name": "Door_Vent_jamb",
+      "x": -1.212,
+      "z": 111.98,
+      "hx": 0.063,
+      "hz": 0.17,
+      "y": 8,
+      "height": 1.3932000000000002,
+      "walkable": false
+    },
+    {
+      "name": "Door_Vent_jamb",
+      "x": 1.212,
+      "z": 111.98,
+      "hx": 0.063,
+      "hz": 0.17,
+      "y": 8,
+      "height": 1.3932000000000002,
+      "walkable": false
+    },
+    {
+      "name": "Door_Vent_head",
+      "x": 0,
+      "z": 111.98,
+      "hx": 1.33,
+      "hz": 0.26,
+      "y": 9.29,
+      "height": 0.64,
+      "walkable": false
+    },
+    {
+      "name": "F_Control_floor",
+      "x": 0,
+      "z": 98.5,
+      "hx": 6,
+      "hz": 5.5,
+      "y": 7.76,
+      "height": 0.24,
+      "walkable": true
+    },
+    {
+      "name": "F_Control_ceiling",
+      "x": 0,
+      "z": 98.5,
+      "hx": 6,
+      "hz": 5.5,
+      "y": 12.7,
+      "height": 0.18,
+      "walkable": false
+    },
+    {
+      "name": "F_Control_wall-1",
+      "x": -6.08,
+      "z": 98.5,
+      "hx": 0.1,
+      "hz": 5.5,
+      "y": 8,
+      "height": 4.7,
+      "walkable": false
+    },
+    {
+      "name": "F_Control_wall1",
+      "x": 6.08,
+      "z": 98.5,
+      "hx": 0.1,
+      "hz": 5.5,
+      "y": 8,
+      "height": 4.7,
+      "walkable": false
+    },
+    {
+      "name": "Surveillance_wall",
+      "x": -3.59,
+      "z": 104.05,
+      "hx": 2.415,
+      "hz": 0.1,
+      "y": 8,
+      "height": 4.7,
+      "walkable": false
+    },
+    {
+      "name": "Control_exit_wall",
+      "x": -3.95,
+      "z": 93.03,
+      "hx": 2.35,
+      "hz": 0.13,
+      "y": 8,
+      "height": 4.7,
+      "walkable": false
+    },
+    {
+      "name": "Console_bank",
+      "x": -4.68,
+      "z": 101.5,
+      "hx": 0.64,
+      "hz": 1.35,
+      "y": 8,
+      "height": 0.96,
+      "walkable": false
+    },
+    {
+      "name": "chair",
+      "x": -3.35,
+      "z": 101.5,
+      "hx": 0.29,
+      "hz": 0.29,
+      "y": 8,
+      "height": 0.95,
+      "walkable": false
+    },
+    {
+      "name": "Console_bank",
+      "x": -4.68,
+      "z": 97.8,
+      "hx": 0.64,
+      "hz": 1.35,
+      "y": 8,
+      "height": 0.96,
+      "walkable": false
+    },
+    {
+      "name": "chair",
+      "x": -3.35,
+      "z": 97.8,
+      "hx": 0.29,
+      "hz": 0.29,
+      "y": 8,
+      "height": 0.95,
+      "walkable": false
+    },
+    {
+      "name": "Surveillance_wall",
+      "x": 3.59,
+      "z": 104.05,
+      "hx": 2.415,
+      "hz": 0.1,
+      "y": 8,
+      "height": 4.7,
+      "walkable": false
+    },
+    {
+      "name": "Control_exit_wall",
+      "x": 3.95,
+      "z": 93.03,
+      "hx": 2.35,
+      "hz": 0.13,
+      "y": 8,
+      "height": 4.7,
+      "walkable": false
+    },
+    {
+      "name": "Console_bank",
+      "x": 4.68,
+      "z": 101.5,
+      "hx": 0.64,
+      "hz": 1.35,
+      "y": 8,
+      "height": 0.96,
+      "walkable": false
+    },
+    {
+      "name": "chair",
+      "x": 3.35,
+      "z": 101.5,
+      "hx": 0.29,
+      "hz": 0.29,
+      "y": 8,
+      "height": 0.95,
+      "walkable": false
+    },
+    {
+      "name": "Console_bank",
+      "x": 4.68,
+      "z": 97.8,
+      "hx": 0.64,
+      "hz": 1.35,
+      "y": 8,
+      "height": 0.96,
+      "walkable": false
+    },
+    {
+      "name": "chair",
+      "x": 3.35,
+      "z": 97.8,
+      "hx": 0.29,
+      "hz": 0.29,
+      "y": 8,
+      "height": 0.95,
+      "walkable": false
+    },
+    {
+      "name": "glazed_monitor_booth",
+      "x": -2.92,
+      "z": 101.8,
+      "hx": 0.09,
+      "hz": 1.7,
+      "y": 8,
+      "height": 3.06,
+      "walkable": false
+    },
+    {
+      "name": "glazed_monitor_booth",
+      "x": -2.92,
+      "z": 95.25,
+      "hx": 0.09,
+      "hz": 1.65,
+      "y": 8,
+      "height": 3.06,
+      "walkable": false
+    },
+    {
+      "name": "glazed_monitor_booth",
+      "x": 2.92,
+      "z": 101.8,
+      "hx": 0.09,
+      "hz": 1.7,
+      "y": 8,
+      "height": 3.06,
+      "walkable": false
+    },
+    {
+      "name": "glazed_monitor_booth",
+      "x": 2.92,
+      "z": 95.25,
+      "hx": 0.09,
+      "hz": 1.65,
+      "y": 8,
+      "height": 3.06,
+      "walkable": false
+    },
+    {
+      "name": "Door_Surveillance_jamb",
+      "x": -1.575,
+      "z": 93.18,
+      "hx": 0.05,
+      "hz": 0.17,
+      "y": 8,
+      "height": 3.3912000000000004,
+      "walkable": false
+    },
+    {
+      "name": "Door_Surveillance_jamb",
+      "x": 1.575,
+      "z": 93.18,
+      "hx": 0.05,
+      "hz": 0.17,
+      "y": 8,
+      "height": 3.3912000000000004,
+      "walkable": false
+    },
+    {
+      "name": "Door_Surveillance_head",
+      "x": 0,
+      "z": 93.18,
+      "hx": 1.705,
+      "hz": 0.26,
+      "y": 11.14,
+      "height": 0.64,
+      "walkable": false
+    },
+    {
+      "name": "G_Descent_floor",
+      "x": 0,
+      "z": 80.5,
+      "hx": 3.5,
+      "hz": 12.5,
+      "y": -3.24,
+      "height": 11.24,
+      "walkable": true
+    },
+    {
+      "name": "G_Descent_ceiling",
+      "x": 0,
+      "z": 80.5,
+      "hx": 3.5,
+      "hz": 12.5,
+      "y": 1.0599999999999996,
+      "height": 11.18,
+      "walkable": false
+    },
+    {
+      "name": "G_Descent_wall-1",
+      "x": -3.58,
+      "z": 80.5,
+      "hx": 0.1,
+      "hz": 12.5,
+      "y": -3,
+      "height": 15.059999999999999,
+      "walkable": false
+    },
+    {
+      "name": "G_Descent_wall1",
+      "x": 3.58,
+      "z": 80.5,
+      "hx": 0.1,
+      "hz": 12.5,
+      "y": -3,
+      "height": 15.059999999999999,
+      "walkable": false
+    },
+    {
+      "name": "H_Sewer_floor",
+      "x": 0,
+      "z": 55.5,
+      "hx": 2.365,
+      "hz": 12.5,
+      "y": -3.21,
+      "height": 0.21,
+      "walkable": true
+    },
+    {
+      "name": "H_Sewer_ceiling",
+      "x": 0,
+      "z": 55.5,
+      "hx": 5.9,
+      "hz": 12.5,
+      "y": 2.2,
+      "height": 0.16,
+      "walkable": false
+    },
+    {
+      "name": "H_Sewer_wall-1",
+      "x": -5.98,
+      "z": 55.5,
+      "hx": 0.1,
+      "hz": 12.5,
+      "y": -3,
+      "height": 5.2,
+      "walkable": false
+    },
+    {
+      "name": "H_Sewer_wall1",
+      "x": 5.98,
+      "z": 55.5,
+      "hx": 0.1,
+      "hz": 12.5,
+      "y": -3,
+      "height": 5.2,
+      "walkable": false
+    },
+    {
+      "name": "pump_assembly",
+      "x": -4.45,
+      "z": 63.0,
+      "hx": 1.08,
+      "hz": 0.89,
+      "y": -3,
+      "height": 2.0,
+      "walkable": false
+    },
+    {
+      "name": "pump_assembly",
+      "x": -4.45,
+      "z": 55.0,
+      "hx": 1.08,
+      "hz": 0.89,
+      "y": -3,
+      "height": 2.0,
+      "walkable": false
+    },
+    {
+      "name": "pump_assembly",
+      "x": -4.45,
+      "z": 47.0,
+      "hx": 1.08,
+      "hz": 0.89,
+      "y": -3,
+      "height": 2.0,
+      "walkable": false
+    },
+    {
+      "name": "side_rail",
+      "x": -2.35,
+      "z": 55.5,
+      "hx": 0.05,
+      "hz": 12.5,
+      "y": -3,
+      "height": 1.1,
+      "walkable": false
+    },
+    {
+      "name": "Sewer_headwall",
+      "x": -4.7,
+      "z": 68,
+      "hx": 1.2,
+      "hz": 0.12,
+      "y": -3,
+      "height": 5.1,
+      "walkable": false
+    },
+    {
+      "name": "Sewer_headwall",
+      "x": -4.7,
+      "z": 43,
+      "hx": 1.2,
+      "hz": 0.12,
+      "y": -3,
+      "height": 5.1,
+      "walkable": false
+    },
+    {
+      "name": "pump_assembly",
+      "x": 4.45,
+      "z": 63.0,
+      "hx": 1.08,
+      "hz": 0.89,
+      "y": -3,
+      "height": 2.0,
+      "walkable": false
+    },
+    {
+      "name": "pump_assembly",
+      "x": 4.45,
+      "z": 55.0,
+      "hx": 1.08,
+      "hz": 0.89,
+      "y": -3,
+      "height": 2.0,
+      "walkable": false
+    },
+    {
+      "name": "pump_assembly",
+      "x": 4.45,
+      "z": 47.0,
+      "hx": 1.08,
+      "hz": 0.89,
+      "y": -3,
+      "height": 2.0,
+      "walkable": false
+    },
+    {
+      "name": "side_rail",
+      "x": 2.35,
+      "z": 55.5,
+      "hx": 0.05,
+      "hz": 12.5,
+      "y": -3,
+      "height": 1.1,
+      "walkable": false
+    },
+    {
+      "name": "Sewer_headwall",
+      "x": 4.7,
+      "z": 68,
+      "hx": 1.2,
+      "hz": 0.12,
+      "y": -3,
+      "height": 5.1,
+      "walkable": false
+    },
+    {
+      "name": "Sewer_headwall",
+      "x": 4.7,
+      "z": 43,
+      "hx": 1.2,
+      "hz": 0.12,
+      "y": -3,
+      "height": 5.1,
+      "walkable": false
+    },
+    {
+      "name": "I_Ascent_floor",
+      "x": 0,
+      "z": 36.0,
+      "hx": 3.5,
+      "hz": 7.0,
+      "y": -3.24,
+      "height": 3.24,
+      "walkable": true
+    },
+    {
+      "name": "I_Ascent_ceiling",
+      "x": 0,
+      "z": 36.0,
+      "hx": 3.5,
+      "hz": 7.0,
+      "y": 1.2000000000000002,
+      "height": 3.18,
+      "walkable": false
+    },
+    {
+      "name": "I_Ascent_wall-1",
+      "x": -3.58,
+      "z": 36.0,
+      "hx": 0.1,
+      "hz": 7.0,
+      "y": -3,
+      "height": 7.2,
+      "walkable": false
+    },
+    {
+      "name": "I_Ascent_wall1",
+      "x": 3.58,
+      "z": 36.0,
+      "hx": 0.1,
+      "hz": 7.0,
+      "y": -3,
+      "height": 7.2,
+      "walkable": false
+    },
+    {
+      "name": "J_Technical_floor",
+      "x": 0,
+      "z": 16.5,
+      "hx": 6.2,
+      "hz": 12.5,
+      "y": -0.24,
+      "height": 0.24,
+      "walkable": true
+    },
+    {
+      "name": "J_Technical_ceiling",
+      "x": 0,
+      "z": 16.5,
+      "hx": 6.2,
+      "hz": 12.5,
+      "y": 5.6,
+      "height": 0.18,
+      "walkable": false
+    },
+    {
+      "name": "J_Technical_wall-1",
+      "x": -6.28,
+      "z": 16.5,
+      "hx": 0.1,
+      "hz": 12.5,
+      "y": 0,
+      "height": 5.6,
+      "walkable": false
+    },
+    {
+      "name": "J_Technical_wall1",
+      "x": 6.28,
+      "z": 16.5,
+      "hx": 0.1,
+      "hz": 12.5,
+      "y": 0,
+      "height": 5.6,
+      "walkable": false
+    },
+    {
+      "name": "Tech_headwall",
+      "x": -4.86,
+      "z": 29,
+      "hx": 1.325,
+      "hz": 0.12,
+      "y": 0,
+      "height": 5.6,
+      "walkable": false
+    },
+    {
+      "name": "Tech_headwall",
+      "x": -5,
+      "z": 4,
+      "hx": 1.2,
+      "hz": 0.115,
+      "y": 0,
+      "height": 5.6,
+      "walkable": false
+    },
+    {
+      "name": "Server_rack",
+      "x": -4.71,
+      "z": 27.0,
+      "hx": 0.82,
+      "hz": 1.09,
+      "y": 0,
+      "height": 2.45,
+      "walkable": false
+    },
+    {
+      "name": "Server_rack",
+      "x": -4.71,
+      "z": 23.6,
+      "hx": 0.82,
+      "hz": 1.09,
+      "y": 0,
+      "height": 2.45,
+      "walkable": false
+    },
+    {
+      "name": "Server_rack",
+      "x": -4.71,
+      "z": 20.2,
+      "hx": 0.82,
+      "hz": 1.09,
+      "y": 0,
+      "height": 2.45,
+      "walkable": false
+    },
+    {
+      "name": "Server_rack",
+      "x": -4.71,
+      "z": 16.8,
+      "hx": 0.82,
+      "hz": 1.09,
+      "y": 0,
+      "height": 2.45,
+      "walkable": false
+    },
+    {
+      "name": "Server_rack",
+      "x": -4.71,
+      "z": 13.4,
+      "hx": 0.82,
+      "hz": 1.09,
+      "y": 0,
+      "height": 2.45,
+      "walkable": false
+    },
+    {
+      "name": "Server_rack",
+      "x": -4.71,
+      "z": 10.0,
+      "hx": 0.82,
+      "hz": 1.09,
+      "y": 0,
+      "height": 2.45,
+      "walkable": false
+    },
+    {
+      "name": "Server_rack",
+      "x": -4.71,
+      "z": 6.6,
+      "hx": 0.82,
+      "hz": 1.09,
+      "y": 0,
+      "height": 2.45,
+      "walkable": false
+    },
+    {
+      "name": "Distribution_box",
+      "x": -2.65,
+      "z": 22,
+      "hx": 0.63,
+      "hz": 0.545,
+      "y": 0,
+      "height": 1.05,
+      "walkable": false
+    },
+    {
+      "name": "Distribution_box",
+      "x": -2.65,
+      "z": 10,
+      "hx": 0.63,
+      "hz": 0.545,
+      "y": 0,
+      "height": 1.05,
+      "walkable": false
+    },
+    {
+      "name": "Tech_headwall",
+      "x": 4.86,
+      "z": 29,
+      "hx": 1.325,
+      "hz": 0.12,
+      "y": 0,
+      "height": 5.6,
+      "walkable": false
+    },
+    {
+      "name": "Tech_headwall",
+      "x": 5,
+      "z": 4,
+      "hx": 1.2,
+      "hz": 0.115,
+      "y": 0,
+      "height": 5.6,
+      "walkable": false
+    },
+    {
+      "name": "Server_rack",
+      "x": 4.71,
+      "z": 27.0,
+      "hx": 0.82,
+      "hz": 1.09,
+      "y": 0,
+      "height": 2.45,
+      "walkable": false
+    },
+    {
+      "name": "Server_rack",
+      "x": 4.71,
+      "z": 23.6,
+      "hx": 0.82,
+      "hz": 1.09,
+      "y": 0,
+      "height": 2.45,
+      "walkable": false
+    },
+    {
+      "name": "Server_rack",
+      "x": 4.71,
+      "z": 20.2,
+      "hx": 0.82,
+      "hz": 1.09,
+      "y": 0,
+      "height": 2.45,
+      "walkable": false
+    },
+    {
+      "name": "Server_rack",
+      "x": 4.71,
+      "z": 16.8,
+      "hx": 0.82,
+      "hz": 1.09,
+      "y": 0,
+      "height": 2.45,
+      "walkable": false
+    },
+    {
+      "name": "Server_rack",
+      "x": 4.71,
+      "z": 13.4,
+      "hx": 0.82,
+      "hz": 1.09,
+      "y": 0,
+      "height": 2.45,
+      "walkable": false
+    },
+    {
+      "name": "Server_rack",
+      "x": 4.71,
+      "z": 10.0,
+      "hx": 0.82,
+      "hz": 1.09,
+      "y": 0,
+      "height": 2.45,
+      "walkable": false
+    },
+    {
+      "name": "Server_rack",
+      "x": 4.71,
+      "z": 6.6,
+      "hx": 0.82,
+      "hz": 1.09,
+      "y": 0,
+      "height": 2.45,
+      "walkable": false
+    },
+    {
+      "name": "Distribution_box",
+      "x": 2.65,
+      "z": 22,
+      "hx": 0.63,
+      "hz": 0.545,
+      "y": 0,
+      "height": 1.05,
+      "walkable": false
+    },
+    {
+      "name": "Distribution_box",
+      "x": 2.65,
+      "z": 10,
+      "hx": 0.63,
+      "hz": 0.545,
+      "y": 0,
+      "height": 1.05,
+      "walkable": false
+    },
+    {
+      "name": "technical_console",
+      "x": 2.5,
+      "z": 13,
+      "hx": 0.45,
+      "hz": 0.29,
+      "y": 0,
+      "height": 1.43,
+      "walkable": false
+    },
+    {
+      "name": "Door_Service_jamb",
+      "x": -2.65,
+      "z": 4.01,
+      "hx": 1.1,
+      "hz": 0.17,
+      "y": 0,
+      "height": 3.3480000000000003,
+      "walkable": false
+    },
+    {
+      "name": "Door_Service_jamb",
+      "x": 2.65,
+      "z": 4.01,
+      "hx": 1.1,
+      "hz": 0.17,
+      "y": 0,
+      "height": 3.3480000000000003,
+      "walkable": false
+    },
+    {
+      "name": "Door_Service_head",
+      "x": 0,
+      "z": 4.01,
+      "hx": 1.73,
+      "hz": 0.26,
+      "y": 3.1,
+      "height": 0.64,
+      "walkable": false
+    },
+    {
+      "name": "upper_gallery",
+      "x": -5.4,
+      "z": -20.0,
+      "hx": 1.975,
+      "hz": 8.0,
+      "y": 4.6,
+      "height": 0.16,
+      "walkable": true
+    },
+    {
+      "name": "upper_gallery",
+      "x": -4.47,
+      "z": -36.0,
+      "hx": 2.94,
+      "hz": 8.0,
+      "y": 4.6,
+      "height": 0.16,
+      "walkable": true
+    },
+    {
+      "name": "upper_cell_front",
+      "x": -3.45,
+      "z": -16,
+      "hx": 0.14,
+      "hz": 3.16,
+      "y": 4.76,
+      "height": 3.6,
+      "walkable": false
+    },
+    {
+      "name": "upper_cell_front",
+      "x": -3.45,
+      "z": -23,
+      "hx": 0.14,
+      "hz": 3.16,
+      "y": 4.76,
+      "height": 3.6,
+      "walkable": false
+    },
+    {
+      "name": "upper_cell_front",
+      "x": -3.45,
+      "z": -30,
+      "hx": 0.14,
+      "hz": 3.16,
+      "y": 4.76,
+      "height": 3.6,
+      "walkable": false
+    },
+    {
+      "name": "upper_cell_front",
+      "x": -3.45,
+      "z": -37,
+      "hx": 0.14,
+      "hz": 3.16,
+      "y": 4.76,
+      "height": 3.6,
+      "walkable": false
+    },
+    {
+      "name": "upper_divider",
+      "x": -5.45,
+      "z": -12,
+      "hx": 1.98,
+      "hz": 0.11,
+      "y": 4.76,
+      "height": 4.76,
+      "walkable": false
+    },
+    {
+      "name": "upper_divider",
+      "x": -5.45,
+      "z": -19.5,
+      "hx": 1.98,
+      "hz": 0.11,
+      "y": 4.76,
+      "height": 4.76,
+      "walkable": false
+    },
+    {
+      "name": "upper_divider",
+      "x": -5.45,
+      "z": -26.5,
+      "hx": 1.98,
+      "hz": 0.11,
+      "y": 4.76,
+      "height": 4.76,
+      "walkable": false
+    },
+    {
+      "name": "upper_divider",
+      "x": -5.45,
+      "z": -33.5,
+      "hx": 1.98,
+      "hz": 0.11,
+      "y": 4.76,
+      "height": 4.76,
+      "walkable": false
+    },
+    {
+      "name": "upper_divider",
+      "x": -5.45,
+      "z": -43.92,
+      "hx": 1.98,
+      "hz": 0.11,
+      "y": 4.76,
+      "height": 4.76,
+      "walkable": false
+    },
+    {
+      "name": "upper_rail",
+      "x": -1.63,
+      "z": -34.49,
+      "hx": 0.055,
+      "hz": 6.49,
+      "y": 4.76,
+      "height": 1.12,
+      "walkable": false
+    },
+    {
+      "name": "upper_rail",
+      "x": -1.63,
+      "z": -43.41,
+      "hx": 0.055,
+      "hz": 0.59,
+      "y": 4.76,
+      "height": 1.12,
+      "walkable": false
+    },
+    {
+      "name": "upper_gallery",
+      "x": 4.47,
+      "z": -20.0,
+      "hx": 2.94,
+      "hz": 8.0,
+      "y": 4.6,
+      "height": 0.16,
+      "walkable": true
+    },
+    {
+      "name": "upper_gallery",
+      "x": 4.47,
+      "z": -36.0,
+      "hx": 2.94,
+      "hz": 8.0,
+      "y": 4.6,
+      "height": 0.16,
+      "walkable": true
+    },
+    {
+      "name": "upper_cell_front",
+      "x": 3.45,
+      "z": -16,
+      "hx": 0.14,
+      "hz": 3.16,
+      "y": 4.76,
+      "height": 3.6,
+      "walkable": false
+    },
+    {
+      "name": "upper_cell_front",
+      "x": 3.45,
+      "z": -23,
+      "hx": 0.14,
+      "hz": 3.16,
+      "y": 4.76,
+      "height": 3.6,
+      "walkable": false
+    },
+    {
+      "name": "upper_cell_front",
+      "x": 3.45,
+      "z": -30,
+      "hx": 0.14,
+      "hz": 3.16,
+      "y": 4.76,
+      "height": 3.6,
+      "walkable": false
+    },
+    {
+      "name": "upper_cell_front",
+      "x": 3.45,
+      "z": -37,
+      "hx": 0.14,
+      "hz": 3.16,
+      "y": 4.76,
+      "height": 3.6,
+      "walkable": false
+    },
+    {
+      "name": "upper_divider",
+      "x": 5.45,
+      "z": -12,
+      "hx": 1.98,
+      "hz": 0.11,
+      "y": 4.76,
+      "height": 4.76,
+      "walkable": false
+    },
+    {
+      "name": "upper_divider",
+      "x": 5.45,
+      "z": -19.5,
+      "hx": 1.98,
+      "hz": 0.11,
+      "y": 4.76,
+      "height": 4.76,
+      "walkable": false
+    },
+    {
+      "name": "upper_divider",
+      "x": 5.45,
+      "z": -26.5,
+      "hx": 1.98,
+      "hz": 0.11,
+      "y": 4.76,
+      "height": 4.76,
+      "walkable": false
+    },
+    {
+      "name": "upper_divider",
+      "x": 5.45,
+      "z": -33.5,
+      "hx": 1.98,
+      "hz": 0.11,
+      "y": 4.76,
+      "height": 4.76,
+      "walkable": false
+    },
+    {
+      "name": "upper_divider",
+      "x": 5.45,
+      "z": -43.92,
+      "hx": 1.98,
+      "hz": 0.11,
+      "y": 4.76,
+      "height": 4.76,
+      "walkable": false
+    },
+    {
+      "name": "upper_rail",
+      "x": 1.63,
+      "z": -26.49,
+      "hx": 0.055,
+      "hz": 14.49,
+      "y": 4.76,
+      "height": 1.12,
+      "walkable": false
+    },
+    {
+      "name": "upper_rail",
+      "x": 1.63,
+      "z": -43.41,
+      "hx": 0.055,
+      "hz": 0.59,
+      "y": 4.76,
+      "height": 1.12,
+      "walkable": false
+    },
+    {
+      "name": "upper_stair_rail",
+      "x": -3.21,
+      "z": -12.957,
+      "hx": 0.045,
+      "hz": 0.557,
+      "y": 0.0,
+      "height": 1.35,
+      "walkable": false
+    },
+    {
+      "name": "upper_stair_rail",
+      "x": -3.21,
+      "z": -14.071,
+      "hx": 0.045,
+      "hz": 0.557,
+      "y": 0.33999999999999997,
+      "height": 1.35,
+      "walkable": false
+    },
+    {
+      "name": "upper_stair_rail",
+      "x": -3.21,
+      "z": -15.186,
+      "hx": 0.045,
+      "hz": 0.557,
+      "y": 0.6799999999999999,
+      "height": 1.35,
+      "walkable": false
+    },
+    {
+      "name": "upper_stair_rail",
+      "x": -3.21,
+      "z": -16.3,
+      "hx": 0.045,
+      "hz": 0.557,
+      "y": 1.02,
+      "height": 1.35,
+      "walkable": false
+    },
+    {
+      "name": "upper_stair_rail",
+      "x": -3.21,
+      "z": -17.414,
+      "hx": 0.045,
+      "hz": 0.557,
+      "y": 1.3599999999999999,
+      "height": 1.35,
+      "walkable": false
+    },
+    {
+      "name": "upper_stair_rail",
+      "x": -3.21,
+      "z": -18.529,
+      "hx": 0.045,
+      "hz": 0.557,
+      "y": 1.6999999999999997,
+      "height": 1.35,
+      "walkable": false
+    },
+    {
+      "name": "upper_stair_rail",
+      "x": -3.21,
+      "z": -19.643,
+      "hx": 0.045,
+      "hz": 0.557,
+      "y": 2.04,
+      "height": 1.35,
+      "walkable": false
+    },
+    {
+      "name": "upper_stair_rail",
+      "x": -3.21,
+      "z": -20.757,
+      "hx": 0.045,
+      "hz": 0.557,
+      "y": 2.38,
+      "height": 1.35,
+      "walkable": false
+    },
+    {
+      "name": "upper_stair_rail",
+      "x": -3.21,
+      "z": -21.871,
+      "hx": 0.045,
+      "hz": 0.557,
+      "y": 2.7199999999999998,
+      "height": 1.35,
+      "walkable": false
+    },
+    {
+      "name": "upper_stair_rail",
+      "x": -3.21,
+      "z": -22.986,
+      "hx": 0.045,
+      "hz": 0.557,
+      "y": 3.0599999999999996,
+      "height": 1.35,
+      "walkable": false
+    },
+    {
+      "name": "upper_stair_rail",
+      "x": -3.21,
+      "z": -24.1,
+      "hx": 0.045,
+      "hz": 0.557,
+      "y": 3.3999999999999995,
+      "height": 1.35,
+      "walkable": false
+    },
+    {
+      "name": "upper_stair_rail",
+      "x": -3.21,
+      "z": -25.214,
+      "hx": 0.045,
+      "hz": 0.557,
+      "y": 3.7399999999999998,
+      "height": 1.35,
+      "walkable": false
+    },
+    {
+      "name": "upper_stair_rail",
+      "x": -3.21,
+      "z": -26.329,
+      "hx": 0.045,
+      "hz": 0.557,
+      "y": 4.08,
+      "height": 1.35,
+      "walkable": false
+    },
+    {
+      "name": "upper_stair_rail",
+      "x": -3.21,
+      "z": -27.443,
+      "hx": 0.045,
+      "hz": 0.557,
+      "y": 4.42,
+      "height": 1.35,
+      "walkable": false
+    },
+    {
+      "name": "upper_stair_rail",
+      "x": -1.57,
+      "z": -12.957,
+      "hx": 0.045,
+      "hz": 0.557,
+      "y": 0.0,
+      "height": 1.35,
+      "walkable": false
+    },
+    {
+      "name": "upper_stair_rail",
+      "x": -1.57,
+      "z": -14.071,
+      "hx": 0.045,
+      "hz": 0.557,
+      "y": 0.33999999999999997,
+      "height": 1.35,
+      "walkable": false
+    },
+    {
+      "name": "upper_stair_rail",
+      "x": -1.57,
+      "z": -15.186,
+      "hx": 0.045,
+      "hz": 0.557,
+      "y": 0.6799999999999999,
+      "height": 1.35,
+      "walkable": false
+    },
+    {
+      "name": "upper_stair_rail",
+      "x": -1.57,
+      "z": -16.3,
+      "hx": 0.045,
+      "hz": 0.557,
+      "y": 1.02,
+      "height": 1.35,
+      "walkable": false
+    },
+    {
+      "name": "upper_stair_rail",
+      "x": -1.57,
+      "z": -17.414,
+      "hx": 0.045,
+      "hz": 0.557,
+      "y": 1.3599999999999999,
+      "height": 1.35,
+      "walkable": false
+    },
+    {
+      "name": "upper_stair_rail",
+      "x": -1.57,
+      "z": -18.529,
+      "hx": 0.045,
+      "hz": 0.557,
+      "y": 1.6999999999999997,
+      "height": 1.35,
+      "walkable": false
+    },
+    {
+      "name": "upper_stair_rail",
+      "x": -1.57,
+      "z": -19.643,
+      "hx": 0.045,
+      "hz": 0.557,
+      "y": 2.04,
+      "height": 1.35,
+      "walkable": false
+    },
+    {
+      "name": "upper_stair_rail",
+      "x": -1.57,
+      "z": -20.757,
+      "hx": 0.045,
+      "hz": 0.557,
+      "y": 2.38,
+      "height": 1.35,
+      "walkable": false
+    },
+    {
+      "name": "upper_stair_rail",
+      "x": -1.57,
+      "z": -21.871,
+      "hx": 0.045,
+      "hz": 0.557,
+      "y": 2.7199999999999998,
+      "height": 1.35,
+      "walkable": false
+    },
+    {
+      "name": "upper_stair_rail",
+      "x": -1.57,
+      "z": -22.986,
+      "hx": 0.045,
+      "hz": 0.557,
+      "y": 3.0599999999999996,
+      "height": 1.35,
+      "walkable": false
+    },
+    {
+      "name": "upper_stair_rail",
+      "x": -1.57,
+      "z": -24.1,
+      "hx": 0.045,
+      "hz": 0.557,
+      "y": 3.3999999999999995,
+      "height": 1.35,
+      "walkable": false
+    },
+    {
+      "name": "upper_stair_rail",
+      "x": -1.57,
+      "z": -25.214,
+      "hx": 0.045,
+      "hz": 0.557,
+      "y": 3.7399999999999998,
+      "height": 1.35,
+      "walkable": false
+    },
+    {
+      "name": "upper_stair_rail",
+      "x": -1.57,
+      "z": -26.329,
+      "hx": 0.045,
+      "hz": 0.557,
+      "y": 4.08,
+      "height": 1.35,
+      "walkable": false
+    },
+    {
+      "name": "upper_stair_rail",
+      "x": -1.57,
+      "z": -27.443,
+      "hx": 0.045,
+      "hz": 0.557,
+      "y": 4.42,
+      "height": 1.35,
+      "walkable": false
+    },
+    {
+      "name": "bridge_rail",
+      "x": 0,
+      "z": -40.98,
+      "hx": 2.22,
+      "hz": 0.05,
+      "y": 4.76,
+      "height": 1.12,
+      "walkable": false
+    },
+    {
+      "name": "bridge_rail",
+      "x": 0,
+      "z": -42.82,
+      "hx": 2.22,
+      "hz": 0.05,
+      "y": 4.76,
+      "height": 1.12,
+      "walkable": false
+    },
+    {
+      "name": "upper_wall",
+      "x": -7.42,
+      "z": -28,
+      "hx": 0.13,
+      "hz": 16.0,
+      "y": 4.76,
+      "height": 4.76,
+      "walkable": false
+    },
+    {
+      "name": "upper_wall",
+      "x": 7.42,
+      "z": -28,
+      "hx": 0.13,
+      "hz": 16.0,
+      "y": 4.76,
+      "height": 4.76,
+      "walkable": false
+    },
+    {
+      "name": "upper_endcap",
+      "x": 0,
+      "z": -12.08,
+      "hx": 7.4,
+      "hz": 0.1,
+      "y": 4.76,
+      "height": 4.76,
+      "walkable": false
+    },
+    {
+      "name": "upper_endcap",
+      "x": 0,
+      "z": -43.9,
+      "hx": 7.4,
+      "hz": 0.1,
+      "y": 4.76,
+      "height": 4.76,
+      "walkable": false
+    },
+    {
+      "name": "isolation_jamb",
+      "x": -2.8,
+      "z": -46,
+      "hx": 0.95,
+      "hz": 0.16,
+      "y": 0,
+      "height": 4.76,
+      "walkable": false
+    },
+    {
+      "name": "isolation_jamb",
+      "x": 2.8,
+      "z": -46,
+      "hx": 0.95,
+      "hz": 0.16,
+      "y": 0,
+      "height": 4.76,
+      "walkable": false
+    },
+    {
+      "name": "M_Goeland_floor",
+      "x": 0,
+      "z": -75.0,
+      "hx": 7.6,
+      "hz": 9.0,
+      "y": -0.24,
+      "height": 0.24,
+      "walkable": true
+    },
+    {
+      "name": "M_Goeland_safe_parapet",
+      "x": -7.41,
+      "z": -75.0,
+      "hx": 0.17,
+      "hz": 9.0,
+      "y": 0,
+      "height": 0.94,
+      "walkable": false
+    },
+    {
+      "name": "M_Goeland_safe_parapet",
+      "x": 7.41,
+      "z": -75.0,
+      "hx": 0.17,
+      "hz": 9.0,
+      "y": 0,
+      "height": 0.94,
+      "walkable": false
+    },
+    {
+      "name": "pad_return",
+      "x": -6.55,
+      "z": -66.1,
+      "hx": 1.05,
+      "hz": 0.155,
+      "y": 0,
+      "height": 5.45,
+      "walkable": false
+    },
+    {
+      "name": "pad_return",
+      "x": 6.55,
+      "z": -66.1,
+      "hx": 1.05,
+      "hz": 0.155,
+      "y": 0,
+      "height": 5.45,
+      "walkable": false
+    },
+    {
+      "name": "pad_back",
+      "x": 0,
+      "z": -84.1,
+      "hx": 7.6,
+      "hz": 0.1,
+      "y": 0,
+      "height": 1.2,
+      "walkable": false
+    },
+    {
+      "name": "N_Frontier_floor",
+      "x": 0,
+      "z": 140.0,
+      "hx": 7.6,
+      "hz": 12.0,
+      "y": -0.24,
+      "height": 0.24,
+      "walkable": true
+    },
+    {
+      "name": "N_Frontier_safe_parapet",
+      "x": -7.41,
+      "z": 140.0,
+      "hx": 0.17,
+      "hz": 12.0,
+      "y": 0,
+      "height": 0.94,
+      "walkable": false
+    },
+    {
+      "name": "N_Frontier_safe_parapet",
+      "x": 7.41,
+      "z": 140.0,
+      "hx": 0.17,
+      "hz": 12.0,
+      "y": 0,
+      "height": 0.94,
+      "walkable": false
+    },
+    {
+      "name": "frontier_rocks",
+      "x": -5.734,
+      "z": 151.5,
+      "hx": 0.92,
+      "hz": 0.75,
+      "y": 0,
+      "height": 1.1578644538611649,
+      "walkable": false
+    },
+    {
+      "name": "frontier_rocks",
+      "x": -5.925,
+      "z": 149.8,
+      "hx": 0.92,
+      "hz": 0.75,
+      "y": 0,
+      "height": 0.9405842994241527,
+      "walkable": false
+    },
+    {
+      "name": "frontier_rocks",
+      "x": -5.607,
+      "z": 148.1,
+      "hx": 0.92,
+      "hz": 0.75,
+      "y": 0,
+      "height": 1.6673658645268108,
+      "walkable": false
+    },
+    {
+      "name": "frontier_rocks",
+      "x": -5.888,
+      "z": 146.4,
+      "hx": 0.92,
+      "hz": 0.75,
+      "y": 0,
+      "height": 0.4963891980197666,
+      "walkable": false
+    },
+    {
+      "name": "frontier_rocks",
+      "x": -6.643,
+      "z": 144.7,
+      "hx": 0.92,
+      "hz": 0.75,
+      "y": 0,
+      "height": 1.3346133140627652,
+      "walkable": false
+    },
+    {
+      "name": "frontier_rocks",
+      "x": -6.639,
+      "z": 143.0,
+      "hx": 0.92,
+      "hz": 0.75,
+      "y": 0,
+      "height": 1.647449048894505,
+      "walkable": false
+    },
+    {
+      "name": "frontier_rocks",
+      "x": -6.488,
+      "z": 141.3,
+      "hx": 0.92,
+      "hz": 0.75,
+      "y": 0,
+      "height": 1.190207601049595,
+      "walkable": false
+    },
+    {
+      "name": "frontier_rocks",
+      "x": -6.735,
+      "z": 139.6,
+      "hx": 0.92,
+      "hz": 0.75,
+      "y": 0,
+      "height": 1.4007900419190285,
+      "walkable": false
+    },
+    {
+      "name": "frontier_rocks",
+      "x": -6.443,
+      "z": 137.9,
+      "hx": 0.92,
+      "hz": 0.75,
+      "y": 0,
+      "height": 0.9781178881934096,
+      "walkable": false
+    },
+    {
+      "name": "frontier_rocks",
+      "x": -5.606,
+      "z": 136.2,
+      "hx": 0.92,
+      "hz": 0.75,
+      "y": 0,
+      "height": 0.5862932974606103,
+      "walkable": false
+    },
+    {
+      "name": "frontier_rocks",
+      "x": -6.31,
+      "z": 134.5,
+      "hx": 0.92,
+      "hz": 0.75,
+      "y": 0,
+      "height": 1.5599575066590674,
+      "walkable": false
+    },
+    {
+      "name": "frontier_rocks",
+      "x": -6.403,
+      "z": 132.8,
+      "hx": 0.92,
+      "hz": 0.75,
+      "y": 0,
+      "height": 1.018137941265351,
+      "walkable": false
+    },
+    {
+      "name": "frontier_rocks",
+      "x": -5.973,
+      "z": 131.1,
+      "hx": 0.92,
+      "hz": 0.75,
+      "y": 0,
+      "height": 0.8688011931316536,
+      "walkable": false
+    },
+    {
+      "name": "frontier_rocks",
+      "x": -6.399,
+      "z": 129.4,
+      "hx": 0.92,
+      "hz": 0.75,
+      "y": 0,
+      "height": 0.7813278753189267,
+      "walkable": false
+    },
+    {
+      "name": "ground_beacon",
+      "x": -4.8,
+      "z": 150.0,
+      "hx": 0.24,
+      "hz": 0.33,
+      "y": 0,
+      "height": 0.81,
+      "walkable": false
+    },
+    {
+      "name": "ground_beacon",
+      "x": -4.8,
+      "z": 146.0,
+      "hx": 0.24,
+      "hz": 0.33,
+      "y": 0,
+      "height": 0.81,
+      "walkable": false
+    },
+    {
+      "name": "ground_beacon",
+      "x": -4.8,
+      "z": 142.0,
+      "hx": 0.24,
+      "hz": 0.33,
+      "y": 0,
+      "height": 0.81,
+      "walkable": false
+    },
+    {
+      "name": "ground_beacon",
+      "x": -4.8,
+      "z": 138.0,
+      "hx": 0.24,
+      "hz": 0.33,
+      "y": 0,
+      "height": 0.81,
+      "walkable": false
+    },
+    {
+      "name": "ground_beacon",
+      "x": -4.8,
+      "z": 134.0,
+      "hx": 0.24,
+      "hz": 0.33,
+      "y": 0,
+      "height": 0.81,
+      "walkable": false
+    },
+    {
+      "name": "ground_beacon",
+      "x": -4.8,
+      "z": 130.0,
+      "hx": 0.24,
+      "hz": 0.33,
+      "y": 0,
+      "height": 0.81,
+      "walkable": false
+    },
+    {
+      "name": "frontier_rocks",
+      "x": 6.113,
+      "z": 151.5,
+      "hx": 0.92,
+      "hz": 0.75,
+      "y": 0,
+      "height": 1.4933494770394051,
+      "walkable": false
+    },
+    {
+      "name": "frontier_rocks",
+      "x": 5.984,
+      "z": 149.8,
+      "hx": 0.92,
+      "hz": 0.75,
+      "y": 0,
+      "height": 0.7058640445501699,
+      "walkable": false
+    },
+    {
+      "name": "frontier_rocks",
+      "x": 5.517,
+      "z": 148.1,
+      "hx": 0.92,
+      "hz": 0.75,
+      "y": 0,
+      "height": 0.7310912697962311,
+      "walkable": false
+    },
+    {
+      "name": "frontier_rocks",
+      "x": 6.691,
+      "z": 146.4,
+      "hx": 0.92,
+      "hz": 0.75,
+      "y": 0,
+      "height": 1.2767282343477135,
+      "walkable": false
+    },
+    {
+      "name": "frontier_rocks",
+      "x": 6.812,
+      "z": 144.7,
+      "hx": 0.92,
+      "hz": 0.75,
+      "y": 0,
+      "height": 1.0825362417590394,
+      "walkable": false
+    },
+    {
+      "name": "frontier_rocks",
+      "x": 6.161,
+      "z": 143.0,
+      "hx": 0.92,
+      "hz": 0.75,
+      "y": 0,
+      "height": 1.071750754700814,
+      "walkable": false
+    },
+    {
+      "name": "frontier_rocks",
+      "x": 5.613,
+      "z": 141.3,
+      "hx": 0.92,
+      "hz": 0.75,
+      "y": 0,
+      "height": 0.49123925678782443,
+      "walkable": false
+    },
+    {
+      "name": "frontier_rocks",
+      "x": 6.551,
+      "z": 139.6,
+      "hx": 0.92,
+      "hz": 0.75,
+      "y": 0,
+      "height": 0.7990967751537009,
+      "walkable": false
+    },
+    {
+      "name": "frontier_rocks",
+      "x": 6.17,
+      "z": 137.9,
+      "hx": 0.92,
+      "hz": 0.75,
+      "y": 0,
+      "height": 1.4435199330002557,
+      "walkable": false
+    },
+    {
+      "name": "frontier_rocks",
+      "x": 6.317,
+      "z": 136.2,
+      "hx": 0.92,
+      "hz": 0.75,
+      "y": 0,
+      "height": 1.652319678563032,
+      "walkable": false
+    },
+    {
+      "name": "frontier_rocks",
+      "x": 5.573,
+      "z": 134.5,
+      "hx": 0.92,
+      "hz": 0.75,
+      "y": 0,
+      "height": 1.3039594674679484,
+      "walkable": false
+    },
+    {
+      "name": "frontier_rocks",
+      "x": 6.713,
+      "z": 132.8,
+      "hx": 0.92,
+      "hz": 0.75,
+      "y": 0,
+      "height": 0.9753872230760406,
+      "walkable": false
+    },
+    {
+      "name": "frontier_rocks",
+      "x": 6.819,
+      "z": 131.1,
+      "hx": 0.92,
+      "hz": 0.75,
+      "y": 0,
+      "height": 1.4570784384376776,
+      "walkable": false
+    },
+    {
+      "name": "frontier_rocks",
+      "x": 6.012,
+      "z": 129.4,
+      "hx": 0.92,
+      "hz": 0.75,
+      "y": 0,
+      "height": 1.440502681197523,
+      "walkable": false
+    },
+    {
+      "name": "ground_beacon",
+      "x": 4.8,
+      "z": 150.0,
+      "hx": 0.24,
+      "hz": 0.33,
+      "y": 0,
+      "height": 0.81,
+      "walkable": false
+    },
+    {
+      "name": "ground_beacon",
+      "x": 4.8,
+      "z": 146.0,
+      "hx": 0.24,
+      "hz": 0.33,
+      "y": 0,
+      "height": 0.81,
+      "walkable": false
+    },
+    {
+      "name": "ground_beacon",
+      "x": 4.8,
+      "z": 142.0,
+      "hx": 0.24,
+      "hz": 0.33,
+      "y": 0,
+      "height": 0.81,
+      "walkable": false
+    },
+    {
+      "name": "ground_beacon",
+      "x": 4.8,
+      "z": 138.0,
+      "hx": 0.24,
+      "hz": 0.33,
+      "y": 0,
+      "height": 0.81,
+      "walkable": false
+    },
+    {
+      "name": "ground_beacon",
+      "x": 4.8,
+      "z": 134.0,
+      "hx": 0.24,
+      "hz": 0.33,
+      "y": 0,
+      "height": 0.81,
+      "walkable": false
+    },
+    {
+      "name": "ground_beacon",
+      "x": 4.8,
+      "z": 130.0,
+      "hx": 0.24,
+      "hz": 0.33,
+      "y": 0,
+      "height": 0.81,
+      "walkable": false
+    },
+    {
+      "name": "fortress_plinth",
+      "x": 0,
+      "z": 125.05,
+      "hx": 8.0,
+      "hz": 3.05,
+      "y": 0,
+      "height": 3.44,
+      "walkable": false
+    },
+    {
+      "name": "grapple_landing_floor",
+      "x": 0,
+      "z": 125.1,
+      "hx": 4.4,
+      "hz": 2.9,
+      "y": 3.32,
+      "height": 0.23,
+      "walkable": true
+    },
+    {
+      "name": "landing_side_rail",
+      "x": -4.28,
+      "z": 125.1,
+      "hx": 0.06,
+      "hz": 2.9,
+      "y": 3.55,
+      "height": 1.1,
+      "walkable": false
+    },
+    {
+      "name": "landing_front_rail",
+      "x": -2.775,
+      "z": 127.94,
+      "hx": 1.43,
+      "hz": 0.05,
+      "y": 3.55,
+      "height": 1.1,
+      "walkable": false
+    },
+    {
+      "name": "landing_side_rail",
+      "x": 4.28,
+      "z": 125.1,
+      "hx": 0.06,
+      "hz": 2.9,
+      "y": 3.55,
+      "height": 1.1,
+      "walkable": false
+    },
+    {
+      "name": "landing_front_rail",
+      "x": 2.775,
+      "z": 127.94,
+      "hx": 1.43,
+      "hz": 0.05,
+      "y": 3.55,
+      "height": 1.1,
+      "walkable": false
+    },
+    {
+      "name": "fortress_upper_facade",
+      "x": 0,
+      "z": 122.17,
+      "hx": 7.1,
+      "hz": 0.16,
+      "y": 0,
+      "height": 8,
+      "walkable": false
+    },
+    {
+      "name": "Grapple_A",
+      "x": 1.35,
+      "z": 128.21,
+      "hx": 0.41,
+      "hz": 0.13,
+      "y": 3.9499999999999997,
+      "height": 0.9,
+      "walkable": false
+    },
+    {
+      "name": "Grapple_B",
+      "x": 1.35,
+      "z": 122.21,
+      "hx": 0.41,
+      "hz": 0.13,
+      "y": 8.35,
+      "height": 0.9,
+      "walkable": false
+    },
+    {
+      "name": "Roof_Back_side",
+      "x": -4.275,
+      "z": 122.08,
+      "hx": 2.825,
+      "hz": 0.12,
+      "y": 8,
+      "height": 0.96,
+      "walkable": false
+    },
+    {
+      "name": "Roof_Back_side",
+      "x": 4.275,
+      "z": 122.08,
+      "hx": 2.825,
+      "hz": 0.12,
+      "y": 8,
+      "height": 0.96,
+      "walkable": false
+    },
+    {
+      "name": "frontier_back_side",
+      "x": -5.5,
+      "z": 152.1,
+      "hx": 2.1,
+      "hz": 0.11,
+      "y": 0,
+      "height": 1.24,
+      "walkable": false
+    },
+    {
+      "name": "frontier_back_side",
+      "x": 5.5,
+      "z": 152.1,
+      "hx": 2.1,
+      "hz": 0.11,
+      "y": 0,
+      "height": 1.24,
+      "walkable": false
+    },
+    {
+      "name": "Q_Coast_00_floor",
+      "x": -5.5,
+      "z": 220.0,
+      "hx": 6.5,
+      "hz": 8.0,
+      "y": -28.18,
+      "height": 0.18,
+      "walkable": true
+    },
+    {
+      "name": "Q_Coast_01_floor",
+      "x": 2.5,
+      "z": 207.5,
+      "hx": 5.5,
+      "hz": 4.5,
+      "y": -26.58,
+      "height": 0.18,
+      "walkable": true
+    },
+    {
+      "name": "Q_Coast_02_floor",
+      "x": 9.0,
+      "z": 195.0,
+      "hx": 5.0,
+      "hz": 6.0,
+      "y": -19.18,
+      "height": 0.18,
+      "walkable": true
+    },
+    {
+      "name": "Q_Coast_03_floor",
+      "x": -5.5,
+      "z": 186.5,
+      "hx": 5.5,
+      "hz": 8.5,
+      "y": -17.38,
+      "height": 0.18,
+      "walkable": true
+    },
+    {
+      "name": "Q_Coast_04_floor",
+      "x": -3.5,
+      "z": 171.0,
+      "hx": 5.5,
+      "hz": 7.0,
+      "y": -8.18,
+      "height": 0.18,
+      "walkable": true
+    },
+    {
+      "name": "Q_Coast_05a_floor",
+      "x": 0.5,
+      "z": 162.65,
+      "hx": 3.5,
+      "hz": 1.35,
+      "y": -6.38,
+      "height": 0.18,
+      "walkable": true
+    },
+    {
+      "name": "Q_Coast_05b_floor",
+      "x": 0.5,
+      "z": 159.95,
+      "hx": 3.5,
+      "hz": 1.35,
+      "y": -4.58,
+      "height": 0.18,
+      "walkable": true
+    },
+    {
+      "name": "Q_Coast_06_floor",
+      "x": 0.5,
+      "z": 155.3,
+      "hx": 3.5,
+      "hz": 3.3,
+      "y": -4.58,
+      "height": 4.58,
+      "walkable": true
+    },
+    {
+      "name": "CoastSupport_Q00",
+      "x": -5.5,
+      "z": 220.0,
+      "hx": 6.5,
+      "hz": 8.0,
+      "y": -34.45,
+      "height": 6.395000000000003,
+      "walkable": false
+    },
+    {
+      "name": "CoastSupport_Q01",
+      "x": 2.5,
+      "z": 207.5,
+      "hx": 5.5,
+      "hz": 4.5,
+      "y": -34.45,
+      "height": 6.395000000000003,
+      "walkable": false
+    },
+    {
+      "name": "CoastCap_Q01",
+      "x": 2.5,
+      "z": 206.85,
+      "hx": 5.5,
+      "hz": 3.85,
+      "y": -28,
+      "height": 1.5450000000000015,
+      "walkable": false
+    },
+    {
+      "name": "CoastCap_Q01_right",
+      "x": 4.49,
+      "z": 211.35,
+      "hx": 3.51,
+      "hz": 0.65,
+      "y": -28,
+      "height": 1.54,
+      "walkable": false
+    },
+    {
+      "name": "CoastSupport_Q02",
+      "x": 9.0,
+      "z": 195.0,
+      "hx": 5.0,
+      "hz": 6.0,
+      "y": -34.45,
+      "height": 15.395000000000003,
+      "walkable": false
+    },
+    {
+      "name": "CoastSupport_Q03",
+      "x": -5.5,
+      "z": 186.5,
+      "hx": 5.5,
+      "hz": 8.5,
+      "y": -34.45,
+      "height": 17.195000000000004,
+      "walkable": false
+    },
+    {
+      "name": "CoastSupport_Q04",
+      "x": -3.5,
+      "z": 171.0,
+      "hx": 5.5,
+      "hz": 7.0,
+      "y": -34.45,
+      "height": 26.395000000000003,
+      "walkable": false
+    },
+    {
+      "name": "CoastSupport_Q05a",
+      "x": 0.5,
+      "z": 162.65,
+      "hx": 3.5,
+      "hz": 1.35,
+      "y": -34.45,
+      "height": 26.395000000000003,
+      "walkable": false
+    },
+    {
+      "name": "CoastCap_Q05a",
+      "x": 0.5,
+      "z": 162.0,
+      "hx": 3.5,
+      "hz": 0.7,
+      "y": -8,
+      "height": 1.7449999999999999,
+      "walkable": false
+    },
+    {
+      "name": "CoastSupport_Q05b",
+      "x": 0.5,
+      "z": 159.95,
+      "hx": 3.5,
+      "hz": 1.35,
+      "y": -34.45,
+      "height": 28.195000000000004,
+      "walkable": false
+    },
+    {
+      "name": "CoastCap_Q05b",
+      "x": 0.5,
+      "z": 159.3,
+      "hx": 3.5,
+      "hz": 0.7,
+      "y": -6.2,
+      "height": 1.7449999999999999,
+      "walkable": false
+    },
+    {
+      "name": "CoastSupport_ramp",
+      "x": 0.5,
+      "z": 152.3,
+      "hx": 3.5,
+      "hz": 0.3,
+      "y": -34.45,
+      "height": 33.43000000000001,
+      "walkable": false
+    },
+    {
+      "name": "CoastSupport_ramp",
+      "x": 0.5,
+      "z": 152.9,
+      "hx": 3.5,
+      "hz": 0.3,
+      "y": -34.45,
+      "height": 33.03000000000001,
+      "walkable": false
+    },
+    {
+      "name": "CoastSupport_ramp",
+      "x": 0.5,
+      "z": 153.5,
+      "hx": 3.5,
+      "hz": 0.3,
+      "y": -34.45,
+      "height": 32.63000000000001,
+      "walkable": false
+    },
+    {
+      "name": "CoastSupport_ramp",
+      "x": 0.5,
+      "z": 154.1,
+      "hx": 3.5,
+      "hz": 0.3,
+      "y": -34.45,
+      "height": 32.23000000000002,
+      "walkable": false
+    },
+    {
+      "name": "CoastSupport_ramp",
+      "x": 0.5,
+      "z": 154.7,
+      "hx": 3.5,
+      "hz": 0.3,
+      "y": -34.45,
+      "height": 31.830000000000016,
+      "walkable": false
+    },
+    {
+      "name": "CoastSupport_ramp",
+      "x": 0.5,
+      "z": 155.3,
+      "hx": 3.5,
+      "hz": 0.3,
+      "y": -34.45,
+      "height": 31.430000000000017,
+      "walkable": false
+    },
+    {
+      "name": "CoastSupport_ramp",
+      "x": 0.5,
+      "z": 155.9,
+      "hx": 3.5,
+      "hz": 0.3,
+      "y": -34.45,
+      "height": 31.030000000000026,
+      "walkable": false
+    },
+    {
+      "name": "CoastSupport_ramp",
+      "x": 0.5,
+      "z": 156.5,
+      "hx": 3.5,
+      "hz": 0.3,
+      "y": -34.45,
+      "height": 30.630000000000027,
+      "walkable": false
+    },
+    {
+      "name": "CoastSupport_ramp",
+      "x": 0.5,
+      "z": 157.1,
+      "hx": 3.5,
+      "hz": 0.3,
+      "y": -34.45,
+      "height": 30.230000000000032,
+      "walkable": false
+    },
+    {
+      "name": "CoastSupport_ramp",
+      "x": 0.5,
+      "z": 157.7,
+      "hx": 3.5,
+      "hz": 0.3,
+      "y": -34.45,
+      "height": 29.830000000000037,
+      "walkable": false
+    },
+    {
+      "name": "CoastSupport_ramp",
+      "x": 0.5,
+      "z": 158.3,
+      "hx": 3.5,
+      "hz": 0.3,
+      "y": -34.45,
+      "height": 29.43000000000004,
+      "walkable": false
+    },
+    {
+      "name": "CoastMainlandSide",
+      "x": -28.5,
+      "z": 62,
+      "hx": 20.5,
+      "hz": 90,
+      "y": -34.45,
+      "height": 34.1,
+      "walkable": false
+    },
+    {
+      "name": "CoastMainlandSide",
+      "x": 28.5,
+      "z": 62,
+      "hx": 20.5,
+      "hz": 90,
+      "y": -34.45,
+      "height": 34.1,
+      "walkable": false
+    },
+    {
+      "name": "CoastMainlandEntry",
+      "x": 0,
+      "z": 140,
+      "hx": 8,
+      "hz": 12,
+      "y": -34.45,
+      "height": 34.1,
+      "walkable": false
+    },
+    {
+      "name": "Ledge_Coast_01",
+      "x": -1,
+      "z": 211.35,
+      "hx": 1.96,
+      "hz": 0.65,
+      "y": -28,
+      "height": 1.6,
+      "walkable": false,
+      "mantle": true
+    },
+    {
+      "name": "Ledge_Coast_02",
+      "x": 0,
+      "z": 163.35,
+      "hx": 3.0,
+      "hz": 0.65,
+      "y": -8,
+      "height": 1.7999999999999998,
+      "walkable": false,
+      "mantle": true
+    },
+    {
+      "name": "Ledge_Coast_03",
+      "x": 0,
+      "z": 160.65,
+      "hx": 3.0,
+      "hz": 0.65,
+      "y": -6.2,
+      "height": 1.7999999999999998,
+      "walkable": false,
+      "mantle": true
+    },
+    {
+      "name": "Grapple_Coast_01",
+      "x": 7,
+      "z": 201.26,
+      "hx": 0.43,
+      "hz": 0.13,
+      "y": -18.599999999999998,
+      "height": 0.9,
+      "walkable": false
+    },
+    {
+      "name": "Grapple_Coast_02",
+      "x": -3,
+      "z": 178.26,
+      "hx": 0.43,
+      "hz": 0.13,
+      "y": -7.6000000000000005,
+      "height": 0.9,
+      "walkable": false
+    },
+    {
+      "name": "HF_Fence_Rail",
+      "x": -11.45,
+      "z": 222.4,
+      "hx": 0.13,
+      "hz": 0.62,
+      "y": -28,
+      "height": 1.075,
+      "walkable": false
+    },
+    {
+      "name": "HF_Fence_Rail",
+      "x": -11.45,
+      "z": 221.16,
+      "hx": 0.13,
+      "hz": 0.62,
+      "y": -28,
+      "height": 1.075,
+      "walkable": false
+    },
+    {
+      "name": "HF_Fence_Rail",
+      "x": -11.45,
+      "z": 219.92,
+      "hx": 0.13,
+      "hz": 0.62,
+      "y": -28,
+      "height": 1.075,
+      "walkable": false
+    },
+    {
+      "name": "HF_Fence_Rail",
+      "x": -11.45,
+      "z": 218.68,
+      "hx": 0.13,
+      "hz": 0.62,
+      "y": -28,
+      "height": 1.075,
+      "walkable": false
+    },
+    {
+      "name": "HF_Fence_Rail",
+      "x": 13.28,
+      "z": 196.2,
+      "hx": 0.13,
+      "hz": 0.62,
+      "y": -19,
+      "height": 1.075,
+      "walkable": false
+    },
+    {
+      "name": "HF_Fence_Rail",
+      "x": 13.28,
+      "z": 194.96,
+      "hx": 0.13,
+      "hz": 0.62,
+      "y": -19,
+      "height": 1.075,
+      "walkable": false
+    },
+    {
+      "name": "HF_ServiceBin",
+      "x": 4.1,
+      "z": 119.55,
+      "hx": 0.3,
+      "hz": 0.23,
+      "y": 8,
+      "height": 0.64,
+      "walkable": false
+    },
+    {
+      "name": "HF_ServiceBin",
+      "x": -4.05,
+      "z": 116.1,
+      "hx": 0.3,
+      "hz": 0.23,
+      "y": 8,
+      "height": 0.64,
+      "walkable": false
+    },
+    {
+      "name": "V91_Surveillance_transom",
+      "x": 0,
+      "z": 93.04,
+      "hx": 1.74,
+      "hz": 0.21,
+      "y": 11.72,
+      "height": 0.98,
+      "walkable": false
+    },
+    {
+      "name": "V91_Technical_transom",
+      "x": 0,
+      "z": 4.01,
+      "hx": 3.75,
+      "hz": 0.22,
+      "y": 3.34,
+      "height": 2.26,
+      "walkable": false
+    },
+    {
+      "name": "Door_Sewer_In_Jamb_L",
+      "x": -2.6,
+      "z": 68,
+      "hx": 0.95,
+      "hz": 0.22,
+      "y": -3.0,
+      "height": 2.95,
+      "walkable": false
+    },
+    {
+      "name": "Door_Sewer_In_Jamb_R",
+      "x": 2.6,
+      "z": 68,
+      "hx": 0.95,
+      "hz": 0.22,
+      "y": -3.0,
+      "height": 2.95,
+      "walkable": false
+    },
+    {
+      "name": "Door_Sewer_In_Head",
+      "x": 0,
+      "z": 68,
+      "hx": 3.55,
+      "hz": 0.24,
+      "y": -0.04999999999999982,
+      "height": 2.25,
+      "walkable": false
+    },
+    {
+      "name": "Door_Sewer_Out_Jamb_L",
+      "x": -2.6,
+      "z": 29,
+      "hx": 0.95,
+      "hz": 0.22,
+      "y": 0.0,
+      "height": 2.95,
+      "walkable": false
+    },
+    {
+      "name": "Door_Sewer_Out_Jamb_R",
+      "x": 2.6,
+      "z": 29,
+      "hx": 0.95,
+      "hz": 0.22,
+      "y": 0.0,
+      "height": 2.95,
+      "walkable": false
+    },
+    {
+      "name": "Door_Sewer_Out_Head",
+      "x": 0,
+      "z": 29,
+      "hx": 3.55,
+      "hz": 0.24,
+      "y": 2.95,
+      "height": 2.65,
+      "walkable": false
+    },
+    {
+      "name": "Sewer_Watertight_Base_L",
+      "x": -5.92,
+      "z": 55.5,
+      "hx": 0.14,
+      "hz": 12.5,
+      "y": -3.84,
+      "height": 0.89,
+      "walkable": false
+    },
+    {
+      "name": "Sewer_Watertight_Base_R",
+      "x": 5.92,
+      "z": 55.5,
+      "hx": 0.14,
+      "hz": 12.5,
+      "y": -3.84,
+      "height": 0.89,
+      "walkable": false
+    },
+    {
+      "name": "Sewer_Ceiling_Transition_Cap",
+      "x": 0,
+      "z": 43,
+      "hx": 5.9,
+      "hz": 0.2,
+      "y": 1.18,
+      "height": 1.02,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Bedrock",
+      "x": 0.5,
+      "z": 191.0,
+      "hx": 16.0,
+      "hz": 37.0,
+      "y": -34.5,
+      "height": 0.6513,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_01",
+      "x": -4.5303,
+      "z": 204.55,
+      "hx": 1.5303,
+      "hz": 1.45,
+      "y": -34.81,
+      "height": 0.9758,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_01",
+      "x": 12.2401,
+      "z": 207.5,
+      "hx": 4.2401,
+      "hz": 4.4,
+      "y": -34.81,
+      "height": 0.9758,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_01",
+      "x": -5.231,
+      "z": 208.95,
+      "hx": 2.231,
+      "hz": 2.95,
+      "y": -34.81,
+      "height": 0.9758,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_01",
+      "x": -4.6145,
+      "z": 206.0,
+      "hx": 1.6145,
+      "hz": 2.9,
+      "y": -33.7442,
+      "height": 2.0834,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_01",
+      "x": 10.6416,
+      "z": 207.45,
+      "hx": 2.6416,
+      "hz": 4.35,
+      "y": -33.7442,
+      "height": 2.0834,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_01",
+      "x": -5.2892,
+      "z": 210.4,
+      "hx": 2.2892,
+      "hz": 1.5,
+      "y": -33.7442,
+      "height": 2.0834,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_01",
+      "x": 11.5891,
+      "z": 211.85,
+      "hx": 3.5891,
+      "hz": 0.05,
+      "y": -32.6955,
+      "height": 1.0347,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_01",
+      "x": -4.2106,
+      "z": 206.0,
+      "hx": 1.2106,
+      "hz": 2.9,
+      "y": -31.5709,
+      "height": 1.1292,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_01",
+      "x": 10.0927,
+      "z": 206.0,
+      "hx": 2.0927,
+      "hz": 2.9,
+      "y": -31.5709,
+      "height": 1.1292,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_01",
+      "x": -4.6179,
+      "z": 210.35,
+      "hx": 1.6179,
+      "hz": 1.45,
+      "y": -31.5709,
+      "height": 1.1292,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_01",
+      "x": 10.6617,
+      "z": 210.35,
+      "hx": 2.6617,
+      "hz": 1.45,
+      "y": -31.5709,
+      "height": 1.1292,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_01",
+      "x": -5.1187,
+      "z": 211.85,
+      "hx": 2.1187,
+      "hz": 0.05,
+      "y": -31.5709,
+      "height": 1.1292,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_01",
+      "x": 11.8252,
+      "z": 211.85,
+      "hx": 3.8252,
+      "hz": 0.05,
+      "y": -31.5709,
+      "height": 1.1292,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_01",
+      "x": -3.9967,
+      "z": 207.45,
+      "hx": 0.9967,
+      "hz": 4.35,
+      "y": -30.3517,
+      "height": 1.0809,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_01",
+      "x": 9.8056,
+      "z": 207.45,
+      "hx": 1.8056,
+      "hz": 4.35,
+      "y": -30.3517,
+      "height": 1.0809,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_01",
+      "x": -4.4804,
+      "z": 211.85,
+      "hx": 1.4804,
+      "hz": 0.05,
+      "y": -30.3517,
+      "height": 1.0809,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_01",
+      "x": 10.9606,
+      "z": 211.85,
+      "hx": 2.9606,
+      "hz": 0.05,
+      "y": -30.3517,
+      "height": 1.0809,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_01",
+      "x": -3.8663,
+      "z": 204.55,
+      "hx": 0.8663,
+      "hz": 1.45,
+      "y": -29.1808,
+      "height": 1.3939,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_01",
+      "x": 8.6785,
+      "z": 206.0,
+      "hx": 0.6785,
+      "hz": 2.9,
+      "y": -29.1808,
+      "height": 1.3939,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_01",
+      "x": -3.4407,
+      "z": 207.45,
+      "hx": 0.4407,
+      "hz": 1.45,
+      "y": -29.1808,
+      "height": 1.3939,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_01",
+      "x": 9.2845,
+      "z": 210.4,
+      "hx": 1.2845,
+      "hz": 1.5,
+      "y": -29.1808,
+      "height": 1.3939,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_02",
+      "x": 2.528,
+      "z": 190.55,
+      "hx": 1.472,
+      "hz": 1.45,
+      "y": -34.81,
+      "height": 2.122,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_02",
+      "x": 19.5284,
+      "z": 195.0,
+      "hx": 5.5284,
+      "hz": 5.9,
+      "y": -34.81,
+      "height": 0.4685,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_02",
+      "x": 1.7808,
+      "z": 196.35,
+      "hx": 2.2192,
+      "hz": 4.35,
+      "y": -34.81,
+      "height": 2.122,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_02",
+      "x": 0.8444,
+      "z": 200.8,
+      "hx": 3.1556,
+      "hz": 0.1,
+      "y": -34.81,
+      "height": 0.4685,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_02",
+      "x": 18.2148,
+      "z": 195.0,
+      "hx": 4.2148,
+      "hz": 5.9,
+      "y": -34.2515,
+      "height": 1.5635,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_02",
+      "x": 18.1373,
+      "z": 190.55,
+      "hx": 4.1373,
+      "hz": 1.45,
+      "y": -32.598,
+      "height": 1.5258,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_02",
+      "x": 2.2159,
+      "z": 195.0,
+      "hx": 1.7841,
+      "hz": 5.9,
+      "y": -32.598,
+      "height": 1.5258,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_02",
+      "x": 17.2187,
+      "z": 196.45,
+      "hx": 3.2187,
+      "hz": 4.45,
+      "y": -32.598,
+      "height": 1.5258,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_02",
+      "x": 2.237,
+      "z": 193.45,
+      "hx": 1.763,
+      "hz": 4.35,
+      "y": -30.9823,
+      "height": 1.6,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_02",
+      "x": 16.5546,
+      "z": 194.9,
+      "hx": 2.5546,
+      "hz": 5.8,
+      "y": -30.9823,
+      "height": 3.3527,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_02",
+      "x": 1.3778,
+      "z": 199.35,
+      "hx": 2.6222,
+      "hz": 1.55,
+      "y": -30.9823,
+      "height": 1.6,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_02",
+      "x": 17.7218,
+      "z": 200.8,
+      "hx": 3.7218,
+      "hz": 0.1,
+      "y": -30.9823,
+      "height": 1.6,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_02",
+      "x": 2.4286,
+      "z": 194.9,
+      "hx": 1.5714,
+      "hz": 5.8,
+      "y": -29.2923,
+      "height": 1.6627,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_02",
+      "x": 1.6755,
+      "z": 200.8,
+      "hx": 2.3245,
+      "hz": 0.1,
+      "y": -29.2923,
+      "height": 1.6627,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_02",
+      "x": 17.7218,
+      "z": 200.8,
+      "hx": 3.7218,
+      "hz": 0.1,
+      "y": -29.2923,
+      "height": 1.6627,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_02",
+      "x": 2.9266,
+      "z": 192.0,
+      "hx": 1.0734,
+      "hz": 2.9,
+      "y": -27.5396,
+      "height": 1.6306,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_02",
+      "x": 15.9262,
+      "z": 193.45,
+      "hx": 1.9262,
+      "hz": 4.35,
+      "y": -27.5396,
+      "height": 3.3791,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_02",
+      "x": 2.5056,
+      "z": 197.8,
+      "hx": 1.4944,
+      "hz": 2.9,
+      "y": -27.5396,
+      "height": 1.6306,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_02",
+      "x": 16.6235,
+      "z": 199.35,
+      "hx": 2.6235,
+      "hz": 1.55,
+      "y": -27.5396,
+      "height": 3.3791,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_02",
+      "x": 1.7262,
+      "z": 200.8,
+      "hx": 2.2738,
+      "hz": 0.1,
+      "y": -27.5396,
+      "height": 1.6306,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_02",
+      "x": 3.0508,
+      "z": 193.45,
+      "hx": 0.9492,
+      "hz": 4.35,
+      "y": -25.819,
+      "height": 1.6585,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_02",
+      "x": 2.6435,
+      "z": 199.25,
+      "hx": 1.3565,
+      "hz": 1.45,
+      "y": -25.819,
+      "height": 1.6585,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_02",
+      "x": 2.2746,
+      "z": 200.8,
+      "hx": 1.7254,
+      "hz": 0.1,
+      "y": -25.819,
+      "height": 1.6585,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_02",
+      "x": 15.0096,
+      "z": 192.0,
+      "hx": 1.0096,
+      "hz": 2.9,
+      "y": -24.0705,
+      "height": 1.8817,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_02",
+      "x": 3.6748,
+      "z": 195.0,
+      "hx": 0.3252,
+      "hz": 5.9,
+      "y": -24.0705,
+      "height": 3.7987,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_02",
+      "x": 15.3891,
+      "z": 196.35,
+      "hx": 1.3891,
+      "hz": 1.45,
+      "y": -24.0705,
+      "height": 1.8817,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_02",
+      "x": 15.7973,
+      "z": 199.35,
+      "hx": 1.7973,
+      "hz": 1.55,
+      "y": -24.0705,
+      "height": 1.8817,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_02",
+      "x": 14.3782,
+      "z": 194.9,
+      "hx": 0.3782,
+      "hz": 5.8,
+      "y": -22.0988,
+      "height": 1.827,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_02",
+      "x": 14.6992,
+      "z": 200.8,
+      "hx": 0.6992,
+      "hz": 0.1,
+      "y": -22.0988,
+      "height": 1.827,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_03",
+      "x": -15.0815,
+      "z": 181.0,
+      "hx": 4.0815,
+      "hz": 2.9,
+      "y": -34.81,
+      "height": 2.1055,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_03",
+      "x": 1.5125,
+      "z": 186.5,
+      "hx": 1.5125,
+      "hz": 8.4,
+      "y": -34.81,
+      "height": 8.9889,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_03",
+      "x": -16.1687,
+      "z": 186.8,
+      "hx": 5.1687,
+      "hz": 2.9,
+      "y": -34.81,
+      "height": 2.1055,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_03",
+      "x": -17.5785,
+      "z": 192.3,
+      "hx": 6.5785,
+      "hz": 2.6,
+      "y": -34.81,
+      "height": 2.1055,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_03",
+      "x": -15.1299,
+      "z": 185.35,
+      "hx": 4.1299,
+      "hz": 7.25,
+      "y": -32.6145,
+      "height": 2.158,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_03",
+      "x": -16.5635,
+      "z": 193.75,
+      "hx": 5.5635,
+      "hz": 1.15,
+      "y": -32.6145,
+      "height": 2.158,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_03",
+      "x": -13.5072,
+      "z": 183.9,
+      "hx": 2.5072,
+      "hz": 5.8,
+      "y": -30.3664,
+      "height": 2.2068,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_03",
+      "x": -14.7478,
+      "z": 192.3,
+      "hx": 3.7478,
+      "hz": 2.6,
+      "y": -30.3664,
+      "height": 2.2068,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_03",
+      "x": -13.5333,
+      "z": 179.55,
+      "hx": 2.5333,
+      "hz": 1.45,
+      "y": -28.0696,
+      "height": 4.4524,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_03",
+      "x": -12.493,
+      "z": 186.8,
+      "hx": 1.493,
+      "hz": 5.8,
+      "y": -28.0696,
+      "height": 4.4524,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_03",
+      "x": -13.8267,
+      "z": 193.75,
+      "hx": 2.8267,
+      "hz": 1.15,
+      "y": -28.0696,
+      "height": 2.2485,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_03",
+      "x": 1.0391,
+      "z": 185.35,
+      "hx": 1.0391,
+      "hz": 7.25,
+      "y": -25.731,
+      "height": 2.1138,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_03",
+      "x": -13.1194,
+      "z": 193.75,
+      "hx": 2.1194,
+      "hz": 1.15,
+      "y": -25.731,
+      "height": 2.1138,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_03",
+      "x": 1.4431,
+      "z": 193.75,
+      "hx": 1.4431,
+      "hz": 1.15,
+      "y": -25.731,
+      "height": 2.1138,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_03",
+      "x": -12.9868,
+      "z": 181.0,
+      "hx": 1.9868,
+      "hz": 2.9,
+      "y": -23.5272,
+      "height": 2.4166,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_03",
+      "x": 0.7322,
+      "z": 181.0,
+      "hx": 0.7322,
+      "hz": 2.9,
+      "y": -23.5272,
+      "height": 2.4166,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_03",
+      "x": -12.2569,
+      "z": 189.4,
+      "hx": 1.2569,
+      "hz": 5.5,
+      "y": -23.5272,
+      "height": 2.4166,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_03",
+      "x": 1.0391,
+      "z": 189.4,
+      "hx": 1.0391,
+      "hz": 5.5,
+      "y": -23.5272,
+      "height": 2.4166,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_03",
+      "x": 0.291,
+      "z": 183.9,
+      "hx": 0.291,
+      "hz": 5.8,
+      "y": -21.0206,
+      "height": 2.5395,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_03",
+      "x": -11.4857,
+      "z": 186.5,
+      "hx": 0.4857,
+      "hz": 8.4,
+      "y": -21.0206,
+      "height": 2.5395,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_03",
+      "x": 0.532,
+      "z": 193.75,
+      "hx": 0.532,
+      "hz": 1.15,
+      "y": -21.0206,
+      "height": 2.5395,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_04",
+      "x": 5.214,
+      "z": 167.0,
+      "hx": 3.214,
+      "hz": 2.9,
+      "y": -34.81,
+      "height": 0.4766,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_04",
+      "x": -13.1824,
+      "z": 168.45,
+      "hx": 4.1824,
+      "hz": 4.35,
+      "y": -34.81,
+      "height": 3.906,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_04",
+      "x": 3.6443,
+      "z": 173.9,
+      "hx": 1.6443,
+      "hz": 4.0,
+      "y": -34.81,
+      "height": 0.4766,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_04",
+      "x": -15.0921,
+      "z": 175.35,
+      "hx": 6.0921,
+      "hz": 2.55,
+      "y": -34.81,
+      "height": 3.906,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_04",
+      "x": 3.5875,
+      "z": 171.0,
+      "hx": 1.5875,
+      "hz": 6.9,
+      "y": -34.2434,
+      "height": 6.8331,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_04",
+      "x": -13.0447,
+      "z": 169.9,
+      "hx": 4.0447,
+      "hz": 5.8,
+      "y": -30.814,
+      "height": 3.4037,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_04",
+      "x": -14.4836,
+      "z": 176.8,
+      "hx": 5.4836,
+      "hz": 1.1,
+      "y": -30.814,
+      "height": 3.4037,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_04",
+      "x": 4.0977,
+      "z": 165.55,
+      "hx": 2.0977,
+      "hz": 1.45,
+      "y": -27.3203,
+      "height": 3.4367,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_04",
+      "x": -11.3504,
+      "z": 168.45,
+      "hx": 2.3504,
+      "hz": 4.35,
+      "y": -27.3203,
+      "height": 3.4367,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_04",
+      "x": 3.6163,
+      "z": 172.45,
+      "hx": 1.6163,
+      "hz": 5.45,
+      "y": -27.3203,
+      "height": 3.4367,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_04",
+      "x": -12.2595,
+      "z": 175.35,
+      "hx": 3.2595,
+      "hz": 2.55,
+      "y": -27.3203,
+      "height": 3.4367,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_04",
+      "x": -10.7882,
+      "z": 169.9,
+      "hx": 1.7882,
+      "hz": 5.8,
+      "y": -23.7937,
+      "height": 3.4611,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_04",
+      "x": 3.4882,
+      "z": 169.9,
+      "hx": 1.4882,
+      "hz": 5.8,
+      "y": -23.7937,
+      "height": 3.4611,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_04",
+      "x": -11.5311,
+      "z": 176.8,
+      "hx": 2.5311,
+      "hz": 1.1,
+      "y": -23.7937,
+      "height": 3.4611,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_04",
+      "x": 3.934,
+      "z": 176.8,
+      "hx": 1.934,
+      "hz": 1.1,
+      "y": -23.7937,
+      "height": 3.4611,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_04",
+      "x": -11.026,
+      "z": 165.55,
+      "hx": 2.026,
+      "hz": 1.45,
+      "y": -20.2426,
+      "height": 7.1336,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_04",
+      "x": 3.055,
+      "z": 169.9,
+      "hx": 1.055,
+      "hz": 5.8,
+      "y": -20.2426,
+      "height": 3.3505,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_04",
+      "x": -10.5318,
+      "z": 171.35,
+      "hx": 1.5318,
+      "hz": 4.35,
+      "y": -20.2426,
+      "height": 3.3505,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_04",
+      "x": 3.472,
+      "z": 176.8,
+      "hx": 1.472,
+      "hz": 1.1,
+      "y": -20.2426,
+      "height": 3.3505,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_04",
+      "x": 2.5982,
+      "z": 167.0,
+      "hx": 0.5982,
+      "hz": 2.9,
+      "y": -16.802,
+      "height": 3.693,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_04",
+      "x": -10.5346,
+      "z": 168.45,
+      "hx": 1.5346,
+      "hz": 1.45,
+      "y": -16.802,
+      "height": 3.693,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_04",
+      "x": -10.1303,
+      "z": 172.8,
+      "hx": 1.1303,
+      "hz": 2.9,
+      "y": -16.802,
+      "height": 3.693,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_04",
+      "x": 2.9598,
+      "z": 173.9,
+      "hx": 0.9598,
+      "hz": 4.0,
+      "y": -16.802,
+      "height": 3.693,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_04",
+      "x": -9.3654,
+      "z": 169.9,
+      "hx": 0.3654,
+      "hz": 5.8,
+      "y": -13.019,
+      "height": 3.7641,
+      "walkable": false
+    },
+    {
+      "name": "CoastErosion_Q_Coast_04",
+      "x": 2.2599,
+      "z": 171.0,
+      "hx": 0.2599,
+      "hz": 6.9,
+      "y": -13.019,
+      "height": 3.7641,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.1064,
+      "z": 230.0,
+      "hx": 14.3936,
+      "hz": 2.0,
+      "y": -34.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.8535,
+      "z": 228.25,
+      "hx": 13.6465,
+      "hz": 0.25,
+      "y": -29.5,
+      "height": 2.5,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.3947,
+      "z": 228.25,
+      "hx": 13.1053,
+      "hz": 0.25,
+      "y": -27.0,
+      "height": 2.5,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.1896,
+      "z": 228.75,
+      "hx": 13.3104,
+      "hz": 0.25,
+      "y": -29.5,
+      "height": 2.5,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.6562,
+      "z": 228.75,
+      "hx": 12.8438,
+      "hz": 0.25,
+      "y": -27.0,
+      "height": 2.5,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.6033,
+      "z": 229.5,
+      "hx": 12.8967,
+      "hz": 0.5,
+      "y": -29.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -32.7769,
+      "z": 231.0,
+      "hx": 8.7231,
+      "hz": 1.0,
+      "y": -29.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -31.6927,
+      "z": 229.0,
+      "hx": 9.8073,
+      "hz": 1.0,
+      "y": -24.5,
+      "height": 1.1633,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -26.8315,
+      "z": 226.0,
+      "hx": 14.6685,
+      "hz": 2.0,
+      "y": -34.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.075,
+      "z": 226.0,
+      "hx": 14.425,
+      "hz": 2.0,
+      "y": -29.5,
+      "height": 2.5,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.075,
+      "z": 225.0,
+      "hx": 14.425,
+      "hz": 1.0,
+      "y": -27.0,
+      "height": 1.25,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.1192,
+      "z": 224.5,
+      "hx": 14.3808,
+      "hz": 0.5,
+      "y": -25.75,
+      "height": 1.25,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.3601,
+      "z": 225.5,
+      "hx": 14.1399,
+      "hz": 0.5,
+      "y": -25.75,
+      "height": 1.25,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.3311,
+      "z": 226.5,
+      "hx": 14.1689,
+      "hz": 0.5,
+      "y": -27.0,
+      "height": 1.25,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.6729,
+      "z": 227.5,
+      "hx": 13.8271,
+      "hz": 0.5,
+      "y": -27.0,
+      "height": 1.25,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.8164,
+      "z": 226.5,
+      "hx": 13.6836,
+      "hz": 0.5,
+      "y": -25.75,
+      "height": 1.25,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.1628,
+      "z": 227.5,
+      "hx": 13.3372,
+      "hz": 0.5,
+      "y": -25.75,
+      "height": 1.25,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.4394,
+      "z": 225.0,
+      "hx": 13.0606,
+      "hz": 1.0,
+      "y": -24.5,
+      "height": 4.4131,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -30.4934,
+      "z": 227.0,
+      "hx": 11.0066,
+      "hz": 1.0,
+      "y": -24.5,
+      "height": 4.4131,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.2659,
+      "z": 220.0,
+      "hx": 14.2341,
+      "hz": 4.0,
+      "y": -34.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.1238,
+      "z": 220.5,
+      "hx": 13.3762,
+      "hz": 0.5,
+      "y": -29.5,
+      "height": 1.25,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.9444,
+      "z": 221.5,
+      "hx": 13.5556,
+      "hz": 0.5,
+      "y": -29.5,
+      "height": 1.25,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.757,
+      "z": 220.5,
+      "hx": 12.743,
+      "hz": 0.5,
+      "y": -28.25,
+      "height": 1.25,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.2712,
+      "z": 221.5,
+      "hx": 13.2288,
+      "hz": 0.5,
+      "y": -28.25,
+      "height": 1.25,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.8662,
+      "z": 220.5,
+      "hx": 12.6338,
+      "hz": 0.5,
+      "y": -27.0,
+      "height": 2.5,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.9112,
+      "z": 221.5,
+      "hx": 12.5888,
+      "hz": 0.5,
+      "y": -27.0,
+      "height": 1.25,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.1448,
+      "z": 221.5,
+      "hx": 13.3552,
+      "hz": 0.5,
+      "y": -25.75,
+      "height": 1.25,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.9807,
+      "z": 222.25,
+      "hx": 13.5193,
+      "hz": 0.25,
+      "y": -29.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.7706,
+      "z": 222.75,
+      "hx": 13.7294,
+      "hz": 0.25,
+      "y": -29.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.6076,
+      "z": 223.25,
+      "hx": 13.8924,
+      "hz": 0.25,
+      "y": -29.5,
+      "height": 2.5,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.3473,
+      "z": 223.25,
+      "hx": 14.1527,
+      "hz": 0.25,
+      "y": -27.0,
+      "height": 2.5,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.2012,
+      "z": 223.75,
+      "hx": 14.2988,
+      "hz": 0.25,
+      "y": -29.5,
+      "height": 2.5,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.075,
+      "z": 223.75,
+      "hx": 14.425,
+      "hz": 0.25,
+      "y": -27.0,
+      "height": 2.5,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.7039,
+      "z": 222.0,
+      "hx": 13.7961,
+      "hz": 2.0,
+      "y": -24.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -29.5793,
+      "z": 221.0,
+      "hx": 11.9207,
+      "hz": 1.0,
+      "y": -19.5,
+      "height": 1.1098,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -31.9682,
+      "z": 223.0,
+      "hx": 9.5318,
+      "hz": 1.0,
+      "y": -19.5,
+      "height": 1.1098,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -29.6397,
+      "z": 218.0,
+      "hx": 11.8603,
+      "hz": 2.0,
+      "y": -29.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.7396,
+      "z": 218.0,
+      "hx": 12.7604,
+      "hz": 2.0,
+      "y": -24.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -30.093,
+      "z": 218.0,
+      "hx": 11.407,
+      "hz": 2.0,
+      "y": -19.5,
+      "height": 1.8478,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -31.6436,
+      "z": 218.0,
+      "hx": 9.8564,
+      "hz": 2.0,
+      "y": -17.6522,
+      "height": 1.8478,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.8541,
+      "z": 214.0,
+      "hx": 13.6459,
+      "hz": 2.0,
+      "y": -34.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -29.2964,
+      "z": 213.0,
+      "hx": 12.2036,
+      "hz": 3.0,
+      "y": -29.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.6256,
+      "z": 214.0,
+      "hx": 12.8744,
+      "hz": 2.0,
+      "y": -24.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -29.7143,
+      "z": 212.0,
+      "hx": 11.7857,
+      "hz": 4.0,
+      "y": -19.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -29.5698,
+      "z": 213.0,
+      "hx": 11.9302,
+      "hz": 1.0,
+      "y": -14.5,
+      "height": 1.8361,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -31.9468,
+      "z": 215.0,
+      "hx": 9.5532,
+      "hz": 1.0,
+      "y": -14.5,
+      "height": 1.8361,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.6956,
+      "z": 210.0,
+      "hx": 13.8044,
+      "hz": 2.0,
+      "y": -34.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.1749,
+      "z": 209.0,
+      "hx": 13.3251,
+      "hz": 1.0,
+      "y": -29.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.9192,
+      "z": 210.0,
+      "hx": 13.5808,
+      "hz": 2.0,
+      "y": -24.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -30.137,
+      "z": 210.0,
+      "hx": 11.363,
+      "hz": 2.0,
+      "y": -14.5,
+      "height": 2.3014,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -26.8111,
+      "z": 206.0,
+      "hx": 14.6889,
+      "hz": 2.0,
+      "y": -34.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.4274,
+      "z": 206.0,
+      "hx": 14.0726,
+      "hz": 2.0,
+      "y": -29.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.1608,
+      "z": 206.0,
+      "hx": 14.3392,
+      "hz": 2.0,
+      "y": -24.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.0294,
+      "z": 206.0,
+      "hx": 13.4706,
+      "hz": 2.0,
+      "y": -19.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.8903,
+      "z": 206.0,
+      "hx": 12.6097,
+      "hz": 2.0,
+      "y": -14.5,
+      "height": 0.8792,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -35.0275,
+      "z": 206.0,
+      "hx": 6.4725,
+      "hz": 2.0,
+      "y": -13.6208,
+      "height": 0.8793,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -26.4715,
+      "z": 200.0,
+      "hx": 15.0285,
+      "hz": 4.0,
+      "y": -34.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.0467,
+      "z": 202.0,
+      "hx": 13.4533,
+      "hz": 2.0,
+      "y": -29.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.8212,
+      "z": 202.0,
+      "hx": 12.6788,
+      "hz": 2.0,
+      "y": -24.5,
+      "height": 10.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -29.6117,
+      "z": 202.0,
+      "hx": 11.8883,
+      "hz": 2.0,
+      "y": -14.5,
+      "height": 0.389,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.2026,
+      "z": 198.0,
+      "hx": 14.2974,
+      "hz": 2.0,
+      "y": -29.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.4951,
+      "z": 194.0,
+      "hx": 13.0049,
+      "hz": 6.0,
+      "y": -24.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.9901,
+      "z": 198.0,
+      "hx": 12.5099,
+      "hz": 2.0,
+      "y": -19.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -30.9193,
+      "z": 198.0,
+      "hx": 10.5807,
+      "hz": 2.0,
+      "y": -14.5,
+      "height": 1.7362,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -26.9122,
+      "z": 194.0,
+      "hx": 14.5878,
+      "hz": 2.0,
+      "y": -34.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.6191,
+      "z": 194.0,
+      "hx": 12.8809,
+      "hz": 2.0,
+      "y": -29.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.6067,
+      "z": 194.0,
+      "hx": 13.8933,
+      "hz": 2.0,
+      "y": -19.5,
+      "height": 1.25,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.2177,
+      "z": 193.0,
+      "hx": 14.2823,
+      "hz": 2.0,
+      "y": -18.25,
+      "height": 1.25,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.4916,
+      "z": 195.5,
+      "hx": 14.0084,
+      "hz": 0.5,
+      "y": -18.25,
+      "height": 1.25,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.4541,
+      "z": 192.0,
+      "hx": 14.0459,
+      "hz": 1.0,
+      "y": -17.0,
+      "height": 1.25,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.2315,
+      "z": 193.5,
+      "hx": 14.2685,
+      "hz": 0.5,
+      "y": -17.0,
+      "height": 1.25,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.4378,
+      "z": 194.5,
+      "hx": 14.0622,
+      "hz": 0.5,
+      "y": -17.0,
+      "height": 1.25,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.6946,
+      "z": 195.5,
+      "hx": 13.8054,
+      "hz": 0.5,
+      "y": -17.0,
+      "height": 1.25,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.5199,
+      "z": 193.0,
+      "hx": 13.9801,
+      "hz": 1.0,
+      "y": -15.75,
+      "height": 0.625,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.6531,
+      "z": 193.0,
+      "hx": 13.8469,
+      "hz": 1.0,
+      "y": -15.125,
+      "height": 0.625,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.8736,
+      "z": 194.5,
+      "hx": 13.6264,
+      "hz": 0.5,
+      "y": -15.75,
+      "height": 1.25,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.1638,
+      "z": 195.5,
+      "hx": 13.3362,
+      "hz": 0.5,
+      "y": -15.75,
+      "height": 1.25,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.874,
+      "z": 194.0,
+      "hx": 12.626,
+      "hz": 2.0,
+      "y": -14.5,
+      "height": 3.2504,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -25.7966,
+      "z": 190.0,
+      "hx": 15.7034,
+      "hz": 2.0,
+      "y": -34.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.6529,
+      "z": 190.0,
+      "hx": 13.8471,
+      "hz": 2.0,
+      "y": -29.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.075,
+      "z": 189.5,
+      "hx": 14.425,
+      "hz": 1.5,
+      "y": -19.5,
+      "height": 2.5,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.421,
+      "z": 191.5,
+      "hx": 14.079,
+      "hz": 0.5,
+      "y": -19.5,
+      "height": 1.25,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.2355,
+      "z": 189.0,
+      "hx": 14.2645,
+      "hz": 1.0,
+      "y": -17.0,
+      "height": 2.5,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.1397,
+      "z": 190.5,
+      "hx": 14.3603,
+      "hz": 0.5,
+      "y": -17.0,
+      "height": 1.25,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.5443,
+      "z": 190.5,
+      "hx": 13.9557,
+      "hz": 0.5,
+      "y": -15.75,
+      "height": 1.25,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.7513,
+      "z": 191.5,
+      "hx": 13.7487,
+      "hz": 0.5,
+      "y": -15.75,
+      "height": 1.25,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.8252,
+      "z": 190.0,
+      "hx": 13.6748,
+      "hz": 2.0,
+      "y": -14.5,
+      "height": 3.6378,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -25.675,
+      "z": 180.0,
+      "hx": 15.825,
+      "hz": 8.0,
+      "y": -34.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.075,
+      "z": 180.0,
+      "hx": 14.425,
+      "hz": 8.0,
+      "y": -29.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.075,
+      "z": 182.0,
+      "hx": 14.425,
+      "hz": 6.0,
+      "y": -24.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.075,
+      "z": 186.0,
+      "hx": 14.425,
+      "hz": 2.0,
+      "y": -19.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.3916,
+      "z": 186.0,
+      "hx": 14.1084,
+      "hz": 2.0,
+      "y": -14.5,
+      "height": 4.0332,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.075,
+      "z": 182.0,
+      "hx": 14.425,
+      "hz": 2.0,
+      "y": -19.5,
+      "height": 2.5,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.7266,
+      "z": 181.0,
+      "hx": 13.7734,
+      "hz": 1.0,
+      "y": -17.0,
+      "height": 0.625,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.0154,
+      "z": 181.0,
+      "hx": 13.4846,
+      "hz": 1.0,
+      "y": -16.375,
+      "height": 0.625,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.1395,
+      "z": 181.0,
+      "hx": 13.3605,
+      "hz": 1.0,
+      "y": -15.75,
+      "height": 0.625,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.4993,
+      "z": 181.0,
+      "hx": 13.0007,
+      "hz": 1.0,
+      "y": -15.125,
+      "height": 0.625,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.6492,
+      "z": 182.5,
+      "hx": 13.8508,
+      "hz": 0.5,
+      "y": -17.0,
+      "height": 1.25,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.0085,
+      "z": 182.5,
+      "hx": 13.4915,
+      "hz": 0.5,
+      "y": -15.75,
+      "height": 1.25,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.4063,
+      "z": 183.25,
+      "hx": 14.0937,
+      "hz": 0.25,
+      "y": -17.0,
+      "height": 2.5,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.1453,
+      "z": 183.75,
+      "hx": 14.3547,
+      "hz": 0.25,
+      "y": -17.0,
+      "height": 2.5,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.1603,
+      "z": 182.0,
+      "hx": 13.3397,
+      "hz": 2.0,
+      "y": -14.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -31.0753,
+      "z": 182.0,
+      "hx": 10.4247,
+      "hz": 2.0,
+      "y": -9.5,
+      "height": 1.4409,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.075,
+      "z": 178.0,
+      "hx": 14.425,
+      "hz": 2.0,
+      "y": -19.5,
+      "height": 1.25,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.1726,
+      "z": 178.0,
+      "hx": 14.3274,
+      "hz": 2.0,
+      "y": -18.25,
+      "height": 0.625,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.5412,
+      "z": 177.0,
+      "hx": 13.9588,
+      "hz": 1.0,
+      "y": -17.625,
+      "height": 0.625,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.348,
+      "z": 179.0,
+      "hx": 14.152,
+      "hz": 1.0,
+      "y": -17.625,
+      "height": 0.625,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.8483,
+      "z": 176.5,
+      "hx": 13.6517,
+      "hz": 0.5,
+      "y": -17.0,
+      "height": 1.25,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.5996,
+      "z": 177.5,
+      "hx": 13.9004,
+      "hz": 0.5,
+      "y": -17.0,
+      "height": 1.25,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.7406,
+      "z": 178.5,
+      "hx": 13.7594,
+      "hz": 0.5,
+      "y": -17.0,
+      "height": 1.25,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.0978,
+      "z": 179.5,
+      "hx": 13.4022,
+      "hz": 0.5,
+      "y": -17.0,
+      "height": 1.25,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.7681,
+      "z": 177.0,
+      "hx": 13.7319,
+      "hz": 1.0,
+      "y": -15.75,
+      "height": 0.625,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.1048,
+      "z": 177.0,
+      "hx": 13.3952,
+      "hz": 1.0,
+      "y": -15.125,
+      "height": 0.625,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.5402,
+      "z": 179.0,
+      "hx": 12.9598,
+      "hz": 1.0,
+      "y": -15.75,
+      "height": 1.25,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.6104,
+      "z": 178.0,
+      "hx": 12.8896,
+      "hz": 2.0,
+      "y": -14.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -30.7999,
+      "z": 178.0,
+      "hx": 10.7001,
+      "hz": 2.0,
+      "y": -9.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -29.6999,
+      "z": 177.0,
+      "hx": 11.8001,
+      "hz": 1.0,
+      "y": -4.5,
+      "height": 0.7051,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.2848,
+      "z": 172.0,
+      "hx": 13.2152,
+      "hz": 4.0,
+      "y": -24.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.946,
+      "z": 174.0,
+      "hx": 12.554,
+      "hz": 2.0,
+      "y": -19.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.844,
+      "z": 174.0,
+      "hx": 13.656,
+      "hz": 2.0,
+      "y": -14.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.6503,
+      "z": 174.0,
+      "hx": 12.8497,
+      "hz": 2.0,
+      "y": -9.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.3958,
+      "z": 174.0,
+      "hx": 13.1042,
+      "hz": 2.0,
+      "y": -4.5,
+      "height": 2.0355,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -30.5725,
+      "z": 174.0,
+      "hx": 10.9275,
+      "hz": 2.0,
+      "y": -2.4645,
+      "height": 2.0355,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -26.0088,
+      "z": 170.0,
+      "hx": 15.4912,
+      "hz": 2.0,
+      "y": -34.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.3423,
+      "z": 170.0,
+      "hx": 14.1577,
+      "hz": 2.0,
+      "y": -29.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -29.2913,
+      "z": 170.0,
+      "hx": 12.2087,
+      "hz": 2.0,
+      "y": -19.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.5432,
+      "z": 170.0,
+      "hx": 12.9568,
+      "hz": 2.0,
+      "y": -14.5,
+      "height": 10.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.9496,
+      "z": 170.0,
+      "hx": 12.5504,
+      "hz": 2.0,
+      "y": -4.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -29.3614,
+      "z": 170.0,
+      "hx": 12.1386,
+      "hz": 2.0,
+      "y": 0.5,
+      "height": 0.4991,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.0022,
+      "z": 166.0,
+      "hx": 14.4978,
+      "hz": 2.0,
+      "y": -34.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -29.3116,
+      "z": 166.0,
+      "hx": 12.1884,
+      "hz": 2.0,
+      "y": -29.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.3352,
+      "z": 166.0,
+      "hx": 14.1648,
+      "hz": 2.0,
+      "y": -24.5,
+      "height": 15.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.7896,
+      "z": 166.0,
+      "hx": 13.7104,
+      "hz": 2.0,
+      "y": -9.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -29.2104,
+      "z": 166.0,
+      "hx": 12.2896,
+      "hz": 2.0,
+      "y": -4.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.725,
+      "z": 166.0,
+      "hx": 12.775,
+      "hz": 2.0,
+      "y": 0.5,
+      "height": 1.6683,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.3045,
+      "z": 162.0,
+      "hx": 13.1955,
+      "hz": 2.0,
+      "y": -34.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -29.968,
+      "z": 162.0,
+      "hx": 11.532,
+      "hz": 2.0,
+      "y": -29.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.2445,
+      "z": 162.0,
+      "hx": 13.2555,
+      "hz": 2.0,
+      "y": -24.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.4451,
+      "z": 162.0,
+      "hx": 13.0549,
+      "hz": 2.0,
+      "y": -19.5,
+      "height": 10.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.7247,
+      "z": 162.0,
+      "hx": 12.7753,
+      "hz": 2.0,
+      "y": -9.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -30.3946,
+      "z": 162.0,
+      "hx": 11.1054,
+      "hz": 2.0,
+      "y": -4.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -30.1361,
+      "z": 162.0,
+      "hx": 11.3639,
+      "hz": 2.0,
+      "y": 0.5,
+      "height": 3.0859,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.8862,
+      "z": 158.0,
+      "hx": 13.6138,
+      "hz": 2.0,
+      "y": -34.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -29.0126,
+      "z": 156.0,
+      "hx": 12.4874,
+      "hz": 4.0,
+      "y": -29.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.8011,
+      "z": 158.0,
+      "hx": 13.6989,
+      "hz": 2.0,
+      "y": -24.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.4933,
+      "z": 158.0,
+      "hx": 13.0067,
+      "hz": 2.0,
+      "y": -19.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -29.3256,
+      "z": 158.0,
+      "hx": 12.1744,
+      "hz": 2.0,
+      "y": -14.5,
+      "height": 10.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -30.7619,
+      "z": 158.0,
+      "hx": 10.7381,
+      "hz": 2.0,
+      "y": -4.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -31.0793,
+      "z": 158.0,
+      "hx": 10.4207,
+      "hz": 2.0,
+      "y": 0.5,
+      "height": 4.1,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -27.2323,
+      "z": 154.0,
+      "hx": 14.2677,
+      "hz": 2.0,
+      "y": -34.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -29.0426,
+      "z": 154.0,
+      "hx": 12.4574,
+      "hz": 2.0,
+      "y": -24.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -29.466,
+      "z": 154.0,
+      "hx": 12.034,
+      "hz": 2.0,
+      "y": -19.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -29.9286,
+      "z": 154.0,
+      "hx": 11.5714,
+      "hz": 2.0,
+      "y": -14.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.6568,
+      "z": 154.0,
+      "hx": 12.8432,
+      "hz": 2.0,
+      "y": -9.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.8837,
+      "z": 154.0,
+      "hx": 12.6163,
+      "hz": 2.0,
+      "y": -4.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.5342,
+      "z": 154.0,
+      "hx": 12.9658,
+      "hz": 2.0,
+      "y": 0.5,
+      "height": 4.1,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -26.7814,
+      "z": 151.0,
+      "hx": 14.7186,
+      "hz": 1.0,
+      "y": -34.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.7184,
+      "z": 151.0,
+      "hx": 12.7816,
+      "hz": 1.0,
+      "y": -29.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -29.2819,
+      "z": 151.0,
+      "hx": 12.2181,
+      "hz": 1.0,
+      "y": -24.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.7573,
+      "z": 151.0,
+      "hx": 12.7427,
+      "hz": 1.0,
+      "y": -19.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -29.5635,
+      "z": 151.0,
+      "hx": 11.9365,
+      "hz": 1.0,
+      "y": -14.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -29.2778,
+      "z": 151.0,
+      "hx": 12.2222,
+      "hz": 1.0,
+      "y": -9.5,
+      "height": 10.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_L",
+      "x": -28.904,
+      "z": 151.0,
+      "hx": 12.596,
+      "hz": 1.0,
+      "y": 0.5,
+      "height": 4.1,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.908,
+      "z": 230.0,
+      "hx": 12.592,
+      "hz": 2.0,
+      "y": -34.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 29.3116,
+      "z": 230.0,
+      "hx": 12.1884,
+      "hz": 2.0,
+      "y": -29.5,
+      "height": 2.5,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 31.1528,
+      "z": 230.0,
+      "hx": 10.3472,
+      "hz": 2.0,
+      "y": -27.0,
+      "height": 2.5,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 31.8816,
+      "z": 229.0,
+      "hx": 9.6184,
+      "hz": 1.0,
+      "y": -24.5,
+      "height": 3.9218,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 29.066,
+      "z": 226.0,
+      "hx": 12.434,
+      "hz": 2.0,
+      "y": -34.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 29.7273,
+      "z": 226.0,
+      "hx": 11.7727,
+      "hz": 2.0,
+      "y": -29.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 30.0161,
+      "z": 226.0,
+      "hx": 11.4839,
+      "hz": 2.0,
+      "y": -24.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 31.9775,
+      "z": 226.0,
+      "hx": 9.5225,
+      "hz": 2.0,
+      "y": -19.5,
+      "height": 0.6528,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.9714,
+      "z": 222.0,
+      "hx": 12.5286,
+      "hz": 2.0,
+      "y": -34.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 31.2826,
+      "z": 222.0,
+      "hx": 10.2174,
+      "hz": 2.0,
+      "y": -29.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 30.6607,
+      "z": 222.0,
+      "hx": 10.8393,
+      "hz": 2.0,
+      "y": -24.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 32.0249,
+      "z": 222.0,
+      "hx": 9.4751,
+      "hz": 2.0,
+      "y": -19.5,
+      "height": 1.3574,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.722,
+      "z": 218.0,
+      "hx": 12.778,
+      "hz": 2.0,
+      "y": -34.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 29.7722,
+      "z": 218.0,
+      "hx": 11.7278,
+      "hz": 2.0,
+      "y": -29.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.8053,
+      "z": 217.0,
+      "hx": 12.6947,
+      "hz": 1.0,
+      "y": -24.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 29.9049,
+      "z": 219.0,
+      "hx": 11.5951,
+      "hz": 1.0,
+      "y": -24.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 30.9784,
+      "z": 218.0,
+      "hx": 10.5216,
+      "hz": 2.0,
+      "y": -19.5,
+      "height": 2.7284,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 29.0683,
+      "z": 214.0,
+      "hx": 12.4317,
+      "hz": 2.0,
+      "y": -34.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 29.5298,
+      "z": 214.0,
+      "hx": 11.9702,
+      "hz": 2.0,
+      "y": -29.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.2988,
+      "z": 214.0,
+      "hx": 13.2012,
+      "hz": 2.0,
+      "y": -24.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 29.6443,
+      "z": 214.0,
+      "hx": 11.8557,
+      "hz": 2.0,
+      "y": -19.5,
+      "height": 3.7455,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 26.65,
+      "z": 204.0,
+      "hx": 14.85,
+      "hz": 8.0,
+      "y": -34.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.05,
+      "z": 204.0,
+      "hx": 13.45,
+      "hz": 8.0,
+      "y": -29.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 29.2128,
+      "z": 210.0,
+      "hx": 12.2872,
+      "hz": 2.0,
+      "y": -24.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 29.4844,
+      "z": 210.0,
+      "hx": 12.0156,
+      "hz": 2.0,
+      "y": -19.5,
+      "height": 3.8831,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 29.1126,
+      "z": 206.0,
+      "hx": 12.3874,
+      "hz": 2.0,
+      "y": -24.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 29.5636,
+      "z": 205.0,
+      "hx": 11.9364,
+      "hz": 1.0,
+      "y": -19.5,
+      "height": 3.365,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.9985,
+      "z": 207.0,
+      "hx": 12.5015,
+      "hz": 1.0,
+      "y": -19.5,
+      "height": 3.365,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 29.1543,
+      "z": 202.0,
+      "hx": 12.3457,
+      "hz": 2.0,
+      "y": -24.5,
+      "height": 2.5,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 29.9958,
+      "z": 202.0,
+      "hx": 11.5042,
+      "hz": 2.0,
+      "y": -22.0,
+      "height": 2.5,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 30.4514,
+      "z": 202.0,
+      "hx": 11.0486,
+      "hz": 2.0,
+      "y": -19.5,
+      "height": 3.1027,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.1261,
+      "z": 198.0,
+      "hx": 13.3739,
+      "hz": 2.0,
+      "y": -24.5,
+      "height": 2.5,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.3273,
+      "z": 197.0,
+      "hx": 13.1727,
+      "hz": 1.0,
+      "y": -22.0,
+      "height": 1.25,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.05,
+      "z": 195.0,
+      "hx": 13.45,
+      "hz": 4.0,
+      "y": -20.75,
+      "height": 1.25,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.4786,
+      "z": 198.5,
+      "hx": 13.0214,
+      "hz": 0.5,
+      "y": -22.0,
+      "height": 1.25,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.6011,
+      "z": 199.25,
+      "hx": 12.8989,
+      "hz": 0.25,
+      "y": -22.0,
+      "height": 2.5,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 29.0219,
+      "z": 199.75,
+      "hx": 12.4781,
+      "hz": 0.25,
+      "y": -22.0,
+      "height": 2.5,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.05,
+      "z": 195.0,
+      "hx": 13.45,
+      "hz": 3.0,
+      "y": -19.5,
+      "height": 2.5,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.2731,
+      "z": 198.25,
+      "hx": 13.2269,
+      "hz": 0.25,
+      "y": -19.5,
+      "height": 2.5,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.6577,
+      "z": 198.75,
+      "hx": 12.8423,
+      "hz": 0.25,
+      "y": -19.5,
+      "height": 2.5,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 29.1242,
+      "z": 199.25,
+      "hx": 12.3758,
+      "hz": 0.25,
+      "y": -19.5,
+      "height": 2.5,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 29.5044,
+      "z": 199.75,
+      "hx": 11.9956,
+      "hz": 0.25,
+      "y": -19.5,
+      "height": 2.5,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.05,
+      "z": 197.0,
+      "hx": 13.45,
+      "hz": 1.0,
+      "y": -17.0,
+      "height": 0.625,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.5949,
+      "z": 197.0,
+      "hx": 12.9051,
+      "hz": 1.0,
+      "y": -16.375,
+      "height": 0.625,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 29.3787,
+      "z": 197.0,
+      "hx": 12.1213,
+      "hz": 1.0,
+      "y": -15.75,
+      "height": 1.25,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 29.1551,
+      "z": 198.5,
+      "hx": 12.3449,
+      "hz": 0.5,
+      "y": -17.0,
+      "height": 1.25,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 27.7156,
+      "z": 194.0,
+      "hx": 13.7844,
+      "hz": 2.0,
+      "y": -34.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.5105,
+      "z": 194.0,
+      "hx": 12.9895,
+      "hz": 2.0,
+      "y": -29.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 29.2504,
+      "z": 194.0,
+      "hx": 12.2496,
+      "hz": 2.0,
+      "y": -24.5,
+      "height": 2.5,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.8707,
+      "z": 194.0,
+      "hx": 12.6293,
+      "hz": 2.0,
+      "y": -22.0,
+      "height": 1.25,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.6133,
+      "z": 192.5,
+      "hx": 12.8867,
+      "hz": 0.5,
+      "y": -17.0,
+      "height": 2.5,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.442,
+      "z": 193.25,
+      "hx": 13.058,
+      "hz": 0.25,
+      "y": -17.0,
+      "height": 2.5,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.2043,
+      "z": 193.75,
+      "hx": 13.2957,
+      "hz": 0.25,
+      "y": -17.0,
+      "height": 2.5,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.05,
+      "z": 194.5,
+      "hx": 13.45,
+      "hz": 0.5,
+      "y": -17.0,
+      "height": 2.5,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.0601,
+      "z": 195.5,
+      "hx": 13.4399,
+      "hz": 0.5,
+      "y": -17.0,
+      "height": 1.25,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.4986,
+      "z": 195.5,
+      "hx": 13.0014,
+      "hz": 0.5,
+      "y": -15.75,
+      "height": 1.25,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.144,
+      "z": 194.0,
+      "hx": 13.356,
+      "hz": 2.0,
+      "y": -14.5,
+      "height": 4.0948,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 27.4175,
+      "z": 188.0,
+      "hx": 14.0825,
+      "hz": 4.0,
+      "y": -34.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.05,
+      "z": 188.0,
+      "hx": 13.45,
+      "hz": 4.0,
+      "y": -29.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.0844,
+      "z": 185.0,
+      "hx": 13.4156,
+      "hz": 5.0,
+      "y": -24.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.7947,
+      "z": 191.0,
+      "hx": 12.7053,
+      "hz": 1.0,
+      "y": -24.5,
+      "height": 2.5,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.05,
+      "z": 190.5,
+      "hx": 13.45,
+      "hz": 0.5,
+      "y": -22.0,
+      "height": 2.5,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.3115,
+      "z": 191.5,
+      "hx": 13.1885,
+      "hz": 0.5,
+      "y": -22.0,
+      "height": 1.25,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.05,
+      "z": 190.0,
+      "hx": 13.45,
+      "hz": 2.0,
+      "y": -19.5,
+      "height": 1.25,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.1676,
+      "z": 190.0,
+      "hx": 13.3324,
+      "hz": 2.0,
+      "y": -18.25,
+      "height": 0.625,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.1559,
+      "z": 189.0,
+      "hx": 13.3441,
+      "hz": 1.0,
+      "y": -17.625,
+      "height": 0.625,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.4579,
+      "z": 191.0,
+      "hx": 13.0421,
+      "hz": 1.0,
+      "y": -17.625,
+      "height": 0.625,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.402,
+      "z": 188.5,
+      "hx": 13.098,
+      "hz": 0.5,
+      "y": -17.0,
+      "height": 2.5,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.8399,
+      "z": 189.25,
+      "hx": 12.6601,
+      "hz": 0.25,
+      "y": -17.0,
+      "height": 2.5,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 29.0768,
+      "z": 190.25,
+      "hx": 12.4232,
+      "hz": 0.75,
+      "y": -17.0,
+      "height": 2.5,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.7792,
+      "z": 191.5,
+      "hx": 12.7208,
+      "hz": 0.5,
+      "y": -17.0,
+      "height": 2.5,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.3135,
+      "z": 190.0,
+      "hx": 13.1865,
+      "hz": 2.0,
+      "y": -14.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.4935,
+      "z": 186.0,
+      "hx": 13.0065,
+      "hz": 2.0,
+      "y": -19.5,
+      "height": 10.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 30.3434,
+      "z": 186.0,
+      "hx": 11.1566,
+      "hz": 2.0,
+      "y": -9.5,
+      "height": 2.4761,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 27.6979,
+      "z": 182.0,
+      "hx": 13.8021,
+      "hz": 2.0,
+      "y": -34.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.3639,
+      "z": 182.0,
+      "hx": 13.1361,
+      "hz": 2.0,
+      "y": -29.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 29.83,
+      "z": 182.0,
+      "hx": 11.67,
+      "hz": 2.0,
+      "y": -19.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 29.599,
+      "z": 182.0,
+      "hx": 11.901,
+      "hz": 2.0,
+      "y": -14.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 30.7614,
+      "z": 182.0,
+      "hx": 10.7386,
+      "hz": 2.0,
+      "y": -9.5,
+      "height": 2.5,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 31.0239,
+      "z": 182.0,
+      "hx": 10.4761,
+      "hz": 2.0,
+      "y": -7.0,
+      "height": 2.5,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 32.9253,
+      "z": 182.0,
+      "hx": 8.5747,
+      "hz": 2.0,
+      "y": -4.5,
+      "height": 0.1172,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 27.8223,
+      "z": 178.0,
+      "hx": 13.6777,
+      "hz": 2.0,
+      "y": -34.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.9828,
+      "z": 178.0,
+      "hx": 12.5172,
+      "hz": 2.0,
+      "y": -29.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 29.1208,
+      "z": 178.0,
+      "hx": 12.3792,
+      "hz": 2.0,
+      "y": -24.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 30.3524,
+      "z": 178.0,
+      "hx": 11.1476,
+      "hz": 2.0,
+      "y": -19.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 29.1614,
+      "z": 178.0,
+      "hx": 12.3386,
+      "hz": 2.0,
+      "y": -14.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 29.5333,
+      "z": 178.0,
+      "hx": 11.9667,
+      "hz": 2.0,
+      "y": -9.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 30.7277,
+      "z": 177.0,
+      "hx": 10.7723,
+      "hz": 1.0,
+      "y": -4.5,
+      "height": 2.9664,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 31.46,
+      "z": 179.0,
+      "hx": 10.04,
+      "hz": 1.0,
+      "y": -4.5,
+      "height": 2.9664,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 29.0377,
+      "z": 174.0,
+      "hx": 12.4623,
+      "hz": 2.0,
+      "y": -34.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 30.6678,
+      "z": 174.0,
+      "hx": 10.8322,
+      "hz": 2.0,
+      "y": -29.5,
+      "height": 10.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 31.0943,
+      "z": 174.0,
+      "hx": 10.4057,
+      "hz": 2.0,
+      "y": -19.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 30.2221,
+      "z": 172.0,
+      "hx": 11.2779,
+      "hz": 4.0,
+      "y": -14.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 29.0029,
+      "z": 174.0,
+      "hx": 12.4971,
+      "hz": 2.0,
+      "y": -9.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 30.061,
+      "z": 174.0,
+      "hx": 11.439,
+      "hz": 2.0,
+      "y": -4.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 30.4394,
+      "z": 173.0,
+      "hx": 11.0606,
+      "hz": 1.0,
+      "y": 0.5,
+      "height": 0.524,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 33.3414,
+      "z": 175.0,
+      "hx": 8.1586,
+      "hz": 1.0,
+      "y": 0.5,
+      "height": 0.524,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 29.4699,
+      "z": 170.0,
+      "hx": 12.0301,
+      "hz": 2.0,
+      "y": -34.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 29.7893,
+      "z": 170.0,
+      "hx": 11.7107,
+      "hz": 2.0,
+      "y": -29.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.724,
+      "z": 170.0,
+      "hx": 12.776,
+      "hz": 2.0,
+      "y": -24.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.1569,
+      "z": 169.0,
+      "hx": 13.3431,
+      "hz": 1.0,
+      "y": -19.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 30.2265,
+      "z": 171.0,
+      "hx": 11.2735,
+      "hz": 1.0,
+      "y": -19.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 30.0165,
+      "z": 170.0,
+      "hx": 11.4835,
+      "hz": 2.0,
+      "y": -9.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 31.3556,
+      "z": 170.0,
+      "hx": 10.1444,
+      "hz": 2.0,
+      "y": -4.5,
+      "height": 5.9252,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.3993,
+      "z": 166.0,
+      "hx": 13.1007,
+      "hz": 2.0,
+      "y": -34.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 30.1039,
+      "z": 166.0,
+      "hx": 11.3961,
+      "hz": 2.0,
+      "y": -29.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 29.0689,
+      "z": 166.0,
+      "hx": 12.4311,
+      "hz": 2.0,
+      "y": -24.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.05,
+      "z": 166.0,
+      "hx": 13.45,
+      "hz": 2.0,
+      "y": -19.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.5208,
+      "z": 166.0,
+      "hx": 12.9792,
+      "hz": 2.0,
+      "y": -14.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.6792,
+      "z": 164.0,
+      "hx": 12.8208,
+      "hz": 4.0,
+      "y": -9.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 30.4026,
+      "z": 166.0,
+      "hx": 11.0974,
+      "hz": 2.0,
+      "y": -4.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 31.3288,
+      "z": 166.0,
+      "hx": 10.1712,
+      "hz": 2.0,
+      "y": 0.5,
+      "height": 0.8307,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 26.9517,
+      "z": 160.0,
+      "hx": 14.5483,
+      "hz": 4.0,
+      "y": -34.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.05,
+      "z": 160.0,
+      "hx": 13.45,
+      "hz": 4.0,
+      "y": -29.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.8191,
+      "z": 162.0,
+      "hx": 12.6809,
+      "hz": 2.0,
+      "y": -24.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 29.7437,
+      "z": 162.0,
+      "hx": 11.7563,
+      "hz": 2.0,
+      "y": -19.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 29.8506,
+      "z": 160.0,
+      "hx": 11.6494,
+      "hz": 4.0,
+      "y": -14.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 29.8843,
+      "z": 162.0,
+      "hx": 11.6157,
+      "hz": 2.0,
+      "y": -4.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 30.619,
+      "z": 162.0,
+      "hx": 10.881,
+      "hz": 2.0,
+      "y": 0.5,
+      "height": 0.138,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.4982,
+      "z": 158.0,
+      "hx": 13.0018,
+      "hz": 2.0,
+      "y": -24.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.8636,
+      "z": 158.0,
+      "hx": 12.6364,
+      "hz": 2.0,
+      "y": -19.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 29.0128,
+      "z": 156.0,
+      "hx": 12.4872,
+      "hz": 4.0,
+      "y": -9.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.8038,
+      "z": 158.0,
+      "hx": 12.6962,
+      "hz": 2.0,
+      "y": -4.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 29.9454,
+      "z": 158.0,
+      "hx": 11.5546,
+      "hz": 2.0,
+      "y": 0.5,
+      "height": 1.1028,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 26.65,
+      "z": 153.0,
+      "hx": 14.85,
+      "hz": 3.0,
+      "y": -34.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.2459,
+      "z": 154.0,
+      "hx": 13.2541,
+      "hz": 2.0,
+      "y": -29.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 29.2045,
+      "z": 154.0,
+      "hx": 12.2955,
+      "hz": 2.0,
+      "y": -24.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 29.0963,
+      "z": 154.0,
+      "hx": 12.4037,
+      "hz": 2.0,
+      "y": -19.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 29.1959,
+      "z": 154.0,
+      "hx": 12.3041,
+      "hz": 2.0,
+      "y": -14.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.1307,
+      "z": 153.0,
+      "hx": 13.3693,
+      "hz": 3.0,
+      "y": -4.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 29.4337,
+      "z": 154.0,
+      "hx": 12.0663,
+      "hz": 2.0,
+      "y": 0.5,
+      "height": 1.7654,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.05,
+      "z": 151.0,
+      "hx": 13.45,
+      "hz": 1.0,
+      "y": -29.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.7158,
+      "z": 151.0,
+      "hx": 12.7842,
+      "hz": 1.0,
+      "y": -24.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.05,
+      "z": 151.0,
+      "hx": 13.45,
+      "hz": 1.0,
+      "y": -19.5,
+      "height": 10.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 28.2043,
+      "z": 151.0,
+      "hx": 13.2957,
+      "hz": 1.0,
+      "y": -9.5,
+      "height": 5.0,
+      "walkable": false
+    },
+    {
+      "name": "CoastRock_R",
+      "x": 30.241,
+      "z": 151.0,
+      "hx": 11.259,
+      "hz": 1.0,
+      "y": 0.5,
+      "height": 1.5842,
+      "walkable": false
+    }
+  ],
+  "doors": [
+    {
+      "name": "Door_L01",
+      "x": -3.55,
+      "z": -16,
+      "hx": 0.08,
+      "hz": 0.9,
+      "y": 0,
+      "height": 3.05,
+      "slide": [
+        0,
+        0,
+        -1.98
+      ]
+    },
+    {
+      "name": "Door_L02",
+      "x": -3.55,
+      "z": -23,
+      "hx": 0.08,
+      "hz": 0.9,
+      "y": 0,
+      "height": 3.05,
+      "slide": [
+        0,
+        0,
+        -1.98
+      ]
+    },
+    {
+      "name": "Door_L03",
+      "x": -3.55,
+      "z": -30,
+      "hx": 0.08,
+      "hz": 0.9,
+      "y": 0,
+      "height": 3.05,
+      "slide": [
+        0,
+        0,
+        -1.98
+      ]
+    },
+    {
+      "name": "Door_L04",
+      "x": -3.55,
+      "z": -37,
+      "hx": 0.08,
+      "hz": 0.9,
+      "y": 0,
+      "height": 3.05,
+      "slide": [
+        0,
+        0,
+        -1.98
+      ]
+    },
+    {
+      "name": "Door_R01",
+      "x": 3.55,
+      "z": -16,
+      "hx": 0.08,
+      "hz": 0.9,
+      "y": 0,
+      "height": 3.05,
+      "slide": [
+        0,
+        0,
+        -1.98
+      ]
+    },
+    {
+      "name": "Door_R02",
+      "x": 3.55,
+      "z": -23,
+      "hx": 0.08,
+      "hz": 0.9,
+      "y": 0,
+      "height": 3.05,
+      "slide": [
+        0,
+        0,
+        -1.98
+      ]
+    },
+    {
+      "name": "Door_R03",
+      "x": 3.55,
+      "z": -30,
+      "hx": 0.08,
+      "hz": 0.9,
+      "y": 0,
+      "height": 3.05,
+      "slide": [
+        0,
+        0,
+        -1.98
+      ]
+    },
+    {
+      "name": "Door_R04",
+      "x": 3.55,
+      "z": -37,
+      "hx": 0.08,
+      "hz": 0.9,
+      "y": 0,
+      "height": 3.05,
+      "slide": [
+        0,
+        0,
+        -1.98
+      ]
+    },
+    {
+      "name": "Door_Exit_L",
+      "x": -0.925,
+      "z": -64,
+      "hx": 0.93,
+      "hz": 0.16,
+      "y": 0,
+      "height": 3.42,
+      "slide": [
+        -2.04,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Door_Exit_R",
+      "x": 0.925,
+      "z": -64,
+      "hx": 0.93,
+      "hz": 0.16,
+      "y": 0,
+      "height": 3.42,
+      "slide": [
+        2.04,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Door_Vent",
+      "x": 0,
+      "z": 111.98,
+      "hx": 1.15,
+      "hz": 0.13,
+      "y": 8,
+      "height": 1.29,
+      "slide": [
+        0,
+        1.42,
+        0
+      ]
+    },
+    {
+      "name": "Door_Surveillance",
+      "x": 0,
+      "z": 93.18,
+      "hx": 1.525,
+      "hz": 0.13,
+      "y": 8,
+      "height": 3.14,
+      "slide": [
+        0,
+        3.4,
+        0
+      ]
+    },
+    {
+      "name": "Door_Service",
+      "x": 0,
+      "z": 4.01,
+      "hx": 1.55,
+      "hz": 0.13,
+      "y": 0,
+      "height": 3.1,
+      "slide": [
+        0,
+        3.35,
+        0
+      ]
+    },
+    {
+      "name": "Door_Isolation_L",
+      "x": -0.925,
+      "z": -46,
+      "hx": 0.93,
+      "hz": 0.16,
+      "y": 0,
+      "height": 3.26,
+      "slide": [
+        -2.04,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Door_Isolation_R",
+      "x": 0.925,
+      "z": -46,
+      "hx": 0.93,
+      "hz": 0.16,
+      "y": 0,
+      "height": 3.26,
+      "slide": [
+        2.04,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Door_Sewer_In",
+      "x": 0,
+      "z": 68,
+      "hx": 1.65,
+      "hz": 0.15,
+      "y": -3.0,
+      "height": 2.95,
+      "slide": [
+        0,
+        3.12,
+        0
+      ]
+    },
+    {
+      "name": "Door_Sewer_Out",
+      "x": 0,
+      "z": 29,
+      "hx": 1.65,
+      "hz": 0.15,
+      "y": 0.0,
+      "height": 2.95,
+      "slide": [
+        0,
+        3.12,
+        0
+      ]
+    }
+  ],
+  "points": {
+    "spawn": [
+      -8,
+      -28,
+      224
+    ],
+    "frontierSpawn": [
+      0,
+      0,
+      151
+    ],
+    "roofSpawn": [
+      0,
+      8,
+      120.9
+    ],
+    "vent": [
+      0,
+      8,
+      112
+    ],
+    "surveillanceConsole": [
+      -2.4,
+      8,
+      98
+    ],
+    "technicalConsole": [
+      2.5,
+      0,
+      13
+    ],
+    "checkpoint": [
+      0,
+      0,
+      -12.1
+    ],
+    "rescueConsole": [
+      2.05,
+      0,
+      -39.55
+    ],
+    "prisoner": [
+      5.35,
+      0,
+      -37
+    ],
+    "cellThreshold": [
+      3.55,
+      0,
+      -37
+    ],
+    "isolationConsole": [
+      2.4,
+      0,
+      -49
+    ],
+    "extraction": [
+      0,
+      0,
+      -81
+    ],
+    "goeland": [
+      0,
+      0,
+      -80
+    ]
+  },
+  "securitySewerDoors": [
+    {
+      "name": "Door_Sewer_In",
+      "x": 0,
+      "z": 68,
+      "y": -3.0,
+      "h": 2.95,
+      "clearWidth": 3.3,
+      "slide": [
+        0,
+        3.12,
+        0
+      ],
+      "authorize": "surveillance",
+      "maxApproachDistance": 2.8,
+      "proximityOpen": true,
+      "holdOpenUntilClear": true
+    },
+    {
+      "name": "Door_Sewer_Out",
+      "x": 0,
+      "z": 29,
+      "y": 0.0,
+      "h": 2.95,
+      "clearWidth": 3.3,
+      "slide": [
+        0,
+        3.12,
+        0
+      ],
+      "authorize": "surveillance",
+      "maxApproachDistance": 2.8,
+      "proximityOpen": true,
+      "holdOpenUntilClear": true
+    }
+  ],
+  "spherePuzzles": [
+    {
+      "id": "vent-hatch",
+      "door": "Door_Vent",
+      "kind": "hatch",
+      "player": [
+        0,
+        8,
+        113.1
+      ],
+      "interactionRadius": 1.65,
+      "waypoints": [
+        [
+          0,
+          9.0,
+          113.6
+        ],
+        [
+          0.7,
+          9.1,
+          112.85
+        ],
+        [
+          1.44,
+          9.1,
+          112.45
+        ]
+      ],
+      "indicator": "VentHatch_Indicator",
+      "core": "VentHatch_Indicator",
+      "target": [
+        1.44,
+        9.1,
+        112.45
+      ],
+      "mouth": null,
+      "group": "D_Roof",
+      "authorize": "roof",
+      "radius": 0.2,
+      "section": 0.68,
+      "returnWaypoints": [
+        [
+          1.44,
+          9.1,
+          112.45
+        ],
+        [
+          0.7,
+          9.1,
+          112.85
+        ],
+        [
+          0,
+          9.0,
+          113.6
+        ]
+      ],
+      "mode": "manual-sphere",
+      "fictionalInterface": true,
+      "path": [
+        [
+          0,
+          9.0,
+          113.6
+        ],
+        [
+          0.7,
+          9.1,
+          112.85
+        ],
+        [
+          1.44,
+          9.1,
+          112.45
+        ]
+      ],
+      "playerPoint": [
+        0,
+        8,
+        113.1
+      ],
+      "indicatorNode": "VentHatch_Indicator",
+      "coreNode": "VentHatch_Indicator",
+      "targetPoint": [
+        1.44,
+        9.1,
+        112.45
+      ],
+      "indicatorPosition": [
+        1.39,
+        9.1,
+        112.28
+      ]
+    },
+    {
+      "id": "surveillance",
+      "door": "Door_Surveillance",
+      "kind": "camera",
+      "player": [
+        -2.4,
+        8,
+        98
+      ],
+      "interactionRadius": 1.65,
+      "waypoints": [
+        [
+          0,
+          9.55,
+          98.5
+        ],
+        [
+          2.55,
+          9.75,
+          98.5
+        ],
+        [
+          3.5,
+          10.4,
+          98.5
+        ],
+        [
+          4.95,
+          10.6,
+          98.5
+        ],
+        [
+          5.45,
+          10.6,
+          98.5
+        ],
+        [
+          5.45,
+          11.45,
+          98.5
+        ],
+        [
+          5.45,
+          11.45,
+          96.7
+        ],
+        [
+          5.45,
+          11.45,
+          95.0
+        ],
+        [
+          5.16,
+          11.58,
+          95.0
+        ]
+      ],
+      "mouth": [
+        4.95,
+        10.6,
+        98.5
+      ],
+      "target": [
+        5.16,
+        11.58,
+        95.0
+      ],
+      "core": "SurveillancePuzzle_Core",
+      "indicator": "SurveillancePuzzle_Indicator",
+      "camera": "Camera_Control",
+      "group": "F_Control",
+      "authorize": "surveillance-console",
+      "radius": 0.2,
+      "section": 0.68,
+      "returnWaypoints": [
+        [
+          5.16,
+          11.58,
+          95.0
+        ],
+        [
+          5.45,
+          11.45,
+          95.0
+        ],
+        [
+          5.45,
+          11.45,
+          96.7
+        ],
+        [
+          5.45,
+          11.45,
+          98.5
+        ],
+        [
+          5.45,
+          10.6,
+          98.5
+        ],
+        [
+          4.95,
+          10.6,
+          98.5
+        ],
+        [
+          3.5,
+          10.4,
+          98.5
+        ],
+        [
+          2.55,
+          9.75,
+          98.5
+        ],
+        [
+          0,
+          9.55,
+          98.5
+        ]
+      ],
+      "mode": "manual-sphere",
+      "fictionalInterface": true,
+      "path": [
+        [
+          0,
+          9.55,
+          98.5
+        ],
+        [
+          2.55,
+          9.75,
+          98.5
+        ],
+        [
+          3.5,
+          10.4,
+          98.5
+        ],
+        [
+          4.95,
+          10.6,
+          98.5
+        ],
+        [
+          5.45,
+          10.6,
+          98.5
+        ],
+        [
+          5.45,
+          11.45,
+          98.5
+        ],
+        [
+          5.45,
+          11.45,
+          96.7
+        ],
+        [
+          5.45,
+          11.45,
+          95.0
+        ],
+        [
+          5.16,
+          11.58,
+          95.0
+        ]
+      ],
+      "playerPoint": [
+        -2.4,
+        8,
+        98
+      ],
+      "indicatorNode": "SurveillancePuzzle_Indicator",
+      "coreNode": "SurveillancePuzzle_Core",
+      "targetPoint": [
+        5.16,
+        11.58,
+        95.0
+      ],
+      "indicatorPosition": [
+        5.16,
+        11.92,
+        95.433
+      ]
+    },
+    {
+      "id": "sewer-in",
+      "door": "Door_Sewer_In",
+      "kind": "lock",
+      "player": [
+        1.8,
+        -1.68,
+        71.0
+      ],
+      "interactionRadius": 1.65,
+      "waypoints": [
+        [
+          2.8,
+          -0.32,
+          70.7
+        ],
+        [
+          3.28,
+          -0.32,
+          70.7
+        ],
+        [
+          3.78,
+          -0.32,
+          70.7
+        ],
+        [
+          3.78,
+          0.78,
+          70.7
+        ],
+        [
+          3.78,
+          0.98,
+          69.9
+        ],
+        [
+          3.78,
+          0.98,
+          68.47
+        ],
+        [
+          3.2,
+          0.98,
+          68.47
+        ],
+        [
+          2.62,
+          0.98,
+          68.47
+        ]
+      ],
+      "mouth": [
+        3.43,
+        -0.32,
+        70.7
+      ],
+      "target": [
+        2.62,
+        0.98,
+        68.47
+      ],
+      "core": "SewerPuzzle_Core",
+      "indicator": "SewerPuzzle_Indicator",
+      "group": "G_Descent",
+      "authorize": "surveillance",
+      "radius": 0.2,
+      "section": 0.68,
+      "returnWaypoints": [
+        [
+          2.62,
+          0.98,
+          68.47
+        ],
+        [
+          3.2,
+          0.98,
+          68.47
+        ],
+        [
+          3.78,
+          0.98,
+          68.47
+        ],
+        [
+          3.78,
+          0.98,
+          69.9
+        ],
+        [
+          3.78,
+          0.78,
+          70.7
+        ],
+        [
+          3.78,
+          -0.32,
+          70.7
+        ],
+        [
+          3.28,
+          -0.32,
+          70.7
+        ],
+        [
+          2.8,
+          -0.32,
+          70.7
+        ]
+      ],
+      "mode": "manual-sphere",
+      "fictionalInterface": true,
+      "path": [
+        [
+          2.8,
+          -0.32,
+          70.7
+        ],
+        [
+          3.28,
+          -0.32,
+          70.7
+        ],
+        [
+          3.78,
+          -0.32,
+          70.7
+        ],
+        [
+          3.78,
+          0.78,
+          70.7
+        ],
+        [
+          3.78,
+          0.98,
+          69.9
+        ],
+        [
+          3.78,
+          0.98,
+          68.47
+        ],
+        [
+          3.2,
+          0.98,
+          68.47
+        ],
+        [
+          2.62,
+          0.98,
+          68.47
+        ]
+      ],
+      "playerPoint": [
+        1.8,
+        -1.68,
+        71.0
+      ],
+      "indicatorNode": "SewerPuzzle_Indicator",
+      "coreNode": "SewerPuzzle_Core",
+      "targetPoint": [
+        2.62,
+        0.98,
+        68.47
+      ],
+      "indicatorPosition": [
+        2.62,
+        1.32,
+        68.903
+      ]
+    },
+    {
+      "id": "sewer-out",
+      "door": "Door_Sewer_Out",
+      "kind": "lock",
+      "player": [
+        -1.8,
+        -0.58,
+        31.7
+      ],
+      "interactionRadius": 1.65,
+      "waypoints": [
+        [
+          -2.8,
+          1.1,
+          31.5
+        ],
+        [
+          -3.28,
+          1.1,
+          31.5
+        ],
+        [
+          -3.78,
+          1.1,
+          31.5
+        ],
+        [
+          -3.78,
+          2.58,
+          31.5
+        ],
+        [
+          -3.78,
+          3.54,
+          30.85
+        ],
+        [
+          -3.78,
+          3.54,
+          29.47
+        ],
+        [
+          -3.2,
+          3.54,
+          29.47
+        ],
+        [
+          -2.62,
+          3.54,
+          29.47
+        ]
+      ],
+      "mouth": [
+        -3.43,
+        1.1,
+        31.5
+      ],
+      "target": [
+        -2.62,
+        3.54,
+        29.47
+      ],
+      "core": "SewerExitPuzzle_Core",
+      "indicator": "SewerExitPuzzle_Indicator",
+      "group": "I_Ascent",
+      "authorize": "sewer-in",
+      "radius": 0.2,
+      "section": 0.68,
+      "returnWaypoints": [
+        [
+          -2.62,
+          3.54,
+          29.47
+        ],
+        [
+          -3.2,
+          3.54,
+          29.47
+        ],
+        [
+          -3.78,
+          3.54,
+          29.47
+        ],
+        [
+          -3.78,
+          3.54,
+          30.85
+        ],
+        [
+          -3.78,
+          2.58,
+          31.5
+        ],
+        [
+          -3.78,
+          1.1,
+          31.5
+        ],
+        [
+          -3.28,
+          1.1,
+          31.5
+        ],
+        [
+          -2.8,
+          1.1,
+          31.5
+        ]
+      ],
+      "mode": "manual-sphere",
+      "fictionalInterface": true,
+      "path": [
+        [
+          -2.8,
+          1.1,
+          31.5
+        ],
+        [
+          -3.28,
+          1.1,
+          31.5
+        ],
+        [
+          -3.78,
+          1.1,
+          31.5
+        ],
+        [
+          -3.78,
+          2.58,
+          31.5
+        ],
+        [
+          -3.78,
+          3.54,
+          30.85
+        ],
+        [
+          -3.78,
+          3.54,
+          29.47
+        ],
+        [
+          -3.2,
+          3.54,
+          29.47
+        ],
+        [
+          -2.62,
+          3.54,
+          29.47
+        ]
+      ],
+      "playerPoint": [
+        -1.8,
+        -0.58,
+        31.7
+      ],
+      "indicatorNode": "SewerExitPuzzle_Indicator",
+      "coreNode": "SewerExitPuzzle_Core",
+      "targetPoint": [
+        -2.62,
+        3.54,
+        29.47
+      ],
+      "indicatorPosition": [
+        -2.62,
+        3.88,
+        29.903
+      ]
+    }
+  ]
+}
