@@ -49,7 +49,7 @@ test('actual compact original truck PWM contains body/cab/rail roles; texture al
   assert.match(s,/truckPaint=.*new T.MeshPhysicalMaterial\(/);assert.match(s,/roughnessMap:wetMicro,normalMap:wetMetalNormal/);
   assert.match(s,/semi_truck_janus_compact':'semi_truck_janus_hd'/);assert.match(s,/hfPhoto.dispose\(\)/);
  }
- assert.match(game,/mountCombatHud\(/);assert.match(game,/m08-art-nano.js\?v=.*hf-v1/);
+ assert.match(game,/mountCombatHud\(/);assert.match(game,/m08-decor.js/);
 });
 function mockAudio(){
  const param=()=>({value:0,setTargetAtTime(v){this.value=v;},setValueAtTime(v){this.value=v;}});

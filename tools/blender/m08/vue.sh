@@ -1,0 +1,3 @@
+#!/bin/sh
+# vue.sh zone sortie EX vues…
+cd "$(dirname "$0")"; z=$1;o=$2;e=$3;shift 3; L=${L:-640} SPP=${SPP:-10} EX=$e timeout 420 ./py apercu.py $o $z "$@" 2>&1 | grep -E "Error|line " | tail -4

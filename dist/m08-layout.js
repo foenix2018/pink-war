@@ -260,9 +260,9 @@ export const ENCOUNTERS = Object.freeze({
   toit1: { wave: 7, portal: { x: 82, z: -60 }, units: [unit('stalker', 82, -60), unit('scuttler', 80, -64), unit('probe', 94, -62)] },
   toit2: { wave: 7, portal: { x: 94, z: -44 }, units: [unit('bulwark', 94, -44), unit('stalker', 90, -46), unit('seer', 80, -44)] },
   toit3: { wave: 8, portal: { x: 82, z: -92 }, units: [unit('brute', 82, -92), unit('probe', 86, -94)] },
-  toit4: { wave: 8, portal: { x: 80, z: -50 }, units: [unit('stalker', 80, -52), unit('stalker', 92, -56), unit('scuttler', 86, -50), unit('probe', 90, -62)] },
+  toit4: { wave: 8, portal: { x: 80, z: -54 }, units: [unit('stalker', 80, -54), unit('stalker', 92, -56), unit('scuttler', 86, -50), unit('probe', 93, -62)] },
   ascenseur: { wave: 8, units: [unit('stalker', 82, -30), unit('probe', 92, -24)] },
-  appel1: { wave: 8, portal: { x: 92, z: 14 }, units: [unit('stalker', 92, 14), unit('scuttler', 80, 12)] },
+  appel1: { wave: 8, portal: { x: 92, z: 14 }, units: [unit('stalker', 92, 14), unit('scuttler', 80.5, 8)] },
   appel2: { wave: 8, portal: { x: 80, z: -34 }, units: [unit('bulwark', 80, -34), unit('stalker', 94, -34)] }
 });
 export const HOLDS = Object.freeze({ noeud: 45, extraction: 30, transmission: 60, appel: 30 });

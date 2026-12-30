@@ -64,7 +64,7 @@ test('the whole chapter runs: badge, workshops, node 45 s, surveillance, archive
 });
 
 test('the chapter is in the game: page on the shared engine, menu, hideout route, chapter 07 leads to it',()=>{
-  const page=read('niveau8.js');for(const part of ['ArenaGame','createPinkWarsTouch','mountCombatHud','createArmorFeedback','heroFlightFlags','createHeroCapabilityAudio','createMissionXR','installPinkWarsSoldier','createM08Art','createM08Mission'])assert.ok(page.includes(part),part);
+  const page=read('niveau8.js');for(const part of ['ArenaGame','createPinkWarsTouch','mountCombatHud','createArmorFeedback','heroFlightFlags','createHeroCapabilityAudio','createMissionXR','installPinkWarsSoldier','createM08Decor','createM08Mission'])assert.ok(page.includes(part),part);
   assert.match(read('niveau8.html'),/niveau8\.js/);assert.match(read('story-map-data.js'),/"mode":"campaign8","t":"LES ORDRES DE JANUS"/);
   assert.match(read('hideout-state.js'),/8:'niveau8\.html'/);assert.match(read('entry.js'),/campaign8/);
   for(const f of ['janus_tower','supervision_ring','dish','server_rack','robot_arm','semi_truck','cooling_unit'])assert.ok(existsSync(new URL(`../dist/assets/m08/models/${f}.pwm`,import.meta.url)),f);
