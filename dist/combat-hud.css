@@ -569,11 +569,11 @@ body:is(.in-xr,.xr-mode,.stereo-mode) .pw-hud>.pw-hud-crouch-direct{display:none
 .pw-hud .pw-hud-companion:not([data-companion-absent=true]) .pw-hud-companion-chevron{display:none}
 /* Consigne d'objectif des niveaux : sous la flèche et la pastille de mission (--pw-pile), jamais derrière la vie, l'écusson ou le message radio.
    La barre de convoi du chapitre 3 et le compte à rebours s'empilent au-dessus d'elle. */
-body.pw-immersion-hud #hud>#top{--pw-pile:30px;left:50%;right:auto;transform:translateX(-50%);top:calc(max(16px,env(safe-area-inset-top)) + 68px + var(--pw-pile));width:max-content;max-width:clamp(236px,calc(100vw - 724px),380px);text-align:center}
+body.pw-immersion-hud #hud>#top{--pw-pile:40px;left:50%;right:auto;transform:translateX(-50%);top:calc(max(16px,env(safe-area-inset-top)) + 68px + var(--pw-pile));width:max-content;max-width:clamp(236px,calc(100vw - 724px),380px);text-align:center}
 body.pw-immersion-hud #hud>#top #hint{margin-top:0;max-width:none;border-radius:10px;background:rgba(9,14,22,.8);color:#e4ebf2}
 body.pw-immersion-hud #hud:has(>#van:not([hidden]))>#top,body.pw-immersion-hud #hud:has(>#timer:not([hidden]))>#top{--pw-pile:40px}
 body.pw-immersion-hud #hud:has(>#van:not([hidden])):has(>#timer:not([hidden]))>#top{--pw-pile:98px}
-body.pw-objective-open.pw-immersion-hud #hud>#notice{top:max(30%,calc(max(16px,env(safe-area-inset-top)) + 162px))}
+body.pw-objective-open.pw-immersion-hud #hud>#notice{top:max(30%,calc(max(16px,env(safe-area-inset-top)) + 172px))}
 body.pw-objective-open.pw-immersion-hud #hud:has(>#van:not([hidden]))>#notice{top:max(38%,calc(max(16px,env(safe-area-inset-top)) + 190px))}
 /* Fenêtre étroite : l'étiquette de l'action à faire occupe la droite, le message passe sous le viseur. */
 @media(pointer:fine) and (max-width:1240px){body.pw-immersion-hud:has(.pw-hud.pw-guided .pw-hud-context:not([hidden])) #hud>#notice{top:58%!important}}

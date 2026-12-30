@@ -23,7 +23,7 @@ console.log(JSON.stringify(await p.evaluate(async({art:mod,q})=>{
  for(const d of L.DOORS)art.setDoor(d.id,true);
  window.show=([id,x,z,X,Z,h,y=0])=>{const Y=L.createTraversal().height(x,z,0,y+.5);camera.position.set(x,Y+1.67,z);camera.lookAt(X,Y+h,Z);camera.updateMatrixWorld(true);const player={x,z,elevation:Y,hp:100};
   for(let j=0;j<6;j++){try{art.setGuardView?.({stage:'fin',player,climbing:false,wall:()=>false});}catch{}art.update(10+j*.1,.1,camera,player);}
-  renderer.render(scene,camera);return {img:renderer.domElement.toDataURL('image/jpeg',.93),c:renderer.info.render.calls,t:renderer.info.render.triangles};};
+  renderer.render(scene,camera);renderer.render(scene,camera);return {img:renderer.domElement.toDataURL('image/jpeg',.93),c:renderer.info.render.calls,t:renderer.info.render.triangles};};
  return {geo:renderer.info.memory};
 },{art,q})),((Date.now()-t0)/1000).toFixed(0)+' s');
 const R={};for(const v of VUES){if(sel.length&&!sel.some(s=>v[0].includes(s)))continue;const r=await p.evaluate(v=>show(v),v);R[v[0]]=[r.c,r.t];fs.writeFileSync(`${dir}/${v[0]}.jpg`,Buffer.from(r.img.split(',')[1],'base64'));}
