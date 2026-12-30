@@ -18,6 +18,9 @@ for ids,ir in((G[0],468),(G[1],473)):
     J2=cv2.remap(I,(c0[0]+np.sign(ex+1e-6)*r*np.cos(a2)).astype('f'),(c0[1]+r*np.sin(a2)).astype('f'),cv2.INTER_CUBIC);J[k_]=J2[k_]
     J=np.where(((r<R+K)&(cv2.GaussianBlur((~m).astype('f'),(0,0),1.2*K)>.12))[...,None],cv2.GaussianBlur(J,(0,0),.7*K),J)
     l=cv2.GaussianBlur(J,(0,0),1.6*K);f=(~m)[...,None];J=np.where(f&(r>R+K)[...,None],l,J);bd=DT(~m);pr=(np.clip(1-(bd-6*K)/(4*K),0,1)*np.clip((Y-c0[1]+3*K)/(6*K),0,1)*(r>R+1.5*K))[...,None];J=J*(1-pr)+I*pr
+    if hasattr(H,'IRIS'):
+        # iris brun : dégradé radial, anneau sombre, reflets gardés
+        g_=J.mean(-1,keepdims=True)/255;q_=np.clip(r/R,0,1.2)[...,None];br=np.array(H.IRIS,float)*(.55+1.5*g_)*(1-.45*np.clip((q_-.72)/.28,0,1));refl=np.clip((g_-.68)/.2,0,1);br=br*(1-refl)+J*refl;w_=np.clip((1.04-r/R)/.10,0,1)[...,None];J=J*(1-w_)+br*w_
     k=M&(np.sign(A[...,0])==s);xx,yy=Pt(np.c_[H.AXF+A[k][:,0],A[k][:,1]]).T;dx=np.hypot(xx-c0[0],yy-c0[1])
     v=cv2.remap(J.astype('f'),xx[None].astype('f'),yy[None].astype('f'),cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE)[0] if len(xx)<32000 else np.concatenate([cv2.remap(J.astype('f'),xx[i:i+32000][None].astype('f'),yy[i:i+32000][None].astype('f'),cv2.INTER_CUBIC)[0] for i in range(0,len(xx),32000)])
     b_=np.median(I[blanc],0);w=ss(21*K,27*K,dx)[:,None];w=np.maximum(w,(A[k][:,2]>H.OZ+H.OR*.9)[:,None]);out[k]=v*(1-w)+b_*w;print('blanc',b_.round())

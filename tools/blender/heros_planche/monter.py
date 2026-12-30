@@ -50,13 +50,13 @@ for p,mat in H.PIECES.items():
         vv=v*[sg,1,1];nn=n*[sg,1,1];tt=t if sg>0 else t[:,::-1];uu=uv if sg>0 else uv[:,::-1];w=nul(len(v));H.poids(p,vv,tt,w,I);w=lisser(vv,tt,w,H.LISSE.get(p,12));w/=w.sum(1,keepdims=True)
         a,b,c,q,T=soude(vv,nn,tt,uu,w);r,rn,_=depose(M_(a),b*[1,-1,-1],c);F.append([mat,r,rn,q,T,c,None])
 # tête
-BA=np.load('base-%s.npz'%nom,allow_pickle=True);T_=np.load(nom+'-tete.npz',allow_pickle=True);G_=np.load(nom+'-tetefin.npz');h2b=lambda x:np.c_[x[:,0]*H.KT,H.YT+H.KT*x[:,1],H.ZT+H.KT*x[:,2]];LM=np.array([1,-1,-1])*H.KT*S
+BA=np.load(getattr(H,'BASE','base-%s.npz'%nom),allow_pickle=True);T_=np.load(nom+'-tete.npz',allow_pickle=True);G_=np.load(nom+'-tetefin.npz');DEF=getattr(H,'DEF',lambda x:x);h2b=lambda x:(lambda x:np.c_[x[:,0]*H.KT,H.YT+H.KT*x[:,1],H.ZT+H.KT*x[:,2]])(DEF(x));LM=np.array([1,-1,-1])*H.KT*S
 osv5=[str(o) for o in BA['os']];assert osv5==nom_
 def dense(jj,ww):
     w=nul(len(jj));[np.add.at(w,(np.arange(len(jj)),jj[:,k]),ww[:,k]) for k in range(4)];return w/w.sum(1,keepdims=True)
 def ajoute(mat,x,n,uv,t,w,m=None):
     r,rn,mm=depose(M_(h2b(x)),n*[1,-1,-1],w,None if m is None else m*LM);F.append([mat,r,rn,uv,t,w,mm])
-wS=dense(BA['Skin|j'],BA['Skin|w'])[T_['src']];x=T_['Skin|x'];b=h2b(x);cou=ss(133,147,b[:,1]);wc=nul(len(x));H.poids_cou(b,wc,I);wS=wS*(1-cou[:,None])+wc*cou[:,None];wS=lisser(x,G_['0|Peau|t'],wS,10);wS/=wS.sum(1,keepdims=True)
+wS=dense(BA['Skin|j'],BA['Skin|w'])[T_['src']];x=T_['Skin|x'];b=h2b(x);cou=ss(*getattr(H,'COU',(133,147)),b[:,1]);wc=nul(len(x));H.poids_cou(b,wc,I);wS=wS*(1-cou[:,None])+wc*cou[:,None];wS=lisser(x,G_['0|Peau|t'],wS,10);wS/=wS.sum(1,keepdims=True)
 ajoute('Skin',x,G_['0|Peau|n'],G_['0|Peau|uv'],G_['0|Peau|t'],wS,T_['Skin|m'])
 for k in sorted({k.rsplit('|',1)[0] for k in G_.files},key=lambda s:int(s.split('|')[0]))[1:]:
     mt=k.split('|')[1];x=G_[k+'|v'];w=nul(len(x))
@@ -75,17 +75,59 @@ for n in('Eyes','Eyelashes','Teeth','Tongue','Mouth'):
             s=((x-np.where(x[:,:1]>0,1,-1)*[1,0,0]*H.GLOBE[0]-[0,H.GLOBE[1],H.GLOBE[2]]));nn=s/np.linalg.norm(s,axis=1,keepdims=True)
     ajoute(n,x,nn,T_[n+'|uv'],t,w,T_[n+'|m'])
 # mains d'origine, recolorées
-v,t,n,uv=BA['Skin|v'],BA['Skin|t'],BA['Skin|n'],BA['Skin|uv'];w=dense(BA['Skin|j'],BA['Skin|w']);main=(v[:,1]<1.2)&(np.abs(v[:,0])>.25)
+BB=np.load(H.BRAS,allow_pickle=True) if hasattr(H,'BRAS') else BA;v,t,n,uv=BB['Skin|v'],BB['Skin|t'],BB['Skin|n'],BB['Skin|uv'];w=dense(BB['Skin|j'],BB['Skin|w']);main=(v[:,1]<(1.4 if hasattr(H,'BRAS') else 1.2))&(np.abs(v[:,0])>.25)
 IM={i:v_ for i,v_ in ((i['name'],g.b[j['bufferViews'][i['bufferView']].get('byteOffset',0):][:j['bufferViews'][i['bufferView']]['byteLength']]) for i in j['images'])}
 dec=lambda n:cv2.imdecode(np.frombuffer(bytes(IM[n]),np.uint8),-1)
-peau=cv2.imread(nom+'-peau.png');relp=cv2.imread(nom+'-peaurel.png');rugp=cv2.imread(nom+'-peaurug.png');sk0=dec([i for i in IM if i.startswith('skin_') and 'rough' not in i][0])[...,:3]
+peau=cv2.imread(nom+'-peau.png');relp=cv2.imread(nom+'-peaurel.png');rugp=cv2.imread(nom+'-peaurug.png');sk0=dec([i for i in IM if (i.startswith('skin_') or i=='skin2') and 'rough' not in i][0])[...,:3]
 bx,by,bw,bh=H.BOITE_MAINS;hs,ws=sk0.shape[:2]
 ref=np.median(peau[560:690,1160:2000].reshape(-1,3),0) if H.TEINT_MAIN is None else H.TEINT_MAIN;print('teinte mains',ref)
 m=main&(v[:,0]>0);kt=m[t].all(1);u,inv=np.unique(t[kt],return_inverse=True);tt=inv.reshape(-1,3);q=uv[u]%1.;a,b_=q.min(0)-.004,q.max(0)+.004;X0,Y0=np.maximum((a*[ws,hs]).astype(int),0);X1,Y1=(b_*[ws,hs]).astype(int)+1;c=sk0[Y0:Y1,X0:X1].astype('f')
 im=cv2.resize(c,(bh,bw),interpolation=cv2.INTER_AREA).transpose(1,0,2).transpose(1,0,2)[:0] if False else cv2.resize(cv2.rotate(c,cv2.ROTATE_90_COUNTERCLOCKWISE),(bw,bh),interpolation=cv2.INTER_AREA)
 vus_=np.zeros((bh,bw),np.uint8);q=(q*[ws,hs]-[X0,Y0])/[X1-X0,Y1-Y0];q=np.c_[q[:,1],1-q[:,0]]*[bw,bh];cv2.fillPoly(vus_,[x_ for x_ in q[tt].astype(np.int32)],1);md=np.median(im[vus_>0],0);im=(im/md)**.85*ref
 i_=cv2.distanceTransformWithLabels((vus_==0).astype(np.uint8),cv2.DIST_L2,5,labelType=cv2.DIST_LABEL_PIXEL)[1];yy,xx=np.where(vus_>0);l_=np.zeros(i_.max()+1,int);l_[i_[yy,xx]]=np.arange(len(yy));im=im[yy[l_[i_]],xx[l_[i_]]]
-peau[by:by+bh,bx:bx+bw]=np.clip(im,0,255);relp[by:by+bh,bx:bx+bw]=[255,128,128];rugp[by:by+bh,bx:bx+bw]=[0,148,255];h=I['LeftHand'];wh=w[u].copy();fa=[I['LeftForeArm'],I['LeftArm']];wh[:,h]+=wh[:,fa].sum(1);wh[:,fa]=0;vh=(v[u]-P0[h])*H.MAIN+P1[h];uvh=(q+[bx,by])/2048
+peau[by:by+bh,bx:bx+bw]=np.clip(im,0,255);relp[by:by+bh,bx:bx+bw]=[255,128,128];rugp[by:by+bh,bx:bx+bw]=[0,148,255];h=I['LeftHand'];wh=w[u].copy();fa=[I['LeftForeArm'],I['LeftArm']];
+if hasattr(H,'AVB'):
+    # bras nus : posés comme sur la planche, section par section, puis remis au repos
+    K_=[I['LeftArm'],I['LeftForeArm'],h];mk=np.zeros(NJ,bool);mk[[k for k in range(NJ) if nom_[k].startswith('LeftHand') or k in K_]]=1;wh[:,I['LeftArm']]+=wh[:,~mk].sum(1);wh[:,~mk]=0
+    r0=v[u]+wh@(P1-P0);X=np.einsum('vn,nij,vj->vi',wh,A,r0)+wh@B;px=np.c_[X[:,0]/S,SOL-X[:,1]/S,Z0-X[:,2]/S];AV=H.AVB;yy=np.arange(250,392,2.);mes=[]
+    for y0 in yy:
+        k=np.abs(px[:,1]-y0)<3.5;k&=wh[:,fa+[h]].sum(1)>.7;mes.append([px[k,0].min(),px[k,0].max(),px[k,2].min(),px[k,2].max()] if k.sum()>5 else [np.nan]*4)
+    mes=np.array(mes);ok=~np.isnan(mes[:,0]);mes=np.stack([np.interp(yy,yy[ok],mes[ok,i]) for i in range(4)],1);print('bras mesuré',{int(a):b.round().tolist() for a,b in list(zip(yy,mes))[6::10]})
+    # avant-bras modelé d'un seul tenant sur les sections de la planche ; la main d'origine est raccordée au poignet
+    from scipy.interpolate import PchipInterpolator as PC
+    Y0_,Y1_,YM=246.,388.,374.;av=np.vstack([[Y0_,*(AV[0,1:]+[3,-3,3,-3])],AV,[392,*(AV[-1,1:]+[2,1.5,-1.5,-1.5])]]);mm=np.stack([np.interp(yy,yy,mes[:,i]) for i in range(4)],1)
+    av[1:-1,1:]=.25*av[:-2,1:]+.5*av[1:-1,1:]+.25*av[2:,1:];av[1:-1,1:]=.25*av[:-2,1:]+.5*av[1:-1,1:]+.25*av[2:,1:];sec=[PC(av[:,0],av[:,1+i]) for i in range(4)]
+    def loft(a_,y_):
+        x0,x1,z0,z1=[g_(y_) for g_ in sec];ce,sa=np.cos(a_),np.sin(a_);p_=2/2.15
+        X_=(x0+x1)/2+(x1-x0)/2*np.sign(ce)*np.abs(ce)**p_;Z_=(z0+z1)/2+(z1-z0)/2*np.sign(sa)*np.abs(sa)**p_
+        co=np.exp(-((y_-306)/9)**2);Z_=Z_+1.6*co*np.exp(-((a_-np.pi/2)/.5)**2);X_=X_+1.2*co*np.exp(-((a_)/.45)**2)   # olécrane, épicondyle
+        return np.stack([X_,y_,Z_],-1)
+    # main : anneau du poignet amené sur la section du bras
+    y=px[:,1];cx=np.interp(y,yy,mes[:,:2].mean(1));cz=np.interp(y,yy,mes[:,2:].mean(1));hx=np.interp(y,yy,mes[:,1]-mes[:,0])/2;hz=np.interp(y,yy,mes[:,3]-mes[:,2])/2
+    an_=np.arctan2((px[:,2]-cz)/hz,(px[:,0]-cx)/hx);cible=loft(an_,np.clip(y,Y0_,391));f=(1-ss(376,396,y))[:,None];bras_=wh[:,fa+[h]].sum(1)>.5
+    px=np.where(bras_[:,None],px*(1-f)+cible*f,px);T3=tt[px[tt][:,:,1].min(1)>YM];
+    NA,NY=40,46;aa=np.linspace(-np.pi,np.pi,NA+1);ya=np.linspace(Y0_,YM+13,NY);G=loft(*np.meshgrid(aa,ya,indexing='ij'));G=np.where(((np.meshgrid(aa,ya,indexing='ij')[1])>YM+5)[...,None],G+(G.mean(0,keepdims=True)-G)*[.035,0,.035],G)
+    dn=np.cross(np.gradient(G,axis=1),np.gradient(np.concatenate([G[-3:-1],G,G[1:3]]),axis=0)[2:-2]);dn/=np.linalg.norm(dn,axis=-1,keepdims=True);cg=G.mean(0,keepdims=True);dn*=np.sign(((G-cg)*dn).sum(-1).mean())
+    G_,Gn=G.reshape(-1,3),dn.reshape(-1,3)
+    # poids du bras : pli lisse au coude, main au poignet
+    ps_=lambda k:(lambda X_:np.array([X_[0]/S,SOL-X_[1]/S,Z0-X_[2]/S]))(A[k]@P1[k]+B[k]);yc,yp=ps_(I['LeftForeArm'])[1],ps_(h)[1];print('coude, poignet',yc.round(1),yp.round(1))
+    gy=G_[:,1];wg=np.zeros((len(G_),NJ));c1=ss(yc-17,yc+17,gy);c2=ss(yp-12,yp+10,gy);wg[:,I['LeftArm']]=1-c1;wg[:,I['LeftForeArm']]=c1*(1-c2);wg[:,h]=c1*c2
+    fw=(1-ss(yp+4,yp+22,y))*bras_;c1=ss(yc-17,yc+17,y);c2=ss(yp-12,yp+10,y);wt=np.zeros_like(wh);wt[:,I['LeftArm']]=1-c1;wt[:,I['LeftForeArm']]=c1*(1-c2);wt[:,h]=c1*c2;wh=wh*(1-fw[:,None])+wt*fw[:,None]
+    # teinte : bande lisse de l'avant-bras de l'atlas, en aller-retour (sans couture)
+    kb=(y>300)&(y<365)&bras_;uq=q[kb];lo,hi=np.percentile(uq,25,0),np.percentile(uq,75,0);tq=np.abs(np.repeat(aa,NY))/np.pi;sq=np.tile((ya-Y0_)/(YM+13-Y0_),NA+1);qg=np.stack([lo[0]+(hi[0]-lo[0])*(sq if hi[0]-lo[0]>hi[1]-lo[1] else tq),lo[1]+(hi[1]-lo[1])*(tq if hi[0]-lo[0]>hi[1]-lo[1] else sq)],1)
+    ix=np.arange((NA+1)*NY).reshape(NA+1,NY);TG=np.concatenate([np.stack([ix[:-1,:-1],ix[1:,:-1],ix[1:,1:]],-1).reshape(-1,3),np.stack([ix[:-1,:-1],ix[1:,1:],ix[:-1,1:]],-1).reshape(-1,3)])
+    if (np.cross(G_[TG[:,1]]-G_[TG[:,0]],G_[TG[:,2]]-G_[TG[:,0]])*Gn[TG[:,0]]).sum(1).mean()<0:TG=TG[:,::-1]
+    vh,_,_=depose(M_(px),n[u].astype(float),wh);q3=np.cross(vh[T3[:,1]]-vh[T3[:,0]],vh[T3[:,2]]-vh[T3[:,0]]);nh=np.zeros_like(vh);[np.add.at(nh,T3[:,k],q3) for k in range(3)]
+    _,i3=np.unique(vh.round(5),axis=0,return_inverse=True);i3=i3.ravel();s3=np.zeros((i3.max()+1,3));np.add.at(s3,i3,nh);nh=s3[i3];nh/=np.maximum(np.linalg.norm(nh,axis=1,keepdims=True),1e-9);nh=np.where((nh*n[u]).sum(1).mean()<0,-nh,nh)
+    vg,ng,_=depose(M_(G_),Gn*[1,-1,-1],wg)
+    from scipy.spatial import cKDTree
+    di,ii_=cKDTree(G_).query(px);k_=(1-ss(YM+2,YM+14,y))[:,None]*(di<6)[:,None];nh=nh*(1-k_)+ng[ii_]*k_;nh/=np.maximum(np.linalg.norm(nh,axis=1,keepdims=True),1e-9)
+    # même sens de triangles que la main
+    sm=np.sign((np.cross(vh[T3[:,1]]-vh[T3[:,0]],vh[T3[:,2]]-vh[T3[:,0]])*nh[T3[:,0]]).sum(1).mean());sg=np.sign((np.cross(vg[TG[:,1]]-vg[TG[:,0]],vg[TG[:,2]]-vg[TG[:,0]])*ng[TG[:,0]]).sum(1).mean());print('sens',sm,sg)
+    if sm!=sg:TG=TG[:,::-1]
+    nv=len(vh);vh=np.vstack([vh,vg]);nh=np.vstack([nh,ng]);wh=np.vstack([wh,wg]);q=np.vstack([q,qg]);tt=np.vstack([T3,TG+nv]);n=nh;u=np.arange(len(nh))
+else:wh[:,h]+=wh[:,fa].sum(1);wh[:,fa]=0;vh=(v[u]-P0[h])*H.MAIN+P1[h]
+uvh=(q+[bx,by])/2048
 F.append(['Skin',vh,n[u].astype(float),uvh,tt,wh,None]);wr=np.zeros_like(wh)
 for k in range(NJ):
     if nom_[k].startswith('Left') and nom_[k].replace('Left','Right') in I:wr[:,I[nom_[k].replace('Left','Right')]]=wh[:,k]
@@ -105,6 +147,8 @@ def tex(nm,im,q=88,taille=None):
     while len(g.b)%4:g.b.append(0)
     j['bufferViews'].append({'buffer':0,'byteOffset':len(g.b),'byteLength':len(d)});g.b+=d;j['images'].append({'name':nm,'mimeType':'image/jpeg','bufferView':len(j['bufferViews'])-1});j['textures'].append({'sampler':0,'source':len(j['images'])-1});IMGS[nm]=len(j['textures'])-1;return {'index':IMGS[nm]}
 te=[cv2.imread(nom+s) for s in('-tenue.png','-relief.png','-rug.png')]
+if nom=='lylu':   # pantalon anthracite : même valeur à l'écran que sur la planche
+    l_=cv2.GaussianBlur(te[0].astype('f').mean(2),(0,0),3);g_=1+.62*ss(20,30,l_)*(1-ss(80,105,l_));g_[int(te[0].shape[0]*.535):]=1;te[0]=np.clip(te[0]*g_[...,None],0,255).astype(np.uint8)
 def pbr(c,r=None,n=None,rf=1.,**k):
     m={'pbrMetallicRoughness':{'metallicFactor':0 if not r else k.pop('metal',0),'roughnessFactor':rf}};
     if isinstance(c,dict):m['pbrMetallicRoughness']['baseColorTexture']=c
@@ -114,7 +158,7 @@ def pbr(c,r=None,n=None,rf=1.,**k):
     m.update(k);return m
 def matiere(n):
     if n=='Skin':return pbr(tex(nom+'-peau',peau,90),tex(nom+'-peau-rugosite',rugp,80,1024),tex(nom+'-peau-relief',relp,91),emissiveTexture=tex(nom+'-peau',peau,90),emissiveFactor=[.075,.05,.042])
-    if n=='Hair':return pbr(tex(nom+'-peau',peau,90),tex(nom+'-peau-rugosite',rugp,80,1024),tex(nom+'-peau-relief',relp,91),doubleSided=True)
+    if n=='Hair':return pbr(tex(nom+'-peau',peau,90),tex(nom+'-peau-rugosite',rugp,80,1024),None if nom=='lylu' else tex(nom+'-peau-relief',relp,91),doubleSided=nom!='lylu')
     if n=='Eyes':return pbr(tex(nom+'-yeux',cv2.imread(nom+'-yeux.png'),92),rf=.12)
     if n=='Eyelashes':return pbr([.012,.008,.006,1],rf=.9,doubleSided=True)
     if n=='Teeth':return pbr(tex('dents',dec([i for i in IM if i.startswith('teeth')][0])[...,:3],85,512),rf=.3)

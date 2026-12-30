@@ -16,7 +16,7 @@ s0=1./K*H.S0
 def to(p):return np.c_[p[:,0]*s0,H.EY-(p[:,1]-H.BEY)*s0,H.EZ-(p[:,2]-H.BEZ)*s0]
 X={n:to(p) for n,p in P.items()};X['Skin']=to(V[idx]);UV={n:B[n+'|uv'] for n in H.PARTS};UV['Skin']=B['Skin|uv'][idx]
 # rendu orthographique avec la peau d'origine pour lire les repères
-bpy.ops.wm.read_factory_settings(use_empty=True);bpy.ops.import_scene.gltf(filepath='/home/user/pink-war/dist/assets/heroes/'+H.GLB+'.glb');sc=bpy.context.scene;MAT={m.name:m for m in bpy.data.materials}
+bpy.ops.wm.read_factory_settings(use_empty=True);bpy.ops.import_scene.gltf(filepath='../../../dist/assets/heroes/'+H.GLB+'.glb');sc=bpy.context.scene;MAT={m.name:m for m in bpy.data.materials}
 for o in list(sc.objects):bpy.data.objects.remove(o)
 W=700;L=H.CADRE
 w=bpy.data.worlds.new('w');w.use_nodes=True;w.node_tree.nodes['Background'].inputs[0].default_value=(.6,.6,.62,1);sc.world=w
@@ -122,7 +122,7 @@ if hasattr(H,'OVALE') :
     for _ in range(24):
         s=np.zeros_like(pu);np.add.at(s,E[:,0],pu[E[:,1]]);pu=pu+(s/cn-pu)*.45*wj
 # oreille : contour de face de la planche
-ey=np.array([326,336,348,366,385,398,408,418,430.]);ex=np.array([133,139,141,140,134,127,120,115,111.]);m_=(pu[:,2]>952)&(pu[:,2]<1034)&(np.abs(pu[:,0])>108)&(pu[:,1]>322)&(pu[:,1]<432)
+ey,ex=getattr(H,'OREILLE',(np.array([326,336,348,366,385,398,408,418,430.]),np.array([133,139,141,140,134,127,120,115,111.])));m_=(pu[:,2]>952)&(pu[:,2]<1034)&(np.abs(pu[:,0])>108)&(pu[:,1]>322)&(pu[:,1]<432)
 if hasattr(H,'OVALE'):
     ax=np.abs(pu[:,0]);xm=np.array([ax[m_&(np.abs(pu[:,1]-y)<6)].max(initial=112) for y in ey]);E_=np.interp(pu[:,1],ey,ex);Xm=np.interp(pu[:,1],ey,xm);na=108+(ax-108)*np.minimum(1.15,(E_-108)/np.maximum(Xm-108,2));pu[:,0]=np.where(m_,np.sign(pu[:,0])*na,pu[:,0]);print('oreille',xm.round())
 # lèvres jointes : l'ouverture mesurée colonne par colonne est refermée
@@ -212,7 +212,7 @@ ore=(np.abs(g_[:,0])>9999)&(g_[:,2]>945)&(g_[:,2]<1003)&(g_[:,1]>322)&(g_[:,1]<3
 SK['t']=SK['t'][k_];X['Skin']=SK['x'];HT=SK['t'];UV['Skin']=SK['uv']
 # arête de la mâchoire : le dessous rentre vers le cou ; nez un peu plus fin
 p_=X['Skin'];yj=np.interp(p_[:,2],[812,850,890,930,967],[527,521,509,474,424]);d_=p_[:,1]-yj;av=(1-ss(955,985,p_[:,2]))
-cr=ss(1,13,d_)*(1-ss(34,75,d_))*av;p_[:,0]-=np.sign(p_[:,0])*8*cr*ss(18,60,np.abs(p_[:,0]));p_[:,1]-=3.5*cr*ss(1,10,d_);p_[:,2]+=7*cr*(1-ss(880,930,p_[:,2]))
+cr=getattr(H,'ARETE',1.)*ss(1,13,d_)*(1-ss(34,75,d_))*av;p_[:,0]-=np.sign(p_[:,0])*8*cr*ss(18,60,np.abs(p_[:,0]));p_[:,1]-=3.5*cr*ss(1,10,d_);p_[:,2]+=7*cr*(1-ss(880,930,p_[:,2]))
 nz=(1-ss(24,50,np.abs(p_[:,0])))*ss(372,398,p_[:,1])*(1-ss(424,438,p_[:,1]))*(1-ss(835,855,p_[:,2]));p_[:,0]*=1-.07*nz
 O={n+'|x':X[n] for n in X};O.update({n+'|t':(HT if n=='Skin' else B[n+'|t']) for n in X});O.update({n+'|uv':UV[n] for n in X})
 O.update({n+'|m':(SK['m'] if n=='Skin' else B[n+'|m'])*np.array([s0,-s0,-s0]) for n in X});O['wc']=SK['wc'];O['src']=SK['src'];O['noms']=B['noms'];np.savez(f'{nom}-tete.npz',**O);print('fini')

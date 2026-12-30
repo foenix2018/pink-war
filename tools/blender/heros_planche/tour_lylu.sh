@@ -1,0 +1,1 @@
+P=python; $P paupiere.py lylu 2>&1 | grep -iE "error|line "; ($P oeil.py lylu 2>&1 | grep -iE "error|line " & $P cuire_tete.py lylu 2>&1 | grep -iE "error|line |mèches" & wait); $P monter.py lylu lylu-civil-v11.glb 2>&1 | tail -1 | tail -c 50

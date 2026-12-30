@@ -1,6 +1,6 @@
 import numpy as np;from vol import ss
 S,SOL,Z0=2.165e-3,768,990;KT,YT,ZT=.2385,10.9,749.9;GLOBE=(58.2,350.5,831.)
-SOURCE='/home/user/pink-war/dist/assets/heroes/ghju-civil-v5.glb'
+SOURCE='../../../dist/assets/heroes/ghju-civil-v5.glb'
 OS=dict(Hips=(0,392,985),Spine=(0,357.8,998),Spine1=(0,330,996),Spine2=(0,291,995),Neck=(0,159,992),Head=(0,109,978),UpLeg=(42,400,985),Leg=(50.5,565,985),Foot=(60,724,990),ToeBase=(63,752,945),Toe_End=(65,758,905),Shoulder=(10,191,995),Arm=(66,188,995),ForeArm=(90,292,997),Hand=(118,394,977),
   LeftEye=(13.88,94.5,948.1),RightEye=(-13.88,94.5,948.1))
 PIECES={'veste':'Track jacket','tee':'Cotton tee','pantalon':'Cargo joggers','chaussure':'Shoes'};MIROIR=('chaussure',);DOUBLE=('Track jacket','Cotton tee');LISSE={'veste':14,'tee':6,'pantalon':10,'chaussure':4}

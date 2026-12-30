@@ -21,6 +21,11 @@ test('GHJU : clignement, sourire et sourcils restent pilotables',()=>{
  for(const n of ['eyeBlinkLeft','eyeBlinkRight','mouthSmile','browDownLeft','browDownRight','browInnerUp'])assert.ok(noms.includes(n),n);
 });
 
+test('GHJU : l’entraînement change encore la silhouette civile',()=>{
+ const s=lire('lylu-civil-hideout.js').toString('utf8');
+ assert.match(s,/if\(ghju&&planche\)\{const \{set,fitted\}=createLyluCivilShape\(T,visual,\{force:\.55\}\)/);assert.doesNotMatch(s,/set\(\)\{\},fitted:true/);
+});
+
 test('casque retiré : la même tête sur les tenues 1 à 6 et dans l’épilogue, avec un secours',async()=>{
  const {aTete}=await import('../dist/hero-head.js');assert.equal(aTete('ghju'),true);
  const j=glb('assets/heroes/ghju-tete-v6.glb'),noms=j.meshes[0].extras.targetNames;

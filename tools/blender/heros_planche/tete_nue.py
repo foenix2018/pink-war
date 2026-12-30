@@ -15,7 +15,10 @@ for m in j['meshes']:
         n=j['materials'][p['material']]['name']
         if n not in('Skin','Hair','Eyes','Eyelashes','Teeth','Tongue','Mouth'):continue
         v=lit(p['attributes']['POSITION']);t=lit(p['indices']).reshape(-1,3).astype(int);k=((v[t][:,:,1].min(1)>O[1]-coupe)&(np.abs(v[t][:,:,0]).max(1)<.2)) if n=='Skin' else np.ones(len(t),bool)
-        u,i=np.unique(t[k],return_inverse=True);L.append((p['material'],n,v[u]-O,lit(p['attributes']['NORMAL'])[u],lit(p['attributes']['TEXCOORD_0'])[u],i.reshape(-1,3),[lit(p['targets'][tn.index(c)]['POSITION'])[u] for c in VOIX] if p.get('targets') else None))
+        u,i=np.unique(t[k],return_inverse=True)
+        if n=='Skin' and len(sys.argv)>4:   # bas du cou resserré : il reste sous le col des tenues (argv[4] = retrait)
+            y_=O[1]-v[:,1];bas=np.clip((y_-.045)/.05,0,1);bas=bas*bas*(3-2*bas)*float(sys.argv[4])*(np.abs(v[:,0])<.09);q_=(y_>.05)&(y_<.11);cz=(v[q_,2].min()+v[q_,2].max())/2+.012;v=v.copy();v[:,0]*=1-bas*.6;v[:,2]+=(cz-v[:,2])*bas
+        L.append((p['material'],n,v[u]-O,lit(p['attributes']['NORMAL'])[u],lit(p['attributes']['TEXCOORD_0'])[u],i.reshape(-1,3),[lit(p['targets'][tn.index(c)]['POSITION'])[u] for c in VOIX] if p.get('targets') else None))
 im=[(i['name'],bytes(g.b[j['bufferViews'][i['bufferView']]['byteOffset']:][:j['bufferViews'][i['bufferView']]['byteLength']])) for i in j['images']];mats=[json.loads(json.dumps(j['materials'][l[0]])) for l in L]
 j['accessors']=[];j['bufferViews']=[];g.b=bytearray();j.pop('skins');j.pop('animations');j['images']=[];T0=j['textures'];j['textures']=[];re={}
 def tex(t):

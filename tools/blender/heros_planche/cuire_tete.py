@@ -1,6 +1,6 @@
 # atlas « peau + cheveux » 2048 : tête (dépliage d'origine, visage agrandi), cou, gorge, queue-de-cheval, mains
 import sys,cv2,numpy as np,importlib
-sys.path.insert(0,'.');sys.path.insert(0,'/home/user/pink-war/tools/blender/lylu_visage')
+sys.path.insert(0,'.');sys.path.insert(0,'../lylu_visage')
 from vol import *;from isl import islands
 from scipy.interpolate import PchipInterpolator
 nom=sys.argv[1];H=importlib.import_module(nom+'_tete');D=np.load(nom+'-tete.npz');Z=2048
@@ -23,13 +23,15 @@ for _ in range(40):
 # ombrage du visage adouci (lumière diffusée par la peau) ; nez et lèvres gardent plus de relief
 from vol import ss
 xa=np.abs(x[:,0]);md_=(1-ss(925,960,x[:,2]))*ss(262,290,x[:,1])*(1-ss(535,560,x[:,1]))*.72;nz_=(1-ss(26,40,xa))*ss(360,380,x[:,1])*(1-ss(425,440,x[:,1]));lv_=np.exp(-(xa/50)**4-((x[:,1]-468)/20)**4);md_=md_*(1-.45*nz_)*(1-.4*lv_);Ns=Ns[wi];Ns/=np.maximum(np.linalg.norm(Ns,axis=1,keepdims=True),1e-9);N=N*(1-md_[:,None])+Ns*md_[:,None];N/=np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-9)
-nq=(x[t][:,:,1].min(1)>547)&(x[t][:,:,2].max(1)>965);print('nuque retirée',nq.sum());t=t[~nq];P=[('Peau',x,N,t,nu/Z)]
+nq=(x[t][:,:,1].max(1)>H.COUPE_COU) if hasattr(H,'COUPE_COU') else (x[t][:,:,1].min(1)>547)&(x[t][:,:,2].max(1)>965);print('nuque retirée',nq.sum());t=t[~nq];P=[('Peau',x,N,t,nu/Z)]
 # gorge : prolonge le cou sous le t-shirt
 def nappe(fn,nu_,nv,box):
     a,b=np.meshgrid(np.linspace(0,1,nu_),np.linspace(0,1,nv),indexing='ij');v=fn(a.ravel(),b.ravel());i=(np.arange(nu_-1)[:,None]*nv+np.arange(nv-1)).ravel();T=np.concatenate([np.stack([i,i+nv,i+nv+1],1),np.stack([i,i+nv+1,i+1],1)])
     n=np.cross(v[T[:,1]]-v[T[:,0]],v[T[:,2]]-v[T[:,0]]);N=np.zeros_like(v);[np.add.at(N,T[:,k],n) for k in range(3)];N/=np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-9);return v,N,T,np.stack([(box[0]+a.ravel()*box[2])/Z,(box[1]+b.ravel()*box[3])/Z],1)
 X0=H.LARG+40;W=2028-X0;v,n_,T,u=nappe(H.gorge,26,12,(X0,530,W,170));
-if n_[:,2].mean()>0:n_=-n_;T=T[:,::-1]
+if ((n_[:,::2]*(v-v.mean(0))[:,::2]).sum(1).mean()<0 if nom=='lylu' else n_[:,2].mean()>0):n_=-n_;T=T[:,::-1]
+if hasattr(H,'normales_cou'):
+    n_=H.normales_cou(v);nc=H.normales_cou(x);w_=np.maximum(ss(530,543,x[:,1]),H.raccord_cou(x) if hasattr(H,'raccord_cou') else 0)[:,None];N_=N*(1-w_)+nc*w_;N_/=np.maximum(np.linalg.norm(N_,axis=1,keepdims=True),1e-9);P[0]=(P[0][0],x,N_,P[0][3],P[0][4])
 P.append(('Peau',v,n_,T,u))
 for i,(v,n_,T,u) in enumerate(H.fond_oreille(D)):P.append(('Peau',v,n_,T,(u*[60,60]+[X0+380+i*70,440])/Z))
 if 'Coins|x' in D.files:
@@ -54,7 +56,7 @@ for ip,(m,*_) in enumerate(P):
     ys,xs=np.where(M==ip)
     if not len(ys):continue
     p=A[ys,xs,:3];nn=A[ys,xs,3:];nn=nn/np.maximum(np.linalg.norm(nn,axis=1,keepdims=True),1e-6);c,r=H.couleur(m,p,nn,V,lambda I,u,v:lin(sm(I,u,v)));out[ys,xs]=c;rug[ys,xs]=r
-from tresse import L as LT
+LT=__import__('tresse').L
 H.queue(out,rug,M,(X0,1010,W,1028),LT[-1],Z) if hasattr(H,'queue') else None
 H.mains(out,rug,M,nom,(X0,720,W,280)) if hasattr(H,'mains') else None
 K=M>=0

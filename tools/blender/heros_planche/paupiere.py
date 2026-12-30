@@ -56,6 +56,17 @@ ax_=np.abs(U[:,0]);hl=H.HL(np.clip(U[:,2],700,1200))-U[:,1]
 passe(ss(2,22,hl),60,True);passe(ss(8,30,hl),5,False)          # crâne : arrondi continu
 passe(ss(26,34,ax_)*(1-ss(86,98,ax_))*ss(362.5,368,U[:,1])*(1-ss(392,408,U[:,1]))*(U[:,2]<880),14,False)   # poche sous l'œil
 passe(ss(92,99,ax_)*ss(905,925,U[:,2])*(1-ss(950,957,U[:,2]))*ss(312,322,U[:,1])*(1-ss(405,416,U[:,1])),10,False)   # devant l'oreille
+if nom=='lylu':
+    NB0=len(np.unique(D['src']))
+    # commissures, dessous du menton et cou : plis effacés ; dents en retrait (bouche fermée)
+    passe(ss(14,6,np.hypot(ax_-52,(U[:,1]-474)*.8))*(U[:,2]<880),18,False)
+    passe(ss(505,522,U[:,1])*(1-ss(690,715,U[:,1]))*ss(792,815,U[:,2])*(1-ss(930,960,U[:,2])),60,True)
+    U[:,1]+=3.4*np.exp(-(U[:,0]/25)**4)*np.exp(-((U[:,1]-466)/9)**2)*(U[:,2]<850)-2.2*np.exp(-((ax_-45)/9)**2)*np.exp(-((U[:,1]-472)/10)**2)*(U[:,2]<870)
+    U[:,2]-=15*np.exp(-(U[:,0]/52)**4)*ss(476,500,U[:,1])*(1-ss(526,540,U[:,1]))*(1-ss(800,860,U[:,2]))
+    U[:,2]+=5*np.exp(-(U[:,0]/24)**2)*np.exp(-((U[:,1]-409)/17)**2)*(U[:,2]<800)
+    passe(ss(56,72,ax_)*(1-ss(102,112,ax_))*ss(474,490,U[:,1])*(1-ss(522,534,U[:,1])),20,False)
+    U=H.oreille2(U,W_,int((D['src'][:len(np.unique(D['src']))]==np.unique(D['src'])).sum()) if 0 else NB0,D['src'],ar);dO=np.hypot((U[:,2]-986)/42,(U[:,1]-394)/58);passe(ss(1.15,1.4,dO)*(1-ss(2.2,2.8,dO))*ss(80,100,ax_),16,False);U=H.pose_cou(U);passe(ss(505,520,U[:,1])*(1-ss(532,545,U[:,1]))*ss(780,800,U[:,2])*(1-ss(985,1010,U[:,2])),10,False);U=H.pose_cou(U)
+    for q in('Teeth','Tongue'):D[q+'|x']=D[q+'|x']+[0,0,13.]
 X=U[W_];D['Skin|x']=X;arbre=None
 g=np.random.default_rng(7);P=[];Q=[];S_=[];b=0;arbre=cKDTree(X);SEG=5
 def zpeau(x,y):return float(ZB[int(np.clip((y-328)/.25,0,ZB.shape[0]-1)),int(np.clip((x-20)/.25,0,ZB.shape[1]-1))])
@@ -75,7 +86,7 @@ cv=np.concatenate([CO[0][0],CO[1][0]]);ct=np.concatenate([CO[0][1],CO[1][1]+len(
 for haut,n,x0,x1 in((1,92,35.,82.5),(0,40,42.,80.)):
     for i in range(n):
         u=(i+g.uniform(.2,.8))/n;x=x0+(x1-x0)*u;f=fh if haut else fb;y=float(f(x));o=racine(x,y,haut);ev=np.interp(u,[0,.35,1],[-.45,.05,1.0])+g.normal()*.07
-        L=(np.interp(u,[0,.3,.75,1],[3.2,6.,8.6,7.2]) if haut else np.interp(u,[0,.5,1],[1.6,2.8,3.4]))*g.uniform(.82,1.1);d0=np.array([ev*.55,.10 if haut else .35,-1.]);d0/=np.linalg.norm(d0);up=np.array([ev*.55,-1.05 if haut else .55,.12])
+        L=(np.interp(u,[0,.3,.75,1],[3.2,6.,8.6,7.2]) if haut else np.interp(u,[0,.5,1],[1.6,2.8,3.4]))*g.uniform(.82,1.1)*(.72 if nom=='lylu' else 1.);d0=np.array([ev*.55,.10 if haut else .35,-1.]);d0/=np.linalg.norm(d0);up=np.array([ev*.55,-1.05 if haut else .55,.12])
         t=np.linspace(0,1,SEG)[:,None];cc=o+L*(d0*t*.85+up*t**2*.62);tg=np.array([1,float(f.derivative()(x)),0]);tg/=np.linalg.norm(tg);w=((.21 if haut else .13)*(1-t**1.6)+.03);P+=[cc-tg*w,cc+tg*w];S_+=[haut]*(2*SEG)
         for k in range(SEG-1):Q+=[(b+k,b+SEG+k,b+SEG+k+1),(b+k,b+SEG+k+1,b+k+1)]
         b+=2*SEG

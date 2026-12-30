@@ -4,7 +4,9 @@
 // d'entraînement. Un seul champ de déplacement pour la peau et les tissus : les couches ne peuvent pas se croiser.
 const smooth=(a,b,x)=>{const u=Math.max(0,Math.min(1,(x-a)/(b-a)));return u*u*(3-2*u);};
 const bell=(a,peak,b,x)=>smooth(a,peak,x)*(1-smooth(peak,b,x));
-const classOf=name=>/^(Oversized tee|Tee rib|Cargo joggers|Jogger rib|Skin)$/.test(name)?1:0;
+// Modèles d'après planche (lylu-civil-v11, ghju-civil-v6) : une géométrie par matière. Le champ est le même pour toutes, et les
+// hauteurs sont ramenées à celles du corps de réglage par la hauteur du cou.
+const classOf=name=>/^(Oversized tee|Tee rib|Cargo joggers|Jogger rib|Skin|Track jacket|Cotton tee)$/.test(name)?1:0,NECK=1.556;
 // Dos du t-shirt à hauteur d'omoplates sur le modèle qui a servi à régler le râtelier d'armes (V7).
 const RACK_BACK=-.1335,BLADE=1.32;
 
@@ -18,28 +20,31 @@ function joints(T,mesh){
  return out;
 }
 
-function build(T,meshes){
+function build(T,meshes,force=1){
  const mesh=meshes[0],{position,skinIndex,skinWeight}=mesh.geometry.attributes,count=position.count;
  const J=joints(T,mesh),need=['Pelvis','Chest','Neck','Head',...['L','R'].flatMap(s=>['UpperArm_','ForeArm_','Hand_','Thigh_','Shin_','Foot_'].map(n=>n+s))];
  if(need.some(n=>!J.has(n)))return null;
+ const k0=NECK/J.get('Neck').at.y,ky=Math.abs(k0-1)<.005?1:k0;
  const kind=new Uint8Array(count),tee=new Uint8Array(count);
  for(const m of meshes){
-  if(!classOf(m.material.name))continue;const index=m.geometry.index,cloth=/tee/i.test(m.material.name);
+  if(!classOf(m.material.name))continue;const index=m.geometry.index,cloth=/tee|jacket/i.test(m.material.name);
   for(let n=0;n<(index?.count??count);n++){const i=index?index.getX(n):n;kind[i]=1;if(cloth)tee[i]=1;}
  }
  const family=new Map(),tag=(name,f)=>{const j=J.get(name);if(j)family.set(j.index,f);};
  const FAMS=['arm','fore','thigh','shin'],NAMES=['UpperArm_','ForeArm_','Thigh_','Shin_'],ENDS=['ForeArm_','Hand_','Shin_','Foot_'];
  const limb=(a,b)=>{const A=J.get(a).at,u=J.get(b).at.clone().sub(A),L=u.length();return {A,u:u.divideScalar(L),L};},axes={};
  for(const s of ['L','R'])NAMES.forEach((n,k)=>{tag(n+s,FAMS[k]+s);axes[FAMS[k]+s]=limb(n+s,ENDS[k]+s);});
+ // Mains et doigts : jamais déformés, même quand la pose de repos les amène à hauteur de poitrine.
+ for(const [name,j] of J)if(/^(Hand_|LeftHand|RightHand)/.test(name))family.set(j.index,'hand');
  tag('Neck','neck');tag('Head','head');axes.neck=limb('Neck','Head');
  const inverse=mesh.bindMatrixInverse.clone(),v=new T.Vector3(),r=new T.Vector3(),d=new T.Vector3(),L=new T.Matrix3().setFromMatrix4(inverse);
  const indices=[],D=[];let blade=0;
  for(let i=0;i<count;i++){
   if(!kind[i])continue;
   v.fromBufferAttribute(position,i).applyMatrix4(mesh.bindMatrix);
-  const {x,y,z}=v,share={};let limbs=0;
+  const x=v.x*ky,y=v.y*ky,z=v.z*ky,share={};let limbs=0;
   for(let k=0;k<4;k++){const f=family.get(skinIndex.getComponent(i,k));if(f){const w=skinWeight.getComponent(i,k);share[f]=(share[f]||0)+w;limbs+=w;}}
-  if(tee[i]&&Math.abs(y-BLADE)<.012&&Math.abs(x)<.14)blade=Math.min(blade,z);
+  if(tee[i]&&Math.abs(y-BLADE)<.012&&Math.abs(x)<.14)blade=Math.min(blade,v.z);
   d.set(0,0,0);
   const torso=Math.max(0,1-limbs);
   if(torso>0){
@@ -48,18 +53,19 @@ function build(T,meshes){
    d.x+=torso*Math.sign(x)*.015*chest*smooth(.03,.15,Math.abs(x));
    d.z+=torso*(z>0?.008*bell(1.22,1.37,1.48,y):-.008*chest)*smooth(0,.07,Math.abs(z));
    d.y+=torso*.008*bell(.04,.11,.19,Math.abs(x))*bell(1.43,1.51,1.60,y);
+   d.divideScalar(ky);
   }
   for(const f in share){
    const ax=axes[f];if(!ax)continue;
-   r.set(x,y,z).sub(ax.A);const along=r.dot(ax.u),t=along/ax.L;r.addScaledVector(ax.u,-along);
+   r.copy(v).sub(ax.A);const along=r.dot(ax.u),t=along/ax.L;r.addScaledVector(ax.u,-along);
    const k=f.startsWith('arm')?.11*smooth(-.35,.15,t)*(1-.7*smooth(.6,1.02,t)):f.startsWith('fore')?.10*bell(-.05,.28,.92,t):
     f.startsWith('thigh')?.05*bell(-.08,.35,.95,t):f.startsWith('shin')?.05*bell(-.02,.25,.70,t):.08*(1-smooth(.05,.5,t));
    d.addScaledVector(r,k*share[f]);
   }
-  if(d.lengthSq()<1e-12)continue;
+  d.multiplyScalar(force);if(d.lengthSq()<1e-12)continue;
   d.applyMatrix3(L);indices.push(i);D.push(d.x,d.y,d.z);
  }
- return {base:position,indices:Uint32Array.from(indices),grow:Float32Array.from(D),back:{rest:blade,training:-.008*bell(1.08,1.36,1.52,BLADE)}};
+ return {base:position,indices:Uint32Array.from(indices),grow:Float32Array.from(D),back:{rest:blade,training:-.008*force/ky*bell(1.08,1.36,1.52,BLADE)}};
 }
 
 // Smooth normals after training: the relief of the added volumes has to catch the light.
@@ -91,14 +97,14 @@ function normalUpdater(list,source,indices){
 }
 
 /** Same interface as createAthleticShape: set(progress 0..1), snapshot(), dispose(). */
-export function createLyluCivilShape(T,root){
+export function createLyluCivilShape(T,root,{force=1}={}){
  const meshes=[];root.traverse(o=>{if(o.isSkinnedMesh&&!o.userData.heroAuthoring)meshes.push(o);});
  const groups=new Map();
  for(const m of meshes){const p=m.geometry.attributes.position;if(!groups.has(p))groups.set(p,[]);groups.get(p).push(m);}
  const shapes=[];
  for(const [source,list] of groups){
-  if(!list.some(m=>m.material.name==='Oversized tee'))continue;
-  const shape=build(T,list);if(!shape)continue;
+  if(!list.some(m=>classOf(m.material.name)))continue;
+  const shape=build(T,list,force);if(!shape)continue;
   shape.list=list;shape.source=source;shapes.push(shape);
  }
  let progress=0;
@@ -122,6 +128,6 @@ export function createLyluCivilShape(T,root){
   }
  }
  // Gameplay faces -Z, so the bind-frame back (-Z) is +Z there: a flatter back brings the rack closer.
- const backShift=(level=progress)=>{const b=shapes[0]?.back;return b?-(b.rest+b.training*level-RACK_BACK):0;};
+ const backShift=(level=progress)=>{const b=shapes.find(s=>s.back.rest<0)?.back;return b?-(b.rest+b.training*level-RACK_BACK):0;};
  return {set,backShift,fitted:shapes.length>0,snapshot:()=>({progress,vertices:shapes.reduce((n,s)=>n+s.indices.length,0),fitted:shapes.length>0}),dispose(){}};
 }

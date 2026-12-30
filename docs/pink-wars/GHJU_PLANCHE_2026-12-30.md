@@ -15,7 +15,7 @@ l'intègre comme ça » et « les ombres sont très marquées et assombrissent l
 ## Règles
 - Ne pas remettre d'ombre peinte dans `ghju-peau` : elle s'ajoute à celle du moteur et creuse le regard.
 - `lylu-civil-hideout.js` reconnaît ces modèles au nœud `<id>-visage` : ni portrait rapporté, ni volumes de musculation dessus.
-  Conséquence : l'entraînement ne change plus la silhouette civile de GHJU.
+  L'entraînement garde son effet sur la silhouette civile (`lylu-civil-fit.js`, force 0,55).
 - Pour régénérer : `tools/blender/heros_planche/LISEZMOI.md`.
 
 ## Non vérifié
