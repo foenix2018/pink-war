@@ -1194,7 +1194,7 @@ Image 3 jointe : LYLU, 13 ans. Garde ce visage, rajeuni à l'âge indiqué.
 Image 4 jointe : Tony. Garde exactement ce visage.
 
 Lieu : Vestiaire de la caserne, casiers sombres, porte rouge au fond. Une lampe d'établi au tout premier plan.
-Cadrage : Plan large, caméra posée au ras de l'établi, la lampe énorme et floue à droite.
+Cadrage : Plan large, caméra posée au ras de l'établi, la lampe énorme et floue au centre bas.
 Action : Au fond, petits et de dos, GHJU, Tony et LYLU sortent. GHJU, la dernière, se retourne vers la lampe restée allumée.
 Lumière : Seul le cône chaud de la lampe éclaire, le reste est noir.
 Émotion : Un espoir qu'on laisse derrière soi.
