@@ -3,7 +3,7 @@
 import {chromium} from '/opt/node22/lib/node_modules/playwright/index.mjs';import {mkdirSync} from 'node:fs';
 const [,,hero='ghju',mode='pc',port='4173',dos='parcours',q='low']=process.argv;mkdirSync(dos,{recursive:true});const J=[],t0=Date.now(),s=()=>((Date.now()-t0)/1000).toFixed(0)+' s',tel=mode==='iphone';
 const b=await chromium.launch({args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--ignore-gpu-blocklist','--enable-unsafe-swiftshader']});
-const pg=await b.newPage(tel?{viewport:{width:660,height:308},isMobile:true,hasTouch:true,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'}:{viewport:{width:800,height:450}});
+const pg=await b.newPage(tel?{viewport:{width:852,height:393},isMobile:true,hasTouch:true,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'}:{viewport:{width:800,height:450}});
 pg.setDefaultTimeout(90000);pg.on('response',r=>r.status()>=400&&J.push(r.status()+' '+r.url().split('/').pop()));pg.on('console',m=>m.type()==='error'&&J.push(m.text().slice(0,900)));pg.on('pageerror',e=>J.push('ERREUR '+e.message.slice(0,300)));pg.on('crash',()=>{console.log(s(),'PAGE PLANTÉE');process.exit(2);});
 await pg.goto(`http://localhost:${port}/niveau8.html?debug=1&avert=0&character=${hero}`+(tel?'':'&quality='+q),{waitUntil:'domcontentloaded'});
 const D=(f,a)=>pg.evaluate(f,a);let ok=false;
