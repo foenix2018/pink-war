@@ -419,7 +419,8 @@ Mains justes à cinq doigts, posées sur les choses sans jamais les traverser, c
 ### 12-veille_pere · Encore une séance
 
 - **À joindre, dans l'ordre :** 12-veille_pere.jpg ; portrait-carla (ton portrait) ; portrait-pere (ton portrait)
-- **Entendu pendant l'image :** Pour Carla, il recommençait. Encore, et encore. (GHJU, plus tard) Je sais qu’il l’aimait. Je crois aussi qu’il ne savait plus s’arrêter. (GHJU, plus tard)
+- **Entendu pendant l'image :** Un soir, il a gardé Carla plus longtemps que nous. (GHJU, plus tard) Elle dormait. Lui, il ne la quittait pas des yeux. (GHJU, plus tard)
+- **À surveiller :** Ne rien expliquer : ni seringue, ni appareil branché, ni signe de maladie.
 
 ```text
 Crée une image panoramique 21:9.
@@ -430,7 +431,7 @@ Image 1 jointe : modèle de cadrage. Reprends la place de la caméra, du décor 
 Image 2 jointe : Carla, 8 ans. Garde exactement ce visage.
 Image 3 jointe : Le père. Garde exactement ce visage.
 
-Lieu : Le même fauteuil d'examen, un autre soir, laboratoire vide.
+Lieu : Le même fauteuil d'examen, le soir, laboratoire vide.
 Cadrage : Plan moyen de trois quarts. Carla assise, à gauche, jambes pendantes, le père à genoux à droite.
 Action : Carla, épuisée, somnole presque, une main posée sur le fauteuil. Le père tient son autre main dans les siennes et la regarde sans pouvoir s'arrêter.
 Lumière : Une seule lampe allumée, bords de l'image très sombres, teinte vert-gris.
@@ -439,6 +440,8 @@ Lumière : Une seule lampe allumée, bords de l'image très sombres, teinte vert
 Personnages :
 - Carla, 8 ans, la plus petite : cheveux châtains en queue-de-cheval basse, grands yeux bruns, joues rondes, t-shirt bleu ciel sur des manches longues écrues, pantalon gris clair.
 - Le père, 45 ans : cheveux brun foncé courts, visage fin et fatigué, barbe de deux jours, pull vert olive sous un gilet écru à poches, pantalon brun.
+
+Important : Ne rien expliquer : ni seringue, ni appareil branché, ni signe de maladie.
 
 Mains justes à cinq doigts, posées sur les choses sans jamais les traverser, coudes légèrement pliés, épaules relâchées. Personne ne regarde l'objectif. Garder le bas de l'image calme et assez sombre pour les sous-titres, et le sujet important au centre. Aucun texte lisible, aucun logo, aucun sous-titre, aucun filigrane.
 ```
@@ -651,7 +654,7 @@ Image 2 jointe : GHJU, 14 ans. Garde ce visage, rajeuni à l'âge indiqué.
 Image 3 jointe : LYLU, 13 ans. Garde ce visage, rajeuni à l'âge indiqué.
 Image 4 jointe : Tony. Garde exactement ce visage.
 
-Lieu : Façade d'une caserne de pompiers de béton et de brique, portes de garage rouges, ambulance blanche à damier vert garée à droite, cour mouillée.
+Lieu : Façade d'une caserne de pompiers de béton et de brique, portes de garage rouges, l'ambulance 07 garée à droite, blanche à damier vert, cour mouillée.
 Cadrage : Plan large en légère contre-plongée, bâtiment en diagonale, personnages petits.
 Action : Tony attend devant l'entrée éclairée, une main levée en salut. GHJU et LYLU avancent vers lui, vus de dos, un sac à la main.
 Lumière : Nuit qui tombe, dernière bande violette dans le ciel, lumière chaude sortant du garage.
@@ -774,7 +777,7 @@ Illustration cinématographique réaliste, dans l'esprit d'une peinture de conce
 Image 1 jointe : modèle de cadrage. Reprends la place de la caméra, du décor et des personnages, pas son aspect 3D, ni ses visages, ni la raideur des poses.
 Image 2 jointe : Carla, 8 ans. Garde exactement ce visage.
 
-Lieu : L'arrière de l'ambulance, vu de l'extérieur, vitre encadrée de noir.
+Lieu : L'arrière de l'ambulance des Tilleuls, vu de l'extérieur : carrosserie blanche lisse à fine bande bleue, sans damier, vitre encadrée de noir.
 Cadrage : Gros plan sur la vitre arrière, Carla cadrée poitrine derrière le verre.
 Action : Carla, fiévreuse, enveloppée dans une couverture, pose la paume à plat contre la vitre et cherche quelqu'un du regard. Un peu de buée autour des doigts.
 Lumière : Petite lampe intérieure chaude derrière elle, nuit froide et reflets de la caserne sur le verre.
@@ -791,7 +794,7 @@ Mains justes à cinq doigts, posées sur les choses sans jamais les traverser, c
 ### 25-depart · Trop tard
 
 - **À joindre, dans l'ordre :** 25-depart.jpg ; ghju-visage.jpg ; lylu-visage.jpg
-- **Entendu pendant l'image :** Quand j’ai levé la main, elle était déjà trop loin pour la voir. (GHJU, plus tard)
+- **Entendu pendant l'image :** Quand j’ai levé la main, l’ambulance des Tilleuls était déjà trop loin. (GHJU, plus tard)
 - **À surveiller :** Au poignet gauche de GHJU, le fil rose tressé.
 
 ```text
@@ -803,7 +806,7 @@ Image 1 jointe : modèle de cadrage. Reprends la place de la caméra, du décor 
 Image 2 jointe : GHJU, 14 ans. Garde ce visage, rajeuni à l'âge indiqué.
 Image 3 jointe : LYLU, 13 ans. Garde ce visage, rajeuni à l'âge indiqué.
 
-Lieu : La salle de garde, de dos, grande vitre sur la cour. Dehors, l'ambulance s'éloigne.
+Lieu : La salle de garde, de dos, grande vitre sur la cour. Dehors, l'ambulance des Tilleuls s'éloigne, blanche à fine bande bleue. L'ambulance 07, à damier vert, reste garée sur le côté.
 Cadrage : Plan large, GHJU au centre, LYLU à droite, l'ambulance petite au fond.
 Action : GHJU vient de lever la main pour répondre, paume ouverte près de la vitre. L'ambulance est déjà loin.
 Lumière : Feux arrière rouges sur le sol mouillé, intérieur sombre.
@@ -821,6 +824,7 @@ Mains justes à cinq doigts, posées sur les choses sans jamais les traverser, c
 ### 26-route_seule · L’ambulance dans la nuit
 
 - **À joindre, dans l'ordre :** 26-route_seule.jpg
+- **Entendu pendant l'image :** « Caserne 07, ici VEILLE-4. On est en route. » (MÈRE, À LA RADIO) VEILLE-4, c’était maman. Quatre, comme nous. (GHJU, plus tard)
 - **À surveiller :** Personne de visible. Pas d'accident, pas de fumée.
 
 ```text
@@ -831,7 +835,7 @@ Illustration cinématographique réaliste, dans l'esprit d'une peinture de conce
 Image 1 jointe : modèle de cadrage. Reprends la place de la caméra, du décor et des personnages, pas son aspect 3D, ni ses visages, ni la raideur des poses.
 
 Lieu : Une route vide de Vesper la nuit, chaussée humide, bâtiments éteints.
-Cadrage : Plan large, ambulance blanche à damier vert de trois quarts avant, au milieu de l'image, beaucoup de noir autour.
+Cadrage : Plan large, l'ambulance des Tilleuls, blanche à fine bande bleue, de trois quarts avant, au milieu de l'image, beaucoup de noir autour.
 Action : L'ambulance roule seule. Très haut, un minuscule point rouge dans le ciel.
 Lumière : Phares blancs qui percent une brume légère, nuit bleu profond.
 Émotion : Une solitude inquiète, sans rien expliquer.
@@ -930,7 +934,7 @@ Mains justes à cinq doigts, posées sur les choses sans jamais les traverser, c
 ### 30-ghju_evac · GHJU fait monter les gens
 
 - **À joindre, dans l'ordre :** 30-ghju_evac.jpg ; ghju-visage.jpg
-- **Entendu pendant l'image :** « Par ici ! Il reste de la place ! » (GHJU) J’ai compté les gens qui montaient. J’attendais deux petites filles. (GHJU, plus tard)
+- **Entendu pendant l'image :** « Par ici ! Il reste de la place dans la 07 ! » (GHJU) J’ai compté les gens qui montaient. J’attendais deux petites filles. (GHJU, plus tard)
 - **À surveiller :** Des passants inconnus, pas ses parents ni ses sœurs. Au poignet gauche de GHJU, le fil rose tressé.
 
 ```text
@@ -941,7 +945,7 @@ Illustration cinématographique réaliste, dans l'esprit d'une peinture de conce
 Image 1 jointe : modèle de cadrage. Reprends la place de la caméra, du décor et des personnages, pas son aspect 3D, ni ses visages, ni la raideur des poses.
 Image 2 jointe : GHJU, 14 ans. Garde ce visage, rajeuni à l'âge indiqué.
 
-Lieu : La cour de la caserne en alerte, arrière de l'ambulance ouvert.
+Lieu : La cour de la caserne en alerte, arrière de l'ambulance 07 ouvert, blanche à damier vert.
 Cadrage : Plan moyen large par-dessus l'épaule de GHJU, à gauche au premier plan.
 Action : GHJU, de dos, fait signe d'avancer avec un bras plié. Une femme, un homme et un enfant montent dans l'ambulance. Elle cherche quelqu'un parmi eux.
 Lumière : Rouge d'alarme dans la cour, blanc chaud à l'intérieur du véhicule, fumée légère.
@@ -1102,7 +1106,7 @@ Mains justes à cinq doigts, posées sur les choses sans jamais les traverser, c
 ### 38-attente · Ils attendent
 
 - **À joindre, dans l'ordre :** 38-attente.jpg ; ghju-visage.jpg ; lylu-visage.jpg
-- **Entendu pendant l'image :** « On attend encore un peu. » (LYLU) On a attendu jusqu’à ce qu’il fasse jour. (GHJU, plus tard)
+- **Entendu pendant l'image :** « On attend encore un peu. » (LYLU) On a attendu. Personne n’est venu. (GHJU, plus tard)
 - **À surveiller :** Personne d'autre dans l'image. Au poignet gauche de GHJU, le fil rose tressé.
 
 ```text
@@ -1117,7 +1121,7 @@ Image 3 jointe : LYLU, 13 ans. Garde ce visage, rajeuni à l'âge indiqué.
 Lieu : Devant la caserne vide, muret de béton, débris au sol.
 Cadrage : Plan large frontal, les deux enfants petits, au centre bas.
 Action : Assis côte à côte sur le muret, avant-bras sur les genoux, épaules qui se touchent. Ils fixent la route.
-Lumière : Aube grise et mauve, brume légère, froid.
+Lumière : Nuit qui finit, bleu-gris très sombre, brume légère, froid. Pas encore d'aube.
 Émotion : Attendre quelqu'un qui ne viendra pas.
 
 Personnages :
@@ -1132,8 +1136,8 @@ Mains justes à cinq doigts, posées sur les choses sans jamais les traverser, c
 ### 39-drone · Ce qui a quitté la ville
 
 - **À joindre, dans l'ordre :** 39-drone.jpg
-- **Entendu pendant l'image :** Ce matin-là, quelque chose a quitté la ville. On n’a pas levé les yeux. (GHJU, plus tard)
-- **À surveiller :** Les capsules restent fermées : on ne voit pas les sphères.
+- **Entendu pendant l'image :** Avant l’aube, quelque chose a quitté la ville. On n’a pas levé les yeux. (GHJU, plus tard)
+- **À surveiller :** On ne doit rien deviner de ce qu'il transporte : ni sphère, ni capsule, ni lumière bleue.
 
 ```text
 Crée une image panoramique 21:9.
@@ -1142,13 +1146,13 @@ Illustration cinématographique réaliste, dans l'esprit d'une peinture de conce
 
 Image 1 jointe : modèle de cadrage. Reprends la place de la caméra, du décor et des personnages, pas son aspect 3D, ni ses visages, ni la raideur des poses.
 
-Lieu : Au-dessus d'une avenue de Vesper au petit matin, arbres et ponts en silhouette.
+Lieu : Au-dessus d'une avenue de Vesper avant l'aube, arbres et ponts en silhouette.
 Cadrage : Plan large en contre-plongée, le drone au centre.
-Action : Un grand drone de transport clair à quatre rotors emporte sous lui deux capsules rondes fermées, l'une avec un filet rose, l'autre avec un filet bleu.
-Lumière : Aube orange et noire, feux roses du drone.
-Émotion : Un mystère discret, presque une naissance.
+Action : Un grand drone de transport clair à quatre rotors emporte sous lui une soute grise, longue et fermée.
+Lumière : Nuit bleu sombre, seulement les feux roses du drone et une faible lueur de ville.
+Émotion : Un mystère discret.
 
-Important : Les capsules restent fermées : on ne voit pas les sphères.
+Important : On ne doit rien deviner de ce qu'il transporte : ni sphère, ni capsule, ni lumière bleue.
 
 Mains justes à cinq doigts, posées sur les choses sans jamais les traverser, coudes légèrement pliés, épaules relâchées. Personne ne regarde l'objectif. Garder le bas de l'image calme et assez sombre pour les sous-titres, et le sujet important au centre. Aucun texte lisible, aucun logo, aucun sous-titre, aucun filigrane.
 ```
@@ -1166,7 +1170,7 @@ Illustration cinématographique réaliste, dans l'esprit d'une peinture de conce
 
 Image 1 jointe : modèle de cadrage. Reprends la place de la caméra, du décor et des personnages, pas son aspect 3D, ni ses visages, ni la raideur des poses.
 
-Lieu : La place devant la caserne au lever du jour, brume, robots d'ORDRE alignés.
+Lieu : La place devant la caserne juste avant le jour, brume, robots d'ORDRE alignés.
 Cadrage : Plan large, six habitants de dos en ligne au premier plan, robots massifs face à eux dans la brume.
 Action : Personne ne bouge. Hommes, femmes et un enfant regardent une grande lueur au-dessus des robots.
 Lumière : Lumière magenta puissante qui noie tout, silhouettes sombres.
@@ -1214,7 +1218,7 @@ Mains justes à cinq doigts, posées sur les choses sans jamais les traverser, c
 ### 42-epave · Le drone tombé
 
 - **À joindre, dans l'ordre :** 42-epave.jpg ; ghju-visage.jpg ; ghju-corps.jpg ; lylu-visage.jpg ; lylu-corps.jpg
-- **Entendu pendant l'image :** « On dirait un drone de maintenance. » (GHJU) « Attends. Il y a encore quelque chose dedans. » (LYLU)
+- **Entendu pendant l'image :** « C’est un drone d’ORDRE. » (GHJU) « Attends. Il y a encore quelque chose dedans. » (LYLU)
 - **À surveiller :** Au poignet gauche de GHJU, le fil rose tressé.
 
 ```text
@@ -1226,7 +1230,7 @@ Image 1 jointe : modèle de cadrage. Reprends la place de la caméra, du décor 
 Images 2 et 3 jointes : GHJU, 16 ans. Garde ce visage, rajeuni à l'âge indiqué.
 Images 4 et 5 jointes : LYLU, 15 ans. Garde ce visage, rajeuni à l'âge indiqué.
 
-Lieu : Deux ans plus tard, la cour de la caserne abandonnée : herbes dans les fissures, poussière. Au centre, l'épave du drone et ses deux capsules rondes.
+Lieu : Deux ans plus tard, la cour de la caserne abandonnée : herbes dans les fissures, poussière. Au centre, l'épave d'un drone d'ORDRE, soute éventrée, et deux capsules rondes.
 Cadrage : Plan large symétrique, GHJU à gauche et LYLU à droite, de dos, l'épave entre eux au loin.
 Action : Ils approchent avec prudence, à pas lents.
 Lumière : Jour voilé, brume beige, deux faibles lueurs, une rose et une bleue.
@@ -1244,7 +1248,7 @@ Mains justes à cinq doigts, posées sur les choses sans jamais les traverser, c
 ### 43-capsules · Gaby et Cara
 
 - **À joindre, dans l'ordre :** 43-capsules.jpg ; ghju-visage.jpg ; ghju-corps.jpg ; lylu-visage.jpg ; lylu-corps.jpg ; spheres.jpg
-- **Entendu pendant l'image :** « GAB-1… Gaby. » (GHJU) « C’est un numéro de série. » (LYLU) Il avait raison. On ne les a plus jamais quittées. (GHJU, plus tard)
+- **Entendu pendant l'image :** « GAB-1… Gaby. » (GHJU) « C’est un numéro de série. » (LYLU) Il avait sûrement raison. On les a emmenées quand même. (GHJU, plus tard)
 - **À surveiller :** La rose est toujours avec GHJU, la bleue avec LYLU. Au poignet gauche de GHJU, le fil rose tressé.
 
 ```text
