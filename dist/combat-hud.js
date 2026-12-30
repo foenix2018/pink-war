@@ -24,7 +24,7 @@ let activeCombatHud = null;
 function writeAttr(el,name,value){const v=String(value);if(el.getAttribute(name)!==v)el.setAttribute(name,v);}
 function writeText(el,value){const v=String(value);if(el.textContent!==v)el.textContent=v;}
 export const getActiveCombatHud = () => activeCombatHud;
-const STYLESHEET = 'combat-hud.css?v=voile-leger-2-clearance-v55';
+const STYLESHEET = 'combat-hud.css?v=voile-leger-3';
 const HEROES = Object.freeze({ ghju: 'GHJU', lylu: 'LYLU' });
 export const HUD_SEGMENTS = 10;
 
