@@ -7,7 +7,7 @@ const triangles=j=>j.meshes.flatMap(m=>m.primitives).reduce((s,p)=>s+j.accessors
 
 test('LYLU civil : modèle de la planche, squelette et mouvements de la version précédente',()=>{
  const url=lire('lylu-civil-hideout.js').toString('utf8').match(/assets\/heroes\/lylu-civil-v\d+\.glb/)[0];
- assert.equal(url,'assets/heroes/lylu-civil-v11.glb');
+ assert.equal(url,'assets/heroes/lylu-civil-v12.glb');
  const j=glb(url),v10=glb('assets/heroes/lylu-civil-v10.glb'),os=g=>g.skins[0].joints.map(i=>g.nodes[i].name);
  assert.deepEqual(os(j),os(v10));
  assert.deepEqual(j.animations.map(a=>a.name).sort(),v10.animations.map(a=>a.name).sort());
@@ -19,8 +19,8 @@ test('LYLU civil : modèle de la planche, squelette et mouvements de la version 
 
 test('LYLU casque retiré : la même tête sur les tenues 1 à 6 et dans l’épilogue',async()=>{
  const {aTete}=await import('../dist/hero-head.js');assert.equal(aTete('lylu'),true);
- const j=glb('assets/heroes/lylu-tete-v11.glb'),noms=j.meshes[0].extras.targetNames;
+ const j=glb('assets/heroes/lylu-tete-v12.glb'),noms=j.meshes[0].extras.targetNames;
  for(const n of ['jawOpen','mouthPucker','mouthStretch','eyeBlinkLeft','eyeBlinkRight'])assert.ok(noms.includes(n),n);
  assert.ok(!j.skins&&!j.animations);assert.ok(j.taille<3e6);assert.ok(triangles(j)<75000);
- assert.ok(existsSync(new URL('assets/heroes/lylu-civil-v11.LICENSE.md',dist)));
+ assert.ok(existsSync(new URL('assets/heroes/lylu-civil-v12.LICENSE.md',dist)));
 });

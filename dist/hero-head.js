@@ -3,7 +3,7 @@
 const TETES=Object.freeze({
  // La tenue de combat est plus grande que le corps civil : la tête est mise à son échelle, les yeux à la hauteur de l'ancienne.
  ghju:Object.freeze({url:new URL('./assets/heroes/ghju-tete-v6.glb',import.meta.url).href,echelle:1.28,y:.019,z:-.012}),
- lylu:Object.freeze({url:new URL('./assets/heroes/lylu-tete-v11.glb',import.meta.url).href,echelle:1.22,y:.046,z:-.012})
+ lylu:Object.freeze({url:new URL('./assets/heroes/lylu-tete-v12.glb',import.meta.url).href,echelle:1.22,y:.046,z:-.012})
 });
 const fichiers=new Map();
 export const aTete=id=>!!TETES[id];

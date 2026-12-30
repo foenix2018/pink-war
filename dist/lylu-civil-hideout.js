@@ -11,7 +11,7 @@ import {createCivilGait} from './lylu-civil-gait.js?v=biomeca-3';
 import {createStationaryFootLock} from './hero-locomotion.js';
 import {buildCivilMotion,FITNESS_CLIPS,STRIKE_CLIP} from './lylu-civil-motion.js?v=civil-mocap-1-bag-1';
 // Civil clothes use the same poses and movement controller for both heroes in the refuge.
-export const LYLU_CIVIL_ASSET=new URL('./assets/heroes/lylu-civil-v11.glb',import.meta.url).href;
+export const LYLU_CIVIL_ASSET=new URL('./assets/heroes/lylu-civil-v12.glb',import.meta.url).href;
 export const GHJU_CIVIL_ASSET=new URL('./assets/heroes/ghju-civil-v6.glb',import.meta.url).href;
 export const LYLU_EXPRESSIONS=Object.freeze(['Blink','Smile','Focus','Surprise']);
 const CIVIL_JOINTS={

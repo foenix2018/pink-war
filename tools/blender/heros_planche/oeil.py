@@ -9,8 +9,16 @@ for T in t:
     if abs(d)<1e-6:continue
     w1=((X-o[0])*(c[1]-o[1])-(c[0]-o[0])*(Y-o[1]))/d;w2=((b[0]-o[0])*(Y-o[1])-(X-o[0])*(b[1]-o[1]))/d;k=(w1>=-.02)&(w2>=-.02)&(w1+w2<=1.02);A[Y[k],X[k]]=(1-w1-w2)[k][:,None]*a[0]+w1[k][:,None]*a[1]+w2[k][:,None]*a[2];M[Y[k],X[k]]=1
 out=np.full((Z,Z,3),200.,'f')
+if hasattr(H,'GLOBE'):
+    from scipy.interpolate import PchipInterpolator as PI
+    hx,hy=np.array(H.OEIL_HAUT).T;bx,by=np.array(H.OEIL_BAS).T;fh,fb=PI(hx,hy),PI(bx,by);xi,yi,Ri=H.GLOBE;g=np.random.default_rng(7);k=M;ax=np.abs(A[k][:,0]);y=A[k][:,1];z=A[k][:,2];dx,dy=ax-xi,y-yi;r=np.hypot(dx,dy);th=np.arctan2(dy,dx)
+    a=np.clip(ax,hx[0],hx[-1]);dh=y-fh(a);dbas=fb(a)-y
+    bl=np.array([172,177,186.])*np.ones((len(ax),3));bl*=(1-.16*ss(13,24,r))[:,None];co=(1-ss(1.5,6.5,ax-hx[0]))[:,None];bl=bl*(1-co)+np.array([128,132,178.])*co
+    n=720;f1=np.interp(th,np.linspace(-np.pi,np.pi,n),np.convolve(np.r_[(q:=g.normal(size=n)),q[:8]],np.ones(4)/4,'same')[:n]);f2=np.interp(th*1.0,np.linspace(-np.pi,np.pi,n),np.convolve(np.r_[(q:=g.normal(size=n)),q[:20]],np.ones(14)/14,'same')[:n]);q=r/Ri
+    br=np.array(H.IRIS,float)*(1.25+.42*f1*ss(.35,.6,q)+.8*f2)[:,None];br=br*(1+.45*np.exp(-((q-.55)/.16)**2))[:,None];br*=(1-.72*ss(.80,1.,q))[:,None];pu=(1-ss(.36,.43,q))[:,None];br=np.clip(br,4,150)*(1-pu)+np.array([7,7,8.])*pu
+    w=(1-ss(.96,1.07,q))[:,None];c=bl*(1-w)+br*w;om=.50+.50*ss(-1.,7.5,dh);om*=.82+.18*ss(-1,3.5,dbas);c*=np.where(z>H.OZ+H.OR*.9,.7,om)[:,None];out[k]=c
 G=[[33,7,163,144,145,153,154,155,133,173,157,158,159,160,161,246],[263,249,390,373,374,380,381,382,362,398,384,385,386,387,388,466]]
-for ids,ir in((G[0],468),(G[1],473)):
+for ids,ir in(() if hasattr(H,'GLOBE') else ((G[0],468),(G[1],473))):
     s=np.sign(p[ir][0]-H.AXF);c0=Pt(p[ir]);ct=np.array(H.OEIL_HAUT+H.OEIL_BAS[::-1],float)*[s,1]+[H.AXF,0];m=np.zeros(I.shape[:2],np.uint8);cv2.fillPoly(m,[Pt(ct).astype(np.int32)],1);m=cv2.erode(m,np.ones((3,3),np.uint8),iterations=9)>0
     Y,X=np.mgrid[:I.shape[0],:I.shape[1]];r=np.hypot(X-c0[0],Y-c0[1]);R=11.8*K
     # hors de l'ouverture : iris complété par symétrie centrale, blanc prolongé

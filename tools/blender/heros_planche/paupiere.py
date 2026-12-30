@@ -61,10 +61,11 @@ if nom=='lylu':
     # commissures, dessous du menton et cou : plis effacés ; dents en retrait (bouche fermée)
     passe(ss(14,6,np.hypot(ax_-52,(U[:,1]-474)*.8))*(U[:,2]<880),18,False)
     U[:,1]+=3.4*np.exp(-(U[:,0]/25)**4)*np.exp(-((U[:,1]-466)/9)**2)*(U[:,2]<850)-2.2*np.exp(-((ax_-45)/9)**2)*np.exp(-((U[:,1]-472)/10)**2)*(U[:,2]<870)
-    U[:,2]-=(3*ss(428,446,U[:,1])+6*ss(464,476,U[:,1])+9*ss(478,503,U[:,1]))*(1-ss(44,84,ax_))*(1-ss(850,905,U[:,2]))   # lèvres et menton avancés jusqu'au profil de la planche
-    U[:,2]-=15*np.exp(-(U[:,0]/52)**4)*ss(476,500,U[:,1])*(1-ss(526,540,U[:,1]))*(1-ss(800,860,U[:,2]))
-    U[:,2]+=5*np.exp(-(U[:,0]/24)**2)*np.exp(-((U[:,1]-409)/17)**2)*(U[:,2]<800)+6.5*np.exp(-(U[:,0]/20)**2)*np.exp(-((U[:,1]-392)/15)**2)*(1-ss(800,845,U[:,2]))   # arête du nez droite
-    U=H.oreille2(U,W_,int((D['src'][:len(np.unique(D['src']))]==np.unique(D['src'])).sum()) if 0 else NB0,D['src'],ar);dO=np.hypot((U[:,2]-986)/42,(U[:,1]-394)/58);passe(ss(1.15,1.4,dO)*(1-ss(2.2,2.8,dO))*ss(80,100,ax_),16,False);tw_=W_[D['Skin|t']];U,D['garde']=H.COU_().pose(U,tw_,(dO<1.12)&(U[:,1]<452))
+    # ligne médiane ramenée exactement sur le contour de profil de la planche (front, nez, lèvres, menton)
+    for tour in range(3):
+        ry=np.arange(212,520,2.5);zm=np.array([U[(np.abs(U[:,0])<4.5)&(np.abs(U[:,1]-y)<3.2)&(U[:,2]<905),2].min(initial=1e3) for y in ry]);dz=np.array([H.profil(y) for y in ry])-zm;dz=np.where(np.abs(dz)>30,0,dz);dz=np.convolve(np.pad(dz,2,'edge'),[.1,.2,.4,.2,.1],'valid');print('médiane',dz.round(1)[::6])
+        la=np.interp(U[:,1],[212,262,325,350,372,428,440,455,480,500,522],[95,95,46,15,16,20,24,36,44,44,48]);U[:,2]+=np.interp(U[:,1],ry,dz,left=0,right=0)*np.exp(-np.abs(U[:,0]/la)**2.6)*(1-ss(40,75,U[:,2]-np.interp(U[:,1],ry,zm)))
+    U=H.oreille2(U,W_,int((D['src'][:len(np.unique(D['src']))]==np.unique(D['src'])).sum()) if 0 else NB0,D['src'],ar);dO=np.hypot((U[:,2]-991)/50,(U[:,1]-368)/68);passe(ss(1.15,1.4,dO)*(1-ss(2.2,2.8,dO))*ss(80,100,ax_),16,False);tw_=W_[D['Skin|t']];U,D['garde']=H.COU_().pose(U,tw_,(dO<1.12)&(U[:,1]<452))
     for q in('Teeth','Tongue'):D[q+'|x']=D[q+'|x']+[0,0,22.]
 X=U[W_];D['Skin|x']=X;arbre=None
 g=np.random.default_rng(7);P=[];Q=[];S_=[];b=0;arbre=cKDTree(X);SEG=5
@@ -92,4 +93,5 @@ for haut,n,x0,x1 in((1,92,35.,82.5),(0,40,42.,80.)):
 v=np.concatenate(P);t=np.array(Q);O=len(v);V=np.r_[v,v*[-1,1,1]];D['Eyelashes|x']=V;D['Eyelashes|t']=np.r_[t,t[:,::-1]+O];D['Eyelashes|uv']=np.full((len(V),2),.5)
 rac=np.repeat(V.reshape(-1,SEG,3)[:,0],SEG,0) if False else V[(np.arange(len(V))//SEG)*SEG];M=D['Skin|m'];dd,ii=arbre.query(rac,k=6);w=1/(dd+.3);w/=w.sum(1,keepdims=True)
 D['Eyelashes|m']=(M[ii]*w[...,None,None]).sum(1).astype(M.dtype) if M.shape[0]==len(X) else (M[:,ii]*w[None,...,None]).sum(2).astype(M.dtype)
+[D.__setitem__(k,H.recul_oeil(D[k])) for k in('Skin|x','Eyes|x','Eyelashes|x','Coins|x') if k in D] if hasattr(H,'recul_oeil') else None
 np.savez(nom+'-tete.npz',**D);print('cils',len(t)*2,'triangles')

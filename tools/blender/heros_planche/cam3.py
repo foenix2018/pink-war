@@ -6,7 +6,7 @@ q=np.load('lq.npy')[:,:2];f=np.load('lgf.npy');F=np.c_[f[:,0]-H.AXF,f[:,1]];C0=n
 ix_=float(np.abs(F[[468,473],0]).mean());iy=float(F[[468,473],1].mean())
 P3=[(ix_,iy,H.OZ+7),(-ix_,iy,H.OZ+7)];P2=[q[473] if q[473,0]>q[468,0] else q[468],q[468] if q[473,0]>q[468,0] else q[473]];W=[2,2]
 for i in(1,4,168,6,197,152,0,17,200,199,151,9):P3.append((0,F[i,1],H.profil(F[i,1])));P2.append(q[i]);W.append(9)
-for a,b,w in(((144,330,999),(822,430),9),((126,421,975),(782,585),9)):P3.append(a);P2.append(b);W.append(w)
+for a,b,w in(((146,322,1000),(908,668),14),((128,424,968),(846,908),12)):P3.append(a);P2.append(b);W.append(w)
 P3=np.array(P3,float);P2=np.array(P2,float);W=np.array(W,float)
 I=cv2.imread('lq.png').astype('f');msk=(I.max(-1)>62)&(I[...,2]-I[...,0]>14);LI=np.arange(480,735,15);CT=np.array([np.argmax(np.convolve(msk[y],np.ones(6),'valid')>=6) for y in LI],float);print('contour',CT.astype(int).tolist())
 MX=np.load(sys.argv[1])['Skin|x'];MX=MX[(MX[:,2]<965)&(MX[:,0]<0)]

@@ -4,7 +4,7 @@
 // d'entraînement. Un seul champ de déplacement pour la peau et les tissus : les couches ne peuvent pas se croiser.
 const smooth=(a,b,x)=>{const u=Math.max(0,Math.min(1,(x-a)/(b-a)));return u*u*(3-2*u);};
 const bell=(a,peak,b,x)=>smooth(a,peak,x)*(1-smooth(peak,b,x));
-// Modèles d'après planche (lylu-civil-v11, ghju-civil-v6) : une géométrie par matière. Le champ est le même pour toutes, et les
+// Modèles d'après planche (lylu-civil-v12, ghju-civil-v6) : une géométrie par matière. Le champ est le même pour toutes, et les
 // hauteurs sont ramenées à celles du corps de réglage par la hauteur du cou.
 const classOf=name=>/^(Oversized tee|Tee rib|Cargo joggers|Jogger rib|Skin|Track jacket|Cotton tee)$/.test(name)?1:0,NECK=1.556;
 // Dos du t-shirt à hauteur d'omoplates sur le modèle qui a servi à régler le râtelier d'armes (V7).

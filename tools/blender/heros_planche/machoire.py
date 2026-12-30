@@ -3,7 +3,8 @@ import numpy as np
 from scipy.interpolate import PchipInterpolator as PI
 ss=lambda a,b,x:(lambda u:u*u*(3-2*u))(np.clip((np.asarray(x,float)-a)/(b-a),0,1))
 ZC=977.;NV=19   # NV rangs, dont le premier rentre sous la peau du visage (aucun jour)
-P=np.array([(0,524,799),(23,523,805),(41,519.5,823),(56,513.5,852),(70.5,507,874),(87,496.5,899),(100,484,925),(110,467,944)],float)   # menton -> angle
+_W=PI([439.9,465,480.9,502.4,516.7,570.1,616],[434,456,466.4,483,491,527.5,573.4])
+P=np.array([(x,_W(y)-3,z) for x,y,z in [(0,565,827),(26,563.5,831),(44,559,843),(59,552,856),(73,540,877),(89,523,903),(101,504,925),(111,480,945)]],float)   # menton -> angle
 _ph=np.degrees(np.arctan2(P[:,0],ZC-P[:,2]));_r=np.hypot(P[:,0],ZC-P[:,2])
 _ph2=np.r_[_ph,84,94,104,118,134,180];_y2=np.r_[P[:,1],469,476,488,508,530,540];_r2=np.r_[_r,113.5,110.]
 class Cou:
