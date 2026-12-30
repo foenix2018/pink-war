@@ -11,7 +11,8 @@ import {readPreferredView,savePreferredView} from './view-options.js';
 import {solTerrain,solRoulant,bloque,impactSol,impactVolume} from './t01-vallee-terrain.js?v=2';
 import {readBlenderAsset} from './goeland.js?v=1';
 import {creerShaheenArcade,valleySurface,SHAHEEN_FLOOR} from './shaheen-arcade.js?v=2-access';
-import {monterShaheen} from './shaheen-essai-model.js?v=2-access';
+import {monterShaheen} from './shaheen-essai-model.js?v=3-feel';
+import {createShaheenFeel} from './shaheen-feel.js?v=1';
 import {monterHudShaheen} from './shaheen-essai-hud.js?v=3-tactile';
 import {vehicleLook} from './vehicle-touch.js?v=1';
 // Dépendance expresse du lot T01 Mixamo vérifié : les huit vraies tenues,
@@ -22,7 +23,7 @@ const $=id=>document.getElementById(id),keys=new Set(),clamp=(n,a,b)=>Math.max(a
 const terrain={solTerrain,solRoulant,bloque,surface:(x,z)=>valleySurface(x,z,solTerrain)},controller=creerShaheenArcade(terrain),e=controller.e;
 const partner=hero==='ghju'?'gaby':'cara';
 const retour=()=>shaheenRefugeReturnURL({characterId:hero,suit,quality,renderer:p.get('renderer')});
-let rendu,renderer,camera,craft,person,hud,pause,profile,fluide,active=false,paused=false,view=readPreferredView(),temps=0,lastNotice='',noticeAge=0,lookPitch=0,dx=0,dy=0,pointer=null;
+let rendu,renderer,camera,craft,person,hud,pause,profile,fluide,feel,active=false,paused=false,view=readPreferredView(),temps=0,lastNotice='',noticeAge=0,lookPitch=0,dx=0,dy=0,pointer=null;
 const sun=new T.DirectionalLight(0xffa884,2.1),sky=new T.HemisphereLight(0xa890c8,0x40303a,1.1),sunDir=v(-.43,.2,.88).normalize();
 const etape=(q,s)=>{$('load-bar').style.width=Math.round(q*100)+'%';writeText($('load-text'),s);};
 function dire(s){lastNotice=s;noticeAge=temps+3.1;writeText($('shaheen-dit'),s);$('shaheen-dit').hidden=!s;}
@@ -92,18 +93,19 @@ async function boot(){
  etape(.12,'Chargement de la vallée AEGIS…');
  const [,,,_relief,_craft]=await Promise.all([rendu.zone('vallee'),rendu.zone('antre'),rendu.poserCiel(scene,{fichier:'ciel',intensite:1}),readBlenderAsset(new URL('./assets/vallee/t01-vallee-libre.glb.gz?v=2',import.meta.url)),monterShaheen(T,scene)]);
  scene.add(_relief.root);_relief.root.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}});
- craft=_craft;const zone=rendu.zones.get('vallee');scene.environment=zone.env;scene.environmentIntensity=zone.KE;
+ craft=_craft;feel=createShaheenFeel(T,{scene,craft,ground:solTerrain,renderer,compact,enabled:p.get('effects')!=='0'});feel.reset(e);const zone=rendu.zones.get('vallee');scene.environment=zone.env;scene.environmentIntensity=zone.KE;
  etape(.60,'SHAHEEN · accès et soute…');person=await createT01Person(scene,{hero,stage:suit,mobile});craft.personne(person);
  if(p.get('gaby')==='0')e.spheres.gaby=0;if(p.get('cara')==='0')e.spheres.cara=0;
  hud=monterHudShaheen({hero,action});hud.racine.hidden=true;
- pause=createPauseMenu({title:'SHAHEEN — essai vallée',canOpen:()=>active,view:{getView:()=>view,onSelect:n=>{view=n;savePreferredView(n);},canChange:()=>true},onPause(){paused=true;reset();},onResume(){paused=false;},onHome:()=>{reset();location.href=retour();},onVR:()=>{throw Error('Essai Shaheen disponible sur écran.');}});
- {const b=document.querySelector('dialog.fracture-pause [data-pause-action="home"]');if(b){b.textContent='Retour à la planque';const d=document.createElement('button');d.type='button';d.textContent='Replacer au départ';d.onclick=()=>{controller.reinit();pause.hide();};b.before(d);}}
+ pause=createPauseMenu({title:'SHAHEEN — essai vallée',canOpen:()=>active,view:{getView:()=>view,onSelect:n=>{view=n;savePreferredView(n);},canChange:()=>true},onPause(){paused=true;reset();feel?.pause();},onResume(){paused=false;feel?.resume();},onHome:()=>{reset();feel?.pause();location.href=retour();},onVR:()=>{throw Error('Essai Shaheen disponible sur écran.');}});
+ {const b=document.querySelector('dialog.fracture-pause [data-pause-action="home"]');if(b){b.textContent='Retour à la planque';const d=document.createElement('button');d.type='button';d.textContent='Replacer au départ';d.onclick=()=>{controller.reinit();feel?.reset(e);pause.hide();};b.before(d);}}
  resize();addEventListener('resize',resize);ecouter(fluide.canvas||$('world'));
+ for(const name of ['pointerdown','touchstart','keydown'])addEventListener(name,feel.unlock,{capture:true,passive:true});addEventListener('pagehide',ev=>{if(ev.persisted)feel.pause();else feel.dispose();});
  const pad=createPinkWarsInput();let prevPause=false;
  etape(.86,'Préparation du premier affichage…');
- craft.poser(e,.01,{},view);placerCamera();ambiance();await rendu.prechauffer({renderer,scene,camera});await fluide.prewarm(scene,camera).catch(()=>{});renderer.render(scene,camera);
+ craft.poser(e,.01,{},view);placerCamera();ambiance();await rendu.prechauffer({renderer,scene,camera});feel.prewarm(true);await fluide.prewarm(scene,camera).catch(()=>{});feel.prewarm(false);renderer.render(scene,camera);
  active=true;hud.racine.hidden=false;hud.maj(e,view);pause.setVisible(true);$('load').hidden=true;document.body.classList.add('en-jeu');dire(e.message);
- if(p.has('debug'))window.__SHAHEEN={controller,craft,scene,hud,renderer,camera,snapshot:()=>({hero,suit,mode:e.mode,phase:e.phase,x:e.x,y:e.y,z:e.z,altitude:e.y-e.sol,yaw:e.yaw,speed:Math.hypot(e.vx,e.vz),pied:{...e.pied},cabine:{...e.cabine},transition:e.transition?{kind:e.transition.kind,progress:e.transition.progress}:null,ouvrants:{...e.ouvrants},assistance:e.assistance,notice:e.message,spheres:{...e.spheres},view,cameraVisual:e.mode==='pilote'?(view==='fps'?'cockpit-optique':'exterieur'):(view==='fps'?'fps':'third'),cockpit:!document.querySelector('#shaheen-cockpit')?.hidden,paused,pose:craft.snapshot(),return:retour(),info:{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles}})};requestAnimationFrame(frame);
+ if(p.has('debug'))window.__SHAHEEN={controller,craft,scene,hud,renderer,camera,snapshot:()=>({hero,suit,mode:e.mode,phase:e.phase,x:e.x,y:e.y,z:e.z,altitude:e.y-e.sol,yaw:e.yaw,speed:Math.hypot(e.vx,e.vz),pied:{...e.pied},cabine:{...e.cabine},transition:e.transition?{kind:e.transition.kind,progress:e.transition.progress}:null,ouvrants:{...e.ouvrants},assistance:e.assistance,notice:e.message,spheres:{...e.spheres},view,cameraVisual:e.mode==='pilote'?(view==='fps'?'cockpit-optique':'exterieur'):(view==='fps'?'fps':'third'),cockpit:!document.querySelector('#shaheen-cockpit')?.hidden,paused,feel:feel?.stats(),pose:craft.snapshot(),return:retour(),info:{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles}})};requestAnimationFrame(frame);
  function frame(now){
   requestAnimationFrame(frame);const dt=Math.min(.09,Math.max(.001,fluide.tick(now)||1/60));temps+=dt;
   const gps=navigator.getGamepads?.()||[],c=pad.read(dt,keys,gps,{focused:!document.hidden});
@@ -112,7 +114,7 @@ async function boot(){
   const g=[...gps].find(q=>q?.connected);const look=vehicleLook(dx,dy,c.lookX,c.lookY,dt);const turn=clamp(look.turn+(keys.has('KeyN')?.9:0)-(keys.has('KeyM')?.9:0),-1,1);
   lookPitch=clamp(lookPitch+look.pitch,-.48,.65);dx=dy=0;
   let inp={x:clamp(c.moveX+hud.st.x,-1,1),z:clamp(-c.moveZ+hud.st.z,-1,1),turn,climb:clamp(Number(!!c.jump||keys.has('PageUp'))+hud.st.up-Number(!!g?.buttons?.[1]?.pressed||keys.has('ControlLeft')||keys.has('PageDown'))-hud.st.down,-1,1)};
-  try{controller.avancer(dt,inp);craft.poser(e,dt,inp,view);placerCamera();ambiance();if(compact)rendu.eloigner(camera.position,{pres:20,loin:55});hud.maj(e,view);if(e.message&&e.message!==lastNotice)dire(e.message);if(temps>noticeAge)$('shaheen-dit').hidden=true;renderer.render(scene,camera);}catch(err){if(!frame.warn){frame.warn=true;console.error('SHAHEEN / trame',err);}}
+  try{controller.avancer(dt,inp);feel.before(e,dt);craft.poser(e,dt,inp,view);placerCamera();feel.after(e,view,camera,dt);ambiance();if(compact)rendu.eloigner(camera.position,{pres:20,loin:55});hud.maj(e,view);if(e.message&&e.message!==lastNotice)dire(e.message);if(temps>noticeAge)$('shaheen-dit').hidden=true;renderer.render(scene,camera);}catch(err){if(!frame.warn){frame.warn=true;console.error('SHAHEEN / trame',err);}}
  }
 }
 boot().catch(err=>{console.error('SHAHEEN / démarrage',err);writeText($('load-text'),'Le Shaheen n’a pas pu démarrer. Les sources T01 et le maillage peuvent manquer.');$('load-secours').hidden=false;});

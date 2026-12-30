@@ -5,8 +5,8 @@ import {SHAHEEN_FLOOR} from './shaheen-arcade.js';
 export const SHAHEEN_ART=new URL('./assets/aegis-rd/shaheen-essai.glb.gz?v=1',import.meta.url);
 const ease=x=>x*x*(3-2*x);
 export async function monterShaheen(T,scene){
- const {root}=await readBlenderAsset(SHAHEEN_ART),rig=rigGoeland(root),frame=new T.Group();
- frame.name='SHAHEEN • essai vallée';frame.rotation.order='YXZ';scene.add(frame);root.rotation.y=-Math.PI/2;frame.add(root);
+ const {root}=await readBlenderAsset(SHAHEEN_ART),rig=rigGoeland(root),frame=new T.Group(),visual=new T.Group();
+ frame.name='SHAHEEN • essai vallée';frame.rotation.order='YXZ';scene.add(frame);visual.name='SHAHEEN • balancement visuel';visual.rotation.order='YXZ';frame.add(visual);root.rotation.y=-Math.PI/2;visual.add(root);
  const get=n=>{const o=root.getObjectByName(n);if(!o)throw Error('Shaheen / articulation manquante : '+n);return o;};
  const leaves={latG:[get('Porte_laterale_G'),'y',-1.28],latD:[get('Porte_laterale_D'),'y',1.28],
   cabineG:[get('Porte_cabine_G'),'y',1.50],cabineD:[get('Porte_cabine_D'),'y',-1.50],
@@ -20,15 +20,15 @@ export async function monterShaheen(T,scene){
  }
  root.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}});
  // Éclairage intégré au modèle, un seul appoint sans ombres dans la soute.
- const light=new T.PointLight(0xcfe3ff,3.8,8,2);light.position.set(0,2.13,3.6);frame.add(light);
- function attacher(person,toFrame){if(person.root.parent!==(toFrame?frame:scene)){person.root.updateWorldMatrix(true,true);(toFrame?frame:scene).attach(person.root);}}
+ const light=new T.PointLight(0xcfe3ff,3.8,8,2);light.position.set(0,2.13,3.6);visual.add(light);
+ function attacher(person,toFrame){if(person.root.parent!==(toFrame?visual:scene)){person.root.updateWorldMatrix(true,true);(toFrame?visual:scene).attach(person.root);}}
  function tenir(person){
   frame.updateWorldMatrix(true,true);person.root.updateWorldMatrix(true,true);
   for(const [side,node] of [['L',anchors.left],['R',anchors.right]]){
-   const goal=node.getWorldPosition(new T.Vector3()),f=new T.Vector3(0,0,-1).transformDirection(frame.matrixWorld);
-   if(person.grip){person.grip(side,goal,frame,f);continue;}
+   const goal=node.getWorldPosition(new T.Vector3()),f=new T.Vector3(0,0,-1).transformDirection(visual.matrixWorld);
+   if(person.grip){person.grip(side,goal,visual,f);continue;}
    const b=n=>person.root.getObjectByName(n+'_'+side),h=b('UpperArm'),el=b('ForeArm'),hand=b('Hand');
-   if(h&&el&&hand){const pole=frame.localToWorld(new T.Vector3(side==='L'?-.47:.47,1.50,.24));solveChain(h,el,hand,goal,pole);}
+   if(h&&el&&hand){const pole=visual.localToWorld(new T.Vector3(side==='L'?-.47:.47,1.50,.24));solveChain(h,el,hand,goal,pole);}
   }
  }
  function actorPose(e,dt,inp,view){
@@ -66,5 +66,5 @@ export async function monterShaheen(T,scene){
   }
   actorPose(e,dt,inp,view);
  }
- return {frame,root,rig,leaves,anchors,docks,poser,get actor(){return actor;},personne(p){actor=p;},snapshot(){return {rampe:rig.ramp.rotation.z,ouvrants:Object.fromEntries(Object.entries(leaves).map(([k,[o,ax]])=>[k,o.rotation[ax]])),spheres:Object.fromEntries(Object.entries(docks).map(([k,d])=>[k,{progress:d.k,display:d.g.visible,model:d.model.stats().revision}])),rotors:rig.rotors.length,actor:actor?.outfit?.()};}};
+ return {frame,visual,root,rig,leaves,anchors,docks,poser,get actor(){return actor;},personne(p){actor=p;},snapshot(){return {rampe:rig.ramp.rotation.z,ouvrants:Object.fromEntries(Object.entries(leaves).map(([k,[o,ax]])=>[k,o.rotation[ax]])),spheres:Object.fromEntries(Object.entries(docks).map(([k,d])=>[k,{progress:d.k,display:d.g.visible,model:d.model.stats().revision}])),rotors:rig.rotors.length,actor:actor?.outfit?.()};}};
 }

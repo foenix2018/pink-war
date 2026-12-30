@@ -1,3 +1,4 @@
+import {zcSurfaces,zcSupport} from './aegis-zone-c-layout.js?v=3';
 import {RADIO_OPERATORS} from './refuge-radio-life.js?v=26';
 import {RD_DECKS,RD_ROOMS,RD_STATIONS,RD_STAFF,RD_COLLIDERS} from './aegis-rd-layout.js?v=rd5-z2-zones-abc-rd-work';
 import {RESIDENT_DECK,RESIDENT_ROOMS,RESIDENT_DOORS,RESIDENT_BUNKS,RESIDENT_FIXTURES,RESIDENT_REST} from './aegis-lylu-dorm-layout.js?v=3';
@@ -240,7 +241,7 @@ function surfaces(x,z){
  for(const d of FORUM_BRIDGE_DECKS)if(insideRefugeRect({x,z},d))levels.push({id:d.id,height:d.y});
  if(forumStairAt(x,z))levels.push({id:FORUM_BRIDGE_STAIR.id,height:forumStairHeight(z)});
 
- return levels.sort((a,b)=>b.height-a.height);
+ return levels.concat(zcSurfaces(x,z)).sort((a,b)=>b.height-a.height);
 }
 // Only guard the refuge perimeter: an opening is safe whenever a real
 // walking surface (including a lower interior floor) exists beneath it.
@@ -251,7 +252,7 @@ function refugeSupportBelow(x,z,max){
  for(const d of FORUM_BRIDGE_DECKS)if(d.y<=max&&insideRefugeRect({x,z},d))return true;
  const stair=stairAt(x,z);if(stair&&stairY(stair,z)<=max)return true;
  if(forumStairAt(x,z)&&forumStairHeight(z)<=max)return true;
- return upperGallerySurfaces(x,z).some(s=>s.height<=max);
+ return zcSupport(x,z,max)||upperGallerySurfaces(x,z).some(s=>s.height<=max);
 }
 export function refugePerimeterCanWalk(x,z,radius=0,player){
  if(!Number.isFinite(x)||!Number.isFinite(z))return false;
@@ -270,7 +271,7 @@ export function refugePerimeterCanWalk(x,z,radius=0,player){
 }
 export function createRefugeTraversal(){
  return{surfaces,canWalk:refugePerimeterCanWalk,height:(x,z,_time,max=Infinity)=>surfaces(x,z).find(s=>s.height<=max+1e-6)?.height??-24,
-  bounds:{minX:-29,maxX:87,minZ:-29,maxZ:52},routes:[],lifts:[],routeForSurface:()=>null,maxMoveStep:.14};
+  bounds:{minX:-93,maxX:87,minZ:-29,maxZ:62},routes:[],lifts:[],routeForSurface:()=>null,maxMoveStep:.14};
 }
 export function extendRefugeLayout(layout){
  layout.bounds={x1:-26.85,x2:86.7,z1:-11.4,z2:back+.16};
