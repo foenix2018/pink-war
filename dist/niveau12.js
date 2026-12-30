@@ -532,7 +532,7 @@ function updateHUD(){
  (combatHud ||= mountCombatHud({aimView:()=>({camera,view,active:running&&!paused&&!reading&&!xr?.active}),characterId,onAction:armorTouch})).update(game);
  const it=reading?null:mission.nearInteraction(),stageInfo=L.STAGES[mission.stage];const technical=!reading&&!it?art.technical252.context(game.player):null;combatHud.setContext(it?.label||technical);
  const area=L.AREAS.find(a=>a.id===L.areaAt(game.player.x,game.player.z));
- combatHud.setObjective({guided:true,guidance:levelArrow([{...L.INTERACTIONS[mission.stage],...L.guideTarget(mission.stage,game.player)}].filter(i=>i.id),{done:[],available:()=>true},game.player,yaw),label:'CHAPITRE 12 · '+(area?.label||'Refuge AEGIS'),detail:stageInfo?.label||''});
+ combatHud.setObjective({guided:true,guidance:levelArrow([{...L.INTERACTIONS[mission.stage],...L.guideTarget(mission.stage,game.player)}].filter(i=>i.id),{done:[],available:()=>true},game.player,yaw),label:'CHAPITRE 12 · '+(area?.label||'Repli AEGIS'),detail:stageInfo?.label||''});
  $('prompt').style.display=it||technical?'block':'none';if(it||technical)$('prompt').textContent='F / R1 · '+(it?.label||technical);
  if(clock>noticeUntil)$('notice').style.display='none';
  $('crosshair').style.filter=clock<hitUntil?'drop-shadow(0 0 7px #ffffff) brightness(3)':'';

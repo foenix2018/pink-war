@@ -39,8 +39,8 @@ const CAMPAIGN_INITIAL_STATIONS=Object.freeze({
  ],
  13:[
   {"id":"m13-guichet-ordre","label":"Contrôle de surveillance ORDRE","stage":"security","x":-142,"y":14,"z":61,"yaw":1.0304,"route":[[-140.9,61],[-143.1,61],[-142,61]],"bounds":[-145.1,-138.9,57.9,64.1]},
-  {"id":"m13-serveur-secours","label":"Serveur de secours des archives PINK","stage":"archive-backup","x":-34.6,"y":8,"z":6.2,"yaw":-1.1825,"route":[[-34.6,7.3],[-35.7,6.2],[-34.6,6.2]],"bounds":[-37.7,-31.5,3.1,9.3]},
-  {"id":"m13-regulateurs","label":"Régulateurs de transfert du programme PINK","stage":"regulation","x":62.8,"y":20,"z":-106,"yaw":1.5708,"route":[[62.8,-104.9],[61.7,-106],[62.8,-106]],"bounds":[59.699999999999996,65.89999999999999,-109.1,-102.9]},
+  {"id":"m13-serveur-secours","label":"Serveur de secours des archives","stage":"archive-backup","x":-34.6,"y":8,"z":6.2,"yaw":-1.1825,"route":[[-34.6,7.3],[-35.7,6.2],[-34.6,6.2]],"bounds":[-37.7,-31.5,3.1,9.3]},
+  {"id":"m13-regulateurs","label":"Régulateurs de transfert du BIO-LAB","stage":"regulation","x":62.8,"y":20,"z":-106,"yaw":1.5708,"route":[[62.8,-104.9],[61.7,-106],[62.8,-106]],"bounds":[59.699999999999996,65.89999999999999,-109.1,-102.9]},
  ],
  14:[
   {"id":"m14-controle-sas","label":"Sas et portique de contrôle ORDRE","stage":"scan","x":-105.7,"y":8,"z":74,"yaw":1.3612,"route":[[-104.6,74],[-105.7,75.1],[-105.7,74]],"bounds":[-108.8,-102.60000000000001,70.9,77.1]},

@@ -26,7 +26,7 @@ export function createVesperLife(T,root,{compact=false,medical=null}={}){
    performers.push({actor,route:stages[i]});
   }
   if(medical)for(let k=0;k<FAMILY.length;k++){
-   const actor=make(ids[routes+k],routes+k,71+k);actor.root.name=k===0?'Mère / VEILLE-4':'Père / VEILLE-4';medical.add(actor.root);
+   const actor=make(ids[routes+k],routes+k,71+k);actor.root.name=k===0?'Mère / VEILLE-4':'Père';medical.add(actor.root);
    family.push({actor,side:k===0?-1:1});
   }
  }).catch(()=>{});

@@ -123,22 +123,22 @@ export const LOGS = Object.freeze({
     footer: 'Les ruines les plus anciennes de la région. Aucune carte d’ORDRE ne les détaille.', speech: 'Moulin de la Source, mille neuf cent quatre.' }),
   'relais-grotte': c => ({ title: 'RELAIS INDÉPENDANT — GROTTE DE LA CASCADE', stamp: 'MÉMOIRE LOCALE · AUCUNE LIAISON AVEC LE RÉSEAU PRINCIPAL',
     lines: ['Installé en 2187 par l’équipe VEILLE. « Aucune donnée de ce site ne transite par ORDRE. »',
-      '17/11/2189, 05 h 51 — dernier accès autorisé : badge VEILLE. Commande : effacement partiel du dossier T. Interrompue.',
+      '16/11/2189, 14 h 51 — dernier accès autorisé : badge VEILLE. Commande : effacement partiel du dossier T. Interrompue.',
       `Il y a deux jours — tentative locale au port de maintenance : signature ORDRE, récupération refusée. (${ia(c)} : « Ils sont déjà venus chercher quelque chose. »)`],
-    footer: 'Sept minutes avant l’enregistrement de VEILLE-4 aux Archives végétales. Les parents sont passés par ici, ou leur badge, ou le drone qui l’emportait.', speech: 'Aucune donnée de ce site ne transite par ORDRE.' }),
+    footer: 'La veille de la Chute, dans l’après-midi. Quelqu’un voulait faire disparaître ce dossier, et n’a pas eu le temps de finir.', speech: 'Aucune donnée de ce site ne transite par ORDRE.' }),
   dossier: () => ({ title: 'DOSSIER T — PROJET TRANSCENDANCE (EXTRAIT)', stamp: 'CENTRE DE LA CASCADE · PAPIER BRÛLÉ ET MÉMOIRE CHIFFRÉE',
     lines: ['Responsables : équipe VEILLE — [noms des parents, à moitié brûlés].',
       'Objet : transfert de structures cognitives humaines vers des supports artificiels pour les préserver. Statut : non validé pour l’usage humain.',
-      'Note manuscrite : « Si ORDRE comprend ce que nous faisons, il voudra le prendre. Tout doit rester hors réseau. »',
+      'Note manuscrite : « Si ORDRE comprend ce que nous faisons, elle voudra le prendre. Tout doit rester hors réseau. »',
       '[Fichiers 3 à 9 chiffrés — ouverture refusée par un processus local.]'],
     footer: 'Le dossier ne dit pas sur qui le transfert devait être fait.', speech: 'Transfert de structures cognitives humaines vers des supports artificiels.' }),
   toise: () => ({ title: 'MARQUES DANS LA ROCHE', stamp: 'SENTIER DERRIÈRE LA CASCADE',
-    lines: ['Des traits gravés à hauteur d’enfant. « GHJU 2186 ». « LYLU 2186 ». Deux traits plus bas, sans nom, plus récents.'],
-    footer: 'GHJU et LYLU venaient ici dès 2186. Les deux autres marques ne sont pas datées.', speech: 'GHJU, deux mille cent quatre-vingt-six. LYLU, deux mille cent quatre-vingt-six.' }),
+    lines: ['Des traits gravés à hauteur d’enfant. « GHJU 2186 ». « LYLU 2186 ». Deux traits plus bas, sans nom.'],
+    footer: 'GHJU et LYLU sont venus ici en 2186. Les deux autres marques ne sont pas datées.', speech: 'GHJU, deux mille cent quatre-vingt-six. LYLU, deux mille cent quatre-vingt-six.' }),
   journal: () => ({ title: 'JOURNAL DU CENTRE — DERNIÈRE PAGE', stamp: 'BUREAU DE L’ÉQUIPE VEILLE',
     lines: ['16/11/2189 — Transfert du matériel principal vers le complexe des Tilleuls. Ici, on ne garde que les copies.',
-      '« Les enfants ont adoré la cascade cet été. On reviendra. »'],
-    footer: 'Le complexe des Tilleuls ne répond plus depuis le 17 novembre 2189, 03 h 40.', speech: 'Les enfants ont adoré la cascade cet été. On reviendra.' })
+      '« Les grands réclament encore la cascade. Trois ans déjà. On y retournera, tous les six. »'],
+    footer: 'Le complexe des Tilleuls ne répond plus depuis le 17 novembre 2189, 03 h 40.', speech: 'Les grands réclament encore la cascade. Trois ans déjà.' })
 });
 export const logFor = (id, characterId = 'ghju') => LOGS[id]?.(characterId === 'lylu' ? 'lylu' : 'ghju') || null;
 

@@ -128,7 +128,7 @@ export function walkSurfaces(x,z){
 }
 export function createTraversal(){const height=(x,z,t=0,max=Infinity)=>walkSurfaces(x,z).reduce((a,s)=>s.height<=max+.011?Math.max(a,s.height):a,-65);return{routes:[],lifts:[],bounds:{min:-170,max:170},surfaces:walkSurfaces,height,routeForSurface:()=>null,maxMoveStep:.055,navigation:{edge:-169,size:170,surface:height}};}
 const defs=[
- ['access',-103,54,4,'Rejoindre le refuge AEGIS','Accès d’urgence.'],
+ ['access',-103,54,4,'Rejoindre le repli AEGIS','Accès d’urgence.'],
  ['civils',-74,39,4,'Sécuriser la zone civile','Protéger les survivants et l’infirmerie.'],
  ['gen-a',-75,16,4,'Rétablir le générateur A','Réactiver le premier circuit de défense.'],
  ['gen-b',-91,16,4,'Rétablir le générateur B','Réalimenter le deuxième circuit.'],

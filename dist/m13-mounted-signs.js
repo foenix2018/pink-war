@@ -1,4 +1,4 @@
-const roomTitles={bio:['BIO-LAB / PINK','TRANSFERT NEURAL'],archives:['ARCHIVES PINK','ACCÈS RESTREINT'],stase:['SALLE DE STASE','MAINTIEN VITAL']};
+const roomTitles={bio:['BIO-LAB / B1','TRANSFERT NEURAL'],archives:['ARCHIVES BIO-LAB','ACCÈS RESTREINT'],stase:['SALLE DE STASE','MAINTIEN VITAL']};
 export function roomThreshold(r,y){
  const east=r.id==='archives',yaw=east?Math.PI/2:0,x=r.x+(east?r.w/2:0),z=r.z+(east?0:r.d/2),cy=y+3.89;
  const mount={x,y:cy,z,w:8.25,h:.61,d:.74,yaw};

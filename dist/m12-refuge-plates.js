@@ -2,7 +2,7 @@ export const RESONANCE_HEADER=Object.freeze({
  x:5,y:21.90,z:-31.6,w:3.88,h:.63,backW:4.02,backH:.74,backDepth:.16,hangers:[-1.14,1.14],
 });
 export const REFUGE_GATE_PLATES=Object.freeze([
- {id:'acces',title:'REFUGE AEGIS',sub:'ACCÈS D’URGENCE',x:-103,y:12.28,z:73.207,yaw:0,w:2.70,h:.43},
+ {id:'acces',title:'REPLI AEGIS',sub:'ACCÈS D’URGENCE',x:-103,y:12.28,z:73.207,yaw:0,w:2.70,h:.43},
  {id:'retour',title:'SORTIE SUD',sub:'CONTRÔLE AEGIS',x:-103,y:12,z:70.793,yaw:Math.PI,w:1.88,h:.32},
  {id:'poteau',title:'ACCÈS REFUGE',sub:'SAUF PERSONNEL AEGIS',x:-108.961,y:6.14,z:72,yaw:Math.PI/2,w:.82,h:.21},
 ].map(Object.freeze));
@@ -17,7 +17,7 @@ export function refugeFacadePlates(buildings){
  return [
   bind('breche',6,'south',0,'BRÈCHE EST','ZONE DE CONTRÔLE',1.50,[-100,-20.4],'occupation'),
   bind('noyau',7,'south',0,'NOYAU DE CONTRÔLE','SERVEURS AEGIS',1.76,[-41,-36],'aegis'),
-  bind('defense',8,'south',0,'COUR DE DÉFENSE','REFUGE AEGIS',1.65,[31,-41.0],'aegis'),
+  bind('defense',8,'south',0,'COUR DE DÉFENSE','REPLI AEGIS',1.65,[31,-41.0],'aegis'),
   bind('relais',10,'south',0,'RELAIS ORDRE','ACCÈS RESTREINT',1.55,[89,-25],'occupation'),
   bind('embarquement',12,'west',0,'EMBARQUEMENT','RASSEMBLEMENT AEGIS',1.58,[90,29],'aegis'),
   bind('evacuation',13,'west',0,'ÉVACUATION','QUAI FINAL AEGIS',1.60,[111,47],'escape'),

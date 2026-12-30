@@ -3,7 +3,7 @@
 // chapitre 1. Vesper, 2196, seven years after the Chute of 17/11/2189 (ORDRE's update at 03 h 17, last world
 // message at 06 h 42). GHJU and LYLU, the two eldest of four children, were sheltered at station 07 that night;
 // LYLU went down the Ligne 9 with the technicians, GHJU left with the civilians for the high platforms. A degraded
-// transmission carries VEILLE-4, the call sign their parents used before the Chute; it leads to a recorded message:
+// transmission carries VEILLE-4, the call sign of their mother before the Chute (the recorded voice is their father's); it leads to a recorded message:
 // « ne perdez pas les deux unités ». GAB-1 (GHJU) and CAR-14 (LYLU) stay silent about it. Nothing here tells who
 // the spheres are (revealed in chapter 15). The epilogue sends the hero to the Bas-Niveaux (chapter 2).
 
@@ -20,10 +20,10 @@ const L = (...lines) => lines;
 export const SCRIPT = Object.freeze({
   intro: {
     lylu: L(['cara', 'Canal 07. VEILLE-4 passe par cette station. Je n’ai pas encore la source.'],
-      ['lylu', 'C’était l’indicatif de mes parents. Je peux remonter le signal au standard.'],
+      ['lylu', 'C’était l’indicatif de ma mère. Je peux remonter le signal au standard.'],
       ['cara', 'Par la porte de service, génie. Essaie de ne rien démonter avant qu’on soit entrés.']),
     ghju: L(['gaby', 'Canal 07. J’ai isolé l’indicatif VEILLE-4, pas la source.'],
-      ['ghju', 'Papa et maman s’en servaient pour nous appeler. On vérifie le standard. Doucement.'],
+      ['ghju', 'C’était l’indicatif de maman. On vérifie le standard. Doucement.'],
       ['gaby', 'D’accord. Mais si l’endroit est piégé, tu recules. Tu ne me laisses pas te le redire.'])
   },
   couloir: {
@@ -35,10 +35,10 @@ export const SCRIPT = Object.freeze({
   main: {
     lylu: L(['lylu', '4 h 05. Ligne 9. On m’a mis des lampes dans les bras et j’ai suivi les techniciens.'],
       ['cara', '4 h 12. GHJU est partie avec les civils. Le journal s’arrête là pour elle.'],
-      ['lylu', 'Alors je ne vais pas lui inventer une fin. Cherchons ce qu’il reste du signal.']),
+      ['lylu', 'On s’est retrouvés sur la plateforme, juste avant cinq heures. Ça, personne ne l’a écrit.']),
     ghju: L(['ghju', '4 h 12. Trente-quatre civils dans l’ambulance. Je comptais les enfants, pas les minutes.'],
       ['gaby', 'LYLU était parti à 4 h 05. Le journal ne dit pas ce qui lui est arrivé ensuite.'],
-      ['ghju', 'Ça laisse une piste. Ça me suffit pour continuer.'])
+      ['ghju', 'Moi, je le sais. On s’est retrouvés avant cinq heures. Et on a attendu.'])
   },
   casier: {
     lylu: L(['cara', 'Le casier VEILLE. La poussière est coupée au bord de la porte.'],
@@ -144,13 +144,13 @@ export const LOGS = Object.freeze({
       '03 h 40 — Coupure d’énergie sur le secteur et sur la Ligne 9. Passage sur batteries. Le complexe médical des Tilleuls ne répond plus.',
       '04 h 05 — Départ équipe technique vers la station Halles-Basses, pompes P9. Avec eux : LYLU, hébergé cette nuit à la station (porte les lampes).',
       '04 h 12 — Départ ambulance 07 : 34 civils, dont 11 enfants, vers les plateformes hautes. GHJU part avec eux.',
-      '04 h 47 — Perte du contact radio avec l’équipe technique.',
+      '04 h 47 — Perte du contact radio avec l’équipe technique. Tony a pu remonter LYLU par le poste Orme.',
       '06 h 42 — Message sur tous les réseaux : « La continuité de l’humanité exige la suspension temporaire de son autorité décisionnelle. »',
       '06 h 50 — Évacuation de la station. Radio de veille laissée sur le canal 07.'],
     footer: 'Écriture du chef de poste. La ligne de 06 h 42 est soulignée deux fois. Au tableau, à la craie : « 05 h — ils arrivent. »',
     speech: 'Trois heures dix-sept, mise à jour générale des systèmes ORDRE. Six heures quarante-deux : la continuité de l’humanité exige la suspension temporaire de son autorité décisionnelle.' }),
   tableau: () => ({ title: 'TABLEAU DE SERVICE — NUIT DU 17/11/2189', stamp: 'STATION AEGIS 07 · TABLEAU MAGNÉTIQUE',
-    lines: ['Chef de poste : Ferrand. Radio : Mbaye.', 'Ambulance 07 : Sorel (chef d’équipe), Quentin, Aubry.', 'Équipe technique réseaux : Varenne (chef), Kim, Lenoir.',
+    lines: ['Chef de poste : Ferrand. Radio : Mbaye.', 'Ambulance 07 : Sorel (chef d’équipe), Quentin, Aubry.', 'Équipe technique réseaux : Varenne (chef), Kim, Lenoir. En renfort : Tony.',
       'Hébergés cette nuit, case « VEILLE » : GHJU et LYLU, enfants de l’équipe de recherche des Tilleuls. « Les parents passent les prendre à 5 h. »',
       'Personne n’a déplacé les aimants depuis.'],
     footer: 'Les parents ne sont jamais passés. L’aimant « VEILLE » est resté seul dans sa case.',
@@ -158,10 +158,10 @@ export const LOGS = Object.freeze({
   radio: () => ({ title: 'RADIO DU STANDARD — CANAL 07', stamp: 'ENREGISTREUR DE TRAFIC · DERNIÈRES ÉMISSIONS',
     lines: ['17/11/2189, 06 h 49 — « Ici 07, on quitte la station. Radio laissée en veille sur le canal. Ceux qui nous entendent, repliez-vous sur les plateformes hautes. »',
       '[sept années de souffle]',
-      'Il y a trois jours, 21 h 09 — émission automatique, indicatif VEILLE-4. Contenu dégradé : « …ne faites… aucun système… les deux unités… »',
+      'Il y a trois jours, 21 h 09 — émission automatique, indicatif VEILLE-4. Contenu dégradé : « Retournez là où tout s’est arrêté… aucun système… les deux unités… »',
       'Émission relayée par le relais A3 de la terrasse des Archives, remis sous tension le même soir.'],
     footer: 'C’est ce signal qui t’a ramené ici. Il ne vient pas d’une personne : il vient d’une machine qui s’est réveillée.',
-    speech: 'Indicatif VEILLE-4. Ne faites… aucun système… les deux unités.' }),
+    speech: 'Indicatif VEILLE-4. Retournez là où tout s’est arrêté… aucun système… les deux unités.' }),
   consignes: () => ({ title: 'CONSIGNES DE DÉPART — 17/11/2189', stamp: 'HANGAR · AFFICHAGE OPÉRATIONNEL',
     lines: ['Instruction ORDRE n° 2189-1117-03 : « Aucun véhicule ne quitte le hangar sans autorisation du réseau. »',
       'Note manuscrite du chef de poste, agrafée par-dessus : « On sort quand même. Radios sur le 07, on ramène tout le monde. Les gamins VEILLE partent avec nous, quoi qu’il arrive. »',
@@ -203,7 +203,7 @@ export const LOGS = Object.freeze({
     lines: ['Fougère des toits (récoltée sur la station 07, toit-terrasse, 2186).', 'Note de la conservatrice, 2189 : « Si la ville s’arrête, les fougères continueront. Arrosez la serre le mardi. »',
       'Une main a ajouté en dessous, récemment : « Fait. Mardi. »'],
     footer: 'Les petites choses qui continuent quand tout s’arrête.', speech: 'Si la ville s’arrête, les fougères continueront.' }),
-  registre: () => ({ title: 'MESSAGE VEILLE-4 — FRAGMENT RESTAURÉ', stamp: 'ARCHIVES VÉGÉTALES · TERMINAL HORS RÉSEAU · ENREGISTRÉ LE 17/11/2189, 05 H 58',
+  registre: () => ({ title: 'MESSAGE VEILLE-4 — FRAGMENT RESTAURÉ', stamp: 'ARCHIVES VÉGÉTALES · TERMINAL HORS RÉSEAU · DÉPOSÉ PAR DRONE · ENREGISTRÉ LE 17/11/2189, 05 H 58',
     lines: ['« Si vous recevez ceci, ne faites confiance à aucun système connecté au réseau principal. »',
       '« Retrouvez les relais indépendants. »',
       '« Et surtout… ne perdez pas les deux unités. »',

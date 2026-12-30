@@ -13,7 +13,8 @@ export const PLANS=Object.freeze({
  ]),
  refuge:Object.freeze([
   P(0,7.6,'berceaux',[0,1.46,13.0,0,1.02,7.3,46],[0,1.34,11.3,0,.98,7.3,44],{portrait:[[-1.35,1.40,11.9,-2.10,1.10,7.3,46],[1.35,1.40,11.9,2.10,1.10,7.3,46]]}),
-  P(7.6,14.2,'berceau-vide',[-2.75,1.34,10.45,-2.0,.90,7.3,36],[-2.35,1.28,10.05,-1.95,.88,7.3,35])
+  P(7.6,14.2,'berceau-vide',[-2.75,1.34,10.45,-2.0,.90,7.3,36],[-2.35,1.28,10.05,-1.95,.88,7.3,35]),
+  P(14.2,22.0,'montre',[0,0,0,0,0,0,30],[0,0,0,0,0,0,28])
  ]),
  matin:Object.freeze([
   P(0,11.4,'automate',[-7.75,1.52,17.55,-10.6,1.22,15.6,38],[-8.25,1.50,17.25,-10.6,1.24,15.65,35]),
@@ -26,7 +27,7 @@ export const PLANS=Object.freeze({
 });
 export const DUREES=Object.freeze(Object.fromEntries(Object.entries(PLANS).map(([k,v])=>[k,v.at(-1).fin])));
 // Fondus au noir : [début, plein] à l'ouverture, [début, noir] à la fermeture.
-export const FONDUS=Object.freeze({rue:[[5.4,7.4],[48.2,49.4]],refuge:[[0,1.5],[12.8,14.2]],matin:[[0,1.3],[71.6,75.2]]});
+export const FONDUS=Object.freeze({rue:[[5.4,7.4],[48.2,49.4]],refuge:[[0,1.5],[20.6,22.0]],matin:[[0,1.3],[71.6,75.2]]});
 export const TEXTES=Object.freeze({
  rue:Object.freeze([
   {at:1.0,to:5.0,carton:'VESPER',texte:'Cinq semaines après le silence d’ORDRE'},
@@ -40,6 +41,8 @@ export const TEXTES=Object.freeze({
   {at:13.0,to:17.0,qui:RADIO,texte:'L’hôpital cherche des mains. L’école cherche des chaises.'},
   {at:25.0,to:28.8,qui:RADIO,texte:'Les trams repartent ce matin. Avec des conducteurs.'},
   {at:38.4,to:42.6,qui:RADIO,texte:'Et si vous passez au mur, ajoutez un nom.'},
+  {at:44.4,to:50.0,qui:RADIO,texte:'Adrian Kessler a parlé onze heures devant ses juges. Il n’a rien demandé.'},
+  {at:52.0,to:56.8,qui:RADIO,texte:'La caserne 07 rouvre ses portes. Tony cherche des pompiers.'},
   {at:64.4,to:68.6,qui:RADIO,texte:'Il est huit heures quarante. Bonjour, Vesper.'}
  ])
 });
@@ -55,7 +58,7 @@ export const TRAM_DEPART=23.9;
 export function tram(t){const u=Math.max(0,t-TRAM_DEPART),a=.62,v=5.4,ta=v/a;return u<ta?.5*a*u*u:.5*a*ta*ta+v*(u-ta);}
 export const SONS=Object.freeze({
  rue:Object.freeze([{at:.3,nom:'vent'},{at:DISJONCTEUR,nom:'levier',pan:-.25},{at:ALLUMAGE,nom:'arc',pan:0},{at:ALLUMAGE+.45,nom:'arc',pan:.2},{at:ALLUMAGE+.92,nom:'arc',pan:-.1},{at:36.6,nom:'vent'}]),
- refuge:Object.freeze([{at:.2,nom:'refuge'},{at:11.6,nom:'porte',pan:.2}]),
+ refuge:Object.freeze([{at:.2,nom:'refuge'},{at:11.6,nom:'porte',pan:.2},...[17,18,19,20,21].map(at=>({at,nom:'tic',pan:0}))]),
  matin:Object.freeze([{at:ACCEPTE,nom:'bouton',pan:-.1},{at:ACCEPTE+.35,nom:'valide',pan:-.1},{at:10.8,nom:'marche',pan:.25},{at:TRAM_DEPART-.5,nom:'tram',pan:.05},{at:25.4,nom:'enfants',pan:-.35},{at:37,nom:'vent'},{at:49.2,nom:'marche',pan:-.1}])
 });
 const lisse=x=>x*x*(3-2*x),borne=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));

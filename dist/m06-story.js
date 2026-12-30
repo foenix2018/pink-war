@@ -52,7 +52,7 @@ export const SCRIPT = Object.freeze({
   },
   couleeOk: { all: L(['varenne', 'Ici Varenne ! Dans la cabine, au-dessus de la coulée. Kim est restée bloquée sur le pont roulant de la chaîne.']) },
   varenne: {
-    ghju: L(['varenne', 'Tu es la grande sœur de LYLU. La nuit de la Chute, je vous ai vus repartir tous les deux vers Orme. Après ça, plus de nouvelles : je ne savais pas que vous aviez fini chez AEGIS.'],
+    ghju: L(['varenne', 'Tu es la grande sœur de LYLU. La nuit de la Chute, Tony l’a remonté vers Orme pour te le rendre. Je ne vous ai jamais revus. Je suis content de te voir debout.'],
       ['ghju', 'Il est en position à l’autre bout de la fonderie. Merci pour ce soir-là. À nous de sortir Kim.'], ['varenne', 'La chaîne lourde, à l’est. Trois disjoncteurs. Coupe-les, sinon elle sort une BR-11 toutes les quatre minutes.']),
     lylu: L(['varenne', 'LYLU ? Le gamin qui portait les lampes… Tu as grandi. Et ta sœur, elle est avec toi ?'],
       ['lylu', 'Elle couvre l’autre côté de la fonderie. Tu m’as appris à ne laisser personne au fond. Où est Kim ?'], ['varenne', 'Sur le pont roulant, à la chaîne lourde. Coupe d’abord les trois disjoncteurs, ou tu auras une BR-11 de plus toutes les quatre minutes.'])

@@ -26,12 +26,12 @@ export const HIDEOUT_HISTORY=Object.freeze([
  {level:10,title:'La Couronne HELIX',text:'Un passage a été ouvert aux chercheurs du siège HELIX, sans confirmation de leur évacuation. Les documents copiés détaillent les transferts d’autorité à ORDRE. Kessler a reconnu les deux sphères et tenté de les faire capturer. GHJU et LYLU ont échappé au confinement avec l’aide d’AEGIS et rapporté les preuves hors réseau.'}
 ,
  {level:11,title:'La Traversée',text:'AEGIS a tenu le barrage et ouvert un corridor d’évacuation à Vesper Ouest. Les civils qui le souhaitent peuvent quitter les secteurs du Directoire.'},
- {level:12,title:'La nuit d’ORDRE',text:'Le refuge AEGIS a résisté à l’assaut. La Résonance complète de GAB-1 et CAR-14 a protégé les survivants. La piste mène d’abord à Mara Voss, au centre de tri.'},
- {level:13,title:'Les vies sous contrôle',text:'Le noyau du BIO-LAB est neutralisé. Les archives PINK relient des sujets humains à CONVERGENCE, mais leurs identités restent scellées.'}
+ {level:12,title:'La nuit d’ORDRE',text:'Le repli AEGIS de Vesper a été évacué sous l’assaut. La Résonance complète de GAB-1 et CAR-14 a protégé les survivants. La piste mène d’abord à Mara Voss, au centre de tri.'},
+ {level:13,title:'Les vies sous contrôle',text:'Le noyau du BIO-LAB est neutralisé. Les archives relient des sujets humains au programme CONVERGENCE, mais leurs identités restent scellées.'}
 ,
  {level:14,title:'La Tour de convergence',text:'Le code PINK a perturbé le nœud de la Tour, pas l’ensemble de CONVERGENCE. AEGIS a reçu les coordonnées d’un laboratoire oublié.'}
 ,
- {level:15,title:'Les quatre enfants',text:'Les archives PINK confirment que GAB-1 et CAR-14 portent les consciences de Gabrielle et Carla. Les quatre enfants sont réunis. Le message des parents est en sécurité chez AEGIS.'}
+ {level:15,title:'Les quatre enfants',text:'Les archives PINK confirment que GAB-1 et CAR-14 portent les consciences de Gabrielle et Carla. Les quatre enfants sont réunis. Le message de leur père est en sécurité chez AEGIS.'}
 ,
  {level:16,title:'Ce qui reste de nous',text:'Gabrielle et Carla ont choisi la façon dont elles veulent être appelées, sans renier leur vie de sphères. Les quatre ont échappé à la capture grâce à AEGIS.'}
 ,

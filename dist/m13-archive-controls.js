@@ -3,7 +3,7 @@ import {gunzipSync} from './vendor/fflate.module.js';
 
 export const ARCHIVE_CONTROL_ASSET=new URL('./assets/m13/archive-controls.pwm.gz',import.meta.url);
 const MAP={'archives':'entry','archive-backup':'copy','archive-exit':'exit'};
-const LABELS={entry:['ACCÈS PINK','LECTEUR DE SECTEUR'],copy:['COPIE LOCALE','SERVEUR DE SECOURS'],exit:['SORTIE','DÉVERROUILLAGE LOCAL']};
+const LABELS={entry:['ACCÈS ARCHIVES','LECTEUR DE SECTEUR'],copy:['COPIE LOCALE','SERVEUR DE SECOURS'],exit:['SORTIE','DÉVERROUILLAGE LOCAL']};
 const STATE={veille:[0x587383,'EN VEILLE'],disponible:[0x53cde8,'PRÊT'],enCours:[0xf6bd6d,'EN COURS'],termine:[0x77deae,'CONFIRMÉ']};
 export const isM13ArchiveControl=id=>id==='archive-backup'||id==='archive-exit';
 export function archiveControlPlacement(layout){
@@ -30,7 +30,7 @@ function screenTexture(T,kind){
   ctx.fillStyle='#061521';ctx.fillRect(0,0,512,224);
   ctx.fillStyle='#152e3d';ctx.fillRect(0,0,512,44);
   ctx.fillStyle=accent;ctx.fillRect(22,16,11,11);
-  ctx.font='bold 23px monospace';ctx.fillText('ORDRE / ARCHIVES PINK',50,31);
+  ctx.font='bold 23px monospace';ctx.fillText('ORDRE / ARCHIVES BIO-LAB',50,31);
   ctx.fillStyle='#d3e6ee';ctx.font='bold 38px monospace';ctx.fillText(LABELS[kind][0],22,96);
   ctx.fillStyle='#8baab9';ctx.font='19px monospace';ctx.fillText(LABELS[kind][1],22,132);
   ctx.fillStyle=accent;ctx.font='bold 21px monospace';ctx.fillText(STATE[mode][1],22,198);
