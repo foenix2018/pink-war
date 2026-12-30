@@ -1256,7 +1256,7 @@ function openStation(id){
    if(outfitControlsKey===key)return;
    outfitControlsKey=key;
    modelCanvas.hidden=stagedRefuge||outfitPreviewUnavailable;if(stagedRefuge)modelCanvas.style.display='none';
-   if(outfitPreview?.canvas===modelCanvas){if(outfitPreview.hero!==forgeHero||outfitPreview.tier!==forgeTier){modelCanvas.getContext('2d').clearRect(0,0,modelCanvas.width,modelCanvas.height);delete modelCanvas.dataset.modelStage;delete modelCanvas.dataset.modelHero;}outfitPreview.hero=forgeHero;outfitPreview.tier=forgeTier;}modelCanvas.setAttribute('aria-busy',String(phase==='loading'));modelHint.textContent=stagedRefuge?'Aperçu dans le cylindre. Repose la tenue avant d’en charger une autre.':outfitPreviewUnavailable?'Aperçu 3D indisponible':phase==='loading'?'Chargement de la tenue…':phase==='equipped'?'Tenue équipée · sélectionne un stade pour le voir':phase==='injecting'?'Assemblage · '+Math.round((state?.progress||0)*100)+' %':phase==='retrieving'?'Transfert de la tenue…':'Glisse pour tourner la tenue';
+   if(outfitPreview?.canvas===modelCanvas){if(outfitPreview.hero!==forgeHero||outfitPreview.tier!==forgeTier){modelCanvas.getContext('2d').clearRect(0,0,modelCanvas.width,modelCanvas.height);delete modelCanvas.dataset.modelStage;delete modelCanvas.dataset.modelHero;}outfitPreview.hero=forgeHero;outfitPreview.tier=forgeTier;outfitPreview.finish=forgeTier===7?astraFinish(forgeHero):'';}modelCanvas.setAttribute('aria-busy',String(phase==='loading'));modelHint.textContent=stagedRefuge?'Aperçu dans le cylindre. Repose la tenue avant d’en charger une autre.':outfitPreviewUnavailable?'Aperçu 3D indisponible':phase==='loading'?'Chargement de la tenue…':phase==='equipped'?'Tenue équipée · sélectionne un stade pour le voir':phase==='injecting'?'Assemblage · '+Math.round((state?.progress||0)*100)+' %':phase==='retrieving'?'Transfert de la tenue…':'Glisse pour tourner la tenue';
    for(const [id,b]of Object.entries(heroButtons)){b.setAttribute('aria-pressed',String(id===forgeHero));b.disabled=stagedRefuge&&busy(forgeHero);}
    const selectedProfile=forgeProfile();for(const [id,b]of Object.entries(tierButtons)){const stage=Number(id),spec=ARMOR_STAGES[stage-1];b.setAttribute('aria-pressed',String(stage===forgeTier));b.disabled=busy(forgeHero);b.querySelector('[data-forge-badge]').textContent=stage===selectedProfile.equippedSuit?(forgeHero===characterId&&civilMode?'EN CAPSULE':'ÉQUIPÉE'):stage<=selectedProfile.suitStage?'FABRIQUÉE':'PLAN NIVEAU '+spec.chapter;}
    const recipe=nanoRecipes(game).find(r=>r.id==='suit:'+forgeTier),owned=forgeTier<=selectedProfile.suitStage;
@@ -1814,7 +1814,7 @@ async function paintOutfitPreview(){
  if(stagedRefuge||!p||opened!=='outfits'||outfitReading||outfitPreviewUnavailable)return;
  const state=nanoChambers.phase(p.hero);
  if(!state?.loaded||state.tier!==p.tier||!state.visible)return;
- const angle=p.angle,key=[p.hero,p.tier,angle.toFixed(3),state.phase,Math.floor(state.progress*10)].join(':');
+ const angle=p.angle,finish=p.finish,key=[p.hero,p.tier,finish,angle.toFixed(3),state.phase,Math.floor(state.progress*10)].join(':');
  if(p.painted===key)return;
  const {width,height}=p.canvas,webgl=renderer.isWebGLRenderer;
  outfitReading=true;
@@ -1842,7 +1842,7 @@ async function paintOutfitPreview(){
    const timeout=new Promise((_,reject)=>{deadline=setTimeout(()=>reject(new Error('Lecture GPU de l’aperçu interrompue')),5000);});
    bytes=await Promise.race([renderer.readRenderTargetPixelsAsync(outfitTarget,0,0,width,height),timeout]);
   }
-  if(outfitPreview!==p||p.hero!==state.hero||p.tier!==state.tier)return;
+  if(outfitPreview!==p||p.hero!==state.hero||p.tier!==state.tier||p.finish!==finish)return;
   const rowBytes=width*4,stride=bytes?.length/height;
   if(!Number.isInteger(stride)||stride<rowBytes)throw new Error('Données de l’aperçu incomplètes');
   const pixels=new Uint8ClampedArray(rowBytes*height);
@@ -1851,7 +1851,7 @@ async function paintOutfitPreview(){
    pixels.set(bytes.subarray(y*stride,y*stride+rowBytes),row*rowBytes);
   }
   p.canvas.getContext('2d').putImageData(new ImageData(pixels,width,height),0,0);
-  p.canvas.dataset.modelStage=String(state.tier);p.canvas.dataset.modelHero=state.hero;p.canvas.dataset.modelAngle=String(angle);p.painted=key;
+  p.canvas.dataset.modelFinish=finish;p.canvas.dataset.modelStage=String(state.tier);p.canvas.dataset.modelHero=state.hero;p.canvas.dataset.modelAngle=String(angle);p.painted=key;
  }catch(error){
   outfitPreviewUnavailable=true;
   console.warn('Planque / aperçu de la tenue',error);
