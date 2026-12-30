@@ -15,6 +15,6 @@ const shot=async nom=>{await pg.waitForTimeout(900);const a=await S();max=Math.m
 await shot('entree');
 const passe=k=>D(k=>{const d=__PINK_M08.debug;for(let i=0;i<k;i++){d.clear();d.skip(1);}},k),va=(x,z)=>D(([x,z])=>{const d=__PINK_M08.debug;d.clear();d.teleport(x,z);d.skip(1);},[x,z]),use=id=>D(id=>{const d=__PINK_M08.debug;d.clear();d.use(id);d.close();return 1;},id);
 const lift=await D(()=>import('./m08-layout.js').then(L=>[L.LIFT.x,L.LIFT.z]));
-for(const e of [[30,75],'badge',[-30,50],'atelier',[14,-4],'noeud','surveillance','extraction',[30,-48],[55,-66],'doc-maj','doc-kessler',[78,-68],'transmission','appel',lift]){
+for(const e of [[30,75],'badge',[-30,50],'atelier',[14,-4],'noeud','surveillance','surveillance','extraction',[30,-48],[55,-66],'doc-maj','doc-kessler',[78,-68],'transmission','appel',lift]){
  if(typeof e==='string'){await use(e);await passe(/noeud|extraction|transmission|appel/.test(e)?75:3);await shot(e);}else{await va(...e);await passe(3);await shot('pas-'+e.map(Math.round).join('_'));}}
 console.log('FIN',JSON.stringify(await S()),'fin affichée',await D(()=>document.getElementById('shade').classList.contains('ended')),'appels max',max,'triangles max',tri,'\n'+[...new Set(J)].slice(0,12).join('\n'));await b.close();process.exit();

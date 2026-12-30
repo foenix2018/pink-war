@@ -1,6 +1,6 @@
 # salle de sécurité et drones : murs d'images, consoles, pupitre de surveillance, hangar à drones
 from zones.n8 import *
-CENTRE=(-72.,2.4,-15.);DMAX=26;SALE=.8;MOUILLE=0;EXPO=2.8;COUPE=1.2;POSE=0;KVU=2
+CENTRE=(-72.,2.4,-15.);DMAX=26;SALE=.8;MOUILLE=0;EXPO=4.2;COUPE=1.2;POSE=0;KVU=2
 HS=8.
 def console(k,x0,x1,z0,z1,s,rg,feuilles):
     """rangée de pupitres tournés vers z : caissons, plan, écrans doubles, claviers, sièges"""

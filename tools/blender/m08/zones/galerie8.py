@@ -1,6 +1,6 @@
 # galerie nord : belvédère vitré sur le puits de la tour JANUS
 from zones.n8 import *
-CENTRE=(0.,2.6,-42.);DMAX=30;SALE=.95;MOUILLE=.22;EXPO=2.8;COUPE=1.2;POSE=0;KVU=2
+CENTRE=(0.,2.6,-42.);DMAX=30;SALE=.95;MOUILLE=.22;EXPO=4.6;COUPE=1.2;POSE=0;KVU=2
 HG=9.;BX=(-12.,28.)
 def tour(k,rg):
     """la tour dans son puits : fût nervuré, bagues lumineuses, passerelles, parois du puits"""

@@ -1,6 +1,6 @@
 # puits d'émission : gaine à ciel ouvert, plateforme de l'antenne, groupes froids, pluie
 from zones.n8 import *
-CENTRE=(87.,3.4,-70.);DMAX=28;SALE=1.2;MOUILLE=.85;EXPO=3.2;COUPE=1.2;POSE=0;KVU=2
+CENTRE=(87.,3.4,-70.);DMAX=28;SALE=1.2;MOUILLE=.85;EXPO=4.0;COUPE=1.2;POSE=0;KVU=2
 HM=30.
 def geometrie():
     k=debut();rg=np.random.default_rng(91);x0,x1,z0,z1=75.15,98.6,-98.,-39.;C=[(x0,x1,-53.4,-53.04)];dallage(k,('hangs','hang'),decoupe([(x0,x1,z0,z1)],C),4.6);[caniveau(k,*c) for c in C]

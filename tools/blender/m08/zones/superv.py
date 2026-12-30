@@ -1,6 +1,6 @@
 # chambre de supervision : antichambre, couloir annulaire, chambre ronde aux murs d'images
 from zones.n8 import *
-CENTRE=(55.,2.6,-68.);DMAX=28;SALE=.6;MOUILLE=0;EXPO=2.6;COUPE=1.1;POSE=0;KVU=2
+CENTRE=(55.,2.6,-68.);DMAX=28;SALE=.6;MOUILLE=0;EXPO=3.3;COUPE=1.1;POSE=0;KVU=2
 CX,CZ,R=55.,-74.,15.
 A0,A1=math.radians(90-28.5),math.radians(90+28.5)
 def disque(k,m,x,y,z,r0,r1,n=48,haut=True,k2=1):

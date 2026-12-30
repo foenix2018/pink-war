@@ -1,6 +1,6 @@
 # galerie de l'ascenseur de service : tunnel bas, abri éclairé, cabine
 from zones.n8 import *
-CENTRE=(87.5,2.6,-16.);DMAX=26;SALE=1.1;MOUILLE=.45;EXPO=3.0;COUPE=1.1;POSE=0;KVU=2
+CENTRE=(87.5,2.6,-16.);DMAX=26;SALE=1.1;MOUILLE=.45;EXPO=4.0;COUPE=1.1;POSE=0;KVU=2
 HX=12.
 def geometrie():
     k=debut();rg=np.random.default_rng(92);x0,x1,z0,z1=76.15,98.6,-39.,19.8;cab=(82.5,93.5,-1.25,9.);C=[(x0,x1,-37.,-36.64),(78.4,78.76,-36.64,z1)];dallage(k,('hangs','hang'),decoupe([(x0,x1,z0,z1)],C+[cab]),4.4);[caniveau(k,*c) for c in C]
