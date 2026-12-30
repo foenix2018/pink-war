@@ -8,9 +8,9 @@ La recherche conserve son rôle d’exposition. Les plans, le solde de nanoparti
 
 ## Comparaison visuelle
 
-La référence précédente est le commit `222cf57d`. Les captures utilisent les mêmes maillages Blender du laboratoire, une caméra perspective de 54°, un cadre de 1500 × 1000 et le même éclairage d’inspection. Elles sont rendues sous Chromium WebGL avec le profil compact. La capture de chaque modèle vient du personnage du jeu en pose d’inspection.
+La référence précédente est le commit `222cf57d`. La révision fonctionnelle du laboratoire est `1d83b908`. Les captures utilisent les mêmes maillages Blender du laboratoire, une caméra perspective de 54°, un cadre de 1500 × 1000 et le même éclairage d’inspection. Elles sont rendues sous Chromium WebGL avec le profil compact. La capture de chaque modèle vient du personnage du jeu en pose d’inspection.
 
-[Avant](astra-rd/avant.png) · [Après](astra-rd/apres.png) · [Astra ivoire](astra-rd/ivoire.png) · [Astra noire](astra-rd/noir.png) · [Console en jeu](astra-rd/console.png) · [Console au format mobile](astra-rd/console-mobile.png)
+[Avant](astra-rd/avant.png) · [Après](astra-rd/apres.png) · [Astra ivoire](astra-rd/ivoire.png) · [Astra noire](astra-rd/noir.png) · [Vue dans le jeu](astra-rd/en-jeu.png) · [Console en jeu](astra-rd/console.png) · [Console au format mobile](astra-rd/console-mobile.png)
 
 Les trois socles et les cellules d’essai existantes sont conservés. Le bas de la capture est placé à 0,31 m au-dessus du sol du laboratoire, à la hauteur du lit d’étalonnage Blender. Aucun obstacle ni accès supplémentaire n’est créé.
 
