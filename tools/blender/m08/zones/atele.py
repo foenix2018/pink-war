@@ -1,7 +1,7 @@
 # ateliers JANUS, moitié est : fin de ligne, rampe, sas de maintenance, portique
 from zones.n8 import *
 from zones.atelo import moitie,HA
-CENTRE=(-28.,2.6,40.);DMAX=28;SALE=1.05;MOUILLE=.15;EXPO=4.7;COUPE=1.3;POSE=0;KVU=2
+CENTRE=(-28.,2.6,40.);DMAX=28;SALE=1.05;MOUILLE=.15;EXPO=6.11;COUPE=1.3;POSE=0;KVU=2
 def sas8(k,rg,s):
     """moitié du sas (s=-1 côté ateliers, 1 côté centre) : portiques, caisson, bandes"""
     x=-5+s*3.85;D=[(-9.1,-5.3),(-4.7,-.9)][s>0]

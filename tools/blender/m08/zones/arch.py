@@ -1,6 +1,6 @@
 # archives HELIX : travées de cartouches scellées, froid, lumière rasante
 from zones.n8 import *
-CENTRE=(-68.,2.4,-70.);DMAX=30;SALE=.8;MOUILLE=.08;EXPO=5.0;COUPE=1.1;POSE=0;KVU=2
+CENTRE=(-68.,2.4,-70.);DMAX=30;SALE=.8;MOUILLE=.08;EXPO=7.25;COUPE=1.1;POSE=0;KVU=2
 HR=9.
 def travee(k,x,z0,z1,rg,i):
     """rayonnage double : montants, tablettes, cartouches, voyants, étiquettes, échelle"""
