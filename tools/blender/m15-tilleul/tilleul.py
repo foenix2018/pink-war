@@ -56,9 +56,9 @@ for v in me.vertices:
     if y<-.084:
         for (cx,z0,z1,inc) in E:
             u=x-cx-inc*(z-(z0+z1)/2)+.0025*math.sin(z*70+cx*40);g=min(1,max(0,(z-z0)/.02))*min(1,max(0,(z1-z)/.045))
-            q.y+=.020*g*max(0,1-abs(u)/.0125)
+            q.y+=.034*g*max(0,1-abs(u)/.019)
     v.co=q
-dec=p.modifiers.new('d','DECIMATE');dec.ratio=.028;bpy.ops.object.modifier_apply(modifier='d')
+dec=p.modifiers.new('d','DECIMATE');dec.ratio=.035;bpy.ops.object.modifier_apply(modifier='d')
 uv=me.uv_layers[0] if me.uv_layers else me.uv_layers.new()
 for f in me.polygons:
     a=max(range(3),key=lambda i:abs(f.normal[i]));f.use_smooth=True
