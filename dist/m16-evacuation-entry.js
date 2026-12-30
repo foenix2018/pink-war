@@ -20,7 +20,7 @@ $('again').onclick=()=>location.reload();
 async function legacy(){
  // Only reached when the artwork cannot represent chosen suits, capture mode
  // requests the source scene, or the real media file cannot be played.
- try{await import('./m16-evacuation.js?v=91-legacy-shaheen');}
+ try{await import('./m16-evacuation.js?v=91-legacy-shaheen-goeland1');}
  catch(error){console.error('Shaheen / secours 3D',error);$('loading-text').textContent='La séquence ne peut pas être affichée. Passer pour accéder au compte rendu.';$('progress').hidden=true;$('skip').onclick=finish;unregister=menuPadRegister($('evac-actions'),{back:finish,options:finish});}
 }
 const mode=evacuationPresentation(state,location.search);

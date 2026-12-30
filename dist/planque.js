@@ -3,7 +3,7 @@ import {ASTRA_FINISHES,astraFinish,setAstraFinish} from './astra-colors.js';
 import {installRefugeSpatialBudget} from './refuge-spatial-budget.js?v=79';
 import {createCampaignVoicePlayer} from './campaign-voice.js?v=1';
 import {radioReports,radioCurrent,radioSession,radioNear,RADIO_ROOM,RADIO_NEAR_POINT} from './refuge-radio-life.js?v=26';
-import {loadAegisRD} from './aegis-rd-art.js?v=rd9-t01-c2-2';
+import {loadAegisRD} from './aegis-rd-art.js?v=rd9-t01-c2-2-shaheen1';
 import {installT01,T01_STATION,T01_ARRIVEE,essaiURL} from './aegis-t01.js?v=2';
 import {RD_STATIONS,RD_AIRLOCK_STATIONS,RD_HANGAR_STATIONS,isRDPortalObstacle,rdLocal} from './aegis-rd-layout.js?v=rd5-z2';
 import {RD_C_OPENING,RD_C_SOLID,isRDCourFurnitureObstacle,rdRefugeIsolated,createRDMainOcclusion} from './aegis-rd-refuge-links.js?v=1';
@@ -451,6 +451,7 @@ async function boot(){
    decor.remplacer(art.root);art.root.userData.residentBakedLounge=decor.pret('repos');await decor.voir().catch(error=>console.warn('Planque / visibilité',error));const refaites=decor.zones.filter(decor.pret);art.layout.colliders=art.layout.colliders.filter(c=>!planqueVide(refaites,c)).concat(planqueSolides(refaites));
   }
   if(rdArt){
+   rdArt.goeland?.install(art.layout);
    if(rdArt.t01){
     installT01(art.layout);
     rdArt.t01.onComplete(result=>{

@@ -1,3 +1,4 @@
+import {loadGoelandFlight,spinGoeland} from './goeland.js?v=1';
 // Séquence narrative sous-titrée, sans doublage (direction validée le 29 décembre).
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
@@ -49,22 +50,21 @@ function resize(){if(!renderer||!camera)return;const w=innerWidth,h=innerHeight>
 addEventListener('resize',resize);
 const metal=(color,roughness=.54,metalness=.6)=>new T.MeshStandardMaterial({color,roughness,metalness}),glow=color=>new T.MeshBasicMaterial({color,toneMapped:false});
 const mats={dark:metal(0x17202b),iron:metal(0x45535d),black:metal(0x101a22),cyan:glow(0x58dde5),white:glow(0xcdedef),armor:metal(0xb64472),armorLight:metal(0xdec3cf),steel:metal(0x39464d),rose:glow(0xff7bab),pale:glow(0xe4f0ff),violet:glow(0x7d89ef),monster:metal(0x41494f),monsterFace:metal(0x12161a)};
-const ROTORS={'rotor-1':[-3.1,-2.7,1],'rotor-2':[3.1,-2.7,-1],'rotor-3':[-3.1,2.9,-1],'rotor-4':[3.1,2.9,1]};
 // Original harnais is duplicated from the actual Blender drone; use the
-// existing island sling cable dimensions/renderer. No new model or mesh asset.
+// existing island sling cable dimensions/renderer.
 function fitHarness(){
  const original=aircraft.pieces.get('harnais');if(!original)throw Error('Harnais Shaheen absent');
  const material=new T.MeshStandardMaterial({color:0x2a2d33,roughness:.62,metalness:.55}),geometry=new T.CylinderGeometry(.014,.014,1,8);
  return [-.78,.78].map((x,i)=>{
   const group=i===0?original:original.clone(true);if(i)aircraft.group.add(group);
-  group.name='Goéland / harnais '+(i===0?'GHJU':'LYLU');
+  group.name='Shaheen / harnais '+(i===0?'GHJU':'LYLU');
   const cables=[-1,1].map(s=>{const mesh=new T.Mesh(geometry,material);aircraft.group.add(mesh);return {s,mesh};});
   return {x,group,cables};
  });
 }
 function applyDrone(plan){
  const d=plan.aircraft;aircraft.group.position.copy(world(d.x,d.y,d.z));aircraft.group.rotation.set(d.pitch,0,d.roll);aircraft.group.updateMatrixWorld(true);
- for(const [name,[x,z,s]] of Object.entries(ROTORS)){const p=aircraft.pieces.get(name);if(!p)continue;const a=d.rotor*s,c=Math.cos(a),q=Math.sin(a);p.rotation.y=a;p.position.set(x-(x*c+z*q),0,z-(-x*q+z*c));}
+ spinGoeland(aircraft,d.rotor);
  for(const h of harnesses){
   // Let both straps settle at the actual terrace height before lift-off.
   const target=world(h.x,d.y-5,d.z);
@@ -162,8 +162,16 @@ async function boot(){
   camera=new T.PerspectiveCamera(50,1,.05,1100);scene=new T.Scene();scene.background=new T.Color(0x202b3e);scene.fog=new T.FogExp2(0x48566b,.0042);scene.add(camera);resize();
   const sun=new T.DirectionalLight(0xacc6ef,2.1);sun.position.set(105,50,80);const fill=new T.HemisphereLight(0x9bbde5,0x38332d,1.56),face=new T.DirectionalLight(0xffdfca,1.4);face.position.copy(world(0,5,-12));face.target.position.copy(world(0,1,-5));scene.add(sun,fill,face,face.target);
   art=await makeEvacScene(T,scene);if(ended)return;
-  root=new T.Group();root.name='Goéland / modèle Blender original';scene.add(root);rendu=createM18Rendu(T,root,{compact:true,dossier:'m19-ile',renderer,niveaux:false});rendu.reste.setRGB(.46,.40,.50);
-  await rendu.zone('drone');if(ended)return;aircraft=rendu.zones.get('drone');harnesses=fitHarness();
+  root=new T.Group();root.name='Shaheen / extraction';scene.add(root);rendu=createM18Rendu(T,root,{compact:true,dossier:'m19-ile',renderer,niveaux:false});rendu.reste.setRGB(.46,.40,.50);
+  aircraft=await loadGoelandFlight(T,rendu);if(ended)return;
+  // La trajectoire de sortie longe +Z. Les deux sphères couvrent déjà
+  // GHJU et LYLU à l’extérieur du transport dans cette séquence.
+  if(aircraft.goeland){
+   const transport=aircraft.goeland.root;
+   transport.rotation.y=Math.PI/2;
+   for(const name of ['Gaby','Cara'])transport.getObjectByName(name).visible=false;
+  }
+  harnesses=fitHarness();
   portals=createElectricPortalSet(T,scene,{height:3.5,poolSize:3,low:true,webgpu:false});
   laser=createLaserFX(T,scene,{low:true});
   mist=createLocalAtmosphere(T,scene,[[-6,4,0],[6,5,8],[-4,8,19],[7,10,26]].map(p=>({kind:'mist',at:localWorld(...p),size:18,spread:6,rise:3,opacity:.46,range:105,wind:[7,4],count:5})),{low:true});

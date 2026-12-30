@@ -1,3 +1,4 @@
+import {loadGoelandFlight,spinGoeland} from './goeland.js?v=1';
 import {createFootfallCadence} from './player-footfall-cadence.js';
 import {resetShoulderBoom,smoothShoulderBoom} from './shoulder-camera-boom.js';
 import {visualStance} from './posture-visual.js';
@@ -77,7 +78,7 @@ const mats={dark:metal(0x17202b),iron:metal(0x45535d),black:metal(0x101a22),cyan
 const gloves={astraHero:hero,fabric:metal(0x222736,.86,.05),plate:mats.armor,trim:mats.armorLight,glow:mats.rose,accent:mats.cyan,metal:mats.iron};
 
 // ---- drone : rotors tournants, harnais lâché au largage
-const ROTORS={'rotor-1':[-3.1,-2.7,1],'rotor-2':[3.1,-2.7,-1],'rotor-3':[-3.1,2.9,-1],'rotor-4':[3.1,2.9,1]},drone={x:0,y:0,z:0,vz:0,vy:0,parti:false,angle:0};
+const drone={x:0,y:0,z:0,vz:0,vy:0,parti:false,angle:0};
 // Le soldat pend au bout d'une élingue : le drone reste au-dessus du champ de la caméra, l'île et le héros sont dégagés.
 const ELINGUE=5,elingue={g:null,cables:[]},pend=new T.Vector3(),penq=new T.Quaternion(),HAUT_Y=new T.Vector3(0,1,0);
 function poserElingue(z,h){
@@ -92,7 +93,7 @@ function vivreDrone(dt){
  else{drone.parti=true;drone.vz=Math.max(-46,drone.vz-7*dt);drone.vy=Math.min(9,drone.vy+3*dt);drone.z+=drone.vz*dt;drone.y+=drone.vy*dt;}
  const d=Math.hypot(drone.x-camera.position.x,drone.y-camera.position.y,drone.z-camera.position.z);z.group.visible=enVol()&&d<520;
  if(z.group.visible){z.group.position.set(drone.x,drone.y,drone.z);z.group.rotation.set(drone.parti?-.16:-.05,0,Math.sin(temps*1.1)*.02);drone.angle+=dt*(drone.parti?44:38);
-  for(const [n,[x,zz,s]] of Object.entries(ROTORS)){const p=z.pieces.get(n);if(!p)continue;const a=drone.angle*s,c=Math.cos(a),q=Math.sin(a);p.rotation.y=a;p.position.set(x-(x*c+zz*q),0,zz-(-x*q+zz*c));}
+ spinGoeland(z,drone.angle);
   const h=z.pieces.get('harnais');if(h)h.visible=!drone.parti;poserElingue(z,h);}
  return enVol()?clamp(1-d/170,0,1)*(drone.parti?.5:.34):0;
 }
@@ -313,7 +314,7 @@ async function boot(){
  camera=new T.PerspectiveCamera(67,innerWidth/innerHeight,.065,5200);camera.rotation.order='YXZ';scene.add(camera);scene.background=new T.Color(0x2a2036);scene.fog=new T.FogExp2(0x4a3247,.00066);addEventListener('resize',resize);resize();
  lampe.castShadow=true;lampe.shadow.mapSize.setScalar(compact?1024:2048);Object.assign(lampe.shadow.camera,{left:-13,right:13,top:13,bottom:-13,near:1,far:90});lampe.shadow.bias=-.0004;lampe.shadow.normalBias=.03;scene.add(lampe,lampe.target,voute);
  const racine=new T.Group();racine.name='Île / décor Blender';scene.add(racine);rendu=createM18Rendu(T,racine,{compact,dossier:'m19-ile',renderer,niveaux:compact});rendu.reste.setRGB(.46,.40,.50);
- charger(.08,'L’île…');await Promise.all([rendu.zone('ile').then(()=>charger(.3,'La côte…')),rendu.zone('cote').then(()=>charger(.55,'Le drone…')),rendu.zone('drone'),rendu.poserCiel(scene,{fichier:'ciel',intensite:1}),creerMer(T,scene,{compact}).then(m=>mer=m)]);
+ charger(.08,'L’île…');await Promise.all([rendu.zone('ile').then(()=>charger(.3,'La côte…')),rendu.zone('cote').then(()=>charger(.55,'Le drone…')),loadGoelandFlight(T,rendu),rendu.poserCiel(scene,{fichier:'ciel',intensite:1}),creerMer(T,scene,{compact}).then(m=>mer=m)]);
  const z=rendu.zones.get('cote');scene.environment=z.env;scene.environmentIntensity=z.KE;
  air=creerAir(T,scene,{compact});reacteurs=creerReacteurs(T,scene,{teinte:bleu?0x7fc4ff:0xffa0c8,compact});sons=creerSonsChute(()=>settings.sound!==false?audio:null);repere=creerRepere({nom,couleur:bleu?'#80c2ff':'#ff8fc0'});
  charger(.62,'Équipement…');

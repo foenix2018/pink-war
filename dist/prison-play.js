@@ -1,3 +1,4 @@
+import {loadGoelandFlight,spinGoeland} from './goeland.js?v=1';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/s19-gltf-loader.js';
@@ -232,14 +233,12 @@ function updateScanners(dt){
  if(suspicion>=1){checkpoint();$('notice').textContent='Repérage par ORDRE · reprise au dernier contrôle.';$('notice').style.display='block';alarmAt=game.time+3.2;}
  if(alarmAt&&game.time>alarmAt){$('notice').style.display='none';alarmAt=0;}
 }
-const GOELAND_ROTORS={'rotor-1':[-3.1,-2.7,1],'rotor-2':[3.1,-2.7,-1],'rotor-3':[-3.1,2.9,-1],'rotor-4':[3.1,2.9,1]};
 async function loadGoeland(){
- // Same Blender drone, pieces and baked renderer used by N16's certified
- // Goéland evacuation sequence (m19-ile asset, not the legacy helicopter).
- const {createM18Rendu}=await import('./m18-rendu.js');const root=new T.Group();root.name='Goéland / modèle Blender original';scene.add(root);goelandRendu=createM18Rendu(T,root,{compact:true,dossier:'m19-ile',renderer,niveaux:false});goelandRendu.reste.setRGB(.46,.40,.50);
- await goelandRendu.zone('drone');goelandAsset=goelandRendu.zones.get('drone');if(!goelandAsset?.pieces||!goelandAsset?.group)throw Error('Modèle Goéland Blender indisponible');
+ // La prison reprend le Shaheen et le harnais de largage de l’île.
+ const {createM18Rendu}=await import('./m18-rendu.js');const root=new T.Group();root.name='Shaheen / extraction';scene.add(root);goelandRendu=createM18Rendu(T,root,{compact:true,dossier:'m19-ile',renderer,niveaux:false});goelandRendu.reste.setRGB(.46,.40,.50);
+ goelandAsset=await loadGoelandFlight(T,goelandRendu);if(!goelandAsset?.pieces||!goelandAsset?.group)throw Error('Modèle Blender du Shaheen indisponible');
  aircraft=goelandAsset.group;aircraft.visible=false;
- const original=goelandAsset.pieces.get('harnais');if(!original)throw Error('Harnais original Goéland indisponible');
+ const original=goelandAsset.pieces.get('harnais');if(!original)throw Error('Harnais du Shaheen indisponible');
  const material=new T.MeshStandardMaterial({color:0x2a2d33,roughness:.62,metalness:.55}),geometry=new T.CylinderGeometry(.014,.014,1,8);
  goelandHarnesses=[[-.78,0],[.78,0],[-2.0,1.3],[0,1.3],[2.0,1.3]].map(([x,z],i)=>{const group=i===0?original:original.clone(true);if(i)aircraft.add(group);const cables=[-1,1].map(s=>{const mesh=new T.Mesh(geometry,material);aircraft.add(mesh);return {s,mesh};});return {x,z,group,cables};});
  aircraft.position.set(0,9,-80);aircraft.rotation.set(0,0,0);goelandLoaded=true;
@@ -249,8 +248,8 @@ const goelandUp=new T.Vector3(0,1,0);let rotorClock=0;
 function poseGoeland(y,dt,visible){
  if(!goelandLoaded||!aircraft)return;aircraft.visible=visible;if(!visible)return;
  aircraft.position.set(0,y,-80);aircraft.rotation.set(0,0,0);aircraft.updateMatrixWorld(true);rotorClock+=dt*31;
- for(const [name,[x,z,s]] of Object.entries(GOELAND_ROTORS)){const part=goelandAsset.pieces.get(name);if(!part)continue;const a=rotorClock*s,c=Math.cos(a),q=Math.sin(a);part.rotation.y=a;part.position.set(x-(x*c+z*q),0,z-(-x*q+z*c));}
- for(const h of goelandHarnesses){const local=aircraft.worldToLocal(new T.Vector3(h.x,y-5,-80+h.z));h.group.position.copy(local);h.group.visible=true;h.group.updateWorldMatrix(true,true);for(const {s,mesh} of h.cables){const a=new T.Vector3(h.x+s*.22,.10,h.z+.06),b=h.group.position.clone().add(new T.Vector3(s*.23,.66,.06)),d=a.clone().sub(b);mesh.position.copy(a).add(b).multiplyScalar(.5);mesh.scale.set(1,d.length(),1);mesh.quaternion.setFromUnitVectors(goelandUp,d.normalize());mesh.visible=true;}}
+ spinGoeland(goelandAsset,rotorClock);
+ for(const h of goelandHarnesses){const local=aircraft.worldToLocal(new T.Vector3(h.x,y-5,-80+h.z));h.group.position.copy(local);h.group.visible=true;h.group.updateWorldMatrix(true,true);for(const {s,mesh} of h.cables){const a=new T.Vector3((goelandAsset.goeland?h.x*.61:h.x)+s*.22,.10,h.z+.06),b=h.group.position.clone().add(new T.Vector3(s*.23,.66,.06)),d=a.clone().sub(b);mesh.position.copy(a).add(b).multiplyScalar(.5);mesh.scale.set(1,d.length(),1);mesh.quaternion.setFromUnitVectors(goelandUp,d.normalize());mesh.visible=true;}}
 }
 function updateAircraft(dt){if(!goelandLoaded||!aircraft)return;const visible=state.stage>=9;if(!visible){aircraft.visible=false;return;}aircraftAge+=dt;const y=state.stage>=10?Math.max(6.12,10-aircraftAge*1.1):10;poseGoeland(y,dt,true);}
 function beginExtraction(){running=false;heroAudio.stop();coastNature?.mute();coastSurf?.mute();footfalls.reset();clearInput();document.body.classList.add('prison-extraction');$('notice').style.display='none';skyLight.position.set(-12,18,-69);skyLight.target.position.set(0,5,-80);document.exitPointerLock?.();hud.setVisible(false);pause.setVisible(false);evacuation={age:0,y:aircraft?.position.y||6.12,dialogue:-1};rig.model.root.visible=true;weapon.visible=false;camera.fov=60;camera.updateProjectionMatrix();$('subtitle').textContent='GHJU : On ne peut pas les laisser là.';$('subtitle').style.display='block';}

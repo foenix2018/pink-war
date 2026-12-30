@@ -1,6 +1,6 @@
 # AEGIS T-01 • le 4×4 et son banc d’essai
 
-Le T-01 se trouve dans la deuxième grotte de la planque, au-delà du laboratoire, du côté opposé au Goéland. L’accueil du forum propose **AEGIS T-01** quand le banc est disponible. Les deux portes du sas se commandent toujours à leurs pupitres. Au bout de l’allée, le pupitre du 4×4 se trouve près de sa roue avant gauche.
+Le T-01 se trouve dans la deuxième grotte de la planque, au-delà du laboratoire, face au Shaheen du hangar 02. L’accueil du forum propose **AEGIS T-01** quand le banc est disponible. Les deux portes du sas se commandent toujours à leurs pupitres. Au bout de l’allée, le pupitre du 4×4 se trouve près de sa roue avant gauche.
 
 ## Le véhicule
 
