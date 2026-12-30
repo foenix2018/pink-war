@@ -1,0 +1,7 @@
+# OIDN sur une image : rendu orthographique d'un plan émissif, 1 échantillon, débruitage Cycles
+import bpy,sys,numpy as np
+i,o=sys.argv[-2:];bpy.ops.wm.read_factory_settings(use_empty=True);s=bpy.context.scene;im=bpy.data.images.load(i);im.colorspace_settings.name='Non-Color';w,h=im.size
+s.render.engine='CYCLES';s.cycles.samples=1;s.cycles.use_denoising=True;s.cycles.denoiser='OPENIMAGEDENOISE';s.cycles.denoising_input_passes='RGB';s.cycles.pixel_filter_type='BOX';s.cycles.filter_width=.01;s.view_settings.view_transform='Raw'
+bpy.ops.mesh.primitive_plane_add(size=1);p=bpy.context.object;p.scale=(w/h,1,1);m=bpy.data.materials.new('m');m.use_nodes=True;N=m.node_tree.nodes;L=m.node_tree.links;N.clear();t=N.new('ShaderNodeTexImage');t.image=im;t.interpolation='Closest';e=N.new('ShaderNodeEmission');u=N.new('ShaderNodeOutputMaterial');L.new(t.outputs[0],e.inputs[0]);L.new(e.outputs[0],u.inputs[0]);p.data.materials.append(m)
+c=bpy.data.cameras.new('c');c.type='ORTHO';c.ortho_scale=max(w/h,1);k=bpy.data.objects.new('c',c);k.location=(0,0,2);s.collection.objects.link(k);s.camera=k;s.render.resolution_x=w;s.render.resolution_y=h;s.render.resolution_percentage=100;s.render.image_settings.file_format='OPEN_EXR';s.render.image_settings.color_depth='32';s.render.filepath=o+'.exr';bpy.ops.render.render(write_still=True)
+r=bpy.data.images.load(o+'.exr');r.colorspace_settings.name='Non-Color';a=np.empty(w*h*4,'f4');r.pixels.foreach_get(a);np.save(o,a.reshape(h,w,4)[...,:3]);import os;os.remove(o+'.exr')

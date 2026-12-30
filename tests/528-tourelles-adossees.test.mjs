@@ -7,6 +7,8 @@ import {stationObstacles} from '../dist/m01bis-defense-play.js';
 import {m02CombatSpace} from '../dist/m02-encounter-space.js';
 import {M03_DEFENSES} from '../dist/m03-defense-layout.js';
 import {sectorObstacles} from '../dist/m03-nuit-world.js';
+import {M08_DEFENSES} from '../dist/m08-defense-layout.js';
+import {m08Collisions} from '../dist/m08-nuit-world.js';
 import {CREUSET_DEFENSES} from '../dist/m01-creuset-defenses.js';
 import {creusetCollisions} from '../dist/m01-creuset-monde.js';
 import {creusetHeight} from '../dist/m01-creuset-plan.js';
@@ -22,6 +24,7 @@ const NIVEAUX={
  'niveau 2':[M02_DEFENSES,m02CombatSpace({grille:true,barrage:true,sas:true,tour:true,coffre:true,quai:true})],
  'niveau 3':[M03_DEFENSES,sectorObstacles()],
  'Creuset':[CREUSET_DEFENSES,creusetCollisions()],
+ 'niveau 8':[M08_DEFENSES,m08Collisions()],
  'niveau 11':[[{units:M11_ORDRE_DEFENSES}],L11.buildCollisions()],
  'niveau 18':[M18_DEFENSES,L18.buildCollisions()],
  'niveau 19':[[{units:HALL_DEFENSES}],C19]

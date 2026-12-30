@@ -1,0 +1,19 @@
+<!doctype html><script type="importmap">{"imports":{"three":"/vendor/three.module.min.js"}}</script><script type=module>
+import * as T from 'three';import {GLTFLoader} from '/vendor/addons/loaders/GLTFLoader.js';import {KTX2Loader} from '/vendor/addons/loaders/KTX2Loader.js';import {MeshoptDecoder} from '/vendor/addons/libs/meshopt_decoder.module.js';
+const r=new T.WebGLRenderer(),k=new KTX2Loader().setTranscoderPath('/vendor/addons/libs/basis/').detectSupport(r),l=new GLTFLoader().setKTX2Loader(k).setMeshoptDecoder(MeshoptDecoder);
+const cache=new Map();
+function pixels(t){if(!t)return null;if(cache.has(t))return cache.get(t);const N=1024,rt=new T.WebGLRenderTarget(N,N),s=new T.Scene(),q=t.clone();q.colorSpace=T.NoColorSpace;q.wrapS=q.wrapT=T.ClampToEdgeWrapping;q.repeat.set(1,1);q.offset.set(0,0);q.needsUpdate=true;
+ s.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:{t:{value:q}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'uniform sampler2D t;varying vec2 v;void main(){gl_FragColor=texture2D(t,v);}'})));
+ r.setRenderTarget(rt);r.render(s,new T.Camera());const b=new Uint8Array(N*N*4);r.readRenderTargetPixels(rt,0,0,N,N,b);r.setRenderTarget(null);const o={b,N};cache.set(t,o);return o;}
+const lire=(p,u,v)=>{const N=p.N,x=((u%1+1)%1*N)|0,y=((v%1+1)%1*N)|0,i=(y*N+x)*4;return [p.b[i],p.b[i+1],p.b[i+2]];};
+window.conv=async url=>{const g=await l.loadAsync(url);g.scene.updateMatrixWorld(true);const out=[];
+ g.scene.traverse(o=>{if(!o.isMesh)return;const G=o.geometry.index?o.geometry.toNonIndexed():o.geometry,P=G.attributes.position,Nn=G.attributes.normal,U=G.attributes.uv,n=P.count,m=o.material,nm=new T.Matrix3().getNormalMatrix(o.matrixWorld),v=new T.Vector3(),pos=new Float32Array(n*3),nor=new Float32Array(n*3),col=new Uint8Array(n),C=[],lin=x=>Math.pow(x,1/2.2);
+  for(let i=0;i<n;i++){v.fromBufferAttribute(P,i).applyMatrix4(o.matrixWorld);pos.set([v.x,v.y,v.z],i*3);v.fromBufferAttribute(Nn,i).applyMatrix3(nm).normalize();nor.set([v.x,v.y,v.z],i*3);}
+  const bc=pixels(m.map),mr=pixels(m.metalnessMap||m.roughnessMap),em=pixels(m.emissiveMap),f=[Math.pow(m.color.r,1/2.2),Math.pow(m.color.g,1/2.2),Math.pow(m.color.b,1/2.2)],R=new Float32Array(n/3*8);
+  for(let t=0;t<n/3;t++){let a=[0,0,0],b=[0,0,0],e=[0,0,0],w=0;const uv=q=>[0,1].map(z=>q[0]*(z?U.getY(t*3):U.getX(t*3))+q[1]*(z?U.getY(t*3+1):U.getX(t*3+1))+q[2]*(z?U.getY(t*3+2):U.getX(t*3+2)));
+   for(const q of [[.34,.33,.33],[.6,.2,.2],[.2,.6,.2],[.2,.2,.6],[.45,.45,.1],[.1,.45,.45],[.45,.1,.45]]){w++;const x=U?uv(q):[0,0];const A=bc?lire(bc,...x):[255,255,255],B=mr?lire(mr,...x):[255,255,255],E=em?lire(em,...x):[255,255,255];for(let i=0;i<3;i++){a[i]+=A[i]*f[i];b[i]+=B[i];e[i]+=E[i];}}
+   R.set([a[0]/w/255,a[1]/w/255,a[2]/w/255,b[1]/w/255*m.roughness,b[2]/w/255*m.metalness,Math.max(...e)/w/255*Math.max(m.emissive.r,m.emissive.g,m.emissive.b)*(m.emissiveIntensity||1),m.transparent||m.transmission>0?1:0,0],t*8);}
+  out.push({n:o.name,m:m.name,em:m.emissive.getHexString(),pos,nor,R});});
+ const b64=a=>{const u=new Uint8Array(a.buffer);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s);};cache.clear();
+ return out.map(o=>({n:o.n,m:o.m,em:o.em,pos:b64(o.pos),nor:b64(o.nor),R:b64(o.R)}));};window.pret=1;
+</script>

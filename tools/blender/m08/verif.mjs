@@ -1,0 +1,8 @@
+const R=process.env.DIST||new URL('../../../dist/',import.meta.url).href;const L=await import(R+'m08-layout.js'),w=await import(R+'m08-nuit-world.js'),{footprintContains,bodyOverlapsHeight,segmentBox}=await import(R+'world-collision.js'),d=await import(R+'m08-defense-layout.js');
+const t=L.createTraversal(),O=w.m08Collisions({open:L.DOORS.map(d=>d.id),serviceOpen:L.janusServiceDoors().map(d=>d.id)}),bad=[],q4=o=>o.kind+' '+[o.x,o.z,o.hx,o.hz].map(v=>v.toFixed(1));
+const chk=(n,x,z,r=.36,y=t.height(x,z))=>{const q=O.filter(o=>!o.walkableSurface&&footprintContains(o,x,z,r)&&bodyOverlapsHeight({x,z,elevation:y},o));if(q.length)bad.push([n,x,z,q.map(q4).join('|')]);};
+for(const [n,e] of Object.entries(L.ENCOUNTERS)){for(const u of e.units){chk(n,u.x,u.z);for(const p of u.patrolRoute?.points||u.patrolRoute||[])if(p)chk(n+' ronde',p.x??p[0],p.z??p[1]);}if(e.portal)chk(n+' portail',e.portal.x,e.portal.z,.7);}
+for(const s of L.SUPPLIES)chk('soin',s.x,s.z,.3,s.y);for(const s of L.STAGES)chk('reprise '+s.id,s.checkpoint.x,s.checkpoint.z);for(const r of [...Object.values(L.JANUS_REINFORCEMENT_INGRESS),L.JANUS_DOCK_TRUCK_INGRESS])for(const [x,z] of r.points)chk('arrivee',x,z,.3);
+for(const n of d.M08_DEFENSES)for(const u of n.units){const q=O.filter(o=>o.kind!=='ordre-defense-base'&&!o.walkableSurface&&(o.y||0)<1.3&&Math.abs(o.x-u.x)<o.hx+.42&&Math.abs(o.z-u.z)<o.hz+.42);if(q.length)bad.push([u.name,u.x,u.z,q.map(q4).join('|')]);
+ const f=k=>({x:u.x+Math.sin(u.yaw)*k,y:u.y+1.2,z:u.z+Math.cos(u.yaw)*k}),v=O.filter(o=>o.kind!=='ordre-defense-base'&&(o.shotParts||[o]).some(q=>segmentBox(f(.8),f(5),q)!==null));if(v.length)bad.push([u.name,'vue',v.map(q4).join('|')]);}
+console.log(bad.map(b=>b.join('  ')).join('\n')||'tout est libre');

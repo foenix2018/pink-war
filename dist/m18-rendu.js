@@ -12,15 +12,17 @@ import {PILES,fusionnable,fusionner,fondue,pile} from './decor-fusion.js';
 const ILE={roche:13,herbe:6.5,gravier:5};   // une île entière : pas large et deux échelles mêlées, sinon le motif se répète
 const TILE={sol:4.2,beton:3.6,platre:2.6,metal:1.7,asphalte:2.6,herbe:2.2,coffrage:3.8,bois:1.4,parquet:2.6,carreau:2.4,terrazzo:.95,ecorce:1.1,gravier:1.6,
  brique:1.45,brique2:1.7,parpaing:2.2,pierre:2.4,rouille:1.6,tole:1.5,pave:1.8,planche:1.6,mousse:1.4,tissu:.5,
- roche:3.4,refract:1.5,larmee:.8};
+ roche:3.4,refract:1.5,larmee:.8,
+ hangar:4.6,voile:4.4,bac:2.2,rivet:1.9,dallec:2,laquep:2.2,volet:2};
 const RELIEF={sol:.16,beton:.85,platre:.6,metal:.35,asphalte:1.1,herbe:1,coffrage:.9,bois:.4,parquet:.6,carreau:.8,terrazzo:.3,ecorce:1.2,gravier:1,
- brique:1,brique2:1,parpaing:.9,pierre:1.1,rouille:.6,tole:1,pave:1.1,planche:.7,mousse:1,tissu:.5,roche:1.25,refract:1,larmee:.8};
+ brique:1,brique2:1,parpaing:.9,pierre:1.1,rouille:.6,tole:1,pave:1.1,planche:.7,mousse:1,tissu:.5,roche:1.25,refract:1,larmee:.8,
+ hangar:.7,voile:.55,bac:.5,rivet:.7,dallec:.8,laquep:.4,volet:.6};
 // Matières photographiées rangées avec le chapitre 1 ; les autres sont communes (assets/m18).
 const CHAPITRE1=new Set(['brique','brique2','parpaing','pierre','rouille','tole','pave','planche','mousse','tissu']);
-const CREUSET=new Set(['roche','refract','larmee']);
-const MOUILLES=new Set(['asphalte','gravier','pave','sol','beton']);
-const DOSSIER={m18:new URL('./assets/m18/',import.meta.url),m01:new URL('./assets/m01/',import.meta.url),creuset:new URL('./assets/creuset/',import.meta.url),m02:new URL('./assets/m02/',import.meta.url),planque:new URL('./assets/planque/',import.meta.url),stand:new URL('./assets/stand/',import.meta.url),epilogue:new URL('./assets/epilogue/',import.meta.url),m03:new URL('./assets/m03-nuit/',import.meta.url),vallee:new URL('./assets/vallee/',import.meta.url),'m19-ile':new URL('./assets/m19-ile/',import.meta.url),'m19-citadelle':new URL('./assets/m19-citadelle/',import.meta.url)};
-const dossierDe=role=>CREUSET.has(role)?DOSSIER.creuset:CHAPITRE1.has(role)?DOSSIER.m01:DOSSIER.m18;
+const CREUSET=new Set(['roche','refract','larmee']),JANUS=new Set(['hangar','voile','bac','rivet','dallec','laquep','volet']);
+const MOUILLES=new Set(['asphalte','gravier','pave','sol','beton','hangar']);
+const DOSSIER={m18:new URL('./assets/m18/',import.meta.url),m01:new URL('./assets/m01/',import.meta.url),creuset:new URL('./assets/creuset/',import.meta.url),m02:new URL('./assets/m02/',import.meta.url),planque:new URL('./assets/planque/',import.meta.url),stand:new URL('./assets/stand/',import.meta.url),epilogue:new URL('./assets/epilogue/',import.meta.url),m03:new URL('./assets/m03-nuit/',import.meta.url),vallee:new URL('./assets/vallee/',import.meta.url),'m19-ile':new URL('./assets/m19-ile/',import.meta.url),'m19-citadelle':new URL('./assets/m19-citadelle/',import.meta.url),m08:new URL('./assets/m08-janus/',import.meta.url)};
+const dossierDe=role=>JANUS.has(role)?DOSSIER.m08:CREUSET.has(role)?DOSSIER.creuset:CHAPITRE1.has(role)?DOSSIER.m01:DOSSIER.m18;
 const linear=v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4;
 const matiere=g=>g.role==='peint'?'metal':g.role;
 const TO_LINEAR=Float32Array.from({length:256},(_,i)=>linear(i/255));
@@ -247,7 +249,7 @@ export function createM18Rendu(T,root,{compact=false,dossier='m18',renderer=null
    else if(g.t==='image'){const map=await image(g.img);teinte=false;material=new T.MeshBasicMaterial({map,color:new T.Color().setScalar(g.eclat??1),transparent:g.alpha,depthWrite:!g.alpha,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-1});}
    else if(g.t==='feuille'){const f={lierre:'lierre',fleur:'fleur'}[g.role]||'feuillage',d={lierre:DOSSIER.m01,fleur:DOSSIER.planque}[f]||DOSSIER.m18;if(!rameaux.has(f))rameaux.set(f,astc?petite(f,d):load(f+'.webp',d));const map=await rameaux.get(f);map.colorSpace=T.SRGBColorSpace;map.anisotropy=2;material=baked(new T.MeshStandardMaterial({map,alphaTest:.42,side:T.DoubleSide,roughness:.8,metalness:0,envMap:env,envMapIntensity:h.KE*h.K*.12,lightMap:white,lightMapIntensity:Math.PI*h.K*1.6}),null,0,seul);}
    else if(g.t==='lave'){teinte=false;material=fusion(T,await motif(compact?'lave-m':'lave'),{clair:/^laveb/.test(g.n),temps,force:g.fixe?constante:force});}
-   else if(g.t==='caillebotis'){const map=await motif('caillebotis');material=baked(new T.MeshStandardMaterial({map,alphaTest:.45,side:T.DoubleSide,roughness:.6,metalness:g.m,envMap:env,envMapIntensity:h.KE*h.K,lightMap:white,lightMapIntensity:Math.PI*h.K}),null,0,seul);if(lv)vive(material,{rapport:h.KV/h.K,force});}
+   else if(g.t==='caillebotis'){const map=await motif('caillebotis');material=baked(new T.MeshStandardMaterial({map,alphaTest:.38,side:T.DoubleSide,roughness:.6,metalness:g.m,envMap:env,envMapIntensity:h.KE*h.K,lightMap:white,lightMapIntensity:Math.PI*h.K}),null,0,seul);if(lv)vive(material,{rapport:h.KV/h.K,force});}
    // Flaque : film d'eau posé sur le sol cuit, qui se voit au travers ; elle ne renvoie que le reflet de la scène.
    else if(g.flaque)material=new T.MeshStandardMaterial({transparent:true,opacity:g.o,depthWrite:false,roughness:.05,metalness:0,envMap:env,envMapIntensity:h.KE*(g.o>.4?2.2:1),polygonOffset:true,polygonOffsetFactor:-1});
    else if(g.t==='verre')material=new T.MeshStandardMaterial({transparent:true,opacity:g.o,depthWrite:false,roughness:.06,metalness:0,envMap:env,envMapIntensity:h.KE*1.4,side:T.DoubleSide});
@@ -274,6 +276,7 @@ export function createM18Rendu(T,root,{compact=false,dossier='m18',renderer=null
     if((dossier==='m18'?name==='ext':g.t==='feuille')&&g.t!=='plan'||g.flaque)mesh.userData.noCeilingCollision=true;
     if(g.flaque){mesh.userData.noProjectileContact=true;mesh.raycast=()=>{};mesh.renderOrder=-1;}
     if(legers&&index.length>900){const L=legers.map(f=>f(index));if(L[0].length<index.length*.8)mesh.geometry.userData.entier=mesh.geometry.index;mesh.userData.niveaux=[mesh.geometry.index,...L.map(a=>new T.BufferAttribute(a,1))];}
+    if(g.t==='image')mesh.userData.img=g.img;
     impactsRapides(T,mesh);piece(g.part).add(mesh);
    }
    triangles+=g.ni/3;delete g.arrays;delete g.morceaux;

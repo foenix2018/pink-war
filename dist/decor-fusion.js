@@ -6,6 +6,7 @@ export const PILES=Object.freeze({
  planque:['beton','brique','carreau','coffrage','ecorce','gravier','herbe','larmee','metal','mousse','parpaing','pave','planche','platre','roche','rouille','sol','tissu','tole'],
  m03:['asphalte','beton','bois','brique','coffrage','larmee','metal','parpaing','pierre','planche','platre','rouille','sol','tissu','tole'],
  'm19-citadelle':['beton','brique','coffrage','larmee','metal','planche','refract','roche','rouille','sol','tole'],
+ m08:['bac','coffrage','dallec','hangar','laquep','larmee','metal','rivet','tole','voile','volet'],
  stand:['brique','coffrage','gravier','larmee','metal','mousse','rouille','sol','tissu','tole'],
 });
 export const fusionnable=g=>(g.t==='plan'||g.t==='detail')&&!g.flaque&&g.role!=='eau'&&g.u==null;
