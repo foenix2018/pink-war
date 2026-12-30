@@ -37,7 +37,7 @@ export async function loadTerminalHero(T,scene,hero){
   groups:()=>({head:bone('Head'),rightGlove:gloves[1],leftGlove:gloves[0],arm:arm.root}),
   async setStage(next){
    restore();
-   if(next===stage)return;stage=next;model.setLevel(next);arm.setVisible(next===6);if(next===7)await su.astra.ready;
+   if(next===stage)return;stage=next;model.setLevel(next);arm.setVisible(next===6);if(next===7)await Promise.all([su.astra.ready,su.airBoots.ready]);
    // Tenue 6 : le module d’avant-bras remplace le projecteur (tenue 2) et le lanceur (tenue 4).
    const fore=bone('LeftForeArm');if(fore)for(const g of fore.children)if(g.userData.outfitStage===2||g.userData.outfitStage===4)g.userData.outfitMax=next>=6?5:undefined;
    su.outfits.refreshUltimate?.();

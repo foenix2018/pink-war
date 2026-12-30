@@ -1,0 +1,18 @@
+.astra-finishes{display:flex;align-items:center;gap:8px 22px;flex-wrap:wrap;margin:9px 0}
+.astra-finishes[hidden],.astra-picker[hidden]{display:none}
+.astra-picker{display:flex;align-items:center;gap:6px;--accent:#dce7f1}
+.astra-picker[data-astra-hero=ghju]{--accent:#ff80b0}
+.astra-picker[data-astra-hero=lylu]{--accent:#79bbff}
+.astra-picker strong{color:var(--accent);font-size:11px;text-transform:uppercase;letter-spacing:1px;min-width:45px}
+.astra-picker button[data-astra-finish]{display:flex;align-items:center;justify-content:center;gap:7px;min-height:36px;font-size:12px;padding:7px 12px;color:#edebef;border:1px solid #53677d;background:#131e30;border-radius:7px;white-space:nowrap;letter-spacing:normal}
+.astra-picker button[data-astra-finish]::before{content:"";width:13px;height:13px;flex:none;border-radius:50%;border:1px solid #bbc1cf80;background:linear-gradient(145deg,#fffdfa,#e0d1bf 55%,#ae9c8b)}
+.astra-picker button[data-astra-finish=black]::before{background:linear-gradient(145deg,#17191e 20%,#b5bdcc 38%,#333945 47%,#030507 70%)}
+.astra-picker button[data-astra-finish][aria-pressed=true]{border-color:var(--accent);background:#253247;box-shadow:inset 0 0 0 1px var(--accent)}
+.astra-picker button:focus-visible{outline:2px solid white;outline-offset:2px}
+.hub-nano-controls .astra-picker button{flex:1}
+@media(max-width:640px){
+ .astra-finishes{gap:4px;margin:6px 0}
+ .astra-picker{gap:5px}
+ .astra-picker button[data-astra-finish]{font-size:11px;min-height:33px;padding:5px 10px}
+ .astra-picker strong{font-size:10px}
+}

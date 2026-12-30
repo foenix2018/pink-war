@@ -1,11 +1,11 @@
-import {astraAccent} from './astra-colors.js';
+import {ASTRA_FOOT_LIFT,astraAccent,followAstraFinish} from './astra-colors.js';
 import * as T from './vendor/three.webgpu.min.js';
 import {fetchPinkBinary} from './pink-binary-payload.js';
 
 export const ASTRA_STAGE=7;
 let pending;
 export function loadAstra(){
- return pending??=fetchPinkBinary(new URL('./assets/heroes/astra.bin.gz',import.meta.url),{expectedBytes:2157814,valid:b=>String.fromCharCode(...b.subarray(0,4))==='AST7'}).then(decodeAstra).catch(e=>{pending=null;throw e;});
+ return pending??=fetchPinkBinary(new URL('./assets/heroes/astra.bin.gz',import.meta.url),{expectedBytes:1892902,valid:b=>String.fromCharCode(...b.subarray(0,4))==='AST7'}).then(decodeAstra).catch(e=>{pending=null;throw e;});
 }
 // Tracés Blender en pose de liaison. Un bloc par os et finition. Positions au dixième de mm.
 export function decodeAstra(bytes){
@@ -27,6 +27,13 @@ export function decodeAstra(bytes){
  return parts;
 }
 const slot=m=>m==='Visiere'?'verre':m==='Rubis'||m==='Or'?'signal':['Porcelaine','Biseau','Cendre'].includes(m)?'ivoire':'alliage';
+export function paintAstraShell(m,finish){
+ const black=finish==='black';
+ // La couleur aux sommets contient déjà la patine et les nuances d'ivoire.
+ m.color.setHex(black?0x1d212b:0xffffff).multiplyScalar(m.userData.fps ? .71 : 1);
+ m.roughness=black ? .19 : .48;
+ m.metalness=black ? .38 : .22;
+}
 export function astraMaterials({helmet=true,hero}={}){
  const surface={vertexColors:true,side:T.DoubleSide};
  const mats={
@@ -34,6 +41,8 @@ export function astraMaterials({helmet=true,hero}={}){
   alliage:new T.MeshStandardMaterial({...surface,metalness:.47,roughness:.49}),
   signal:new T.MeshBasicMaterial({...surface,toneMapped:false})
  };
+ mats.ivoire.userData.fps=!helmet;
+ followAstraFinish(hero,mats.ivoire,paintAstraShell);
  mats.signal.userData.accent=astraAccent(hero);
  if(helmet)mats.verre=visorMaterial(surface);
  for(const [k,m]of Object.entries(mats))m.name='Astra / '+k;
@@ -100,9 +109,9 @@ export function astraPieces(data,mats,indexFor){
 }
 
 // Les os sont partagés avec le corps animé. Aucun recalcul de sommets en 3P.
-export function attachAstra(model,armour,helmet,refresh,hero){
+export function attachAstra(model,helmet,refresh,hero){
  let stage=0,mats,promise,disposed=false,active=false;
- const batches=[],soles=[[],[]],under=[];
+ const batches=[],under=[];
  model.root.traverse(o=>{if(o.isSkinnedMesh&&o.name==='AÉGIS IV suit')under.push([o,o.visible]);});
  const indexFor=name=>model.actor.bones.indexOf(model.actor.bone(name));
  // Ajustement identique en inspection et en mouvement. Le bassin et la
@@ -116,7 +125,7 @@ export function attachAstra(model,armour,helmet,refresh,hero){
   if(!helmet.removed)bone('Head').position.y-=extension;
   for(const side of ['Left','Right']){
    bone(side+'Leg').position.y-=.005;
-   bone(side+'Foot').position.y+=.052;
+   bone(side+'Foot').position.y+=ASTRA_FOOT_LIFT;
   }
  }
  function syncHead(){
@@ -129,22 +138,11 @@ export function attachAstra(model,armour,helmet,refresh,hero){
   for(const [mesh,visible] of under)mesh.visible=visible&&!wanted;
   for(const m of batches)m.visible=active;
   syncHead();
-  model.setFootSoles?.(active?soles:armour.originalSoles);
   refresh();
  }
  async function start(){
   const data=await loadAstra();if(disposed)return false;
   mats=astraMaterials({hero});
-  for(const [i,side] of ['LeftFoot','RightFoot'].entries()){
-   const inv=new T.Matrix4().fromArray(model.actor.data.bones[indexFor(side)].inverse);
-   const seen=new Set();
-   for(const p of data.filter(p=>p.bone===side))for(let j=0;j<p.pos.length;j+=3){
-    const v=new T.Vector3().fromArray(p.pos,j);
-    if(v.y>.019)continue;
-    const k=Math.round(v.x*100)+':'+Math.round(v.z*100);
-    if(!seen.has(k)){seen.add(k);soles[i].push(v.applyMatrix4(inv));}
-   }
-  }
   for(const {geometry,material,name}of astraPieces(data,mats,indexFor)){
    const mesh=new T.SkinnedMesh(geometry,material);
    mesh.name='Astra / '+name;mesh.userData.astraHead=name.startsWith('casque/');

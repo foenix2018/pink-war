@@ -1,4 +1,4 @@
-import {astraAccent} from './astra-colors.js';
+import {astraAccent,followAstraFinish,paintAstraPlate} from './astra-colors.js';
 import * as THREE from './vendor/three.webgpu.min.js';
 import { merge } from './geo.js';
 // Adapted from the user-supplied RLH gants pompier G D WebGPU V40.html.
@@ -731,11 +731,17 @@ export const GLOVE_FINISHES=Object.freeze([
 // All six suits share the approved carbon glove. The fallback FPS forearm
 // remains a separate piece with the finish of the equipped suit.
 export const CARBON_GLOVE_STAGE=6;
+const astraGloves=new WeakMap();
 const STAGE_KEYS=['hardPlate','hardEdge','hardAccent','ceramique','reflect','matelasse','carbone','hiVis','metal'];
 function applyStageFinish(M,stage,identity,hero){
   const f=GLOVE_FINISHES[stage-1],accent=(stage===7?new THREE.Color(astraAccent(hero)):identity.clone()).multiplyScalar(f.accent);
   for(const key of ['hardPlate','ceramique','reflect','matelasse']){
     const m=M[key];m.color.setHex(f.plate);m.metalness=f.metalness;m.roughness=f.roughness;
+  }
+  if(stage===7)for(const key of ['hardPlate','ceramique','reflect','matelasse']){
+    const material=M[key];
+    astraGloves.get(material)?.();
+    astraGloves.set(material,followAstraFinish(hero,material,paintAstraPlate));
   }
   const micro=sourceTextures().armorMicro[stage===4||stage===6?2:stage===3?1:0];
   Object.assign(M.hardPlate,micro);M.hardPlate.normalScale.setScalar(stage===4?.65:stage===6?.8:stage===5?.48:.38);M.hardPlate.needsUpdate=true;

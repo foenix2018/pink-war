@@ -1,3 +1,5 @@
+import {astraPicker} from './astra-picker.js';
+import {ASTRA_FINISHES,astraFinish} from './astra-colors.js';
 import {installRefugeSpatialBudget} from './refuge-spatial-budget.js?v=79';
 import {createCampaignVoicePlayer} from './campaign-voice.js?v=1';
 import {radioReports,radioCurrent,radioSession,radioNear,RADIO_ROOM,RADIO_NEAR_POINT} from './refuge-radio-life.js?v=26';
@@ -1204,6 +1206,7 @@ function openStation(id){
   const controls=element('section','','hub-nano-controls');
   const heroes=element('div','','hub-nano-heroes'),tiers=element('div','','hub-nano-tiers'),heroButtons={},tierButtons={};
   let forgeHero=characterId,forgeTier=armorLevel;const otherHero=characterId==='ghju'?'lylu':'ghju',otherProfile=readNanoProfile(otherHero);
+  const finishPicker=astraPicker(forgeHero,{onChange(){outfitControlsKey='';nanoUI?.refresh();}});
   const forgeProfile=()=>forgeHero===characterId?game.nano.profile:otherProfile;
   const wearing=hero=>!!civil&&!civilMode&&(stagedRefuge||hero===characterId);
   const busy=armorTransferBusy;
@@ -1244,7 +1247,7 @@ function openStation(id){
    const actual=nanoChambers.phase(characterId);
    if(actual?.tier===forgeTier)equipCapsuleSuit(forgeTier);
   });
-  inject.dataset.nanoChamberInject='';recover.dataset.nanoChamberRecover='';controls.append(heroes,tiers,modelView,material,capabilities,meter,status,inject,recover);content.append(controls);
+  inject.dataset.nanoChamberInject='';recover.dataset.nanoChamberRecover='';controls.append(heroes,tiers,finishPicker.group,modelView,material,capabilities,meter,status,inject,recover);content.append(controls);
   let outfitControlsKey='';
   nanoUI={refresh(){
    const state=nanoChambers.phase(forgeHero),selected=NANO_ARMOR_TIERS[forgeTier-1],phase=state?.phase||'idle';
@@ -1257,7 +1260,10 @@ function openStation(id){
    for(const [id,b]of Object.entries(heroButtons)){b.setAttribute('aria-pressed',String(id===forgeHero));b.disabled=stagedRefuge&&busy(forgeHero);}
    const selectedProfile=forgeProfile();for(const [id,b]of Object.entries(tierButtons)){const stage=Number(id),spec=ARMOR_STAGES[stage-1];b.setAttribute('aria-pressed',String(stage===forgeTier));b.disabled=busy(forgeHero);b.querySelector('[data-forge-badge]').textContent=stage===selectedProfile.equippedSuit?(forgeHero===characterId&&civilMode?'EN CAPSULE':'ÉQUIPÉE'):stage<=selectedProfile.suitStage?'FABRIQUÉE':'PLAN NIVEAU '+spec.chapter;}
    const recipe=nanoRecipes(game).find(r=>r.id==='suit:'+forgeTier),owned=forgeTier<=selectedProfile.suitStage;
-   material.textContent=selected.material+(owned?' · tenue fabriquée':' · plan niveau '+selected.planLevel+' · '+selected.cost+' NP');
+   finishPicker.group.hidden=forgeTier!==7;
+   if(forgeTier===7)finishPicker.refresh(forgeHero,busy(forgeHero));
+   const finishLabel=forgeTier===7?ASTRA_FINISHES[astraFinish(forgeHero)]+' et graphite · visière ambrée':selected.material;
+   material.textContent=finishLabel+(owned?' · tenue fabriquée':' · plan niveau '+selected.planLevel+' · '+selected.cost+' NP');
    capabilities.textContent=ARMOR_STAGES[forgeTier-1].description;
    meter.hidden=phase!=='injecting';meter.value=state?.progress||0;
    status.textContent=phase==='preview'?(owned?'APERÇU · TENUE FABRIQUÉE':'APERÇU · '+(forgeHero===characterId?(recipe?.reason||'Plan et fabrication requis'):'Sélectionne '+forgeHero.toUpperCase()+' pour fabriquer cette tenue')):phase==='injecting'?'CENTRIFUGATION · '+Math.round((state?.progress||0)*100)+' %':

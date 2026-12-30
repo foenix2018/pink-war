@@ -57,11 +57,11 @@ def fit(parts):
     c=side*(112+.071*(550-y))
     x=c+(x-c)*(.89-.046*max(0,1-abs(y-550)/82))
     z=-18+(z+18)*.94
-    y+=7*(1-t)-52*t
-   elif bn.endswith('Foot'):
-    x-=side*(4+.045*max(0,-z))
-    z*=1.035
-    y+=max(0,min(1,(y-55)/120))*23
+    # Laisser le col et le soufflet des PW-B06 libres autour de la cheville.
+    rise=min(1,max(0,(365-y)/128))
+    x=c+(x-c)*(1-.065*rise)
+    z*=1-.09*rise
+    y+=7*(1-t)-52*t+41*rise
    elif bn.endswith('Arm'):
     lower='Fore' in bn
     c=(267+(1258-y)*.218 if lower else 173+(1492-y)*.4)*side
@@ -78,7 +78,7 @@ def fit(parts):
    points[i]=x,z,y
 
 def doublure():
- # Articulations, insert souple autour des hanches et raccords de bottes.
+ # Le pied et le col souple sont fournis par les PW-B06 de la tenue 6.
  for side,prefix in both():
   bind(prefix+'UpLeg','31 · Combinaison de hanche',side)
   h=hull([(853,105,4,91,93),(888,102,7,103,109),(932,99,10,109,119),
@@ -92,11 +92,6 @@ def doublure():
   bind(prefix+'Arm','32 · Emboîture de clavicule',side)
   h=hull([(1361,220,34,52,54),(1442,192,21,68,74),(1491,174,23,75,79),(1523,168,26,70,72),(1557,158,24,46,53)],K,79,20)
   plate(h,[(135,1474),(177,1537),(201,1554),(247,1546),(283,1492),(235,1459)],D,12,2.5)
-  bind(prefix+'Leg','33 · Tige de botte',side)
-  u=hull([(142,142,-6,51,54),(156,140,-6,54,58),(187,139,-7,51,56),(221,136,-7,48,57),(243,134,-10,49,56)],K,57,20)
-  for y in [156,170,184,199]:collar(u,57,y,10,5,D,18)
-  rect(u,0,205,88,26,M,7,3,7)
-  rect(u,0,213,58,14,C,10,2,4)
   bind(prefix+'ForeArm','34 · Raccord du gantelet',side)
   g=hull([(961,330,-41,40,47),(987,325,-36,44,51),(1027,319,-24,44,49),(1050,313,-17,40,45)],K,47,18)
   collar(g,47,986,15,7,M,18)

@@ -5,6 +5,7 @@ from mathutils import Matrix,Vector
 dest,rig,mode=sys.argv[sys.argv.index('--')+1:][:3]
 data=json.load(open(rig));head=mode=='Casque'
 hero=data.get('hero','autre').lower()
+dark='--black' in sys.argv
 plate={'ghju':'ff587f','lylu':'51b5ff'}.get(hero,'ffffff')
 accent=[(int(plate[i:i+2],16)/255)**2.2 for i in [0,2,4]]+[1]
 bpy.ops.wm.open_mainfile(filepath=os.path.abspath(dest+'/Astra.blend'))
@@ -22,7 +23,7 @@ for c in list(scene.collection.children):
   o.matrix_world=M(bones[c.name]['pose'])
   o['pose_native']=bones[c.name]['pose']
 if not head:
- layer=bpy.data.collections.new('Gants et sous-combinaison • inspection');model.children.link(layer)
+ layer=bpy.data.collections.new('PW-B06, gants et sous-combinaison');model.children.link(layer)
  for part in data['skin']:
   vs=part['v'];name=part['name'];me=bpy.data.meshes.new(name)
   p=[(x/10000,z/10000,y/10000)for x,y,z in zip(vs[::3],vs[1::3],vs[2::3])]
@@ -46,6 +47,28 @@ glass=bpy.data.materials['Astra · Visiere'].node_tree.nodes.get('Principled BSD
 glass.inputs['Base Color'].default_value=(.25,.088,.004,1);glass.inputs['Metallic'].default_value=.99;glass.inputs['Roughness'].default_value=.145
 glass.inputs['Coat Weight'].default_value=.025
 for c in bpy.data.materials:
+ if c.name.startswith(('PW-B06 / Carbon','RLH hardPlate','RLH ceramique','RLH reflect','RLH matelasse')) or c.name in ('Astra · Porcelaine','Astra · Biseau','Astra · Cendre'):
+  bs=c.node_tree.nodes.get('Principled BSDF')
+  if dark:
+   # Conserver la patine et l'occlusion de chaque matériau.
+   if bs.inputs['Base Color'].is_linked:
+    tint=bs.inputs['Base Color'].links[0].from_node.inputs[1]
+    tint.default_value=tuple(a*b for a,b in zip(tint.default_value,(.0123,.0152,.0242,1)))
+    c.diffuse_color=tint.default_value
+   else:
+    c.diffuse_color=(.0086,.0103,.0144,1)
+    bs.inputs['Base Color'].default_value=c.diffuse_color
+   bs.inputs['Roughness'].default_value=.18
+   bs.inputs['Coat Weight'].default_value=.25
+   bs.inputs['Coat Roughness'].default_value=.12
+   bs.inputs['Metallic'].default_value=.38
+  elif not c.name.startswith('Astra'):
+   bs.inputs['Roughness'].default_value=.49
+   bs.inputs['Metallic'].default_value=.29
+ if c.name.startswith('PW-B06 / Signal'):
+  bs=c.node_tree.nodes.get('Principled BSDF')
+  bs.inputs['Emission Color'].default_value=accent
+  bs.inputs['Emission Strength'].default_value=2
  if c.name=='Astra · Or':
   bs=c.node_tree.nodes.get('Principled BSDF');bs.inputs['Emission Strength'].default_value=6
  if c.name=='Astra · Rubis':
@@ -89,7 +112,8 @@ source('Plafond',(0,-.8,3.5),(1,1,1),2,.5,90)
 if not head:
  bpy.context.preferences.filepaths.save_version=0
  scene['Porteur']=hero.upper()
- bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(dest+'/Astra-'+hero.upper()+'.blend'),compress=True)
+ scene['Finition']='Noir brillant' if dark else 'Ivoire'
+ bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(dest+'/Astra-'+hero.upper()+('-Noir' if dark else '')+'.blend'),compress=True)
 if '--pose-only' in sys.argv:sys.exit(0)
 scene.collection.children.unlink(model)
 gap=.388 if head else 1.12
@@ -101,7 +125,7 @@ for j,yaw in enumerate([0,-1.33 if head else -pi/2,pi]):
  scene.collection.objects.link(inst)
 camera.ortho_scale=3*gap;scene.render.resolution_x=2040;scene.render.resolution_y=703 if head else 1240
 if not head:
- bpy.ops.mesh.primitive_plane_add(size=240,location=(0,0,.011))
+ bpy.ops.mesh.primitive_plane_add(size=240,location=(0,0,.047))
  floor=bpy.context.object;floor.name='Cyclorama'
  ma=bpy.data.materials.new('Velours');ma.use_nodes=True
  bs=ma.node_tree.nodes.get('Principled BSDF');bs.inputs['Base Color'].default_value=(.038,.033,.036,1);bs.inputs['Roughness'].default_value=.92
@@ -115,5 +139,8 @@ if not head:
  e=nodes.new('ShaderNodeEmission');links.new(mix.outputs[0],e.inputs[0]);links.new(e.outputs[0],nodes.get('Material Output').inputs[0])
 
  cam.rotation_euler.x=pi/2-.036;cam.location.y=-6;cam.location.z+=.216
-scene.render.filepath=os.path.abspath(dest+'/'+mode+('-test'if 'test'in sys.argv else '')+'.png')
+if '--proof' in sys.argv:
+ scene.render.resolution_percentage=85
+ scene.cycles.samples=36
+scene.render.filepath=os.path.abspath(dest+'/'+mode+('-Noir' if dark else '')+('-test'if 'test'in sys.argv else '')+'.png')
 bpy.ops.render.render(write_still=True)

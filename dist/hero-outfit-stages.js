@@ -54,8 +54,8 @@ export function installOutfitStages(model,profile,{armour,gear}={}){
  const SHARED_PLATES=/thorax|épaule|abdomen|ceinture et bassin| Arm$| ForeArm$| UpLeg$| Leg$| Hip$| Knee$/;
 
  const armourStage=source=>{
-  if(astraOverride())return Infinity;
   const slot=source.parent;
+  if(astraOverride()&&!/segmented boot/.test(slot.name))return Infinity;
   if(bootOverride()&&/segmented boot/.test(slot.name))return Infinity;
   if(slot===armour.helmet&&helmetOverride())return Infinity;
   if(replacedByUltimate()&&slot!==armour.helmet&&!/segmented boot/.test(slot.name))return Infinity;
@@ -67,5 +67,9 @@ export function installOutfitStages(model,profile,{armour,gear}={}){
  for(let i=0;i<pose.length;i++){model.actor.bones[i].position.copy(pose[i].p);model.actor.bones[i].quaternion.copy(pose[i].q);}model.root.updateMatrixWorld(true);
  Object.defineProperty(model,'equipmentLevel',{configurable:true,get:()=>current});
  const ready=gear.ready.then(()=>{if(disposed)return false;refresh();return true;});model.setLevel(1);
- return{ready,get stage(){return current;},setAstraOverride(fn){astraOverride=fn;},setBootOverride(fn){bootOverride=fn||(()=>false);},refreshBoots(){if(current)mask(armour.bindings,armourStage);},setHelmetOverride(fn){helmetOverride=fn||(()=>false);},refreshHelmet(){if(current)mask(armour.bindings,armourStage);},setUltimateOverride(fn){ultimateOverride=fn||(()=>false);},setCombatOverride(fn){combatOverride=fn||(()=>false);},refreshCombat(){if(current){mask(armour.bindings,armourStage);mask(extras.bindings,extraStage);refresh();}},refreshUltimate(){if(current){refreshHips();mask(armour.bindings,armourStage);mask(extras.bindings,extraStage);}},snapshot:()=>({stage:current,name:ARMOR_STAGES[current-1].name,triangles:[...armour.batches,...extras.batches,...(model.shadowUnit?.astra?.batches||[])].reduce((n,m)=>n+(m.visible?m.geometry.index.count/3:0),0),batches:armour.batches.filter(m=>m.visible).length+extras.batches.filter(m=>m.visible).length+(model.shadowUnit?.astra?.batches.filter(m=>m.visible).length||0),jetpack:model.jetpackFX?.root.visible}),dispose(){disposed=true;extras.dispose();for(const g of groups)g.removeFromParent();for(const g of extraGeo)g.dispose();for(const m of owned)m.dispose();for(const t of textures.values())t.dispose();}};
+ function snapshot(){
+  const batches=[...armour.batches,...extras.batches,...(model.shadowUnit?.astra?.batches||[]),...(model.shadowUnit?.airBoots?.batches||[])].filter(m=>m.visible);
+  return {stage:current,name:ARMOR_STAGES[current-1].name,triangles:batches.reduce((n,m)=>n+m.geometry.index.count/3,0),batches:batches.length,jetpack:model.jetpackFX?.root.visible};
+ }
+ return{ready,get stage(){return current;},setAstraOverride(fn){astraOverride=fn;},setBootOverride(fn){bootOverride=fn||(()=>false);},refreshBoots(){if(current)mask(armour.bindings,armourStage);},setHelmetOverride(fn){helmetOverride=fn||(()=>false);},refreshHelmet(){if(current)mask(armour.bindings,armourStage);},setUltimateOverride(fn){ultimateOverride=fn||(()=>false);},setCombatOverride(fn){combatOverride=fn||(()=>false);},refreshCombat(){if(current){mask(armour.bindings,armourStage);mask(extras.bindings,extraStage);refresh();}},refreshUltimate(){if(current){refreshHips();mask(armour.bindings,armourStage);mask(extras.bindings,extraStage);}},snapshot,dispose(){disposed=true;extras.dispose();for(const g of groups)g.removeFromParent();for(const g of extraGeo)g.dispose();for(const m of owned)m.dispose();for(const t of textures.values())t.dispose();}};
 }

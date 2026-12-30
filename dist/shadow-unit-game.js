@@ -110,7 +110,7 @@ export function installShadowUnit(model,profile,{ultimateLoad,armModuleLoad,comb
     const profile=measureBodyProfile(model,{exclude});cape.setBodyProfile(profile);tabard?.setBodyProfile?.(profile);
   };
   const syncCloth=n=>{const on=suitStage(n)===ULTIMATE_STAGE;cape.anchor.visible=on;if(tabard?.anchor)tabard.anchor.visible=on;if(on)refitCloth();};
-  const astra=attachAstra(model,armour,helmet,()=>{
+  const astra=attachAstra(model,helmet,()=>{
     outfits.refreshUltimate();syncAstraGear();jetFitKey='';syncJetpackFit();
   },profile);
   outfits.setAstraOverride(()=>astra.visible);

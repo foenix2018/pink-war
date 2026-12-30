@@ -89,7 +89,6 @@ export function dressFPSArms(T,gun,model,profile,{loadHeroTexture,load}={}){
     set.promise=Promise.all([loadPart(s),startManche()]).then(([{piece,maps}])=>{
       if(disposed)return false;
       if(s===7){
-        base.ivoire.color.multiplyScalar(.71);
         monter(set,piece,m=>base[m],'Tenue 7 · Astra');
         if(s===stage)show();
         return true;
