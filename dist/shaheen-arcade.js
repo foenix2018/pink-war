@@ -28,12 +28,12 @@ export function librePieton(e,p,terrain,r=.27){
  return true;
 }
 export function creerShaheenArcade(terrain,start=SHAHEEN_START){
- const e={...start,y:0,sol:0,vx:0,vz:0,vy:0,rotation:0,phase:'sol',mode:'pied',message:'',pied:{x:0,z:0,y:0,yaw:0,vx:0,vz:0},cabine:{x:0,z:5.7,y:SHAHEEN_FLOOR,yaw:0},ouvrants:Object.fromEntries(SHAHEEN_KEYS.map(k=>[k,0])),cibles:Object.fromEntries(SHAHEEN_KEYS.map(k=>[k,0])),spheres:{gaby:1,cara:1},transition:null};
+ const e={...start,y:0,sol:0,vx:0,vz:0,vy:0,rotation:0,phase:'sol',mode:'pied',message:'',pied:{x:0,z:0,y:0,yaw:0,vx:0,vz:0},cabine:{x:0,z:5.7,y:SHAHEEN_FLOOR,yaw:0},ouvrants:Object.fromEntries(SHAHEEN_KEYS.map(k=>[k,0])),cibles:Object.fromEntries(SHAHEEN_KEYS.map(k=>[k,0])),spheres:{gaby:1,cara:1},transition:null,assistance:null};
  function texte(s){e.message=s;}
- function reinit(){Object.assign(e,start,{phase:'sol',mode:'pied',vx:0,vz:0,vy:0,rotation:0,transition:null});for(const k of SHAHEEN_KEYS)e.ouvrants[k]=e.cibles[k]=0;const g=supportSol(e,terrain);e.y=e.sol=Math.max(g.y,gardeSol(e,terrain));const p=monde(e,{x:0,z:SHAHEEN_TIP+1.05});Object.assign(e.pied,p,{y:terrain.solRoulant(p.x,p.z),yaw:e.yaw,vx:0,vz:0});texte('Ouvre la rampe et embarque.');}
+ function reinit(){Object.assign(e,start,{phase:'sol',mode:'pied',vx:0,vz:0,vy:0,rotation:0,transition:null,assistance:null});for(const k of SHAHEEN_KEYS)e.ouvrants[k]=e.cibles[k]=0;const g=supportSol(e,terrain);e.y=e.sol=Math.max(g.y,gardeSol(e,terrain));const p=monde(e,{x:0,z:SHAHEEN_TIP+1.05});Object.assign(e.pied,p,{y:terrain.solRoulant(p.x,p.z),yaw:e.yaw,vx:0,vz:0});texte('Appuie sur MONTER pour ouvrir la rampe et embarquer.');}
  reinit();
  function ouvrir(k){
-  if(!SHAHEEN_KEYS.includes(k)||e.transition)return false;
+  if(!SHAHEEN_KEYS.includes(k)||e.transition)return false;if(e.assistance){texte('Accès en cours · attends la fin de la manœuvre.');return false;}
   if(e.phase!=='sol'&&k!=='cabine'){texte('Ouvrants extérieurs verrouillés en vol.');return false;}
   if(k==='cabine'&&e.phase!=='sol'){texte('Cabine verrouillée en vol.');return false;}
   if(k==='cabine'&&e.mode==='soute'&&Math.abs(e.cabine.z-.496)<.39&&e.cibles[k]){texte('Libère le seuil de la porte.');return false;}
@@ -44,33 +44,44 @@ export function creerShaheenArcade(terrain,start=SHAHEEN_START){
   e.spheres[id]=1-e.spheres[id];e.cibles[id==='gaby'?'trappeG':'trappeD']=1;return true;
  }
  function procheRampe(){const p=local(e,e.pied);return Math.abs(p.x)<1.65&&p.z>=SHAHEEN_TIP-.18&&p.z<=SHAHEEN_TIP+2.10;}
- function transition(kind,from,to,duration){e.transition={kind,from:{...from},to:{...to},t:0,duration,progress:0};e.mode='transition';}
- function action(){
-  if(e.transition)return false;
+ function transition(kind,from,to,duration){e.assistance=null;e.transition={kind,from:{...from},to:{...to},t:0,duration,progress:0};e.mode='transition';}
+ function action(choix=null){
+  if(e.transition||e.assistance)return false;
   if(e.mode==='pied'){
    if(!procheRampe()){texte('Approche du pied de la rampe arrière.');return false;}
-   if(e.ouvrants.rampe<.98){texte('Ouvre la rampe avant d’embarquer.');return false;}
-   const q=local(e,e.pied);transition('embarquer',{...q,y:e.pied.y-e.y,yaw:0},{x:0,z:5.66,y:SHAHEEN_FLOOR,yaw:0},2.1);return true;
+   e.assistance='embarquer';e.cibles.rampe=1;texte('Ouverture de la rampe · embarquement…');return true;
   }
   if(e.mode==='soute'){
-   if(e.cabine.z<1.38){
-    if(e.ouvrants.cabine<.96){texte('Ouvre la double porte de cabine.');return false;}
-    transition('siege',e.cabine,{x:0,z:-.04,y:SHAHEEN_FLOOR,yaw:0},1.7);return true;
-   }
-   if(e.cabine.z>5.38){
-    if(e.ouvrants.rampe<.98){texte('Ouvre la rampe pour descendre.');return false;}
-    const p=monde(e,{x:0,z:SHAHEEN_TIP+1.05});
-    if(!librePieton(e,p,terrain)){texte('Sol de sortie obstrué.');return false;}
-    transition('sortir',{...e.cabine,yaw:Math.PI},{x:0,z:SHAHEEN_TIP+1.05,y:terrain.solRoulant(p.x,p.z)-e.y,yaw:Math.PI},2.1);return true;
-   }
-   texte('Approche du cockpit ou de la rampe.');return false;
+   const objectif=choix==='sortir'?'sortir':'pilote';e.assistance=objectif;
+   texte(objectif==='pilote'?'Vers le poste pilote · passage dans la soute.':'Vers la rampe arrière · descente.');return true;
   }
   if(e.mode==='pilote'){
    if(e.phase!=='sol'){texte('Pose le Shaheen avant de quitter le poste.');return false;}
-   if(e.ouvrants.cabine<.96){texte('Ouvre la porte de cabine.');return false;}
-   transition('quitterSiege',{x:0,z:-.04,y:SHAHEEN_FLOOR,yaw:0},{x:0,z:1.04,y:SHAHEEN_FLOOR,yaw:Math.PI},1.8);return true;
+   e.assistance='quitter';e.cibles.cabine=1;texte('Ouverture de la cabine · sortie du siège.');return true;
   }
   return false;
+ }
+ function guider(dt,input){
+  const a=e.assistance;if(!a)return false;
+  // The actual aisle is the only guided route. Manual stick cancels the guided walk.
+  if((a==='pilote'||a==='sortir')&&Math.hypot(input.x||0,input.z||0)>.24){e.assistance=null;e.cabine.vx=e.cabine.vz=0;texte('Déplacement manuel · utilise le bouton du poste voulu.');return false;}
+  if(a==='embarquer'){
+   if(!procheRampe()){e.assistance=null;return false;}
+   if(e.ouvrants.rampe>=.98){const q=local(e,e.pied);transition('embarquer',{...q,y:e.pied.y-e.y,yaw:0},{x:0,z:5.66,y:SHAHEEN_FLOOR,yaw:0},2.1);}return true;
+  }
+  if(a==='quitter'){
+   if(e.ouvrants.cabine>=.96)transition('quitterSiege',{x:0,z:-.04,y:SHAHEEN_FLOOR,yaw:0},{x:0,z:1.04,y:SHAHEEN_FLOOR,yaw:Math.PI},1.8);return true;
+  }
+  const p=e.cabine,z=a==='pilote'?1.04:5.66,ox=p.x,oz=p.z,goal=a==='pilote'?0:Math.PI;
+  const step=(v,t,m)=>v+clamp(t-v,-m,m);p.x=step(p.x,0,dt*1.1);p.z=step(p.z,z,dt*1.3);p.y=SHAHEEN_FLOOR;
+  const delta=Math.atan2(Math.sin(goal-p.yaw),Math.cos(goal-p.yaw));p.yaw+=clamp(delta,-dt*4,dt*4);p.vx=(p.x-ox)/Math.max(dt,.001);p.vz=(p.z-oz)/Math.max(dt,.001);
+  if(Math.abs(p.z-z)>.025||Math.abs(p.x)>.025)return true;
+  p.vx=p.vz=0;
+  if(a==='pilote'){
+   e.cibles.cabine=1;if(e.ouvrants.cabine>=.96)transition('siege',p,{x:0,z:-.04,y:SHAHEEN_FLOOR,yaw:0},1.7);else texte('Ouverture de la porte cabine…');return true;
+  }
+  e.cibles.rampe=1;
+  if(e.ouvrants.rampe>=.98){const q=monde(e,{x:0,z:SHAHEEN_TIP+1.05});if(!librePieton(e,q,terrain)){e.assistance=null;texte('Sol de sortie obstrué. Repose le Shaheen ailleurs.');return true;}transition('sortir',{...p,yaw:Math.PI},{x:0,z:SHAHEEN_TIP+1.05,y:terrain.solRoulant(q.x,q.z)-e.y,yaw:Math.PI},2.1);}return true;
  }
  function avancer(dt,input={}){
   dt=clamp(Number(dt)||0,0,.1);
@@ -84,12 +95,13 @@ export function creerShaheenArcade(terrain,start=SHAHEEN_START){
     t.pose.y=z<=SHAHEEN_SEUIL?SHAHEEN_FLOOR:z<=SHAHEEN_TIP?lerp(SHAHEEN_FLOOR,0,clamp((z-SHAHEEN_SEUIL)/(SHAHEEN_TIP-SHAHEEN_SEUIL),0,1)):lerp(0,t.kind==='sortir'?t.to.y:t.from.y,clamp((z-SHAHEEN_TIP)/1.05,0,1));
    }
    if(tau>=1){e.transition=null;
-    if(t.kind==='embarquer'||t.kind==='quitterSiege'){e.mode='soute';Object.assign(e.cabine,t.to);}
+    if(t.kind==='embarquer'||t.kind==='quitterSiege'){e.mode='soute';Object.assign(e.cabine,t.to,{vx:0,vz:0});texte(t.kind==='embarquer'?'Embarqué · appuie sur POSTE PILOTE.':'Soute · appuie sur DESCENDRE pour rejoindre la rampe.');}
     if(t.kind==='siege'){e.mode='pilote';texte('Ferme les ouvrants avant le décollage.');}
     if(t.kind==='sortir'){e.mode='pied';const q=monde(e,t.to);Object.assign(e.pied,q,{y:terrain.solRoulant(q.x,q.z),yaw:e.yaw+Math.PI,vx:0,vz:0});texte('À pied · accès par la rampe.');}
    }
    return e;
   }
+  if(guider(dt,input))return e;
   const x=clamp(input.x||0,-1,1),z=clamp(input.z||0,-1,1),turn=clamp(input.turn||0,-1,1),climb=clamp(input.climb||0,-1,1);
   if(e.mode==='pied'){
    const p=e.pied;p.yaw+=turn*dt*1.6;
@@ -101,12 +113,12 @@ export function creerShaheenArcade(terrain,start=SHAHEEN_START){
   }else if(e.mode==='soute'){
    const p=e.cabine;p.yaw+=turn*dt*1.4;
    // Authoritative walkable aisle: the real seat banks constrain both sides.
-   const c=Math.cos(p.yaw),s=Math.sin(p.yaw),nx=clamp(p.x+(x*c-z*s)*dt*1.30,-.31,.31),nz=clamp(p.z+(-x*s-z*c)*dt*1.30,.64,5.95);
-   p.x=nx;p.z=nz;p.vx=x;p.vz=z;p.y=SHAHEEN_FLOOR;
+   const ox=p.x,oz=p.z,c=Math.cos(p.yaw),s=Math.sin(p.yaw),nx=clamp(p.x+(x*c-z*s)*dt*1.30,-.31,.31),nz=clamp(p.z+(-x*s-z*c)*dt*1.30,.64,5.95);
+   p.x=nx;p.z=nz;p.vx=(nx-ox)/Math.max(dt,.001);p.vz=(nz-oz)/Math.max(dt,.001);p.y=SHAHEEN_FLOOR;
   }else if(e.mode==='pilote'){
    if(e.phase==='sol'){
     if(climb>.08){
-     if(SHAHEEN_KEYS.some(k=>e.ouvrants[k]>.01||e.cibles[k]>0)){texte('Ferme rampe, portes et trappes avant de décoller.');return e;}
+     if(SHAHEEN_KEYS.some(k=>e.ouvrants[k]>.01||e.cibles[k]>0)){for(const k of SHAHEEN_KEYS)e.cibles[k]=0;texte('Fermeture de tous les ouvrants · maintiens MONTER.');return e;}
      e.phase='vol';texte('Vol libre · relâche les commandes pour stationner.');
     }else return e;
    }

@@ -15,6 +15,17 @@ export function acces(veh,poste,terrain){const out=[];for(const a of PORTES[post
 export function choisirSortie(veh,poste,terrain){return acces(veh,poste,terrain)[0]||null;}
 export function choisirMontee(veh,p,poste,terrain,{distance=DIST_MONTER}={}){if(!p?.grounded)return null;const choix=acces(veh,poste,terrain).map(a=>({...a,distance:Math.hypot(p.x-a.x,p.z-a.z)})).filter(a=>a.distance<=distance&&Math.abs(p.elevation-a.y)<.64&&segmentLibre(p,a,veh,terrain));choix.sort((a,b)=>a.distance-b.distance);return choix[0]||null;}
 export function choisirPosteProche(veh,p,terrain){const a=choisirMontee(veh,p,'pilote',terrain),b=choisirMontee(veh,p,'tireur',terrain);if(!a)return b;if(!b)return a;return a.distance<=b.distance?a:b;}
+// Short safe guided approach: map paths stay outside the actual vehicle and use the same collision validator.
+export function choisirApproche(veh,p,poste,terrain,{distance=7.8}={}){
+ if(!p?.grounded)return null;const doors=acces(veh,poste,terrain);if(!doors.length)return null;
+ const start={x:p.x,z:p.z},rim=[[-1.85,-3.15],[-1.85,-.46],[-1.85,1.96],[-1.85,3.15],[0,3.30],[1.85,3.15],[1.85,1.96],[1.85,-.46],[1.85,-3.15],[0,-3.30]].map(([x,z])=>monde(veh,{x,z})).filter(q=>pietonLibre(veh,q.x,q.z,terrain)&&plat(q,terrain));
+ const nodes=[start,...rim,...doors],cost=nodes.map(()=>Infinity),prev=nodes.map(()=>-1),used=new Set();cost[0]=0;
+ const d=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+ while(used.size<nodes.length){let i=-1;for(let j=0;j<nodes.length;j++)if(!used.has(j)&&(i<0||cost[j]<cost[i]))i=j;if(i<0||cost[i]>distance)break;used.add(i);
+  if(i>=1+rim.length){const path=[];let k=i;while(k>0){path.unshift(nodes[k]);k=prev[k];}return {poste,path,distance:cost[i]};}
+  for(let j=1;j<nodes.length;j++){if(used.has(j))continue;const q=cost[i]+d(nodes[i],nodes[j]);if(q>=cost[j]||q>distance||!segmentLibre(nodes[i],nodes[j],veh,terrain))continue;const ha=terrain.sol(nodes[i].x,nodes[i].z),hb=terrain.sol(nodes[j].x,nodes[j].z);if(Math.abs(hb-ha)>.66*Math.max(1,d(nodes[i],nodes[j])))continue;cost[j]=q;prev[j]=i;}
+ }return null;
+}
 // Trajectoire locale réelle : de la position de travail au seuil/plateau, puis au sol. La courbe inversée sert à monter.
 export function trajetAcces(seat,foot,edge){const sortie={...foot},m=edge==='rear'?{x:clamp(seat.x,-.4,.4),y:Math.max(seat.y,foot.y+.58),z:2.68}:{x:edge==='left'?-1.08:1.08,y:Math.max(seat.y,foot.y+.52),z:clamp(foot.z,-2.36,2.38)};const points=[{...seat},m,sortie],l=[0];for(let i=1;i<points.length;i++){const a=points[i-1],b=points[i];l.push(l.at(-1)+Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z));}return {points,l,duration:clamp(l.at(-1)/2.0,.8,1.45)};}
 export function positionAcces(trajet,t,entrer=false){const v=ease(clamp(entrer?1-t:t,0,1))*trajet.l.at(-1),i=v<=trajet.l[1]?0:1,a=trajet.points[i],b=trajet.points[i+1],f=clamp((v-trajet.l[i])/(trajet.l[i+1]-trajet.l[i]||1),0,1);return {x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f+.045*Math.sin(f*Math.PI),z:a.z+(b.z-a.z)*f};}

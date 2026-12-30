@@ -46,7 +46,7 @@ export async function monterShaheen(T,scene){
    at(p,p.yaw,opts);actor.root.position.set(p.x,p.y,p.z);actor.root.rotation.set(0,p.yaw,0);
   }else if(m==='soute'){
    attacher(actor,true);const q=e.cabine;
-   at(q,q.yaw,{moving:Math.hypot(inp.x||0,inp.z||0)>.08,speed:1.3,crouched:true,ground:()=>q.y,station:null,velocity:{x:inp.x||0,y:0,z:-(inp.z||0)}});
+   const speed=Math.hypot(q.vx||0,q.vz||0);at(q,q.yaw,{moving:speed>.04,speed,crouched:true,ground:()=>q.y,station:null,velocity:{x:q.vx||0,y:0,z:q.vz||0}});
   }else if(m==='pilote'){
    attacher(actor,true);const place={x:0,z:-.04,y:SHAHEEN_FLOOR,yaw:0,kind:'sit',tablet:false};
    actor.setSpots({pilote:place});at(place,0,{station:'pilote',ground:()=>SHAHEEN_FLOOR});tenir(actor);

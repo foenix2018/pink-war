@@ -32,18 +32,18 @@ test('T01 : doigt TIR capturé, mouvement hors du cercle, deuxième doigt et sé
  assert.ok(hud.commandes.feu&&f.hasPointerCapture(1));assert.equal(t.avancer(1/60,hud.commandes.feu),1);
  f.emit('pointermove',{clientX:-50,clientY:-20});assert.deepEqual(hud.consommerRegardTir(),{dx:-135,dy:-105});
  f.emit('pointerdown',{pointerId:2});f.emit('pointermove',{pointerId:2,clientX:200});f.emit('pointerup',{pointerId:2});assert.ok(hud.commandes.feu);assert.deepEqual(hud.consommerRegardTir(),{dx:0,dy:0});
- z.emit('pointerdown',{pointerId:3});z.emit('pointerup',{pointerId:3});z.emit('click',{pointerType:'touch',pointerId:3,detail:1});assert.deepEqual(actions,['zoom']);assert.ok(hud.commandes.feu);
+ z.emit('pointerdown',{pointerId:3});doc.emit('pointerup',{pointerId:3,target:z});z.emit('click',{pointerType:'touch',pointerId:3,detail:1});assert.deepEqual(actions,['zoom']);assert.ok(hud.commandes.feu);
  s.emit('pointerdown',{pointerId:4,clientY:10});assert.ok(hud.commandes.avance>.2);
  // Le touchend de TIR doit suffire, même sans pointerup (volant encore tenu).
  doc.emit('touchend',{changedTouches:[{identifier:17,target:f}],touches:[4]});assert.equal(hud.commandes.feu,false);assert.ok(hud.commandes.avance>.2);
  const n=t.tires;for(let i=0;i<60;i++)t.avancer(1/60,hud.commandes.feu);assert.equal(t.tires,n);
- s.emit('pointerup',{pointerId:4});assert.equal(hud.commandes.avance,0);
+ doc.emit('pointerup',{pointerId:4,target:s});assert.equal(hud.commandes.avance,0);
  f.emit('pointerdown',{pointerId:5});f.emit('lostpointercapture',{pointerId:1});assert.ok(hud.commandes.feu,'ancienne capture ne coupe pas nouveau doigt');
  f.emit('pointercancel',{pointerId:5});assert.equal(hud.commandes.feu,false);
  f.emit('pointerdown',{pointerId:6});win.emit('blur');assert.equal(hud.commandes.feu,false);
  f.emit('pointerdown',{pointerId:7});hud.visible(false);assert.equal(hud.commandes.feu,false);
  f.emit('pointerdown',{pointerType:'mouse',button:2,pointerId:8});assert.equal(hud.commandes.feu,false);
- z.emit('click',{pointerType:'mouse',detail:1});assert.deepEqual(actions,['zoom','zoom']);
+ z.emit('click',{pointerType:'mouse',detail:0});assert.deepEqual(actions,['zoom','zoom']);
 });
 
 test('Safari : touchend avant pointerup valide une fois, touchcancel ne déclenche pas la sortie',()=>{
@@ -51,8 +51,9 @@ test('Safari : touchend avant pointerup valide une fois, touchcancel ne déclenc
  globalThis.document=doc;globalThis.matchMedia=()=>({matches:true});globalThis.addEventListener=win.addEventListener.bind(win);
  const actions=[],hud=monterHudT01({hero:'ghju',action:k=>actions.push(k)}),b=hud.racine.querySelector('[data-a=poste]');
  const t={identifier:8,target:b,clientX:50,clientY:50};
- b.emit('pointerdown');doc.emit('touchstart',{changedTouches:[t],touches:[t]});doc.emit('touchend',{changedTouches:[t],touches:[]});b.emit('pointerup');b.emit('click',{pointerType:'touch',detail:1});assert.deepEqual(actions,['poste']);
- b.emit('pointerdown',{pointerId:2});doc.emit('touchstart',{changedTouches:[t],touches:[t]});doc.emit('touchcancel',{changedTouches:[t],touches:[]});b.emit('pointerup',{pointerId:2});assert.deepEqual(actions,['poste']);
+ b.emit('pointerdown');b.emit('touchstart',{changedTouches:[t],touches:[t]});doc.emit('touchend',{changedTouches:[t],touches:[]});doc.emit('pointerup',{target:b});b.emit('click',{pointerType:'touch',detail:1});assert.deepEqual(actions,['poste']);
+ b.emit('pointerdown',{pointerId:2});b.emit('touchstart',{changedTouches:[t],touches:[t]});doc.emit('touchcancel',{changedTouches:[t],touches:[]});doc.emit('pointerup',{pointerId:2,target:b});assert.deepEqual(actions,['poste']);
+ const t2={identifier:9,target:b,clientX:50,clientY:50};b.emit('touchstart',{changedTouches:[t2],touches:[t2]});doc.emit('touchend',{changedTouches:[t2],touches:[]});assert.deepEqual(actions,['poste','poste']);
 });
 
 function audioContext(){

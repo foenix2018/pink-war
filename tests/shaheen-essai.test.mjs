@@ -10,10 +10,8 @@ const opening=(c,k)=>{assert(c.ouvrir(k),k);tick(c,1.7);};
 const boarded=()=>{
  const c=creerShaheenArcade(terrain),e=c.e;
  assert.equal(e.mode,'pied');assert(c.procheRampe());assert(librePieton(e,e.pied,terrain));
- assert.equal(c.action(),false,'rampe fermée');
- opening(c,'rampe');assert(c.action());tick(c,2.4);assert.equal(e.mode,'soute');
- tick(c,4.0,{z:1});assert(e.cabine.z<=1.38);assert.equal(c.action(),false,'porte cabine fermée');
- opening(c,'cabine');assert(c.action());tick(c,2.0);assert.equal(e.mode,'pilote');
+ assert(c.action(),'rampe fermée : ouvre et embarque');tick(c,4);assert.equal(e.mode,'soute');
+ assert(c.action('pilote'));tick(c,7);assert.equal(e.mode,'pilote');assert(e.ouvrants.cabine>.96);
  return c;
 };
 test('Shaheen reprend la coque originale Blender, rampe et six nouveaux ouvrants identifiables',async()=>{
@@ -31,23 +29,21 @@ test('Shaheen reprend la coque originale Blender, rampe et six nouveaux ouvrants
 });
 test('Vallée réelle : rampe, allée, portes cabine, siège et sortie',()=>{
  const c=boarded(),e=c.e;
- assert.equal(c.action(),true,'sortie poste au sol');tick(c,2);assert.equal(e.mode,'soute');
- // Face à l'arrière après la sortie siège ; marche vers la rampe.
- tick(c,4.1,{z:1});assert(e.cabine.z>5.38);assert(c.action());tick(c,2.4);assert.equal(e.mode,'pied');assert(c.procheRampe());assert(librePieton(e,e.pied,terrain));
+ assert.equal(c.action(),true,'sortie poste au sol');tick(c,3);assert.equal(e.mode,'soute');
+ assert(c.action('sortir'));tick(c,8);assert.equal(e.mode,'pied');assert(c.procheRampe());assert(librePieton(e,e.pied,terrain));
 });
-test('Vol libre : ouvertures interdisent décollage, pilotes et sphères préservés, stationnaire et posé',()=>{
+test('Vol libre : fermeture des ouvertures avant décollage, pilotes et sphères préservés, stationnaire et posé',()=>{
  const c=boarded(),e=c.e;
- tick(c,.5,{climb:1});assert.equal(e.phase,'sol');
- opening(c,'rampe');opening(c,'cabine');assert(c.sph('gaby'));tick(c,1.1);assert.equal(e.spheres.gaby,0);assert(e.ouvrants.trappeG>.9);assert(c.sph('gaby'));tick(c,.3);opening(c,'trappeG');
- tick(c,2.0,{climb:1});assert.equal(e.phase,'vol');assert(e.y>e.sol+4.0);
+ assert(c.sph('gaby'));tick(c,1.1);assert.equal(e.spheres.gaby,0);assert(e.ouvrants.trappeG>.9);assert(c.sph('gaby'));tick(c,.3);
+ tick(c,.5,{climb:1});assert.equal(e.phase,'sol');tick(c,3.8,{climb:1});assert.equal(e.phase,'vol');assert(e.y>e.sol+4.0);assert(SHAHEEN_KEYS.every(k=>e.ouvrants[k]<.02));
  const start={x:e.x,y:e.y,z:e.z};tick(c,1.0);const hold={x:e.x,y:e.y,z:e.z};tick(c,1);assert(Math.abs(e.y-hold.y)<.04);
  assert.equal(c.action(),false);assert.equal(c.ouvrir('rampe'),false);assert.equal(c.sph('cara'),false);
  tick(c,.5,{z:1});tick(c,.8);assert(e.z<start.z-.8);
- tick(c,.5,{z:-1});tick(c,.8);tick(c,4,{climb:-1});assert.equal(e.phase,'sol');assert(Math.abs(e.y-gardeSol(e,terrain))<.07);
- opening(c,'cabine');assert(c.action());tick(c,2);assert.equal(e.mode,'soute');
+ tick(c,.5,{z:-1});tick(c,.8);tick(c,6,{climb:-1});assert.equal(e.phase,'sol');assert(Math.abs(e.y-gardeSol(e,terrain))<.07);
+ assert(c.action());tick(c,3);assert.equal(e.mode,'soute');
 });
 test('Bords et obstacle visible : le véhicule fictif ne traverse pas le relief de carte',()=>{
- const c=boarded(),e=c.e;opening(c,'rampe');opening(c,'cabine');tick(c,2,{climb:1});
+ const c=boarded(),e=c.e;tick(c,4,{climb:1});
  tick(c,18,{x:1});assert(e.x<LIMITES.x1-3.5);assert(e.y>=gardeSol(e,terrain)-.021);
  const state={...e};tick(c,2,{climb:-1});assert(e.y>=gardeSol(e,terrain)-.021||e.phase==='sol');
  assert(Number.isFinite(e.x+e.y+e.z));assert(state.x>SHAHEEN_START.x);
