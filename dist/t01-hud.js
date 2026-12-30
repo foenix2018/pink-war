@@ -24,24 +24,43 @@ export function monterHudT01({hero,action}){
  document.body.append(r);const h={};for(const o of r.querySelectorAll('[data-h]'))h[o.dataset.h]=o;
  const tactile=globalThis.matchMedia?.('(pointer:coarse)')?.matches||navigator.maxTouchPoints>0;r.classList.toggle('tactile',!!tactile);
  const etat={volant:0,avance:0,gaz:0,frein:0,main:false,feu:false};
- for(const b of r.querySelectorAll('[data-a]'))b.addEventListener('click',e=>{e.stopPropagation();action(b.dataset.a);b.blur();});
- const tenus=new Map();
+ const annulerActions=new Set();
+ // Le deuxième doigt peut activer une action (zoom, par exemple) pendant que le tireur garde son premier doigt appuyé.
+ for(const b of r.querySelectorAll('[data-a]')){
+  let id=null,dernier=-Infinity;
+  annulerActions.add(()=>{if(id===null)return;const ancien=id;id=null;dernier=performance.now();try{if(b.hasPointerCapture(ancien))b.releasePointerCapture(ancien);}catch{}});
+  b.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;e.preventDefault();e.stopPropagation();if(id!==null)return;id=e.pointerId;dernier=performance.now();try{b.setPointerCapture(id);}catch{}});
+  b.addEventListener('pointerup',e=>{if(e.pointerId!==id)return;e.preventDefault();e.stopPropagation();id=null;dernier=performance.now();const q=b.getBoundingClientRect();if(e.clientX>=q.left&&e.clientX<=q.right&&e.clientY>=q.top&&e.clientY<=q.bottom){action(b.dataset.a);b.blur();}});
+  for(const n of ['pointercancel','lostpointercapture'])b.addEventListener(n,e=>{if(e.pointerId===id)id=null;});
+  b.addEventListener('click',e=>{e.stopPropagation();if(e.pointerType==='touch'||e.pointerType==='pen'||e.sourceCapabilities?.firesTouchEvents||(e.detail>0&&e.pointerType!=='mouse'&&performance.now()-dernier<450))return;action(b.dataset.a);b.blur();});
+ }
+ // Chaque doigt commande son propre bouton. Le doigt TIR reste propriétaire même hors du cercle.
+ const tenus=new Map(),gesteFeu={dx:0,dy:0},feu=r.querySelector('[data-t="feu"]');
+ let idTouchFeu=null;
+ const borne=v=>Math.max(-90,Math.min(90,v))*1.5;
+ const consommerRegardTir=()=>{const d={...gesteFeu};gesteFeu.dx=gesteFeu.dy=0;return d;};
  for(const b of r.querySelectorAll('[data-t]')){
-  const cle=b.dataset.t,mettre=e=>{// la pédale est progressive : le haut du bouton vaut 100 %, le bas 35 %
+  const cle=b.dataset.t;let id=null,x=0,y=0;
+  const mettre=e=>{// la pédale est progressive : le haut du bouton vaut 100 %, le bas 35 %
    if(cle==='main'||cle==='feu')etat[cle]=true;else{const q=b.getBoundingClientRect();etat[cle]=.35+.65*Math.max(0,Math.min(1,1-(e.clientY-q.top)/q.height*1.15+.1));}};
-  const lacher=()=>{tenus.delete(b);etat[cle]=cle==='main'||cle==='feu'?false:0;b.classList.remove('tenu');};
-  b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();try{b.setPointerCapture(e.pointerId);}catch{}tenus.set(b,lacher);b.classList.add('tenu');mettre(e);});
-  b.addEventListener('pointermove',e=>{if(tenus.has(b)&&cle!=='main'&&cle!=='feu')mettre(e);});
+  const lacher=(e)=>{if(id===null||(e&&e.pointerId!==id))return;const ancien=id;id=null;tenus.delete(b);etat[cle]=cle==='main'||cle==='feu'?false:0;b.classList.remove('tenu');if(cle==='feu')idTouchFeu=null;try{if(b.hasPointerCapture(ancien))b.releasePointerCapture(ancien);}catch{}};
+  b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(id!==null||(e.pointerType==='mouse'&&e.button!==0))return;id=e.pointerId;x=e.clientX;y=e.clientY;try{b.setPointerCapture(id);}catch{}tenus.set(b,lacher);b.classList.add('tenu');mettre(e);});
+  b.addEventListener('pointermove',e=>{if(id!==e.pointerId)return;if(cle==='feu'&&e.pointerType!=='mouse'){gesteFeu.dx+=borne(e.clientX-x);gesteFeu.dy+=borne(e.clientY-y);x=e.clientX;y=e.clientY;}else if(cle!=='main'&&cle!=='feu')mettre(e);});
   for(const n of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,lacher);b.addEventListener('contextmenu',e=>e.preventDefault());
+  // Safari peut perdre la capture en présence d'un autre doigt : la fin du pointer d'origine arrête aussi le tir.
+  for(const n of ['pointerup','pointercancel'])document.addEventListener(n,e=>{if(e.pointerId===id)lacher(e);},{capture:true});
  }
  {const s=r.querySelector('.t01-stick'),anneau=s.firstElementChild,bille=anneau.firstElementChild;let id=null;
   const lire=e=>{const q=anneau.getBoundingClientRect(),R=q.width*.34;let x=(e.clientX-q.left-q.width/2)/R,y=(e.clientY-q.top-q.height/2)/R;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l;}bille.style.transform=`translate(${x*R}px,${y*R}px)`;const m=v=>Math.abs(v)<.07?0:Math.sign(v)*Math.pow(Math.abs(v),1.35);etat.volant=m(x);etat.avance=m(-y);};
-  const fin=()=>{id=null;tenus.delete(s);etat.volant=etat.avance=0;bille.style.transform='';};
-  s.addEventListener('pointerdown',e=>{e.preventDefault();id=e.pointerId;tenus.set(s,fin);try{s.setPointerCapture(id);}catch{}lire(e);});s.addEventListener('pointermove',e=>{if(e.pointerId===id)lire(e);});for(const n of ['pointerup','pointercancel','lostpointercapture'])s.addEventListener(n,e=>{if(e.pointerId===id)fin();});}
- const relacher=()=>{for(const f of [...tenus.values()])f();};
- document.addEventListener('touchend',e=>{if(!e.touches.length)relacher();},{passive:true,capture:true});for(const n of ['blur','pagehide','orientationchange'])addEventListener(n,relacher);
+  const fin=()=>{if(id===null)return;const ancien=id;id=null;tenus.delete(s);etat.volant=etat.avance=0;bille.style.transform='';try{if(s.hasPointerCapture(ancien))s.releasePointerCapture(ancien);}catch{}};
+  s.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(id!==null)return;id=e.pointerId;tenus.set(s,fin);try{s.setPointerCapture(id);}catch{}lire(e);});s.addEventListener('pointermove',e=>{if(e.pointerId===id)lire(e);});for(const n of ['pointerup','pointercancel','lostpointercapture'])s.addEventListener(n,e=>{if(e.pointerId===id)fin();});}
+ const relacher=()=>{for(const f of annulerActions)f();for(const f of [...tenus.values()])f();idTouchFeu=null;consommerRegardTir();};
+ document.addEventListener('touchstart',e=>{if(idTouchFeu===null)for(const t of Array.from(e.changedTouches||[])){if(feu.contains(t.target)){idTouchFeu=t.identifier;break;}}},{passive:true,capture:true});
+ for(const n of ['touchend','touchcancel'])document.addEventListener(n,e=>{if(idTouchFeu!==null&&Array.from(e.changedTouches||[]).some(t=>t.identifier===idTouchFeu)){tenus.get(feu)?.();idTouchFeu=null;}if(!e.touches.length){const d=consommerRegardTir();relacher();if(n==='touchend')Object.assign(gesteFeu,d);}},{passive:true,capture:true});
+ for(const n of ['blur','pagehide','orientationchange'])addEventListener(n,relacher);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)relacher();});
  const pc=v=>Math.round(v*100)+'',larg=(o,v)=>{const s='scaleX('+v.toFixed(3)+')';if(o.style.transform!==s)o.style.transform=s;};
- return {racine:r,commandes:etat,tactile,relacher,visible(v){r.hidden=!v;},
+ return {racine:r,commandes:etat,tactile,relacher,consommerRegardTir,visible(v){if(!v)relacher();r.hidden=!v;},
   maj(s){
    writeText(h.kmh,String(Math.round(s.kmh)));writeText(h.rapport,s.rapport);writeText(h.watts,(s.kw<0?'+ ':'')+Math.abs(Math.round(s.kw))+' kW'+(s.kw<-1?' récup.':''));writeText(h.batterie,Math.round(s.charge*100)+' %');
    larg(h.kw,Math.max(0,Math.min(1,s.kw/285)));larg(h.regen,Math.max(0,Math.min(1,-s.kw/90)));writeText(h.caisse,pc(s.caisse));writeText(h.bouclier,s.gaby?pc(s.bouclier):'—');

@@ -5,7 +5,7 @@ import {readFileSync,existsSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {creerConduite,T01,braquageMax} from '../dist/t01-conduite.js';
 import {creerTourelle,creerProtection,cibleAssistee,CANON} from '../dist/t01-tourelle.js';
-import * as Terrain from '../dist/t01-terrain.js';
+import * as Terrain from '../dist/t01-terrain.js?v=2';
 import {CIBLES,PLOTS,impact,siteMini} from '../dist/t01-plan.js';
 import {T01_ARRIVEE,T01_STATION,essaiURL} from '../dist/aegis-t01.js';
 const lire=f=>readFileSync(new URL('../dist/'+f,import.meta.url),'utf8'),plat=(mu=.74)=>creerConduite({sol:()=>0,adherence:()=>mu});
@@ -44,7 +44,7 @@ test('T-01 essai • le résultat ne dépend pas du nombre d’images, un mur ar
  const cote=creerConduite({sol:(x,z)=>-z*.2,adherence:()=>.74});cote.poser(0,0,0);rouler(cote,3,{});assert.ok(Math.abs(cote.etat.z)<.3,'à l’arrêt en pente');rouler(cote,4,{gaz:1});assert.ok(cote.kmh>15);
 });
 test('T-01 essai • tout le terrain se parcourt en conduisant et les cibles restent visibles',()=>{
- const p=creerPilote(Terrain),v=creerConduite({sol:Terrain.solTerrain,adherence:Terrain.adherence,bloque:Terrain.bloque});
+ const p=creerPilote(Terrain),v=creerConduite({sol:Terrain.solRoulant,adherence:Terrain.adherence,bloque:Terrain.bloque});
  assert.ok(!Terrain.bloque(Terrain.DEPART.x,Terrain.DEPART.z));v.poser(Terrain.DEPART.x,Terrain.DEPART.z,Terrain.DEPART.yaw);
  for(const but of [[2,-60],[2,-100],[0,20]]){const ch=p.chemin([v.etat.x,v.etat.z],but);assert.ok(ch,'chemin vers '+but);const r=p.suivre(v,ch);assert.ok(r.arrive,'arrivée à '+but);assert.ok(r.chocs<=4);}
  for(const [x,z] of PLOTS)assert.ok(!Terrain.bloque(x,z),'plot libre '+x+','+z);

@@ -194,7 +194,7 @@ const souffler=()=>new Promise(r=>setTimeout(r,0));
 // `niveaux` : chaque morceau garde deux listes de triangles plus légères, choisies par `eloigner` selon sa distance.
 // Panorama compressé du téléphone : un seul par ciel, quel que soit le nom demandé (ciel, ciel-m, ciel-1k, ciel-n…).
 export const cielTelephone=fichier=>fichier.replace(/-(m|1k)$/,'')+'-m';
-export function createM18Rendu(T,root,{compact=false,dossier='m18',renderer=null,economie=false,niveaux=false,fusion:fusion_=false,rdPortal=false,rdC=false}={}){
+export function createM18Rendu(T,root,{compact=false,dossier='m18',renderer=null,economie=false,niveaux=false,fusion:fusion_=false,rdPortal=false,rdC=false,geometryFiles=null}={}){
  const seul=dossier==='planque'||dossier==='stand',ile=dossier==='m19-ile',pas=r=>ile&&ILE[r]||(seul&&r==='larmee'?1.3:TILE[r]),ROOT=DOSSIER[dossier],astc=compact&&!!renderer?.isWebGLRenderer&&renderer.extensions.has('WEBGL_compressed_texture_astc'),saut=economie?1:0;
  const petite=(f,d=ROOT)=>compressee(T,f,d,saut);
  // Pile de matières du lieu : chargée une fois, partagée par toutes les pièces.
@@ -217,7 +217,7 @@ export function createM18Rendu(T,root,{compact=false,dossier='m18',renderer=null
  async function zone(name){
   const group=new T.Group();group.name='Blender / '+name;root.add(group);
   const lumiere=s=>astc?petite(name+s+'-m'):load(name+s+(compact?'-m.webp':'.webp'));
-  const [buffer,lm,env]=await Promise.all([binary(name+(rdPortal&&dossier==='planque'&&['cour','grotte'].includes(name)?'-rd':'')+'.bin.gz',ROOT),lumiere('-lm'),astc?petite(name+'-env-m'):load(name+'-env.webp')]),h=lireZone(buffer,rdPortal&&dossier==='planque'&&name==='cour'?{rdCour:true,rdC}:undefined);let triangles=0;
+  const [buffer,lm,env]=await Promise.all([binary(geometryFiles?.[name]??(name+(rdPortal&&dossier==='planque'&&['cour','grotte'].includes(name)?'-rd':'')+'.bin.gz'),ROOT),lumiere('-lm'),astc?petite(name+'-env-m'):load(name+'-env.webp')]),h=lireZone(buffer,rdPortal&&dossier==='planque'&&name==='cour'?{rdCour:true,rdC}:undefined);let triangles=0;
   // Lumière vive : seconde lightmap, chargée seulement si la zone en porte une.
   const force={value:1},lv=h.KV?await lumiere('-lv'):null;if(lv){lv.channel=1;lv.colorSpace=T.SRGBColorSpace;lv.anisotropy=2;}
   // Pièces mobiles (vantaux, portillons, cabine) : cuites avec leur zone, rangées chacune dans son groupe.

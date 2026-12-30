@@ -1,5 +1,5 @@
 // Terrain d'essai du T-01 : emplacements des cibles et des plots, règles de tir. Module pur.
-import {solTerrain,impactSol,impactVolume,ajouterObstacle} from './t01-terrain.js';
+import {solTerrain,impactSol,impactVolume,ajouterObstacle} from './t01-terrain.js?v=2';
 /** `course` : cible montée sur rail, demi-course en mètres. Le côté peint regarde vers `yaw`. */
 export const CIBLES=Object.freeze([
  {x:-3.4,z:-29,yaw:.1},{x:9.5,z:-52,yaw:-.25,course:2.4,vitesse:.7},{x:-12,z:-70,yaw:.35},{x:3,z:-84,yaw:0},{x:-20,z:-92,yaw:.5,course:2.0,vitesse:.9},{x:4,z:-112,yaw:0},{x:-21,z:4,yaw:1.35},{x:22,z:-13,yaw:-1.1}].map(Object.freeze));

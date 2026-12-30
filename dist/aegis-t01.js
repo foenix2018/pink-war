@@ -9,9 +9,9 @@ export const T01_STATION=Object.freeze({
 /** Place et regard au retour du simulateur : devant le pupitre, tourné vers l'engin. */
 export const T01_ARRIVEE=Object.freeze((()=>{const p=rdPoint(5.26,51.90),v=rdPoint(bayX,bayZ);return {x:p.x,z:p.z,elevation:p.y??0,yaw:Math.atan2(p.x-v.x,p.z-v.z)};})());
 /** Essai routier : poste choisi et sphères connectées au banc. */
-export function essaiURL({characterId,poste='pilote',gaby=false,cara=false,quality=null,renderer=null}){
+export function essaiURL({characterId,poste='pilote',gaby=false,cara=false,quality=null,renderer=null,terrain=null}){
  const q=new URLSearchParams({character:characterId==='lylu'?'lylu':'ghju',poste:poste==='tireur'?'tireur':'pilote',gaby:gaby?'1':'0',cara:cara?'1':'0'});
- if(renderer==='webgl')q.set('renderer','webgl');if(quality)q.set('quality',quality);return './t01-essai.html?'+q;
+ if(terrain==='ile')q.set('terrain','ile');if(renderer==='webgl')q.set('renderer','webgl');if(quality)q.set('quality',quality);return './t01-essai.html?'+q;
 }
 function body(id,x,y,z,w,d,h){
  return {id:'rd-t01-'+id,kind:'rd-equipment',...rdPoint(bayX+(x-429)*unit,bayZ-y*unit,rise+z*unit),

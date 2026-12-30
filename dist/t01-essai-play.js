@@ -1,12 +1,10 @@
-// Essai du T-01 : le simulateur du banc R&D rejoue le relief d'une île. On conduit (électrique, propulsion), on passe au poste de tir,
+// Essai du T-01 : le simulateur du banc R&D rejoue le relief de la vallée AEGIS (ou de l'île d'essai historique). On conduit (électrique, propulsion), on passe au poste de tir,
 // on implante Gaby (bouclier) et Cara (tourelle stabilisée). Aucune conséquence sur la campagne : rien n'est enregistré hors la vue choisie.
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {createLevelFluidity,writeText,writeHidden} from './level-fluidity.js';
 import {graphicsProfile,renderPixelRatio} from './renderer-policy.js';
-import {createM18Rendu} from './m18-rendu.js';
-import {creerMer} from './ile-mer.js';
-import {creerAir} from './ile-ciel.js';
+import {createM18Rendu} from './m18-rendu.js?v=t01-vallee-libre-2';
 import {creerEffets} from './i3-fx.js';
 import {createPauseMenu} from './fracture-menu.js?v=pause-restart-1';
 import {createPinkWarsInput} from './level2-input.js?v=i2-right-3';
@@ -15,19 +13,22 @@ import {normalizeMissionQuality,appendMissionQuality} from './mission-quality.js
 import {readPreferredView,savePreferredView} from './view-options.js';
 import {creerConduite} from './t01-conduite.js';
 import {creerTourelle,creerProtection,cibleAssistee,CANON} from './t01-tourelle.js';
-import {DEPART,solTerrain,adherence,matiere,bloque,impactSol,impactVolume} from './t01-terrain.js';
-import {CIBLES,PLOTS,impact,siteMini} from './t01-plan.js';
-import {lireGLB,monterVehicule,poserEssai,T01_ROUTE,T01_ESSAI,OEIL,PIVOT,MAT} from './t01-vehicule.js';
-import {monterHudT01} from './t01-hud.js';
-import {creerSonsT01} from './t01-sons.js';
+import {lireGLB,monterVehicule,poserEssai,T01_ROUTE,T01_ESSAI,OEIL,PIVOT,MAT} from './t01-vehicule.js?v=2';
+import {monterHudT01} from './t01-hud.js?v=2';
+import {creerSonsT01} from './t01-sons.js?v=2';
 
 const $=id=>document.getElementById(id),params=new URLSearchParams(location.search),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),tour=a=>Math.atan2(Math.sin(a),Math.cos(a));
+// Le banc R&D ouvre la vallée libre devant la planque; l'île historique reste accessible par ?terrain=ile.
+const vallee=params.get('terrain')!=='ile',terrain=vallee?await import('./t01-vallee-terrain.js?v=2'):await import('./t01-terrain.js?v=2');
+const {DEPART,solTerrain,solRoulant,adherence,matiere,bloque,impactSol,impactVolume}=terrain;
+const {CIBLES,PLOTS,impact,siteMini}=vallee?await import('./t01-vallee-plan.js?v=2'):await import('./t01-plan.js?v=2');
+const RELIEF=new URL('./assets/vallee/t01-vallee-libre.glb.gz?v=2',import.meta.url);
 const hero=params.get('character')==='lylu'?'lylu':'ghju',bleu=hero==='lylu',sienne=bleu?'cara':'gaby',quality=normalizeMissionQuality(params.get('quality'))||'auto';
 const reglages=(()=>{try{return JSON.parse(localStorage.getItem('rosee-settings')||'{}')||{};}catch{return{};}})();
 const scene=new T.Scene(),keys=new Set(),v3=()=>new T.Vector3();
 let renderer,camera,profile,rendu,mer,air,fx,engin,essai,hud,pause,civil=null,audio=null,vue=readPreferredView();
 let enJeu=false,enPause=false,quitte=false,poste='pilote',temps=0,zoomVoulu=0,zoom=1,secousse=0,ditFin=0,chocHud=0,abattues=0,plots=0,tir=false,souris=null,verrou=null,capCamera=0,montee=0,fov=64;
-const conduite=creerConduite({sol:solTerrain,adherence,bloque}),e=conduite.etat,tourelle=creerTourelle(),protection=creerProtection();
+const conduite=creerConduite({sol:solRoulant,adherence,bloque}),e=conduite.etat,tourelle=creerTourelle(),protection=creerProtection();
 const regard={yaw:0,pitch:0,repos:9},visee={yaw:0,pitch:0};
 const SOLEIL=v3().set(-.43,.20,.88).normalize(),lampe=new T.DirectionalLight(0xffa884,2.1),voute=new T.HemisphereLight(0xa890c8,0x40303a,1.5);
 
@@ -41,7 +42,7 @@ const implantee=id=>!!engin?.postes[id].voulu&&engin.postes[id].k>.98;
 
 // ---- actions communes au tactile, au clavier et à la manette
 function changerPoste(){
- poste=poste==='pilote'?'tireur':'pilote';hud.relacher();tir=false;zoomVoulu=0;verrou=null;
+ poste=poste==='pilote'?'tireur':'pilote';relacherTactile();tir=false;zoomVoulu=0;verrou=null;
  if(poste==='tireur'){visee.yaw=e.yaw;visee.pitch=-.02;dire(engin.postes.cara.voulu?'Poste de tir. Cara tient la tourelle sur ta visée.':'Poste de tir. Sans Cara, la tourelle est lente et suit les mouvements de la caisse.',5);}
  else{Object.assign(regard,{yaw:0,pitch:0,repos:9});dire('Au volant.',2);}
  sons.coup('servo',.5,.8);
@@ -58,11 +59,12 @@ function action(k){
  else if(k==='zoom')zoomVoulu=(zoomVoulu+1)%CANON.zooms.length;
 }
 function basculerPause(){if(!enJeu||quitte)return;if(pause.isOpen)pause.hide();else pause.show();}
-function relacher(){keys.clear();hud?.relacher();souris=null;tir=false;if(document.pointerLockElement)document.exitPointerLock?.();}
+function relacherTactile(){hud?.relacher();if(doigt!==null){orbite.end(doigt);doigt=null;}geste.dx=geste.dy=0;}
+function relacher(){keys.clear();relacherTactile();souris=null;tir=false;if(document.pointerLockElement)document.exitPointerLock?.();}
 function recommencer(){
- conduite.poser(DEPART.x,DEPART.z,DEPART.yaw);tourelle.remettre();protection.reparer();essai.remettre();fx.vider();Object.assign(regard,{yaw:0,pitch:0,repos:9});poste='pilote';abattues=plots=0;zoomVoulu=0;zoom=1;tir=false;verrou=null;capCamera=e.yaw;e.antipatinage=true;e.charge=.86;
+ relacher();conduite.poser(DEPART.x,DEPART.z,DEPART.yaw);tourelle.remettre();protection.reparer();essai.remettre();fx.vider();Object.assign(regard,{yaw:0,pitch:0,repos:9});poste='pilote';abattues=plots=0;zoomVoulu=0;zoom=1;tir=false;verrou=null;capCamera=e.yaw;e.antipatinage=true;e.charge=.86;
  for(const id of ['gaby','cara'])engin.implanter(id,params.has(id)?params.get(id)==='1':id===sienne);
- const bord=['gaby','cara'].filter(id=>engin.postes[id].voulu).map(id=>id==='gaby'?'Gaby':'Cara');dire('Simulateur du banc R&D. '+(bord.length>1?'Gaby et Cara sont à bord. ':bord.length?bord[0]+' est à bord. ':'Aucune sphère à bord. ')+'Propulsion électrique : relâche l’accélérateur pour ralentir.',7);
+ const bord=['gaby','cara'].filter(id=>engin.postes[id].voulu).map(id=>id==='gaby'?'Gaby':'Cara');dire((vallee?'Vallée AEGIS · exploration libre. ':'Simulateur du banc R&D. ')+(bord.length>1?'Gaby et Cara sont à bord. ':bord.length?bord[0]+' est à bord. ':'Aucune sphère à bord. ')+'Propulsion électrique : relâche l’accélérateur pour ralentir.',7);
 }
 async function quitter(){if(quitte)return;quitte=true;relacher();sons.taire();$('voile').classList.add('noir');await new Promise(r=>setTimeout(r,480));location.assign(planqueURL());}
 
@@ -100,7 +102,7 @@ function pointer(dt){
 function tirer(n){
  for(let i=0;i<n;i++){
   engin.bouche(bouche,axe);const d=.0016+(implantee('cara')?0:.004);axe.x+=(Math.random()-.5)*d;axe.y+=(Math.random()-.5)*d;axe.z+=(Math.random()-.5)*d;axe.normalize();
-  const h=impact(bouche,axe,CANON.portee,essai.cibles);engin.tirer();sons.coup('canon',.42,.94+Math.random()*.1,5200);secousse=Math.max(secousse,.012);secouerManette(.25,60);
+  const h=impact(bouche,axe,CANON.portee,essai.cibles);engin.tirer();sons.canon(bouche,camera.position,camera.quaternion,.94+Math.random()*.1);secousse=Math.max(secousse,.012);secouerManette(.25,60);
   fx.trait(bouche,h,{couleur:bleu?0x7cc4ff:0xff7ab8,vitesse:210,longueur:4.4,epaisseur:.06});fx.flash(bouche.x,bouche.y,bouche.z,.8,bleu?0x9fd2ff:0xffa6d0);
   if(h.genre==='vide')continue;fx.bouffee(h.x,h.y,h.z,{n:h.genre==='sol'?4:2,taille:.5,couleur:h.genre==='sol'?0x7a6a58:0x77777c,feu:3,vy:1.6,duree:.8});
   if(h.cible){sons.coup('touche',.55,.9+Math.random()*.2);if(essai.frapper(h.cible,CANON.degats)){abattues++;vibrer(25);dire('Cible abattue · '+abattues+(abattues>1?' touchées':' touchée'),2);}}
@@ -137,7 +139,7 @@ function retenir(de,a,marge){const s=impactSol(de,a),w=impactVolume(de,a),L=de.d
 
 function ambiance(){
  lampe.target.position.set(Math.round(e.x*2)/2,e.y,Math.round(e.z*2)/2);lampe.position.copy(lampe.target.position).addScaledVector(SOLEIL,46);lampe.target.updateMatrixWorld();
- const o=clamp((-22-e.z)/26,0,1);lampe.intensity=2.1*(1-.62*o);voute.intensity=1.5+.9*o;engin.phares.intensity=300+o*260;
+ const o=vallee?0:clamp((-22-e.z)/26,0,1);lampe.intensity=2.1*(1-.62*o);voute.intensity=vallee?.72:1.5+.9*o;engin.phares.intensity=300+o*260;
 }
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(renderPixelRatio(profile,devicePixelRatio,innerWidth,innerHeight));renderer.setSize(innerWidth,innerHeight,false);}
 const etape=(v,t)=>{$('load-bar').style.width=Math.round(v*100)+'%';writeText($('load-text'),t);};
@@ -145,6 +147,7 @@ const ecran=(p,s=1)=>{tmp.copy(p).project(camera);return tmp.z>1?null:{x:(tmp.x+
 
 function jouer(dt,c){
  temps+=dt;const i=lire(dt,c);
+ const f=hud.consommerRegardTir();if(poste==='tireur'){geste.dx+=f.dx;geste.dy+=f.dy;}
  const tenu=orbite.step(dt);if(geste.dx||geste.dy||tenu||c.lookX||c.lookY)tournerRegard(c.lookX*dt+geste.dx*TOUCH_LOOK_YAW+tenu*TOUCH_LOOK_HOLD,c.lookY*dt+geste.dy*TOUCH_LOOK_PITCH);geste.dx=geste.dy=0;
  // le regard du pilote revient seul vers la route
  if(poste==='pilote'){regard.repos+=dt;if(regard.repos>1.1&&doigt===null&&!souris&&(Math.abs(e.u)>1||vue==='fps')){const k=Math.exp(-dt*2.6);regard.yaw*=k;regard.pitch*=k;}}
@@ -163,30 +166,38 @@ function jouer(dt,c){
  // poussière soulevée par les roues motrices
  const vit=Math.abs(e.u),dose=(vit>3?vit*.10:0)+e.patine*9+e.glisse*7;poudre+=dose*dt*(matiere(e.x,e.z)==='concrete'?.25:1);
  while(poudre>1){poudre--;const s=Math.random()<.5?1:-1,fxx=Math.sin(e.yaw)*1.7,fz=Math.cos(e.yaw)*1.7;fx.bouffee(e.x+fxx+Math.cos(e.yaw)*s*.9,solTerrain(e.x+fxx,e.z+fz)+.12,e.z+fz-Math.sin(e.yaw)*s*.9,{n:1,taille:.55+e.glisse*.5,couleur:0x8a7664,vy:.7,duree:1.3,etale:.7});}
- essai.avancer(dt,temps);fx.avancer(dt,camera);mer.suivre(temps,camera.position.x,camera.position.z);sons.rouler(e,matiere(e.x,e.z),vue==='fps'&&pilote);
+ essai.avancer(dt,temps);fx.avancer(dt,camera);mer?.suivre(temps,camera.position.x,camera.position.z);sons.rouler(e,matiere(e.x,e.z),vue==='fps'&&pilote);
  if(ditFin&&temps>ditFin){ditFin=0;writeHidden($('t01-dit'),true);}
  const s=e;hud.maj({kmh:conduite.kmh,rapport:s.rapport,kw:s.kw,charge:s.charge,caisse:protection.caisse,bouclier:protection.bouclier,gaby:engin.postes.gaby.voulu,cara:engin.postes.cara.voulu,poste,vue,esp:s.antipatinage,choc:chocHud,chaleur:tourelle.chaleur,canon:tourelle.etat,avance:tourelle.avance,zoom,
-  but:pilote?'Slalom : '+plots+' plot'+(plots>1?'s':'')+' renversé'+(plots>1?'s':''):abattues+' cible'+(abattues>1?'s':'')+' abattue'+(abattues>1?'s':'')});
+  but:pilote?(vallee?'Exploration libre':'Slalom : '+plots+' plot'+(plots>1?'s':'')+' renversé'+(plots>1?'s':'')):abattues+' cible'+(abattues>1?'s':'')+' abattue'+(abattues>1?'s':'')});
  if(!pilote){engin.bouche(bouche,axe);const h=impact(bouche,axe,CANON.portee,essai.cibles);hud.viser(ecran(h),verrou?ecran(verrou,clamp(26/camera.position.distanceTo(verrou)*zoom,.7,2.2)):null);}else hud.viser(null,null);
 }
 let poudre=0;
 async function boot(){
- document.documentElement.dataset.universe=bleu?'blue':'pink';$('load-secours').href=planqueURL();
+ document.documentElement.dataset.universe=bleu?'blue':'pink';$('load-secours').href=planqueURL();if(!vallee)$('load').style.backgroundImage='linear-gradient(#0e0b1433 40%,#0e0b14f0),url(./assets/aegis-rd/t01-essai.webp?v=1)';
  profile={...graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu},quality,true),preferWebGL:true};
  const mobile=!!(profile.phone||profile.tablet),compact=mobile||['low','performance'].includes(profile.artQuality)||profile.economy===true;
  const fluide=await createLevelFluidity({canvas:$('world'),WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile});renderer=fluide.renderer;const canvas=fluide.canvas||$('world');
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
- camera=new T.PerspectiveCamera(64,innerWidth/innerHeight,.065,5200);camera.rotation.order='YXZ';scene.add(camera);scene.background=new T.Color(0x2a2036);scene.fog=new T.FogExp2(0x4a3247,.00106);addEventListener('resize',resize);resize();
+ camera=new T.PerspectiveCamera(64,innerWidth/innerHeight,.065,5200);camera.rotation.order='YXZ';scene.add(camera);scene.background=new T.Color(vallee?0x2b2438:0x2a2036);scene.fog=new T.FogExp2(vallee?0x57455f:0x4a3247,vallee?.0024:.00106);addEventListener('resize',resize);resize();
  lampe.castShadow=true;lampe.shadow.mapSize.setScalar(compact?1024:2048);Object.assign(lampe.shadow.camera,{left:-15,right:15,top:15,bottom:-15,near:1,far:90});lampe.shadow.bias=-.0004;lampe.shadow.normalBias=.03;scene.add(lampe,lampe.target,voute);
- const racine=new T.Group();racine.name='Simulateur / relief Blender';scene.add(racine);rendu=createM18Rendu(T,racine,{compact,dossier:'m19-ile',renderer,niveaux:compact});rendu.reste.setRGB(.46,.40,.50);
- etape(.08,'Relief du simulateur…');
- const [,,,,route,materiel]=await Promise.all([rendu.zone('ile').then(()=>etape(.34,'Côte et ciel…')),rendu.zone('cote'),rendu.poserCiel(scene,{fichier:'ciel',intensite:1}),creerMer(T,scene,{compact}).then(m=>mer=m),lireGLB(T01_ROUTE),lireGLB(T01_ESSAI)]);
- const z=rendu.zones.get('cote');scene.environment=z.env;scene.environmentIntensity=z.KE;fx=creerEffets(T,scene,{compact});
+ const racine=new T.Group();racine.name=vallee?'Vallée AEGIS / relief Blender':'Simulateur / relief Blender';scene.add(racine);
+ rendu=createM18Rendu(T,racine,{compact,dossier:vallee?'vallee':'m19-ile',renderer,niveaux:compact,geometryFiles:vallee?{vallee:'t01-vallee-libre-base.bin.gz'}:null});rendu.reste.setRGB(vallee?.44:.46,.40,.50);
+ etape(.08,vallee?'La vallée et ses flancs…':'Relief du simulateur…');
+ let route,materiel;
+ if(vallee){
+  const [,,,relief,v,m]=await Promise.all([rendu.zone('vallee').then(()=>etape(.34,'Terrain naturel et refuge…')),rendu.zone('antre'),rendu.poserCiel(scene,{fichier:'ciel',intensite:1}),lireGLB(RELIEF),lireGLB(T01_ROUTE),lireGLB(T01_ESSAI)]);
+  relief.name='Vallée libre — terrain Blender';relief.traverse(o=>{if(o.isMesh){o.castShadow=!/Sol naturel/i.test(o.name);o.receiveShadow=true;}});
+  scene.add(relief);route=v;materiel=m;
+ }else{
+  const {creerMer}=await import('./ile-mer.js');const [,,,,v,m]=await Promise.all([rendu.zone('ile').then(()=>etape(.34,'Côte et ciel…')),rendu.zone('cote'),rendu.poserCiel(scene,{fichier:'ciel',intensite:1}),creerMer(T,scene,{compact}).then(m=>mer=m),lireGLB(T01_ROUTE),lireGLB(T01_ESSAI)]);route=v;materiel=m;
+ }
+ const z=rendu.zones.get(vallee?'vallee':'cote');scene.environment=z.env;scene.environmentIntensity=z.KE;fx=creerEffets(T,scene,{compact});
  etape(.62,'AEGIS T-01…');engin=monterVehicule(T,scene,route,{hero});essai=poserEssai(T,scene,materiel,{cibles:CIBLES,plots:PLOTS,sol:solTerrain});
  etape(.72,bleu?'LYLU monte à bord…':'GHJU monte à bord…');
  try{const {createCivilHero}=await import('./lylu-civil-hideout.js');civil=await createCivilHero(scene,{characterId:hero,maxTextureEdge:mobile?512:1024});civil.setStowed(null,[],false);engin.embarquer(civil);}catch(x){console.warn('T-01 / personne à bord',x);}
  hud=monterHudT01({hero,action});hud.visible(false);
- pause=createPauseMenu({title:'AEGIS T-01 — essai',canOpen:()=>enJeu&&!quitte,view:{getView:()=>vue,onSelect:changerVue,canChange:()=>true},
+ pause=createPauseMenu({title:vallee?'AEGIS T-01 — vallée':'AEGIS T-01 — essai',canOpen:()=>enJeu&&!quitte,view:{getView:()=>vue,onSelect:changerVue,canChange:()=>true},
   onPause(){enPause=true;relacher();sons.taire();setTimeout(()=>enPause&&audio?.suspend?.(),120);},onResume(){enPause=false;audio?.resume?.().catch(()=>{});},onHome:()=>void quitter(),onVR:()=>{throw Error('Le simulateur du T-01 n’est pas encore disponible au casque.');}});
  {const b=document.querySelector('dialog.fracture-pause [data-pause-action="home"]');if(b){b.textContent='Retour à la planque';const d=document.createElement('button');d.type='button';d.dataset.pauseAction='depart';d.textContent='Remettre l’engin au départ';d.addEventListener('click',()=>{pause.hide();recommencer();});b.before(d);}}
  ecouter(canvas);recommencer();engin.poser(e);montee=e.y;
@@ -197,16 +208,16 @@ async function boot(){
  const frame=now=>{requestAnimationFrame(frame);try{
   const dt=Math.min(.25,fluide.tick(now)||1/60),c=pad.read(dt,keys,navigator.getGamepads?.()||[],{focused:!document.hidden});if(c.pause)basculerPause();if(document.hidden||enPause||quitte)return;
   if(c.interact)action('poste');if(c.companion)action(sienne);if(c.next)action('vue');if(c.crouchToggle&&poste==='pilote')action('esp');
-  jouer(dt,c);ambiance();rendu.zones.get('ile').group.visible=true;if(compact)rendu.eloigner(camera.position,{pres:14,loin:46});renderer.render(scene,camera);
+  jouer(dt,c);ambiance();rendu.zones.get(vallee?'vallee':'ile').group.visible=true;if(vallee)rendu.zones.get('antre').group.visible=e.z<32;if(compact)rendu.eloigner(camera.position,{pres:14,loin:vallee?50:46});renderer.render(scene,camera);
  }catch(x){if(!frame.vu){frame.vu=true;console.error(x);}}};
  enJeu=true;hud.visible(true);if(params.get('poste')==='tireur')changerPoste();pause.setVisible(true);document.body.classList.add('en-jeu');requestAnimationFrame(frame);etape(1,'');requestAnimationFrame(()=>requestAnimationFrame(()=>{$('load').hidden=true;}));setTimeout(()=>{aide.hidden=true;},26000);
- if(params.has('debug'))window.__T01={conduite,tourelle,protection,engin,essai,scene,regard,visee,action,hud,get camera(){return camera;},poser(x,zz,y=0){conduite.poser(x,zz,y);capCamera=y;montee=e.y;},etat:()=>({poste,vue,x:e.x,z:e.z,yaw:e.yaw,kmh:conduite.kmh,abattues,plots,enPause,gaby:implantee('gaby'),cara:implantee('cara'),verrou:!!verrou,info:{appels:renderer.info.render.calls,triangles:renderer.info.render.triangles}})};
+ if(params.has('debug'))window.__T01={terrain:vallee?'vallee':'ile',conduite,tourelle,protection,engin,essai,scene,regard,visee,action,hud,get camera(){return camera;},poser(x,zz,y=0){conduite.poser(x,zz,y);capCamera=y;montee=e.y;},etat:()=>({terrain:vallee?'vallee':'ile',poste,vue,x:e.x,z:e.z,yaw:e.yaw,kmh:conduite.kmh,abattues,plots,enPause,gaby:implantee('gaby'),cara:implantee('cara'),verrou:!!verrou,info:{appels:renderer.info.render.calls,triangles:renderer.info.render.triangles}})};
 }
 function ecouter(canvas){
  const libre=ev=>enJeu&&!enPause&&!quitte&&!ev.target?.closest?.('button,a,input,dialog,.t01-stick');
  addEventListener('keydown',ev=>{if(enJeu&&!enPause&&['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(ev.code))ev.preventDefault();son();if(ev.metaKey||ev.ctrlKey)return;keys.add(ev.code);if(ev.repeat||!enJeu||enPause)return;
   const k={KeyV:'vue',KeyG:'gaby',KeyC:'cara',KeyT:'esp',KeyE:'poste',KeyF:'poste'}[ev.code];if(k)action(k);},true);
- addEventListener('keyup',ev=>keys.delete(ev.code));addEventListener('blur',relacher);addEventListener('pointerdown',son);
+ addEventListener('keyup',ev=>keys.delete(ev.code));addEventListener('blur',relacher);addEventListener('pointerdown',son,{capture:true});
  document.addEventListener('visibilitychange',()=>{if(document.hidden){relacher();if(enJeu&&!enPause&&!quitte)pause.show();}});
  document.addEventListener('pointerdown',ev=>{if(!libre(ev))return;
   if(ev.pointerType==='mouse'){keys.add('Mouse'+ev.button);souris={x:ev.clientX,y:ev.clientY};try{void canvas.requestPointerLock?.()?.catch?.(()=>{});}catch{}return;}

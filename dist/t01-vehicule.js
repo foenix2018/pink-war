@@ -41,7 +41,7 @@ export function monterVehicule(T,scene,glb,{hero='ghju'}={}){
    racine.position.set(e.x,e.y,e.z);racine.rotation.set(e.pente||0,e.yaw,-(e.devers||0));
    caisse.rotation.set(borne(e.tangage,-.07,.07),0,borne(e.roulis,-.08,.08));caisse.position.y=-.012*Math.abs(e.ax)/6;
    const lp=Math.sin(e.pente||0),ld=Math.sin(e.devers||0);
-   essieux.forEach((o,i)=>{const long=i<2?T01.avant:-T01.arriere,cote=(i%2?-1:1)*T01.voie/2,plan=e.y+long*lp+cote*ld;o.position.y=hautRoues[i]+borne(e.roueY[i]-plan,-.14,.14);});
+   essieux.forEach((o,i)=>{const long=i<2?T01.avant:-T01.arriere,cote=(i%2?-1:1)*T01.voie/2,plan=e.y+long*lp+cote*ld;o.position.y=hautRoues[i]+borne(e.roueY[i]-plan,-.28,.28);});
    avG.rotation.y=avD.rotation.y=e.braquage;for(let i=0;i<4;i++)roues[i].rotation.z=e.roue[i];
    volant.quaternion.copy(qVolant).premultiply(qt.setFromAxisAngle(axeVolant,e.braquage*4.2));
   },
