@@ -2,6 +2,12 @@
 
 La tenue se consulte sur `tenues.html?tenue=astra` ou dans la galerie de GHJU et LYLU. L’atelier propose son assemblage gratuit après Ultimate Carbon, avec le plan du chapitre 17. Les statistiques et les capacités restent celles de la tenue 6. Les sauvegardes existantes gardent la tenue équipée.
 
+Astra est aussi exposée sur le troisième présentoir du laboratoire R&D, dans la deuxième grotte AEGIS. À partir du chapitre 15, les trois modèles sont Bastion, Ultimate Carbon et Astra. Astra porte le statut « DÉVELOPPEMENT » aux chapitres 15 et 16, puis « VALIDÉE » à partir du chapitre 17. Les premières fenêtres de recherche conservent leurs modèles.
+
+La console « Recherche — nouvelles armures » propose Ivoire et Noir brillant pour le personnage exposé. Le choix agit directement sur le modèle de la vitrine et partage la sauvegarde du vestiaire et des tenues portées. La console ne fabrique pas la tenue et ne modifie ni les nanoparticules, ni les plans, ni l’équipement porté.
+
+Le laboratoire utilise une capture statique du personnage natif, avec ses bottes PW-B06, ses gants et sa pose d’inspection. Le changement de finition réutilise cette capture. Les modèles se chargent successivement à l’approche du laboratoire et sont libérés douze secondes après le départ.
+
 ## Finitions et chaussures
 
 [Comparer Ivoire et Noir brillant](astra/finitions.png) · [Détail des PW-B06](astra/pw-b06.png)

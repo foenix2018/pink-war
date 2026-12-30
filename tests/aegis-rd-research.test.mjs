@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.webgpu.min.js';
-import {rdResearchPlan,freezeRDNative,createRDResearch} from '../dist/aegis-rd-research.js';
+import {rdResearchPlan,freezeRDNative,createRDResearch,bindRDAstraFinish} from '../dist/aegis-rd-research.js';
+import {astraFinish,setAstraFinish} from '../dist/astra-colors.js';
 test('exact campaign windows and stages, independent of worn and manufactured suit',()=>{
  for(const [chapter,stages,statuses] of [
  [1,[1,2,3],['VALIDÉE','ESSAIS','DÉVELOPPEMENT']],
@@ -10,9 +11,11 @@ test('exact campaign windows and stages, independent of worn and manufactured su
  [5,[2,3,4],['VALIDÉE','VALIDÉE','ESSAIS']],
  [9,[3,4,5],['VALIDÉE','VALIDÉE','ESSAIS']],
  [12,[4,5,6],['VALIDÉE','ESSAIS','DÉVELOPPEMENT']],
- [15,[4,5,6],['VALIDÉE','VALIDÉE','ESSAIS']],
- [17,[4,5,6],['VALIDÉE','VALIDÉE','VALIDÉE']],
- [20,[4,5,6],['VALIDÉE','VALIDÉE','VALIDÉE']],
+ [14,[4,5,6],['VALIDÉE','ESSAIS','DÉVELOPPEMENT']],
+ [15,[5,6,7],['VALIDÉE','ESSAIS','DÉVELOPPEMENT']],
+ [16,[5,6,7],['VALIDÉE','ESSAIS','DÉVELOPPEMENT']],
+ [17,[5,6,7],['VALIDÉE','VALIDÉE','VALIDÉE']],
+ [20,[5,6,7],['VALIDÉE','VALIDÉE','VALIDÉE']],
  ]){
   const p={completed:chapter===1?[]:[chapter-1],equippedSuit:1,suitStage:1},f=JSON.stringify(p),q=rdResearchPlan(p,chapter,'ghju');
   assert.equal(q.chapter,chapter);assert.deepEqual(q.slots.map(s=>s.stage),stages);assert.deepEqual(q.slots.map(s=>s.status),statuses);
@@ -21,6 +24,44 @@ test('exact campaign windows and stages, independent of worn and manufactured su
  }
  assert.equal(rdResearchPlan({completed:[16],lastChapter:2},2).chapter,17);
  assert.equal(rdResearchPlan({completed:[20]},null).chapter,20);
+});
+
+test('Astra en vitrine change de finition sans recréer la capture ni modifier les autres porteurs',()=>{
+ const source=new T.Group(),scene=new T.Scene();scene.add(source);
+ const names=['Astra / ivoire','Astra / alliage','Astra / verre','Astra / signal','PW-B06 / Carbon','PW-B06 / Signal','RLH hardPlate'];
+ const original=names.map(name=>new T.MeshStandardMaterial({name,color:0xbb9966,roughness:.48}));
+ const geometry=new T.BoxGeometry(.2,.2,.2);
+ for(const material of original)source.add(new T.Mesh(geometry,material));
+ const cap=freezeRDNative(T,source),other=freezeRDNative(T,source);
+ bindRDAstraFinish(cap.root,'ghju');bindRDAstraFinish(other.root,'lylu');
+ const untouched=cap.root.children.filter(m=>/alliage|verre|signal|Signal/.test(m.material.name)).map(m=>m.material.color.getHex());
+ const indices=cap.root.children.map(m=>m.geometry.index.array.slice());
+ setAstraFinish('ghju','black');
+ for(const m of cap.root.children.filter(m=>/ivoire|Carbon|hardPlate/.test(m.material.name)))assert.ok(m.material.roughness<.2);
+ assert.equal(other.root.children[0].material.roughness,.48);
+ assert.deepEqual(cap.root.children.filter(m=>/alliage|verre|signal|Signal/.test(m.material.name)).map(m=>m.material.color.getHex()),untouched);
+ for(const [i,m]of cap.root.children.entries())assert.deepEqual(m.geometry.index.array,indices[i]);
+ cap.dispose();setAstraFinish('ghju','ivory');
+ assert.equal(cap.root.children[0].material.roughness,.19,'la capture détruite ne reçoit plus de changement');
+ assert.equal(original[0].roughness,.48,'les matériaux natifs restent indépendants');
+ other.dispose();geometry.dispose();for(const m of original)m.dispose();
+});
+
+test('Astra respecte les reprises de campagne et sa finition est conservée après libération des vitrines',async()=>{
+ let time=0,count=0,freed=0;
+ const profile={completed:[16],lastChapter:3},before=JSON.stringify(profile),position={x:60.7,z:25,elevation:-4.6};
+ setAstraFinish('lylu','black');
+ const r=createRDResearch(T,{low:true,clock:()=>time,loadCapture:async(T,s)=>{
+  count++;const carrier=new T.Group();return{carrier,triangles:99,batches:3,vertices:50,dispose(){freed++;carrier.removeFromParent();}};
+ }});
+ r.update(position,profile,3,'lylu');await new Promise(resolve=>setTimeout(resolve,10));
+ const astra=r.snapshot().slots.find(s=>s.stage===7);
+ assert.equal(astra.hero,'lylu');assert.equal(astra.finish,'black');assert.equal(astra.status,'VALIDÉE');assert.ok(astra.loaded);
+ setAstraFinish('lylu','ivory');r.update(position,profile,3,'lylu');
+ assert.equal(count,3);assert.equal(r.snapshot().slots.find(s=>s.stage===7).finish,'ivory');
+ time=13;r.update({x:1,z:1,elevation:0},profile,3,'lylu');assert.equal(freed,3);
+ assert.equal(astraFinish('lylu'),'ivory');assert.equal(JSON.stringify(profile),before);
+ r.dispose();
 });
 test('native indexed capture preserves exact positions/UV/indices, independent material and texture lifetime',()=>{
  const scene=new T.Scene(),group=new T.Group();scene.add(group);

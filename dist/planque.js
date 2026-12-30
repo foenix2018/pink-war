@@ -1,9 +1,9 @@
 import {astraPicker} from './astra-picker.js';
-import {ASTRA_FINISHES,astraFinish} from './astra-colors.js';
+import {ASTRA_FINISHES,astraFinish,setAstraFinish} from './astra-colors.js';
 import {installRefugeSpatialBudget} from './refuge-spatial-budget.js?v=79';
 import {createCampaignVoicePlayer} from './campaign-voice.js?v=1';
 import {radioReports,radioCurrent,radioSession,radioNear,RADIO_ROOM,RADIO_NEAR_POINT} from './refuge-radio-life.js?v=26';
-import {loadAegisRD} from './aegis-rd-art.js?v=rd7-nox';
+import {loadAegisRD} from './aegis-rd-art.js?v=rd8-astra';
 import {RD_STATIONS,RD_AIRLOCK_STATIONS,RD_HANGAR_STATIONS,isRDPortalObstacle,rdLocal} from './aegis-rd-layout.js?v=rd5-z2';
 import {RD_CUT_BOXES} from './aegis-rd-portal.js';
 import {viderPieces} from './planque-coupe.js';
@@ -960,7 +960,13 @@ function roomStationModel(id){
  const research=RD_STATIONS.find(p=>p.id===id);
  if(research){
   const slots=id==='rd-armures'&&rdArt?rdArt.research.snapshot().slots:[];
-  return {title:research.name,kicker:'AEGIS · DEUXIÈME GROTTE / R&D',body:[research.copy,...slots.map(s=>'Tenue '+s.stage+' · '+s.hero.toUpperCase()+' · '+s.name+' : '+s.status+(s.loaded?'':' (modèle en préparation)'))],buttons:[]};
+  return {title:research.name,kicker:'AEGIS · DEUXIÈME GROTTE / R&D',
+   body:[research.copy,...slots.map(s=>'Tenue '+s.stage+' · '+s.hero.toUpperCase()+' · '+s.name+' · '+s.status+(s.stage===7?' · '+ASTRA_FINISHES[astraFinish(s.hero)]:'')+(s.loaded?'':' (modèle en préparation)'))],
+   buttons:slots.filter(s=>s.stage===7).flatMap(s=>Object.entries(ASTRA_FINISHES).map(([finish,label])=>({
+    id:'rd-astra-'+s.hero+'-'+finish,label:s.hero.toUpperCase()+' · '+label,sub:'Astra · tenue 7',active:astraFinish(s.hero)===finish,
+    onSelect:()=>{setAstraFinish(s.hero,finish);refreshImmersionPanel();vrRefresh();}
+   })))
+  };
  }
  const room=RESISTANCE_ROOMS.find(p=>p.id===id);
  if(room)return {title:room.name,kicker:'AEGIS · VERSANT DE LA RÉSISTANCE',body:[room.copy],buttons:[]};

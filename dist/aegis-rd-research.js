@@ -1,6 +1,8 @@
 import {MeshoptSimplifier} from './vendor/meshopt_simplifier.js';
 const meshoptReady=Promise.resolve(MeshoptSimplifier.ready).then(()=>MeshoptSimplifier.supported,()=>false);
 import {ARMOR_STAGES} from './armor-progression.js';
+import {astraFinish,ASTRA_FINISHES,followAstraFinish,paintAstraPlate} from './astra-colors.js';
+import {paintAstraShell} from './hero-astra.js';
 import {rdLabPoint,rdLocal} from './aegis-rd-layout.js?v=rd5-z2';
 import {createRefugeHeroTextureLoader} from './refuge-hero-textures.js';
 
@@ -12,7 +14,7 @@ export function rdResearchPlan(profile={},missionTarget=null,hero='ghju'){
  const completed=chapters.length?Math.max(...chapters):0;
  const target=Number.isInteger(missionTarget)&&missionTarget>=1&&missionTarget<=20?missionTarget:0;
  const chapter=Math.max(1,Math.min(20,Math.max(completed+1,target)));
- const first=chapter>=12?4:chapter>=9?3:chapter>=5?2:1;
+ const first=chapter>=15?5:chapter>=12?4:chapter>=9?3:chapter>=5?2:1;
  const current=ARMOR_STAGES.reduce((n,s)=>s.chapter<=chapter?s.level:n,1);
  hero=hero==='lylu'?'lylu':'ghju';const other=hero==='ghju'?'lylu':'ghju';
  const slots=[2.6,5.7,8.8].map((x,i)=>{
@@ -110,6 +112,21 @@ export function freezeRDNative(T,source,{optimize=false,budget=54000}={}){
  return{root,bounds,triangles,originalTriangles,maxError,vertices,batches:root.children.length,dispose(){root.removeFromParent();for(const m of root.children)m.geometry.dispose();for(const m of materials)m.dispose();for(const t of textureCopies.values())t.dispose();}};
 }
 
+// Les vitrines conservent leurs matériaux propres après libération du personnage
+// animé. Leur finition suit le même choix que les tenues portées et le vestiaire.
+export function bindRDAstraFinish(root,hero){
+ const seen=new Set();
+ root.traverse(o=>{
+  if(!o.isMesh)return;
+  for(const material of Array.isArray(o.material)?o.material:[o.material]){
+   if(!material||seen.has(material))continue;
+   seen.add(material);
+   if(material.name==='Astra / ivoire')followAstraFinish(hero,material,paintAstraShell);
+   else if(material.name==='PW-B06 / Carbon'||/^RLH (hardPlate|ceramique|reflect|matelasse)(?:\.\d+)?$/.test(material.name))followAstraFinish(hero,material,paintAstraPlate);
+  }
+ });
+}
+
 async function nativeCapture(T,slot,loadHeroTexture,low){
  if(!await meshoptReady){const e=Error("Optimisation 3D indisponible sur ce navigateur");e.permanent=true;throw e;}
  const [{installPinkWarsSoldier},{poseUnarmedForInspection,SIX_HAND},{createGlove}]=await Promise.all([import('./level2-player.js'),import('./hero-posing.js'),import('./hands.js')]);
@@ -122,7 +139,9 @@ async function nativeCapture(T,slot,loadHeroTexture,low){
   if(!m.actor||!rig.kit)throw Error('Squelette héros original absent');
   m.setLevel(slot.stage);
   if(slot.stage>=5&&(!await su.airBoots.ready||!su.airBoots.visible))throw Error("La paire PW-B06 n’est pas encore prête");
-  if(slot.stage===6){
+  if(slot.stage===7){
+   if(!await su.astra.ready||!su.astra.visible)throw Error('Pièces Astra incomplètes');
+  }else if(slot.stage===6){
    await Promise.all([su.ultimate.ready,su.helmet.carbonReady,su.gear.ultimateCloth.ready,su.arm?.ready]);
    if(!su.ultimate.visible||!su.arm?.loaded||!su.helmet.ultimate)throw Error('Pièces Ultimate Carbon incomplètes');
   }else{
@@ -139,6 +158,7 @@ async function nativeCapture(T,slot,loadHeroTexture,low){
   m.root.updateMatrixWorld(true);
   const c=freezeRDNative(T,m.root,{optimize:true,budget:low?50000:76000});
   if(!c.triangles||!Number.isFinite(c.bounds.min.y)){c.dispose();throw Error('Capture native vide');}
+  if(slot.stage===7)bindRDAstraFinish(c.root,slot.hero);
   const carrier=new T.Group();carrier.name=slot.id+' / '+slot.hero.toUpperCase()+' · TENUE '+slot.stage+' · '+slot.status;
   carrier.rotation.y=Math.PI;carrier.add(c.root);
   const mid=c.bounds.getCenter(new T.Vector3());carrier.position.set(slot.x+mid.x,slot.y-c.bounds.min.y,slot.z+mid.z);
@@ -166,11 +186,12 @@ export function createRDResearch(T,{low=false,loadCapture=nativeCapture,clock=()
     const mesh=new T.Mesh(new T.PlaneGeometry(1.40,.23),material),p=rdLabPoint([2.6,5.7,8.8][i],37.875,.43);
     mesh.name='R&D / étiquette '+s.id;mesh.position.set(p.x,p.y,p.z);mesh.userData.noWorldShadow=true;root.add(mesh);e={mesh,material,texture,canvas,key:''};labels.set(s.id,e);
    }
-   const key=s.stage+'/'+s.status+'/'+(captures.has(s.id)?'r':errors.has(s.id)?'e':'p');if(key===e.key)continue;e.key=key;
+   const finish=s.stage===7?ASTRA_FINISHES[astraFinish(s.hero)]:'';
+   const key=s.stage+'/'+s.status+'/'+finish+'/'+(captures.has(s.id)?'r':errors.has(s.id)?'e':'p');if(key===e.key)continue;e.key=key;
    const c=e.canvas.getContext('2d');if(!c)continue;
    c.fillStyle='#101922';c.fillRect(0,0,512,96);c.strokeStyle=s.status==='VALIDÉE'?'#86e9c9':s.status==='ESSAIS'?'#ffcd88':'#7cbbe5';c.lineWidth=4;c.strokeRect(4,4,504,88);
    c.font='bold 34px sans-serif';c.fillStyle=c.strokeStyle;c.textAlign='center';c.fillText('T'+s.stage+'  '+s.status,256,43,496);
-   c.font='bold 23px sans-serif';c.fillStyle='#e3eaf0';c.fillText(s.hero.toUpperCase()+' · '+(captures.has(s.id)?s.name:errors.has(s.id)?'MODÈLE INDISPONIBLE':'PRÉPARATION DU MODÈLE'),256,77,490);e.texture.needsUpdate=true;
+   c.font='bold 23px sans-serif';c.fillStyle='#e3eaf0';c.fillText(s.hero.toUpperCase()+' · '+(captures.has(s.id)?s.name+(finish?' · '+finish:''):errors.has(s.id)?'MODÈLE INDISPONIBLE':'PRÉPARATION DU MODÈLE'),256,77,490);e.texture.needsUpdate=true;
   }
  }
  function configure(profile,target,hero){
@@ -196,6 +217,6 @@ export function createRDResearch(T,{low=false,loadCapture=nativeCapture,clock=()
   if(near){lastNear=clock();updateLabels();start();}
   else if((captures.size||labels.size)&&clock()-lastNear>12){generation++;clear();textureLoader=createRefugeHeroTextureLoader(T,low?384:512);}
  }
- const snapshot=()=>({chapter:plan.chapter,completed:plan.completed,current:plan.current,near,loading:!!inflight,slots:plan.slots.map(s=>({...s,loaded:captures.has(s.id),triangles:captures.get(s.id)?.triangles??0,originalTriangles:captures.get(s.id)?.originalTriangles??0,maxError:captures.get(s.id)?.maxError??0,vertices:captures.get(s.id)?.vertices??0,batches:captures.get(s.id)?.batches??0,source:captures.get(s.id)?.source??null,boots:captures.get(s.id)?.boots??null,gloves:captures.get(s.id)?.gloves??null,error:errors.get(s.id)??null}))});
+ const snapshot=()=>({chapter:plan.chapter,completed:plan.completed,current:plan.current,near,loading:!!inflight,slots:plan.slots.map(s=>({...s,finish:s.stage===7?astraFinish(s.hero):null,loaded:captures.has(s.id),triangles:captures.get(s.id)?.triangles??0,originalTriangles:captures.get(s.id)?.originalTriangles??0,maxError:captures.get(s.id)?.maxError??0,vertices:captures.get(s.id)?.vertices??0,batches:captures.get(s.id)?.batches??0,source:captures.get(s.id)?.source??null,boots:captures.get(s.id)?.boots??null,gloves:captures.get(s.id)?.gloves??null,error:errors.get(s.id)??null}))});
  return{root,configure,update,snapshot,export(slot){return slot?captures.get(slot)?.carrier.toJSON()??null:null;},exportMesh(slot,i){const c=captures.get(slot);const m=c?.root?.children?.[i];return m?m.toJSON():null;},dispose(){disposed=true;generation++;clear();root.removeFromParent();}};
 }

@@ -1,4 +1,4 @@
-import {createRDResearch} from './aegis-rd-research.js?v=rd-lod-1';
+import {createRDResearch} from './aegis-rd-research.js?v=rd-astra-7';
 import {createRDAirlock} from './aegis-rd-airlock.js';
 import {createRDHangar} from './aegis-rd-hangar.js';
 import {RD_ORIGIN,rdPoint,rdLabPoint,rdLocal} from './aegis-rd-layout.js?v=rd5-z2';
