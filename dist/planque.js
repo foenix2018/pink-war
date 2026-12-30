@@ -3,7 +3,8 @@ import {ASTRA_FINISHES,astraFinish,setAstraFinish} from './astra-colors.js';
 import {installRefugeSpatialBudget} from './refuge-spatial-budget.js?v=79';
 import {createCampaignVoicePlayer} from './campaign-voice.js?v=1';
 import {radioReports,radioCurrent,radioSession,radioNear,RADIO_ROOM,RADIO_NEAR_POINT} from './refuge-radio-life.js?v=26';
-import {loadAegisRD} from './aegis-rd-art.js?v=rd8-astra';
+import {loadAegisRD} from './aegis-rd-art.js?v=rd9-t01';
+import {installT01,T01_STATION} from './aegis-t01.js?v=1';
 import {RD_STATIONS,RD_AIRLOCK_STATIONS,RD_HANGAR_STATIONS,isRDPortalObstacle,rdLocal} from './aegis-rd-layout.js?v=rd5-z2';
 import {RD_CUT_BOXES} from './aegis-rd-portal.js';
 import {viderPieces} from './planque-coupe.js';
@@ -449,6 +450,15 @@ async function boot(){
    decor.remplacer(art.root);art.root.userData.residentBakedLounge=decor.pret('repos');await decor.voir().catch(error=>console.warn('Planque / visibilité',error));const refaites=decor.zones.filter(decor.pret);art.layout.colliders=art.layout.colliders.filter(c=>!planqueVide(refaites,c)).concat(planqueSolides(refaites));
   }
   if(rdArt){
+   if(rdArt.t01){
+    installT01(art.layout);
+    rdArt.t01.onComplete(result=>{
+     if(immersionPanel?.id===T01_STATION.id)refreshImmersionPanel();
+     if(vr?.active&&vrMenuId===T01_STATION.id)vrRefresh();
+     if(game&&Math.hypot(game.player.x-T01_STATION.x,game.player.z-T01_STATION.z)<9)
+      message('T-01 · '+result.hits+'/3 cibles atteintes · '+result.blocked+'/3 impacts interceptés.',4);
+    });
+   }
    art.layout.stations.push(...[...RD_AIRLOCK_STATIONS,...RD_HANGAR_STATIONS].map(s=>({...s})));
    // Legacy geometry and missing baked zones are carved independently.
    viderPieces(T,art.root,RD_CUT_BOXES);
@@ -948,7 +958,8 @@ function roomStationModel(id){
   const info=AEGIS_LIFE[refugeLifePhase(profile.completed)];
   return{title:FORUM_WELCOME.name,kicker:'AEGIS · FORUM',
    body:[info.headline+'.',info.line+'.','Choisis un service pour rejoindre son accès.'],
-   buttons:FORUM_DESTINATIONS.filter(d=>art.layout.stations.some(s=>s.id===d.id)).map(d=>({...d,onSelect:()=>{
+   buttons:[...FORUM_DESTINATIONS,{id:T01_STATION.id,label:'AEGIS T-01',sub:'Banc du 4×4 · au fond de la deuxième grotte'}]
+    .filter(d=>art.layout.stations.some(s=>s.id===d.id)).map(d=>({...d,onSelect:()=>{
     const station=art.layout.stations.find(s=>s.id===d.id);if(!station)return;
     if(vr?.active)vrGoTo(station);else{closePanel();chooseStation(d.id);}
    }}))};
@@ -957,6 +968,13 @@ function roomStationModel(id){
   body:['Gants en paires · Casques sur support · Capes suspendues · Protections de rechange · Kits d’entretien.',
    'Les pièces équipables et les tenues déverrouillées se préparent au terminal de la salle.'],
   buttons:[{label:'Voir les tenues',onSelect:()=>{if(vr?.active)openVRStation('outfits');else{closePanel();chooseStation('outfits');}}}]};
+ if(id===T01_STATION.id&&rdArt?.t01)return rdArt.t01.panel(action=>{
+  if(!rdArt.t01.command(action))return;
+  if(action==='test'){
+   if(vr?.active)closeVRMenu();else closePanel();
+   message('AEGIS T-01 · Tir simulé en cours.',2);
+  }else{refreshImmersionPanel();vrRefresh();}
+ });
  const research=RD_STATIONS.find(p=>p.id===id);
  if(research){
   const slots=id==='rd-armures'&&rdArt?rdArt.research.snapshot().slots:[];
@@ -1159,7 +1177,7 @@ function openStation(id){
  if(id===ZOZ_STATION.id&&(!nearZozDock(game.player)||!zoz?.snapshot().dock))return;
  if(id==='range'){void enterRange();return;}
  if(id===ECHELLE.station.id){void monterAuPoste();return;}
- if(['lounge-tv','robots','aegis-command','aegis-medical','aegis-engineering'].includes(id))playWorldControl(refugeContext,{...s,kind:'console'},{player:game.player,yaw:cameraYaw,blocked:(a,b)=>game.blocked(a,b),destination:refugeReverb?.input});
+ if([T01_STATION.id,'lounge-tv','robots','aegis-command','aegis-medical','aegis-engineering'].includes(id))playWorldControl(refugeContext,{...s,kind:'console'},{player:game.player,yaw:cameraYaw,blocked:(a,b)=>game.blocked(a,b),destination:refugeReverb?.input});
  const otherSuite=s.hero&&s.hero!==characterId&&s.actionId==='rest';
  const action=otherSuite?'private-suite':s.actionId||refugeStationAction(id);if(civilMode&&!otherSuite)civil?.triggerAction(s.actionId||id);opened=action;openedStation=id;if(compactAppleRefuge&&['weapons','workshop','robots','outfits'].includes(action))void art.startShowcase();keys.clear();touch.x=touch.z=0;
  clearSuitService();nanoPanel?.dispose();nanoPanel=null;nanoUI=null;outfitPreview=null;$('panel-content').replaceChildren();$('panel-title').textContent=s.name;$('panel-return-outfit').hidden=action!=='outfits'||civilMode;$('panel-kicker').textContent='LA PLANQUE · '+characterId.toUpperCase();$('panel').classList.toggle('workshop-panel',action==='workshop');$('panel').classList.toggle('armory-carousel-panel',action==='weapons');document.body.classList.add('panel-open');if(!$('panel').open)$('panel').showModal();
@@ -1173,7 +1191,7 @@ function openStation(id){
  if(id==='gym-access'){mountGymActivity(content);return;}
  if(id===NOX_TABLE.station.id){noxMem=-1;noxTalk.greet(noxStatus(profile).phase);noxBench?.speak(3.6,clock);}
  if(id===RADIO_ROOM)radioSelected=null;
- if(id===FORUM_WELCOME.id||id===NOX_TABLE.station.id||id==='lounge-tv'||id==='apartment-tv'||id==='robots'||id==='outfit-lockers'||DISTRICT_PLACES.some(p=>p.id===id)||RESISTANCE_ROOMS.some(r=>r.id===id)||RD_STATIONS.some(r=>r.id===id)){mountImmersionPanel(id,content);return;}
+ if(id===FORUM_WELCOME.id||id===NOX_TABLE.station.id||id==='lounge-tv'||id==='apartment-tv'||id==='robots'||id==='outfit-lockers'||DISTRICT_PLACES.some(p=>p.id===id)||RESISTANCE_ROOMS.some(r=>r.id===id)||id===T01_STATION.id||RD_STATIONS.some(r=>r.id===id)){mountImmersionPanel(id,content);return;}
  if(id.startsWith('fitness-')){
   const equipment=id.slice(8),p=FITNESS_PROGRAMS[equipment];
   if(!p)return;
