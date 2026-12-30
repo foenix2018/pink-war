@@ -25,6 +25,6 @@ const FIL=[
  ['p','Parmi eux, il y avait des humains. Volontaires. Ils tiraient sur des familles.'],
  ['m','Ils ont choisi leur camp en connaissance de cause. D’autres hésitent encore, à Vesper. Ce sont ceux-là qu’il faut atteindre.'],
  ['p','{autre} est déjà en bas, avec les réparations de la porte.'],
- ['m','Bien. ORDRE sait où nous sommes : on ne peut plus attendre. Rassemble la résistance de Vesper, avant qu’il ne rassemble une autre armée.'],
+ ['m','Bien. ORDRE sait où nous sommes : on ne peut plus attendre. Rassemble la résistance de Vesper, avant qu’elle ne rassemble une autre armée.'],
 ];
 export const contreAttaqueFil=hero=>FIL.map(([w,t])=>({from:w==='m'?'mara':'player',text:t.replace('{autre}',heroDe(hero)==='lylu'?'GHJU':'LYLU')}));

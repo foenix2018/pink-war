@@ -178,15 +178,25 @@ export const STORY_DEPTH = Object.freeze({
       L('ghju', 'Mon nom. Sur une étiquette. Écrit comme on écrit un nom qu’on aime.'),
       L('lylu', 'Le mien aussi. Je ne me souviens pas d’être venu ici.')
     ],
+    upload: [
+      L('gaby', 'Tu l’as toujours, le fil rose. Je me demandais pourquoi je le regardais.'),
+      L('cara', 'Et toi, mon bouton bleu. Au fond de ta poche. Je croyais que c’était une pièce de rechange.')
+    ],
     purge: [
-      L('lylu', 'On efface le programme. Ça veut dire effacer aussi ce qu’on aurait pu y trouver.'),
-      L('ghju', 'On a ce qu’il faut. Le reste, on le portera dans la tête.')
+      L('lylu', 'On ferme tout derrière nous. Et s’il reste quelque chose, de l’autre côté de cette porte ?'),
+      L('ghju', 'Alors ça y reste. Il a voulu que ce soit fermé.')
     ]
   }),
   16: Object.freeze({
     medical: [
       L('lylu', 'Je lis les dossiers. Je ne cherche pas à avoir raison. Je cherche une porte.'),
       L('cara', 'Ne la cherche pas là où elle n’est pas, s’il te plaît.')
+    ],
+    'memory-log': [
+      L('lylu', 'J’ai gardé les messages du répondeur. Tous ceux qu’on a retrouvés.'),
+      L('cara', 'J’étais comment ?'),
+      L('lylu', 'Tu chantais faux. Tu ne t’arrêtais jamais.'),
+      L('cara', 'Passe-le encore.')
     ],
     fin: [
       L('ghju', 'À la planque, on prend le temps. Un repas, une nuit entière, et on ne parle pas de mission.'),

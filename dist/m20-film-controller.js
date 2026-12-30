@@ -2,7 +2,7 @@
 // Le film de fin. La rue avant l'aube, le refuge vide, le toit, le matin, le titre ; puis, après le noir, les deux pixels.
 import {createFirstMorning,morningStoryTime,DIALOGUE_EXTENSION,MORNING_DURATION} from './m20-first-morning.js?v=gold-v3';
 import {createEpilogueActes,mettreEnCarte} from './epilogue-actes.js';
-import {DUREES,SONS,texteA,noirA} from './epilogue-scenario.js?v=gold-v3';
+import {DUREES,SONS,texteA,noirA} from './epilogue-scenario.js?v=montre-1';
 import {createDoors095,DOORS,GOLD_POST_CREDIT_AUDIO} from './m20-doors-095.js?v=gold-v3';
 import {createPostCredits} from './m20-post-credits.js?v=boards-1';
 // Enregistrements libres : volume, durée jouée, entrée et sortie en fondu (secondes).
@@ -12,6 +12,7 @@ const SONORE=Object.freeze({
  step:{file:'audio/cc0-nature/step_gravel_1.ogg',vol:.20,len:.21},step2:{file:'audio/cc0-nature/step_gravel_2.ogg',vol:.20,len:.36},
  levier:{file:'audio/cc0-controls/power-b.wav',vol:.62,sortie:.02},arc:{file:'assets/sfx/electric-arc.mp3',vol:.10,len:.34,sortie:.12},
  refuge:{file:'assets/sfx/hangar-air-loop.mp3',vol:.10,len:13.4,entree:1.2,sortie:2},porte:{file:'audio/cc0-foley/door-creak.wav',vol:.26,sortie:.05},
+ tic:{file:'audio/cc0-m00/click.mp3',vol:.22,len:.16,sortie:.05},
  bouton:{file:'audio/cc0-controls/light-a.wav',vol:.55,sortie:.02},valide:{file:'assets/sfx/server-blip.mp3',vol:.16,sortie:.05},
  marche:{file:'audio/cc0-epilogue/marche.mp3',vol:.34,len:25,entree:1.4,sortie:4},tram:{file:'audio/cc0-epilogue/tram.mp3',vol:.42,len:13.4,entree:.2,sortie:2.4},enfants:{file:'audio/cc0-epilogue/enfants.mp3',vol:.34,len:10.8,entree:.6,sortie:2.5}
 });

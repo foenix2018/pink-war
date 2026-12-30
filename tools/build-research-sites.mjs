@@ -9,7 +9,7 @@ const round = v => Math.round(v * 10) / 10;
 const sites = {
   // Chapitres 1 et 2 : pas de plan de niveau, on reprend les emplacements des plans nano (nano-forge.js, SITE) décalés de 3 m.
   1: [{ x: -1, z: 59 }, { x: 3, z: 47 }, { x: -7, z: 53 }],
-  2: [{ x: 23, z: 84 }, { x: 37, z: 84 }, { x: 28, z: 80 }]
+  2: [{ x: 23, z: 84 }, { x: 37, z: 84 }, { x: 28, z: 80 }, { x: 33, z: 79 }]
 };
 for (let level = 3; level <= 20; level++) {
   const nn = String(level).padStart(2, '0');

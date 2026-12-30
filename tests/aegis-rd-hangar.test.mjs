@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {createRDHangar} from '../dist/aegis-rd-hangar.js';
-import {RD_HANGAR,RD_HANGAR_STATIONS,RD_COLLIDERS,rdPoint,RD_ORIGIN} from '../dist/aegis-rd-layout.js';
+import {RD_HANGAR,RD_HANGAR_OUTER,RD_HANGAR_STATIONS,RD_COLLIDERS,rdPoint,RD_ORIGIN} from '../dist/aegis-rd-layout.js';
 import {ArenaGame,moveInArena} from '../dist/game-logic.js';
 import {createRefugeTraversal,extendRefugeLayout} from '../dist/aegis-refuge-layout.js';
 import {createHideoutNavigation} from '../dist/hideout-navigation.js';
 const land=(x,z)=>({...rdPoint(x,z),grounded:true,verticalSpeed:0,worldCanWalk:createRefugeTraversal().canWalk,worldBounds:createRefugeTraversal().bounds});
-const make=()=>{let node={position:{y:.23}};return {node,door:createRDHangar(node)};};
+const make=()=>{let node={position:{y:.23}};return {node,door:createRDHangar(node,{position:{y:0}})};};
 const tick=(s,time,p)=>{for(let n=0;n<Math.ceil(time/.02);n++)s.tick(.02,p);};
 test('physical controls from both sides, visual rise equals dynamic obstacle rise',()=>{
  assert.throws(()=>createRDHangar(null),/absente/);
@@ -31,12 +31,12 @@ test('both controls reachable on same floor, all electrical machinery and workbe
  for(const c of RD_COLLIDERS.filter(b=>/rd-equipment|rd-workbench|rd-power-rail/.test(b.kind+' '+b.id)))assert.equal(nav.free(c.x,c.z,c.y),false,c.id);
  assert.ok(nav.clear(land(0,20.6),land(0,59)));
 });
-test('actual ArenaGame bodies stop closed gate both ways and open gate reaches only bounded bay',()=>{
+test('actual ArenaGame bodies stop closed gate both ways and open inner gate reaches expanded sas but stops at closed outer gate',()=>{
  const {door}=make(),tr=createRefugeTraversal(),game=new ArenaGame([...RD_COLLIDERS,...door.colliders],()=>.5,tr,'ghju'),p=game.player;
  const walk=(target)=>{for(let i=0;i<250;i++){let dx=target.x-p.x,dz=target.z-p.z,d=Math.hypot(dx,dz);if(d<.02)break;const l=Math.min(.09,d);moveInArena(p,dx*l/d,dz*l/d,.55,game.obstacles);}};
  Object.assign(p,land(0,52));walk(land(0,58));assert.ok(p.x<rdPoint(0,55).x-.5,p.x);
  door.control('rd-hangar-avant');tick(door,2,p);walk(land(0,58));assert.ok(Math.abs(p.x-rdPoint(0,58).x)<.05,p.x);
- walk(land(0,64));assert.ok(p.x<rdPoint(0,60).x,p.x);walk(land(0,58));
+ walk(land(0,64));assert.ok(Math.abs(p.x-rdPoint(0,64).x)<.05,p.x);walk(land(0,74.05));assert.ok(p.x<rdPoint(0,RD_HANGAR_OUTER.z).x-.5,p.x);walk(land(0,58));
  door.control('rd-hangar-apres');tick(door,2,p);walk(land(0,52));assert.ok(p.x>rdPoint(0,55).x+.5,p.x);
  door.control('rd-hangar-apres');tick(door,2,p);walk(land(0,52));assert.ok(Math.abs(p.x-rdPoint(0,52).x)<.05,p.x);
 });
@@ -70,3 +70,10 @@ test('Goeland original geometry is fully seated in the extended bay, out of the 
  assert.ok(hi[0]<-4.28&&lo[2]>43.8&&hi[2]<53.05&&lo[1]>.34&&hi[1]<2.7);
  assert.ok(Math.abs(hi[0]-lo[0]-9.52)<.02&&Math.abs(hi[2]-lo[2]-9.09)<.02&&Math.abs(hi[1]-lo[1]-2.34)<.02);
 });
+
+// The two actual parked vehicles are collidable: their physical access points
+// are beside their true meshes, not inside a static vehicle or its bench.
+import {hangarColliders} from '../dist/goeland-hangar.js';
+import {installT01} from '../dist/aegis-t01.js';
+import {HANGAR_ACCESS,HANGAR_OUTER_ACCESS,HANGAR_FOOT} from '../dist/aegis-hangar-passage.js';
+test('new sas deck and actual vehicle access points remain reachable with installed vehicle colliders',()=>{const l=extendRefugeLayout({stations:[],rooms:[],doors:[],colliders:[]}),tr=createRefugeTraversal();l.colliders=l.colliders.filter(c=>c.id!=='rd-hangar-cradle').concat(hangarColliders());installT01(l);const nav=createHideoutNavigation(l);for(const s of [...HANGAR_ACCESS,HANGAR_OUTER_ACCESS,HANGAR_FOOT]){assert.ok(nav.free(s.x,s.z,s.y??s.elevation),s.id||'foot return');assert.ok(tr.canWalk(s.x,s.z,.27,s),s.id||'foot return');}const b=rdPoint(-.35,74.3);assert.equal(tr.canWalk(b.x,b.z,.27,b),false);});

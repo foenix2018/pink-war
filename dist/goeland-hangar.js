@@ -3,7 +3,7 @@ import {RAMP_OPEN} from './goeland.js?v=1';
 
 // Le nez regarde l'entrée de l'atelier. Les quatre patins reposent sur
 // la plaque d'inspection, les deux longerons du berceau restent dégagés.
-const x=-9.05,z=47.83,deck=.049,scale=.82,u=.016*scale;
+const x=-9.05,z=45.8,deck=.049,scale=1,u=.016*scale;
 function volume(id,a,b,y,w,base,top){
  return {id:'rd-goeland-'+id,kind:'rd-equipment',...rdPoint(x+y*u,z+((a+b)*.5-635)*u,deck+base*u),
   hx:(b-a)*u/2,hz:w*u/2,height:(top-base)*u,mantle:false,traversalFloor:true};

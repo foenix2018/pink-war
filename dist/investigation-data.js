@@ -95,13 +95,13 @@ export const ENQUETES = Object.freeze({
     searchHint: 'Cherche dans le complexe : le carnet de maintenance B2, le journal de refroidissement du ravin, et relis les registres des caissons.',
     intro: 'Le poste du registre familial, au milieu de la salle des caissons. Il n’a pas été allumé depuis sept ans. Un message attend, laissé pour ceux qui sauraient regarder.',
     notes: Object.freeze([
-      'Un coffre de famille, quatre chiffres. Papa et moi avons fermé deux caissons à la main, un soir où personne n’avait le droit de le faire. Les numéros sont sur les scellés.',
-      'Ils sont aussi dans les carnets des techniciens du complexe : B2 pour les caissons, le journal de refroidissement pour l’eau. Ils ont tout noté, sans comprendre. Vous direz merci à ceux qui ont gardé les carnets.',
-      'Ouvrez-le dans l’ordre des scellés. Le souvenir à l’intérieur n’est pas le dernier. C’est celui d’avant. — Maman'
+      'Un coffre de famille, quatre chiffres. J’ai fermé deux caissons à la main, le même soir. J’étais seul. Les numéros sont sur les scellés.',
+      'Ils sont aussi dans les carnets des techniciens : B2 pour les caissons, le journal de refroidissement pour l’eau. Les pages étaient restées ouvertes. J’ai écrit à la suite.',
+      'Ouvrez-le dans l’ordre des scellés. Le souvenir à l’intérieur n’est pas le dernier. C’est celui d’avant. — Papa'
     ]),
     clues: Object.freeze({
-      scelle3: C('scelle3', 'Le scellé 03', 'Carnet de maintenance B2 : « Scellé 03 : fermé à la main, hors procédure, le même soir que le 04. Je n’ai pas le droit de dire pour qui. » Registre scellé 03.', ['maintenance', 'pod-c'], { value: '03' }),
-      scelle4: C('scelle4', 'Le scellé 04', 'Journal de refroidissement : « Scellé 04 : même main, même soir. Les deux caissons refroidis à part, jamais en même temps que les autres. » Registre scellé 04.', ['ravine', 'pod-d'], { value: '04' }),
+      scelle3: C('scelle3', 'Le scellé 03', 'Carnet de maintenance B2, dernière ligne : « Scellé 03, fermé à la main, le même soir que le 04. J’étais seul. » Registre scellé 03.', ['maintenance', 'pod-c'], { value: '03' }),
+      scelle4: C('scelle4', 'Le scellé 04', 'Journal de refroidissement, dernière ligne : « Scellé 04. Même main, même soir. Les deux caissons refroidis à part, jamais en même temps que les autres. » Registre scellé 04.', ['ravine', 'pod-d'], { value: '04' }),
       quatre: C('quatre', 'Quatre caissons, quatre registres', 'Les registres 01 et 02 sont ouverts, au nom de Lisandru et de Ghjulia. Les registres 03 et 04 sont scellés. Quatre enfants, deux grands et deux petits : le complexe les a notés dans le même ordre.', ['pod-a', 'pod-b'], { value: '' })
     }),
     locks: Object.freeze({

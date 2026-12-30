@@ -153,11 +153,11 @@ function antonyCard(){
  ];
  details.append(summary);for(const line of paragraphs){const p=document.createElement('p');p.textContent=line;details.append(p)}
  return createGalleryDossier({name:'TONY',type:'AEGIS · COMMANDEMENT',group:'characters',
-  description:'Chef du commandement d’AEGIS. Il prépare les briefings à la planque et écrit à la fin de chaque mission, du chapitre 1 au chapitre 15. Mara Voss reprend les échanges au chapitre 16.',
+  description:'Chef du commandement d’AEGIS. Pompier de la caserne 07 la nuit de la Chute, ami des parents. Il prépare les briefings à la planque et écrit à la fin de chaque mission, du chapitre 1 au chapitre 15. Mara Voss reprend les échanges au chapitre 16.',
   artwork:portrait,extras:[details],subheading:'Profil'});
 }
 const dossiers=[
- ['TONY','AEGIS · COMMANDEMENT','Chef du commandement d’AEGIS. Il prépare les briefings à la planque et écrit à la fin de chaque mission, du chapitre 1 au chapitre 15. Mara Voss reprend les échanges au chapitre 16.',null],
+ ['TONY','AEGIS · COMMANDEMENT','Chef du commandement d’AEGIS. Pompier de la caserne 07 la nuit de la Chute, ami des parents. Il prépare les briefings à la planque et écrit à la fin de chaque mission, du chapitre 1 au chapitre 15. Mara Voss reprend les échanges au chapitre 16.',null],
  ['NIRA SOLEN','ÉPARS','Représentante des Épars à Vesper. Elle coordonne le ravitaillement, les refuges et les évacuations, et guide les héros dans la Ligne 9.',0],
  ['ADRIAN KESSLER','HELIX','Ancien dirigeant de HELIX. Ses archives et son rôle dans les anciens réseaux sont essentiels pour comprendre la Chute.',1],
  ['INÈS','SOINS · ÉPARS','Soignante du dispensaire des Bas-Niveaux. Elle conduit une ambulance lors de l’opération du convoi.',2],
@@ -174,7 +174,7 @@ const dossiers=[
  ['LENOIR','ÉQUIPE TECHNIQUE 07','Technicien de l’équipe réseaux de la caserne 07.','e7'],
  ['OKAFOR','TECHNICIEN · AEGIS','Technicien mentionné parmi les personnes évacuées de la fonderie de Vesper-Nord.','e8a'],
  ['HADDAD','TECHNICIEN · AEGIS','Technicien mentionné parmi les personnes évacuées de la fonderie de Vesper-Nord.','e8b'],
- ['LES PARENTS · VEILLE-4','ARCHIVES FAMILIALES','Chercheurs des Tilleuls et parents de GHJU, LYLU, Gabrielle et Carla. Leur indicatif VEILLE-4 réapparaît des années après la Chute.',null],
+ ['LES PARENTS','ARCHIVES FAMILIALES','Chercheurs des Tilleuls et parents de GHJU, LYLU, Gabrielle et Carla. L’indicatif de leur mère, VEILLE-4, réapparaît des années après la Chute.',null],
  ['GABRIELLE ET CARLA','ARCHIVES FAMILIALES','Les deux cadettes de la famille se trouvaient au complexe médical des Tilleuls pendant la Chute.',null]
 ];
 for(const [name,type,desc] of dossiers)entries.characters.push([name,type,desc]);

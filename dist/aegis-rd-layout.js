@@ -6,23 +6,25 @@ export const rdPoint=(x,z,y=0)=>({x:RD_ORIGIN.x+z,z:RD_ORIGIN.z-x,y:RD_ORIGIN.y+
 export const rdLabLocal=(x,z)=>({x:z-29.7,z:34-x});
 export const rdLabPoint=(x,z,y=0)=>{const a=rdLabLocal(x,z);return rdPoint(a.x,a.z,y);};
 const deck=(id,a,b,c,d)=>Object.freeze({id,y:RD_ORIGIN.y,x1:RD_ORIGIN.x+b,z1:RD_ORIGIN.z-c,x2:RD_ORIGIN.x+d,z2:RD_ORIGIN.z-a});
-export const RD_DECKS=Object.freeze([deck('rd-passerelle',-2.6,-.12,2.6,20.05),deck('rd-grotte',-15,20,15,60)]);
+export const RD_DECKS=Object.freeze([deck('rd-passerelle',-2.6,-.12,2.6,20.05),deck('rd-grotte',-15,20,15,60),deck('rd-sas-hangar',-13.8,55.0,3.0,74.1)]);
 const room=(id,name,a,b,c,d)=>{const r=deck(id,a,b,c,d);return Object.freeze({id,name,y:r.y,bounds:[r.x1,r.z1,r.x2,r.z2]});};
 export const RD_ROOMS=Object.freeze([
  room('rd-passerelle','Sas / passerelle Zone A ↔ Zone B',-2.6,0,2.6,20),
  room('rd-labo','Zone B — laboratoire de recherche et développement',3.45,22.4,14.55,45.6),
- room('rd-grotte','Zone B — R&D',-15,20,15,60)
+ room('rd-grotte','Zone B — R&D',-15,20,15,60),
+ room('rd-sas-hangar','Double sas extérieur du hangar',-13.8,55,3,74.1)
 ]);
 export const RD_AIRLOCK_DOORS=Object.freeze([{id:'a',z:2.4},{id:'b',z:7.6}].map(Object.freeze));
 export const RD_AIRLOCK_STATIONS=Object.freeze(RD_AIRLOCK_DOORS.flatMap(d=>[-1,1].map(side=>Object.freeze({
  id:'rd-sas-'+d.id+'-'+(side<0?'avant':'apres'),name:'Sas Zone A / Zone B · porte '+d.id.toUpperCase(),action:'Ouvrir / fermer la porte '+d.id.toUpperCase(),
  ...rdPoint(side*1.95,d.z+side*.70),room:'rd-passerelle',radius:2.45,rdDoor:d.id,rdSide:side,
 }))));
-// Standalone maintenance bay. This fictional hangar is sealed inside the
-// existing cavern perimeter; opening its doors never opens exterior terrain.
+// Porte physique du hangar. La liaison avec la vallée est au seuil ouvert.
 export const RD_HANGAR=Object.freeze({x:-5.4,z:55,width:16.8,height:4.5,depth:.38,travel:4.65});
+export const RD_HANGAR_OUTER=Object.freeze({...RD_HANGAR,z:73.8});
+export const RD_HANGAR_SAS=Object.freeze({x:-5.4,z0:55,z1:73.8,width:16.8,height:5.8});
 export const RD_HANGAR_STATIONS=Object.freeze([-1,1].map(side=>Object.freeze({
- id:'rd-hangar-'+(side<0?'avant':'apres'),name:'Zone B · hangar Shaheen — porte de maintenance',
+ id:'rd-hangar-'+(side<0?'avant':'apres'),name:'Zone B · hangar — porte intérieure du double sas',
  action:'Ouvrir / fermer la porte du hangar',...rdPoint(3.1,RD_HANGAR.z+side*1.1),
  room:'rd-grotte',radius:2.45,rdDoor:'hangar',rdSide:side,
 })));
@@ -40,7 +42,10 @@ const labBox=(id,lx,lz,w,d,h,y=0,kind='rd-wall')=>{const a=rdLabLocal(lx,lz);ret
 export const RD_COLLIDERS=Object.freeze([
  box('rd-pont-garde-a',-2.55,10,.16,20,1.18,0,'rd-rail'),box('rd-pont-garde-b',2.55,10,.16,20,1.18,0,'rd-rail'),
  box('rd-grotte-ouest',-15,40,.45,40,12),box('rd-grotte-est',15,40,.45,40,12),
- box('rd-grotte-fond',0,60,30,.50,12),
+ box('rd-grotte-fond-gauche',-14.52,60,.96,.50,12),box('rd-grotte-fond-droite',9.15,60,11.7,.50,12),
+ box('rd-sas-hangar-ouest',-14.00,64.65,.34,18.86,5.8),box('rd-sas-hangar-est',3.20,64.65,.34,18.86,5.8),
+ box('rd-sas-hangar-plafond',-5.4,64.65,17.5,18.86,.40,5.8,'rd-ceiling'),
+ box('rd-sas-hangar-linteau',-5.4,73.8,17.6,.86,1.18,4.53,'rd-ceiling'),
  box('rd-grotte-entree-a',-8.8,20,12.4,.42,12),box('rd-grotte-entree-b',8.8,20,12.4,.42,12),
  // Tablier ouvert, jambages de la gorge au seuil, plafond du premier laboratoire.
  box('rd-gorge-a',-2.70,10,.16,20,4.07),box('rd-gorge-b',2.70,10,.16,20,4.07),

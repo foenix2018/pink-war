@@ -1,7 +1,7 @@
 # Incohérences de l'histoire — relevé du 30 décembre 2026
 
 Comparaison de la bible V4, du préquel animatique (44 images), du préquel jouable, des 20 niveaux, des interludes, des SMS et des documents à ramasser.
-Relevé fait par lecture des textes. Aucune correction n'est encore appliquée, sauf le nom de Mara retiré de l'image 19 du film.
+Relevé fait par lecture des textes. **Les 33 points et les cinq promesses de la partie D sont corrigés** (30 décembre 2026) ; le détail des ajouts est en fin de document.
 Le « dossier de Mara Voss » (`prequel-story.js`) n'est appelé par aucune page du jeu : il n'est pas compté ici, mais il ne faut pas le remettre tel quel (Mara y parle au nom de la Résistance alors qu'elle sert encore ORDRE).
 
 ## A. Contradictions qui cassent l'histoire
@@ -59,3 +59,11 @@ Le « dossier de Mara Voss » (`prequel-story.js`) n'est appelé par aucune page
 - **Les messages du répondeur** : aucun à ramasser dans les niveaux. La soirée du niveau 16 est sur une branche de travail non livrée.
 - **La tombe sous le tilleul** et « Ça a marché », la dernière note du père : absents du niveau 15.
 - **Tony et Kessler** : absents de l'épilogue.
+
+## E. Ce qui a été ajouté pour tenir les promesses
+
+- **Montre, fil rose, bouton bleu** : dernier plan du refuge dans l'épilogue. Les trois objets sont posés sur le berceau vide ; la grande aiguille tremble, puis avance (`epilogue-actes.js`, `REPART` dans `epilogue-scenario.js`). Au niveau 15, Gaby parle du fil rose et Cara du bouton bleu.
+- **Messages du répondeur** : cinq cartouches à ramasser, niveaux 1, 2, 6, 9 et 11 (`research-finds.js`). LYLU en parle avec Cara au niveau 16. Ce sont des textes : aucune voix n'est enregistrée. La soirée jouable du niveau 16 reste à faire.
+- **Pierre sous le tilleul** : entrée du niveau 15 (`m15-tilleul.js`, modèle `tools/blender/m15-tilleul/tilleul.py`), avec collisions.
+- **« Ça a marché »** : lu par Cara sur le terminal du niveau 15.
+- **Tony et Kessler** : deux phrases de Mara à la radio dans l'épilogue.

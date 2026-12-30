@@ -211,7 +211,7 @@ export function createM13Art(T,scene,{quality='normal',webgpu=false,characterId=
  for(const s of L.COVER){inst('profiledCover','concrete',s.x,Y,s.z,s.w,s.h,s.d);coverDetail(box,s.x,Y,s.z,s.w,s.h,s.d,{compact,accent:'gold'});}
 
  const checkpoint=createM13Checkpoint(T,root,mats);
- for(const side of [1,-1])mounted({title:side>0?'CONTRÔLE ORDRE':'ACCÈS EXTÉRIEUR',sub:'COMPLEXE PINK',x:-100,y:Y+10,z:54+side*(side>0?.813:.786),yaw:side>0?0:Math.PI,w:4.75,h:.48,family:'occupation'});
+ for(const side of [1,-1])mounted({title:side>0?'CONTRÔLE ORDRE':'ACCÈS EXTÉRIEUR',sub:'COMPLEXE BIO-LAB',x:-100,y:Y+10,z:54+side*(side>0?.813:.786),yaw:side>0?0:Math.PI,w:4.75,h:.48,family:'occupation'});
  const snapshot=()=>({counts:new Map([...batch].map(([k,v])=>[k,v.length])),children:root.children.length,lights:lightSources.length});
  function rescaleAdded(s,oldX,oldZ,newX,newZ,sx,sy,sz){const transform=new T.Matrix4().makeTranslation(newX,Y,newZ).multiply(new T.Matrix4().makeScale(sx,sy,sz)).multiply(new T.Matrix4().makeTranslation(-oldX,-Y,-oldZ));for(const [k,arr] of batch)for(let i=s.counts.get(k)||0;i<arr.length;i++)arr[i].premultiply(transform);for(const o of root.children.slice(s.children)){o.position.applyMatrix4(transform);o.scale.multiply(new T.Vector3(sx,sy,sz));}for(const l of lightSources.slice(s.lights))l.position.applyMatrix4(transform);}
  const truthSnap=snapshot();const cx=-5,cz=-51,rad=5.9;cyl(cx,Y+.35,cz,rad,.7,'steel');cyl(cx,Y+11.7,cz,rad,.6,'dark');mesh(new T.CylinderGeometry(rad-.24,rad-.24,10.7,24,1,true),new T.MeshPhysicalMaterial({color:0xa747a4,transparent:true,opacity:.16,roughness:.18,depthWrite:false,side:T.DoubleSide}),cx,Y+6,cz);
@@ -225,7 +225,7 @@ export function createM13Art(T,scene,{quality='normal',webgpu=false,characterId=
  const controlCore=createM13ControlCore(T,root,mats,L.MACHINES.find(s=>s.id==='core'));
  for(const s of [-1,1])beam([70+s*2.05,Y+2.73,-54.95],[70+s*1.09,Y+2.73,-53.89],.17,'steel');
  box(70,Y+2.73,-54.03,3.37,.57,.53,'dark');
- mounted({title:'NOYAU DE CONTRÔLE',sub:'RÉACTEUR PINK',x:70,y:Y+2.73,z:-53.727,w:3.15,h:.40,family:'occupation'});
+ mounted({title:'NOYAU DE CONTRÔLE',sub:'RÉACTEUR BIO-LAB',x:70,y:Y+2.73,z:-53.727,w:3.15,h:.40,family:'occupation'});
  const hx=128,hz=-50;
  // Discrete shielded fixtures at the pad edges replace the old decorative floor circle.
  for(const side of [-1,1])for(const offset of [-8,-3.9,.8,5.2,9]){

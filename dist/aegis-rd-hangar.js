@@ -1,9 +1,12 @@
-import {RD_HANGAR,RD_HANGAR_STATIONS,rdLocal,rdPoint,RD_ORIGIN} from './aegis-rd-layout.js?v=rd5-z2';
+import {RD_HANGAR,RD_HANGAR_OUTER,RD_HANGAR_STATIONS,rdLocal,rdPoint,RD_ORIGIN} from './aegis-rd-layout.js?v=rd5-z2-zones-abc-rd-work-hangar2';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-export function createRDHangar(node){
+export function createRDHangar(node,outer=null){
  const d=RD_HANGAR;
  if(!node)throw Error('AEGIS R&D : porte sectionnelle du hangar absente');
- const state={open:0,requested:0},origin=node.position.y;
+ const state={open:0,requested:0,outerOpen:0},origin=node.position.y;const out=RD_HANGAR_OUTER;
+ // Exterior gate remains closed in this scene: its continuation opens visually
+ // only when the destination finishes its first actual render.
+ const exterior=outer?{id:'RD_Hangar_Outer',kind:'rd-hangar-leaf',...rdPoint(out.x,out.z),hx:out.depth/2,hz:out.width/2,height:out.height,mantle:false,traversalFloor:true,passageDoor:true}:null;
  // Shared reference: ArenaGame, camera and the visual gate move in lockstep.
  const b={id:'RD_Hangar_Gate',kind:'rd-hangar-leaf',...rdPoint(d.x,d.z),hx:d.depth/2,hz:d.width/2,height:d.height,mantle:false,traversalFloor:true,passageDoor:true};
  function occupied(p){
@@ -32,5 +35,5 @@ export function createRDHangar(node){
   return f>=-.04&&f<=1.04&&Math.abs(p.x+f*(g.x-p.x)-d.x)<=d.width/2? 'hangar':null;
  }
  tick(0,null);
- return{control,tick,snapshot:()=>({...state}),blockingDoor,colliders:[b]};
+ return{control,tick,seal(){state.requested=0;},resumeOpen(){state.requested=state.open=1;state.outerOpen=0;tick(0,null);},snapshot:()=>({...state,sas:!!outer}),blockingDoor,colliders:exterior?[b,exterior]:[b]};
 }

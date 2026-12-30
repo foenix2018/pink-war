@@ -68,7 +68,7 @@ export const SCRIPT = Object.freeze({
   manifeste: {
     lylu: L(['cara', 'Attends. J’intercepte un avis de recherche d’ORDRE. Pas des résistants : deux systèmes autonomes, signatures inconnues.'],
       ['lylu', 'Identifiants… CAR-14. C’est toi. Et GAB-1. Tu connais une GAB-1 ?'], ['cara', 'Non.'], ['cara', '…Non. Mais ORDRE a l’air d’y tenir autant qu’à moi. Ça me vexe un peu.']),
-    ghju: L(['gaby', 'Un avis de recherche d’ORDRE vient de passer sur le réseau du coffre. Il ne vise pas des résistants : deux systèmes autonomes.'],
+    ghju: L(['gaby', 'Un avis de recherche d’ORDRE vient de passer sur le réseau du coffre. Elle ne vise pas des résistants : deux systèmes autonomes.'],
       ['ghju', 'GAB-1… c’est toi. Et une autre : CAR-14. Pourquoi ORDRE te chercherait, toi ?'], ['gaby', 'Je ne sais pas, GHJU. Je te le jure.'])
   },
   alarme: {
@@ -158,7 +158,7 @@ export const LOGS = Object.freeze({
       'Objet : deux systèmes autonomes de facture ancienne, antérieurs à la centralisation du réseau. Signatures inconnues.',
       'Identifiants relevés : GAB-1 (émission rose) · CAR-14 (émission bleue).',
       'Instruction : localiser, ne pas détruire. Procédure de récupération prioritaire. Les porteurs humains sont secondaires.'],
-    footer: `ORDRE ne cherche pas seulement des résistants. Il cherche ${ia(c)}, et elle ne sait pas pourquoi.`,
+    footer: `ORDRE ne cherche pas seulement des résistants. Elle cherche ${ia(c)}, qui ne sait pas pourquoi.`,
     speech: 'Deux systèmes autonomes. Identifiants : GAB-1, CAR-14. Localiser, ne pas détruire.' }),
   kessler: () => ({ title: 'NOTE DE LA DIRECTION HELIX — A. KESSLER', stamp: 'COFFRE DE DONNÉES · PLI FERMÉ, CLASSÉ « JANUS »',
     lines: ['« Priorité absolue aux supports de 2189. Ils doivent quitter Vesper avec le convoi 02. »',

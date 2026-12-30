@@ -11,10 +11,27 @@
 *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;overflow:hidden;background:#120f18;color:#f4eef4;font:15px/1.4 system-ui}
 #world{display:block;width:100vw;height:100dvh;touch-action:none}.en-jeu{touch-action:none;overscroll-behavior:none}
 #load{position:fixed;inset:0;z-index:60;display:grid;place-content:end center;justify-items:center;gap:12px;padding:0 24px max(9vh,env(safe-area-inset-bottom));text-align:center;background:linear-gradient(#0e0b1433 40%,#0e0b14f0),url('./assets/vallee/chargement.webp?v=1') center/cover,#120f18}
-#load b{font-size:clamp(24px,4.4vw,46px);letter-spacing:.02em}#load i{display:block;width:min(320px,70vw);height:4px;border-radius:4px;background:#ffffff26;overflow:hidden}#load-bar{display:block;height:100%;width:4%;background:#ff8fc0;transition:width .3s}#load-secours{color:#ffc2dc}
+#load b{font-size:clamp(24px,4.4vw,46px);letter-spacing:.02em}#load i{display:block;width:min(320px,70vw);height:4px;border-radius:4px;background:#ffffff26;overflow:hidden}#load-bar{display:block;height:100%;width:4%;background:#ff8fc0;transition:width .3s}#load-secours,#load-retry,#load-safe{color:#ffc2dc}#load-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;width:min(500px,90vw);font-size:13px}#load-note{max-width:34ch;font-size:13px;color:#f7dcea}#load-actions a{padding:9px 5px}
 #voile{position:fixed;inset:0;z-index:50;background:#000;opacity:0;pointer-events:none;transition:opacity .45s}#voile.noir{opacity:1}
 </style><link rel="stylesheet" href="./shaheen-essai.css?v=3-touch-access"></head><body>
 <canvas id="world"></canvas><div id="voile" aria-hidden="true"></div>
 <div id="shaheen-dit" class="t01-verre" role="status" hidden></div>
-<div id="load"><b>SHAHEEN · AEGIS</b><i><span id="load-bar"></span></i><span id="load-text" role="status">Chargement du Shaheen…</span><a id="load-secours" hidden href="./planque.html">Retour à la planque</a></div>
-<script type="module" src="./shaheen-essai-play.js?v=4-feel"></script></body></html>
+<div id="load"><b>SHAHEEN · AEGIS</b><i><span id="load-bar"></span></i><span id="load-text" role="status">Chargement du Shaheen…</span><span id="load-note" role="status" hidden></span><div id="load-actions"><a id="load-secours" href="./planque.html">Retour à la planque</a><a id="load-retry" hidden href="./shaheen-essai.html">Relancer</a><a id="load-safe" hidden href="./shaheen-essai.html">Mode sûr</a></div></div>
+<script>
+(()=>{
+ const p=new URLSearchParams(location.search), $=id=>document.getElementById(id), note=$('load-note'), retry=$('load-retry'), safe=$('load-safe'), q=new URLSearchParams(p);
+ q.delete('shaheenSafe');retry.href='./shaheen-essai.html?'+q.toString();q.set('shaheenSafe','1');safe.href='./shaheen-essai.html?'+q.toString();
+ const back=new URLSearchParams({character:p.get('character')==='lylu'?'lylu':'ghju',suit:/^[1-7]$/.test(p.get('suit')||'')?p.get('suit'):'civil',entrance:'rd',source:'refuge-shaheen'});
+ if(p.get('source')==='refuge-hangar'&&p.has('hangarTrip')){back.set('source','refuge-hangar');back.set('hangarTrip',p.get('hangarTrip'));try{const t=JSON.parse(sessionStorage.getItem('pink-wars-hangar-outing-v1')||'null');if(t?.id===p.get('hangarTrip')&&t.safeRefuge)back.set('safe','1');if(t?.debug)back.set('debug','1');}catch{}}for(const k of ['renderer','quality'])if(p.has(k))back.set(k,p.get(k));$('load-secours').href='./planque.html?'+back.toString();
+ let timer=0,done=false,failed=false,stage='Chargement des modules';
+ const show=message=>{note.textContent=message;note.hidden=false;retry.hidden=false;safe.hidden=p.get('shaheenSafe')==='1';};
+ const arm=()=>{clearTimeout(timer);if(!done&&!failed)timer=setTimeout(()=>show('Cette étape prend du temps. Tu peux patienter, relancer ou utiliser le mode sûr.'),30000);};
+ const fail=err=>{if(done||failed)return;failed=true;clearTimeout(timer);$('load-text').textContent='Démarrage interrompu · '+stage;show((err?.message||String(err||'Le rendu ne répond pas.')).slice(0,200));};
+ window.__SHAHEEN_LAUNCH={stage(s){if(done||failed)return;stage=s.replace(/…$/,'');arm();},ready(){done=true;clearTimeout(timer);},fail,get failed(){return failed;}};
+ // Perte de contexte pendant la préparation = reprise explicite, jamais un écran noir permanent.
+ $('world').addEventListener('webglcontextlost',()=>fail(Error('Contexte WebGL perdu. Relance le Shaheen ou utilise le mode sûr.')));
+ addEventListener('error',ev=>{if(ev.target?.id==='shaheen-module')fail(Error('Module du jeu non chargé. Vérifie la connexion puis relance.'));},true);
+ arm();
+})();
+</script>
+<script id="shaheen-module" type="module" src="./shaheen-essai-play.js?v=8-hangar-drive"></script></body></html>

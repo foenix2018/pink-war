@@ -3,7 +3,7 @@ const rooms={
  archives:{axis:'south',title:'ARCHIVES PINK',sub:'PHASE ENFANTS'},
  pods:{axis:'west',title:'PHASE ENFANTS',sub:'ACCÈS SOUS AUTORISATION'},
  data:{axis:'west',title:'CENTRE DE DONNÉES',sub:'TRANSFERT DES PREUVES'},
- destruct:{axis:'west',title:'RÉACTEUR / CONTRÔLE',sub:'PROGRAMME PINK'},
+ destruct:{axis:'west',title:'RÉACTEUR / CONTRÔLE',sub:'LABORATOIRE ISOLÉ'},
 };
 
 export function mountainRoomDoor(r){

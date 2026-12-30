@@ -28,7 +28,7 @@ export function syncMenuArtwork(characterId,mode='campaign',root=document){
       ?'Les machines d’ORDRE traversent les portes de transfert. Tenez la position.'
       :mode==='training'
         ?'Vérifiez vos armes avant de retourner dans les rues de Vesper.'
-        :'Une transmission porte VEILLE-4, l’indicatif de vos parents avant la Chute.';
+        :'Une transmission porte VEILLE-4, l’indicatif de votre mère avant la Chute.';
   const title=root.getElementById('loading-title');
   if(title)title.textContent=mode==='noxlab'?SCENARIO_LOADING_ART.noxlab.title:mission===17?"17 — Le soulèvement des hommes":mission===18?"18 — Le prix de la liberté":mission===19?"19 — Débrancher un dieu":mission===20?"20 — La dernière veille":mission===16?'16 — Ce qui reste de nous':mission===15?'15 — Les quatre enfants':mission===14?'14 — La Tour de convergence':mission===13?'13 — Les vies sous contrôle':mission===12?'12 — La nuit d’ORDRE':mission===11?'11 — La Traversée':mission===5?'05 — La Ligne Noyée':mission===4?'04 — Le Protocole Interdit':level3?'03 — Le Convoi des Oubliés':level2?'02 — Les Profondeurs':'01 — Le Dernier Signal';
   const credit=root.querySelector('.lobby-art-credit');

@@ -5,7 +5,7 @@ const THEMES={
  archives:{title:'ARCHIVES PINK',sub:'REGISTRES / ACCÈS RESTREINT',family:'restricted',color:'warm',items:['CONSERVATION','INDEX DES TRANSFERTS']},
  pods:{title:'PHASE ENFANTS',sub:'SURVEILLANCE DE CONSCIENCE',family:'occupation',color:'pink',items:['CIRCUITS DE STASE','CONTRÔLE BIOLOGIQUE']},
  data:{title:'CENTRE DE DONNÉES',sub:'RÉSEAU / TRANSMISSION',family:'industrial',color:'blue',items:['DISTRIBUTION OPTIQUE','BAIES DE DONNÉES']},
- destruct:{title:'DANGER / RÉACTEUR',sub:'EFFACEMENT / ISOLATION',family:'hazard',color:'red',items:['COUPURE D’URGENCE','CONTRÔLE DE PRESSION']}
+ destruct:{title:'DANGER / RÉACTEUR',sub:'ISOLEMENT DU SITE',family:'hazard',color:'red',items:['COUPURE D’URGENCE','CONTRÔLE DE PRESSION']}
 };
 export function interiorPlan(){
  const result=[];

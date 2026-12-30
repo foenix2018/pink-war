@@ -3,7 +3,7 @@ export function chapterStory(level,characterId='ghju',choice='escort'){
  const ia=String(characterId).toLowerCase()==='lylu'?'CAR-14':'GAB-1';
  if(level===1)return {
    heading:'La voix de VEILLE-4',
-   text:'Le terminal hors réseau des Archives végétales a rendu un message enregistré la nuit de la Chute, sous l’indicatif de tes parents, VEILLE-4 : « Ne faites confiance à aucun système connecté au réseau principal. Retrouvez les relais indépendants. Et surtout… ne perdez pas les deux unités. » La suite est chiffrée. '+ia+' est restée silencieuse plusieurs secondes. Le Directoire garde des modules de décryptage aux Bas-Niveaux.',
+   text:'Le terminal hors réseau des Archives végétales a rendu un message enregistré la nuit de la Chute, sous l’indicatif de ta mère, VEILLE-4 : « Ne faites confiance à aucun système connecté au réseau principal. Retrouvez les relais indépendants. Et surtout… ne perdez pas les deux unités. » La suite est chiffrée. '+ia+' est restée silencieuse plusieurs secondes. Le Directoire garde des modules de décryptage aux Bas-Niveaux.',
    next:'02 — LES PROFONDEURS',
    eyebrow:'FIN DE MISSION · LE DERNIER SIGNAL'
  };

@@ -101,7 +101,7 @@ export const SCRIPT = Object.freeze({
   },
   // End scene in the engine, under the gantry, while Tony's team prepares the way out.
   fin: {
-    ghju: L(['gaby', 'Pardon. Je me suis approchée trop près du terminal. ORDRE connaissait mon nom. Maintenant, il sait où me chercher.'],
+    ghju: L(['gaby', 'Pardon. Je me suis approchée trop près du terminal. ORDRE connaissait mon nom. Maintenant, elle sait où me chercher.'],
       ['ghju', 'Tu n’as rien à te faire pardonner. Tu as lu ce que personne n’avait lu depuis la Chute.'],
       ['gaby', '« Architecture non autorisée. » C’est comme ça qu’il m’appelle. Comme si je n’étais qu’une erreur dans son code.'],
       ['ghju', 'GAB, regarde-moi. Tu as choisi de nous aider. Une erreur de code ne fait pas ça.'],
@@ -145,9 +145,9 @@ export const LOGS = Object.freeze({
     lines: ['Techniciens reçus (convoi 02, lot spécial) : 7. Affectation : stabilisateurs de la colonne, trois cages, rotations de douze heures.',
       'Okafor, M. · Varenne · Kim · Sorel · Quentin · Haddad — techniciens affectés.',
       'Hadi, A. — ancien chercheur HELIX (programme JANUS). Note : « refuse de travailler, demande sans cesse l’accès à l’archive secours ».',
-      'Au dos, d’une écriture serrée : « L’archive sous le portique date d’avant ORDRE. Elle parle d’un canal que personne n’a jamais pu fermer. — A. H. »'],
+      'Au dos, d’une écriture serrée : « L’archive sous le portique date d’avant la mise à jour. Elle parle d’un canal que personne n’a jamais pu fermer. — A. H. »'],
     footer: 'Varenne et Kim étaient dans l’équipe technique de la Ligne 9 la nuit de la Chute.',
-    speech: 'L’archive sous le portique date d’avant ORDRE. Elle parle d’un canal que personne n’a jamais pu fermer.' }),
+    speech: 'L’archive sous le portique date d’avant la mise à jour. Elle parle d’un canal que personne n’a jamais pu fermer.' }),
   maintenance: () => ({ title: 'RAPPORT DE MAINTENANCE — ANNEAU', stamp: 'PASSAGE DE MAINTENANCE · TABLETTE ACCROCHÉE',
     lines: ['Les stabilisateurs tiennent la colonne en phase avec le réseau principal. Sans eux, elle retombe en veille en moins d’une minute.',
       'Le gardien de portique BS01 tire son blindage synchronisé des trois cages. Une cage coupée, et il devient vulnérable.'],

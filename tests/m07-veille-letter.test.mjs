@@ -17,6 +17,7 @@ test('read letter connects the later dossier without altering an unread playthro
  assert.equal(attachVeilleReference(dossier,[]),dossier);
  const replay=attachVeilleReference(dossier,[VEILLE_LETTER_ID]);
  assert.equal(replay.lines.length,dossier.lines.length+1);
- assert.match(replay.lines.at(-1),/GAB-1 et CAR-14/);
- assert(!dossier.lines.join(' ').includes('GAB-1 et CAR-14'));
+ assert.match(replay.lines.at(-1),/avec le badge de l’équipe/);
+ // la parenté des sphères ne se découvre qu'au niveau 15
+ assert.doesNotMatch(replay.lines.join(' '),/GAB-1|CAR-14|personnes/);
 });

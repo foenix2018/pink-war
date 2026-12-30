@@ -1,3 +1,4 @@
+import {readM08Checkpoint} from './m08-checkpoint.js?v=1';
 import {readM01Checkpoint,readM01ExtensionCheckpoint,readRebuiltCheckpoint} from './checkpoint-index.js';
 import {readM19Checkpoint} from './m19-checkpoint-index.js';
 import {readJanusCheckpoint} from './m04bis-checkpoint.js';
@@ -23,6 +24,7 @@ export function readCampaignCheckpoint(level,hero,storage=localProgressStorage()
  if(level===2)return readM02CampaignCheckpoint(hero,storage);
  if(level===4){const saved=readJanusCheckpoint(storage,hero);return saved?.stage!=='quai'?saved:null;}
  if(level===19)return readM19Checkpoint(hero,storage);
+ if(level===8)return readM08Checkpoint(hero,storage,true);
  // The early missions restore their checkpoints within the current session.
  if(level<9||!CHAPTER_ROUTES[level])return null;
  const chapter=String(level).padStart(2,'0'),keyVersion=level===13?3:1;

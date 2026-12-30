@@ -18,7 +18,7 @@ export const FLOORS=[
  F('archives',-110,-100,56,44,26,'04 · Archives PINK'),
  F('pods',-25,-100,62,52,26,'05 / 06 · Les quatre enfants'),
  F('data',60,-100,52,44,26,'07 · Données complètes'),
- F('destruct',125,-100,44,42,26,'08 · Effacement du programme'),
+ F('destruct',125,-100,44,42,26,'08 · Isolement du site'),
  F('arena',125,-25,58,48,14,'09 · Contre-attaque'),
  F('evac',125,79,54,50,8,'10 · Extraction AEGIS')
 ];
@@ -100,7 +100,7 @@ const defs=[
  ['archives',-110,-100,26,'Accéder aux archives PINK'],['archive-copy',-121.8,-112.645,26,'Copier le protocole Phase Enfants'],['archive-decode',-98.2,-87.355,26,'Déchiffrer les transferts de conscience'],
  ['pods',-25,-100,26,'Accéder aux caissons d’hibernation'],['pod-a',-43,-107,26,'Ouvrir le registre LISANDRU'],['pod-b',-31,-107,26,'Ouvrir le registre GHJULIA'],['pod-c',-19,-107,26,'Lire le registre scellé 03'],['pod-d',-7,-107,26,'Lire le registre scellé 04'],['truth',-25,-94,26,'Lire l’archive familiale'],
  ['data',60,-100,26,'Récupérer les données complètes'],['upload',71.8,-112.645,26,'Transférer les preuves à AEGIS'],
- ['destruct',125,-100,26,'Déclencher l’effacement du programme'],['purge',125,-91,26,'Confirmer l’autodestruction'],
+ ['destruct',125,-100,26,'Isoler le laboratoire du réseau'],['purge',125,-91,26,'Verrouiller l’accès d’ORDRE'],
  ['arena',125,-25,14,'Résister à la contre-attaque'],['wave-b',125,-15,14,'Repousser les dernières unités ORDRE'],
  ['evac',125,66,8,'Sécuriser l’héliport'],['extract',125,79,8,'Rejoindre AEGIS']
 ];

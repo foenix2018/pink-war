@@ -18,7 +18,7 @@ test('BIO-LAB and Tower add evidence, not identities or a final victory',()=>{
  assert.match(missionDebriefCopy(14).learned,/pas l’ensemble/);
 });
 test('N15 lines have distinct speakers and follow the real archive phases within the existing duration',()=>{
- assert.deepEqual(truth.map(l=>l.who),['mere','pere','mere','mere','gaby','cara','ghju','lylu']);
+ assert.deepEqual(truth.map(l=>l.who),['pere','pere','mere','pere','gaby','cara','ghju','lylu']);
  assert.equal(familyTruthLineAt(22.8),null);
  assert.equal(familyTruthLineAt(32).who,'lylu');
  assert.equal(familyTruthLineAt(HOLDS.truth),null);

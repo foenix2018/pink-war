@@ -20,7 +20,7 @@ const script={
 };
 const baseLinesFor=(id,character='ghju')=>{
  const lines=(script[id]||[]).map(([who,text])=>({who,text,speaker:speakers[who]}));
- if(id==='memory'&&character==='ghju')lines.push({who:'ghju',text:'Cette berceuse… je la connais.',speaker:{name:'GHJU · souvenir',color:'#ffe2ee'}});
+ if(id==='memory'&&character==='ghju')lines.push({who:'ghju',text:'… ♪',speaker:{name:'GHJU · souvenir',color:'#ffe2ee'}});
  return lines;
 };
 export const lineSeconds=text=>Math.max(3.5,text.length/17);export const logFor=()=>null;

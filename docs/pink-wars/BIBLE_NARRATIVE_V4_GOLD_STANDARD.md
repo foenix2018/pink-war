@@ -194,7 +194,7 @@ La Résistance attaque la logistique de Vesper. Des milliers de gens peuvent êt
 Les machines attaquent un repli d'AEGIS à Vesper. Ce n'est pas le refuge de la montagne, qu'ORDRE ne trouvera qu'à l'interlude III. Le repli est évacué. Gaby et Cara déclenchent leur première **Résonance** complète : l'une protège, l'autre amplifie. Après le combat, GAB-1 se souvient d'une chambre. CAR-14 fredonne, et attend la suite. GHJU répond malgré elle par la note qui manque. Ce silence-là, il n'y avait qu'une petite fille pour le faire. Elle n'ose pas le dire à voix haute.
 
 ### Interlude II — La Signature
-Au centre de tri de Vesper, ils trouvent la signature de **Mara Voss** sous les noms de Gabrielle et Carla, et croient qu'elle a livré leurs sœurs. La vérité : leur père lui avait demandé un transfert discret. ORDRE l'a découvert. Depuis, elle le sert, parce qu'il tient les soins de son fils malade. Elle ignore si elle a sauvé les petites ou si elle les a tuées. « Je croyais qu'il les mettait à l'abri. Je n'en suis plus sûre. »
+Au centre de tri de Vesper, ils trouvent la signature de **Mara Voss** sous les noms de Gabrielle et Carla, et croient qu'elle a livré leurs sœurs. La vérité : leur père lui avait demandé un transfert discret. ORDRE l'a découvert. Depuis, elle sert ORDRE, qui tient les soins de son fils malade. Elle ignore si elle a sauvé les petites ou si elle les a tuées. « Je croyais qu'il les mettait à l'abri. Je n'en suis plus sûre. »
 
 Les sphères réagissent à son tampon, puis à sa voix : « Restez ensemble, les filles. » Mara remet les registres et rejoint la Résistance. Tony garde le commandement des missions jusqu'à la fin du niveau 15.
 

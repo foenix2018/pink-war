@@ -23,8 +23,8 @@ test('N17 : preuves répliquées sans proclamer la libération de Vesper',()=>{
 });
 test('N18 : le protocole est validé, pas exécuté, ni autorisé par les deux sœurs',()=>{
  assert.match(text(m18('s4-2')),/pompes.*hôpitaux/);
- assert.deepEqual(m18('truth').map(l=>l.who),['gaby','lylu','cara','ghju']);
- assert.match(text(m18('truth')),/deux consciences indépendantes.*ne peux pas décider pour nous/);
+ assert.deepEqual(m18('truth').map(l=>l.who),['gaby','lylu','cara','gaby','ghju']);
+ assert.match(text(m18('truth')),/deux consciences indépendantes.*Qu’est-ce qui vous arrive.*on en reparle tous les quatre/);
  assert.match(text(m18('fin')),/validé, pas exécuté/);
  assert.match(missionDebriefCopy(18).next,/accord de Gabrielle et Carla avant toute coupure/);
  assert.equal(new Set(Object.values(log18).map(l=>l.title)).size,4);
