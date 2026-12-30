@@ -18,7 +18,7 @@ def pose(p,niv):
     """point à la fraction niv entre le cuir chevelu et l'enveloppe"""
     c,d,r0=rayon(p,crane);_,_,r1=rayon(p,enveloppe);r=r0+2+np.maximum(r1-r0-2,3)*niv;return c+d*r[:,None],d
 def limite(q,al,court=0.):
-    a=np.degrees(np.arctan2(np.abs(q[:,0]),-(q[:,2]-965)));y=np.interp(a,[0,16,30,44,54,62,69,75,80,96,106,118,140,180],[318,336,352,366,392,414,402,352,334,328,346,444,490,498])
+    a=np.degrees(np.arctan2(np.abs(q[:,0]),-(q[:,2]-965)));y=np.interp(a,[0,16,30,44,54,62,69,75,80,96,106,118,140,180],[318,336,352,366,392,412,406,366,346,340,356,440,490,498])
     raie=np.exp(-((q[:,0]-26)/16)**2)*(q[:,2]<870);return y-raie*46+al*np.where(a>100,6,15)-court*np.where(a<58,1.,np.where(a>100,.8,.35))
 def champ(q,n,x0):
     v=q-EPI;v=v-n*(v*n).sum(1,keepdims=True);v/=np.maximum(np.linalg.norm(v,axis=1,keepdims=True),1e-6);b=np.array([0,1.,0])-n*n[:,1:2];k=ss(150,300,q[:,1])[:,None];w=v*(1-.35*k)+b*(.25+1.25*k)
@@ -48,11 +48,12 @@ def meches(gr=5):
         for k in range(SEG+1):
             u=k/SEG;f=nv*(rac+(1-rac)*ss(0,.34,u))*(1-.10*ss(.6,1,u))+ec*ss(.55,1,u)**1.4;P[:,k],d=pose(p,f);R[:,k]=d;w=sens(P[:,k],d,x0);w+=np.cross(d,w)*dev[:,None];w-=d*(w*d).sum(1,keepdims=True);w/=np.maximum(np.linalg.norm(w,axis=1,keepdims=True),1e-6);t=w if t is None else t*.4+w*.6;t/=np.maximum(np.linalg.norm(t,axis=1,keepdims=True),1e-6);ds=lo/SEG;r=np.clip((limite(P[:,k],al,ct)-P[:,k,1])/np.maximum(t[:,1]*ds*max(SEG-k,1),1e-3),.10,1);r=np.where(t[:,1]>.05,r,1);p=P[:,k]+t*(ds*r)[:,None]
         for _ in range(3):P[:,1:-1]=.25*P[:,:-2]+.5*P[:,1:-1]+.25*P[:,2:]
+        lg=np.linalg.norm(np.diff(P,axis=1),axis=2).sum(1);az=np.degrees(np.arctan2(np.abs(P[:,-1,0]),965-P[:,-1,2]));gd=(lg>np.maximum(26,la*.9))|(az<56);P,R,al,x0,q,lo=[a[gd] for a in(P,R,al,x0,q,lo)];n=len(P)   # mèches écrasées contre l'oreille retirées
         for s in range(sous):
             of=g.normal(0,1,(n,2));u=np.linspace(0,1,SEG+1)[None,:,None];tg=np.gradient(P,axis=1);tg/=np.maximum(np.linalg.norm(tg,axis=2,keepdims=True),1e-6);bi=np.cross(R,tg);bi/=np.maximum(np.linalg.norm(bi,axis=2,keepdims=True),1e-6);nr=np.cross(tg,bi);X=P+(bi*(of[:,:1,None]*5+of[:,1:2,None]*9*(u-.4)) if sous>1 else 0)
             w=(la*g.uniform(.75,1.2,n))[:,None,None]*np.interp(u,[0,.12,.38,.62,.82,1],[.75,.98,1,.72,.38,.02]);e=np.minimum(w*.20,4.2);c=np.stack([X+bi*w*.5,X+nr*e,X-bi*w*.5],2);ns=np.stack([bi*.6+nr*.6,nr,-bi*.6+nr*.6],2);ns=ns*.7+R[:,:,None]*.5
             pm=c.reshape(-1,3);uv=uvph(pm);vis=vu(P[:,SEG//2],R[:,SEG//2])>.22;mi=lit(K,uvph(P[:,SEG//2]))>.5;ph=vis&mi&(P[:,SEG//2,1]<470);col=g.integers(0,8,n)
-            st=np.stack([np.broadcast_to((col[:,None,None]+np.array([.06,.5,.94]))/8,(n,SEG+1,3)),np.broadcast_to(np.linspace(.02,.98,SEG+1)[None,:,None],(n,SEG+1,3))],-1).reshape(-1,2);fl=np.repeat(ph,(SEG+1)*3);U.append(np.where(fl[:,None],np.clip(uv,[H.PH[0]+3,H.PH[1]+3],[H.PH[0]+H.PH[2]-4,H.PH[1]+H.PH[3]-4]),st));F.append(fl);V.append(pm);N.append(ns.reshape(-1,3))
+            st=np.stack([np.broadcast_to((col[:,None,None]+np.array([.06,.5,.94]))/8,(n,SEG+1,3)),np.broadcast_to(np.linspace(.66 if niv in(.42,.80,.98) else .02,.98,SEG+1)[None,:,None],(n,SEG+1,3))],-1).reshape(-1,2);fl=np.repeat(ph,(SEG+1)*3);U.append(np.where(fl[:,None],np.clip(uv,[H.PH[0]+3,H.PH[1]+3],[H.PH[0]+H.PH[2]-4,H.PH[1]+H.PH[3]-4]),st));F.append(fl);V.append(pm);N.append(ns.reshape(-1,3))
             j=(np.arange(SEG)[:,None]*3+np.arange(2)).ravel();j2=j+1;t0=np.concatenate([np.stack([j,j+3,j2+3],1),np.stack([j,j2+3,j2],1)]);T.append((t0[None]+np.arange(n)[:,None,None]*(SEG+1)*3).reshape(-1,3)+b);b+=len(pm)
     V,N,T,U,F=np.concatenate(V),np.concatenate(N),np.concatenate(T),np.concatenate(U),np.concatenate(F);N/=np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-9)
     f=np.cross(V[T[:,1]]-V[T[:,0]],V[T[:,2]]-V[T[:,0]]);T=T[:,::-1] if (f*N[T].mean(1)).sum()<0 else T

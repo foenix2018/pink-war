@@ -61,7 +61,11 @@ ajoute('Skin',x,G_['0|Peau|n'],G_['0|Peau|uv'],G_['0|Peau|t'],wS,T_['Skin|m'])
 for k in sorted({k.rsplit('|',1)[0] for k in G_.files},key=lambda s:int(s.split('|')[0]))[1:]:
     mt=k.split('|')[1];x=G_[k+'|v'];w=nul(len(x))
     if mt in('Cheveux','Meches'):H.poids_cheveux(h2b(x),w,I)
-    elif mt=='Peau' and x[:,1].max()>520:H.poids_cou(h2b(x),w,I)
+    elif mt=='Peau' and x[:,1].max()>520:
+        H.poids_cou(h2b(x),w,I)
+        if nom=='lylu':   # le dessous du menton suit la tête et la bouche comme la peau voisine
+            from scipy.spatial import cKDTree
+            iu=np.unique(G_['0|Peau|t']);d_,k_=cKDTree(T_['Skin|x'][iu]).query(x);q_=(1-ss(0,30,d_))[:,None];w=w*(1-q_)+wS[iu[k_]]*q_;ajoute('Skin',x,G_[k+'|n'],G_[k+'|uv'],G_[k+'|t'],w,T_['Skin|m'][:,iu[k_]]*(1-ss(0,46,d_))[None,:,None]);continue
     else:w[:,I['Head']]=1
     ajoute('Hair' if mt in('Cheveux','Meches') else 'Skin',x,G_[k+'|n'],G_[k+'|uv'],G_[k+'|t'],w)
 def nrm(x,t):

@@ -10,8 +10,8 @@ export const POSTURE=Object.freeze([
  ['LeftShoulder','y',5],['RightShoulder','y',-5],['LeftShoulder','z',-2],['RightShoulder','z',2]
 ]);
 const PROFILES=Object.freeze({
- idle:{lumbar:-3,thorax:2,neck:8,shoulder:1},
- walk:{lumbar:-1,thorax:5,neck:13,shoulder:1},
+ idle:{lumbar:-3,thorax:2,neck:14,shoulder:1},
+ walk:{lumbar:-1,thorax:5,neck:16,shoulder:1},
  run:{lumbar:null,thorax:22,neck:30,shoulder:.65}
 });
 export function postureWeight(clip,{moving=false,sprint=false}={}){

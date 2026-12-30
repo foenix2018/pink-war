@@ -2,7 +2,7 @@ import {capRefugeGltfImages} from './refuge-civil-textures.js';
 import {TREADMILL_SPEED} from './hideout-fitness.js';
 import {createAthleticShape} from './hero-athletic-shape.js?v=makehuman-reference';
 import {createLyluCivilShape,hasLyluCivilGarments} from './lylu-civil-fit.js?v=planche-1';
-import {createCivilPosture,postureWeight} from './lylu-civil-posture.js?v=lylu-upright-2';
+import {createCivilPosture,postureWeight} from './lylu-civil-posture.js?v=lylu-upright-3';
 import {createBackRack} from './hero-gear.js';
 import * as T from './vendor/three.webgpu.min.js';
 import {createCivilRetarget} from './lylu-civil-retarget.js';

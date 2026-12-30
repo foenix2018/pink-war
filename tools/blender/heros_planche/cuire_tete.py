@@ -4,12 +4,14 @@ sys.path.insert(0,'.');sys.path.insert(0,'../lylu_visage')
 from vol import *;from isl import islands
 from scipy.interpolate import PchipInterpolator
 nom=sys.argv[1];H=importlib.import_module(nom+'_tete');D=np.load(nom+'-tete.npz');Z=2048
-x,t,uv=D['Skin|x'],D['Skin|t'],D['Skin|uv'].astype(float);N=np.zeros_like(x);n=np.cross(x[t[:,1]]-x[t[:,0]],x[t[:,2]]-x[t[:,0]])
+x,t,uv=D['Skin|x'],D['Skin|t'],D['Skin|uv'].astype(float);t0_=t
+if 'garde' in D.files:t=t[D['garde']]
+N=np.zeros_like(x);n=np.cross(x[t[:,1]]-x[t[:,0]],x[t[:,2]]-x[t[:,0]])
 _,iv=np.unique(x.round(2),axis=0,return_inverse=True);S=np.zeros((iv.max()+1,3))
 for k in range(3):np.add.at(S,iv[t[:,k]],n)
 N=S[iv];N/=np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-9)
 if (N*(x-[0,350,960])).sum(1).mean()<0:N=-N;t=t[:,::-1]
-g=islands(uv,t);nu=np.zeros_like(uv);ids=sorted(np.unique(g),key=lambda i:-(g==i).sum())
+g=islands(uv,t0_);nu=np.zeros_like(uv);ids=sorted(np.unique(g),key=lambda i:-(g==i).sum())
 def place(m,x0,y0,w,h):
     a,b=uv[m].min(0),uv[m].max(0);nu[m]=(uv[m]-a)/np.maximum(b-a,1e-6)*[w,h]+[x0,y0]
 def etire(m,x0,y0,w,h,fx,fy):
@@ -23,15 +25,19 @@ for _ in range(40):
 # ombrage du visage adouci (lumière diffusée par la peau) ; nez et lèvres gardent plus de relief
 from vol import ss
 xa=np.abs(x[:,0]);md_=(1-ss(925,960,x[:,2]))*ss(262,290,x[:,1])*(1-ss(535,560,x[:,1]))*.72;nz_=(1-ss(26,40,xa))*ss(360,380,x[:,1])*(1-ss(425,440,x[:,1]));lv_=np.exp(-(xa/50)**4-((x[:,1]-468)/20)**4);md_=md_*(1-.45*nz_)*(1-.4*lv_);Ns=Ns[wi];Ns/=np.maximum(np.linalg.norm(Ns,axis=1,keepdims=True),1e-9);N=N*(1-md_[:,None])+Ns*md_[:,None];N/=np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-9)
-nq=(x[t][:,:,1].max(1)>H.COUPE_COU) if hasattr(H,'COUPE_COU') else (x[t][:,:,1].min(1)>547)&(x[t][:,:,2].max(1)>965);print('nuque retirée',nq.sum());t=t[~nq];P=[('Peau',x,N,t,nu/Z)]
+nq=np.zeros(len(t),bool) if 'garde' in D.files else (x[t][:,:,1].min(1)>547)&(x[t][:,:,2].max(1)>965);print('nuque retirée',nq.sum());t=t[~nq];P=[('Peau',x,N,t,nu/Z)]
 # gorge : prolonge le cou sous le t-shirt
 def nappe(fn,nu_,nv,box):
     a,b=np.meshgrid(np.linspace(0,1,nu_),np.linspace(0,1,nv),indexing='ij');v=fn(a.ravel(),b.ravel());i=(np.arange(nu_-1)[:,None]*nv+np.arange(nv-1)).ravel();T=np.concatenate([np.stack([i,i+nv,i+nv+1],1),np.stack([i,i+nv+1,i+1],1)])
     n=np.cross(v[T[:,1]]-v[T[:,0]],v[T[:,2]]-v[T[:,0]]);N=np.zeros_like(v);[np.add.at(N,T[:,k],n) for k in range(3)];N/=np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-9);return v,N,T,np.stack([(box[0]+a.ravel()*box[2])/Z,(box[1]+b.ravel()*box[3])/Z],1)
-X0=H.LARG+40;W=2028-X0;v,n_,T,u=nappe(H.gorge,26,12,(X0,530,W,170));
+X0=H.LARG+40;W=2028-X0;v,n_,T,u=nappe(H.gorge,*((97,19) if nom=='lylu' else (26,12)),(X0,530,W,170));
 if ((n_[:,::2]*(v-v.mean(0))[:,::2]).sum(1).mean()<0 if nom=='lylu' else n_[:,2].mean()>0):n_=-n_;T=T[:,::-1]
 if hasattr(H,'normales_cou'):
     n_=H.normales_cou(v);nc=H.normales_cou(x);w_=np.maximum(ss(530,543,x[:,1]),H.raccord_cou(x) if hasattr(H,'raccord_cou') else 0)[:,None];N_=N*(1-w_)+nc*w_;N_/=np.maximum(np.linalg.norm(N_,axis=1,keepdims=True),1e-9);P[0]=(P[0][0],x,N_,P[0][3],P[0][4])
+if nom=='lylu':   # ombrage continu de part et d'autre de l'arête
+    from scipy.spatial import cKDTree
+    Tb=T[(T%19>0).all(1)];n2=np.cross(v[Tb[:,1]]-v[Tb[:,0]],v[Tb[:,2]]-v[Tb[:,0]]);n3=np.zeros_like(v);[np.add.at(n3,Tb[:,k],n2) for k in range(3)];n3[::19]=n3[1::19];n3/=np.maximum(np.linalg.norm(n3,axis=1,keepdims=True),1e-9);n_=n3*np.sign((n3*n_).sum(1).mean())
+    iu=np.unique(P[0][3]);d_,k_=cKDTree(x[iu]).query(v);w_=(1-ss(0,9,d_))[:,None];n_[0:19]=n_[-19:]=(n_[0:19]+n_[-19:])/2;xb,nb=v[1::19],n_[2::19].copy();db,kb=cKDTree(xb).query(x[iu]);mi=P[0][2][iu]*.62+nb[kb]*.38;mi/=np.linalg.norm(mi,axis=1,keepdims=True);wb=(1-ss(0,7,db))[:,None];P[0][2][iu]=P[0][2][iu]*(1-wb)+mi*wb;P[0][2][iu]/=np.linalg.norm(P[0][2][iu],axis=1,keepdims=True);n_=n_*(1-w_)+P[0][2][iu[k_]]*w_;n_/=np.linalg.norm(n_,axis=1,keepdims=True)
 P.append(('Peau',v,n_,T,u))
 for i,(v,n_,T,u) in enumerate(H.fond_oreille(D)):P.append(('Peau',v,n_,T,(u*[60,60]+[X0+380+i*70,440])/Z))
 if 'Coins|x' in D.files:

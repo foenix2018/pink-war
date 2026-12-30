@@ -13,8 +13,8 @@ def profil(y):return float(np.interp(y,np.arange(len(_f)),_f))
 OVALE=[(121,404),(119,420),(116,436),(111.5,450),(104.5,464),(96,477),(85.5,490),(73,502),(60,511),(46,518),(30,524),(14,527.5),(0,528)];COUPE=(1068,545)
 OR=28.5;BOUCHE=466.4;OZ=802.5
 crane=Loft([(150,-20,20,930,1010),(154,-52,52,893,1050),(162,-78,78,870,1078),(174,-98,98,848,1096),(192,-114,114,828,1110),(212,-125,125,812,1120),(238,-133,133,801,1128),(265,-137,137,795,1132),(295,-137,137,794,1133),(330,-134,134,796,1130),(365,-129,129,800,1123),(400,-122,122,806,1112),(430,-114,114,815,1098),(460,-106,106,824,1085),(490,-101,101,840,1078),(510,-100,100,850,1076)],n=2.15,cap=3)
-cou=Loft([(430,-106,106,856,1088),(470,-101,101,866,1080),(500,-100,100,870,1078),(530,-99,99,872,1080),(560,-99,99,877,1085),(588,-103,103,888,1090),(606,-117,117,893,1093),(624,-131,131,896,1096),(650,-143,143,898,1102),(690,-150,150,890,1110),(720,-175,175,880,1118)],n=2.2)
-HL=PI([700,790,806,830,862,884,900,922,938,952,985,1012,1030,1050,1070,1200],[150,214,222,238,268,322,372,404,398,358,350,366,446,480,496,500])
+cou=Loft([(430,-106,106,856,1088),(470,-101,101,866,1080),(500,-100,100,870,1078),(530,-99,99,872,1080),(556,-101,101,877,1084),(572,-107,107,883,1088),(588,-119,119,888,1090),(606,-133,133,893,1093),(624,-145,145,896,1096),(650,-162,162,898,1102),(690,-170,170,890,1110),(720,-175,175,880,1118)],n=2.2)
+HL=PI([700,790,806,830,862,884,900,922,938,952,985,1012,1030,1050,1070,1200],[172,240,247,256,274,322,372,404,398,358,350,366,446,480,496,500])
 def poids_crane(p,p0):
     y=HL(np.clip(p[:,2],700,1200))-p[:,1];w=ss(-10,56,y);ear=ss(118,129,np.abs(p[:,0]))*(p[:,1]>336)*(p[:,1]<450)*(p[:,2]>948)*(p[:,2]<1028);return w*(1-ear),np.c_[np.zeros(len(p)),np.clip(p[:,1],270,430),np.full(len(p),970.)]
 poids_cou=GT.poids_cou
@@ -50,12 +50,17 @@ def trapeze(phi,y,zc,R):
     import lylu as L
     KT=1/KF;yb=Wi(y)*KT+79.04-350.5*KT;ok=np.full(len(y),True);best=R.copy();sx,cz_=np.sin(phi),np.cos(phi)
     for r in np.arange(60,230,1.5):
-        X,Z=r*sx*KT,(zc-r*cz_-802.5)*KT+955.7;d=L.tee_plein(X,yb,Z);ok&=(d<-3.5)|(r<R*.8);best=np.where(ok,r,best)
-    Z=(zc-best*cz_-802.5)*KT+955.7;w=ss(-7.,1.5,-L.col(yb,Z));return (best-R)*w*(best>R*.8)
+        X,Z=r*sx*KT,(zc-r*cz_-802.5)*KT+955.7;d=L.tee_plein(X,yb,Z);ok&=(d<-3.5)|(r<R*.6);best=np.where(ok,r,best)
+    Z=(zc-best*cz_-802.5)*KT+955.7;w=ss(-15.,-3.,-L.col(yb,Z));R0=R;R=R-np.maximum(R-np.maximum(best,R*.62),0)*ss(-2.,2.,-L.col(yb,Z));return (best-R)*ss(-5.,1.5,-L.col(yb,Z))*(best>R*.8)+R-R0   # jamais au travers du col
 def anneau(a,y,k=1.):
     th=np.pi*(-1.+2*a);x0,x1,zf,zb=[f(y) for f in cou.f];n=2.2;c,s=np.sin(th),np.cos(th);q=(np.abs(c)**n+np.abs(s)**n)**(-1/n);A,B=(x1-x0)/2*c*q,(zb-zf)/2*s*q;r=np.hypot(A,B);phi=np.arctan2(A,B);R=r+relief_cou(phi,y);R=R+trapeze(phi,y,(zf+zb)/2,R);k=k*R/r;return np.stack([(x0+x1)/2+A*k,y,(zf+zb)/2-B*k],1)
 COUPE_COU=556
-def gorge(a,b):return anneau(a,534+b*138,.988+.016*ss(0,.11,b))
+_c=[]
+def COU_():
+    import machoire
+    if not _c:_c.append(machoire.Cou(__import__(__name__)))
+    return _c[0]
+def gorge(a,b):return COU_().gorge(a,b)
 def pose_cou(U):
     """bas du cou : exactement la section relevée, pour un raccord invisible avec la gorge"""
     y=U[:,1];x0,x1,zf,zb=[f(np.clip(y,430,720)) for f in cou.f];cz=(zf+zb)/2;dx,dz=U[:,0]/((x1-x0)/2),(U[:,2]-cz)/((zb-zf)/2);r=(np.abs(dx)**2.2+np.abs(dz)**2.2)**(1/2.2);w=ss(524,541,y)*1.;rr=np.hypot(U[:,0],U[:,2]-cz);phi=np.arctan2(U[:,0],cz-U[:,2]);k=1+(1/np.maximum(r,.2)*(1+relief_cou(phi,y)*r/np.maximum(rr,1))-1)*w;return np.c_[U[:,0]*k,y,cz+(U[:,2]-cz)*k]
@@ -70,11 +75,11 @@ def oreille2(U,W_,n0,src,ar):
         s_=np.zeros_like(P);n_=np.zeros(nw);[(np.add.at(s_,ar[:,i],P[ar[:,j]]),np.add.at(n_,ar[:,i],1)) for i,j in((0,1),(1,0))];f_=np.where(o,.16,.5)*(d<2.4);P=P+(s_/np.maximum(n_,1)[:,None]-P)*f_[:,None]
     ax=np.abs(P[:,0]);dy=P[:,1]+2728;dz=P[:,2]+72;h=np.clip(ax-126,0,None);V=np.c_[125+(ax-126)*1.0+h*.28,394+dy*1.0,986+dz*1.24+dy*.05];an=(d>1.35)&(d<1.8);V[:,0]+=np.median((np.abs(U[:,0])-V[:,0])[an])*1.;print('oreille : décalage',np.median((np.abs(U[:,0])-V[:,0])[an]).round(2),'max',V[d<1,0].max().round(1))
     w=(1-ss(1.05,2.6,d))[:,None];V[:,0]*=np.sign(U[:,0]);return U*(1-w)+V*w
-def normales_cou(p):
+def _normales_cou(p):
     """normales de la surface théorique du cou : identiques de part et d'autre du raccord"""
     from scipy.spatial import cKDTree
     a,y=np.meshgrid(np.arange(240)/240,np.linspace(505,672,70),indexing='ij');q=anneau(a.ravel(),y.ravel()).reshape(240,70,3);da=np.roll(q,-1,0)-np.roll(q,1,0);dy=np.gradient(q,axis=1);n=np.cross(da,dy);n/=np.linalg.norm(n,axis=-1,keepdims=True);c=q.mean(0,keepdims=True);n*=np.sign((n*(q-c))[...,::2].sum(-1,keepdims=True));d,i=cKDTree(q.reshape(-1,3)).query(p,k=4);w=1/(d+.3);m=(n.reshape(-1,3)[i]*w[...,None]).sum(1);return m/np.linalg.norm(m,axis=1,keepdims=True)
-def raccord_cou(p):
+def _raccord_cou(p):
     """0 loin du cou, 1 au contact : fond les ombres du dessous du menton dans la gorge"""
     from scipy.spatial import cKDTree
     a,y=np.meshgrid(np.arange(240)/240,np.linspace(515,600,50),indexing='ij');d,_=cKDTree(anneau(a.ravel(),y.ravel())).query(p);return (1-ss(1.5,24,d))*ss(500,518,p[:,1])
@@ -120,14 +125,18 @@ def couleur(m,p,n,V,s):
     x,y,z=p.T
     if m=='Coin':return np.tile(lin1([84,92,142]),(len(p),1)),np.full(len(p),.35)
     T=lin1(V['T']);ax=np.abs(x);uq=PROJ(V['cam'],V['C0'],np.c_[ax,y,z]);o=s(V['Q'],uq[:,0],uq[:,1]);sa,ca=np.sin(V['cam'][0]),np.cos(V['cam'][0]);dq=np.sign(x)*n[:,0]*sa-n[:,2]*ca;ore=(z>947)&(z<1026)&(ax>112)&(y>336)&(y<452)
-    w=ss(.12,.45,dq)*(1-ss(985,1030,z));w=np.where(ore,ss(-.05,.25,dq+.3),w)*(1-ss(560,585,y));w=np.where((y>505)&(z>900),w*ss(.3,.6,dq),w)*(1-ss(520,532,y));w=w*(1-ss(.30,.62,n[:,1])*(y>470));w=w*(1-ss(486,506,y)*ss(44,66,ax)*(ax<112))*(1-ss(478,496,y)*ss(62,80,ax));w=w[:,None];g_=np.random.default_rng(1).normal(0,1,len(p))[:,None];Tn=T*(1+.035*np.sin(x*.05+2)*np.sin(y*.06)+.018*g_[:,0])[:,None]*(1-.16*ss(.35,.9,n[:,1])*(y>480)*(y<560))[:,None];om=(1-ss(545,612,y))*ss(512,530,y)*(1-ss(985,1050,z))*ss(845,880,z);Tn=Tn*(.80+.10*ss(570,650,y)-.24*om*ss(536,552,y))[:,None];o=o*w+Tn*(1-w)
+    w=ss(.12,.45,dq)*(1-ss(985,1030,z));w=np.where(ore,ss(-.05,.25,dq+.3),w)*(1-ss(560,585,y));w=w*(1-ss(520,532,y)) if 0 else w
+    f=np.degrees(np.arctan2(x,977-z));r0_,y0_=COU_().arete(f);e=y0_-y;sous=e<.6;av=1-ss(38,88,np.abs(f))   # e : hauteur au-dessus de l'arête de la mâchoire
+    w=np.where(ore,w,w*ss(2,13,e+4*(1-av)));w=np.where(sous,0,w)[:,None];g_=np.random.default_rng(1).normal(0,1,len(p))[:,None];Tn=T*(1+.035*np.sin(x*.05+2)*np.sin(y*.06)+.018*g_[:,0])[:,None]
+    d_=np.clip(-e,0,None);occ=1-.17*av*ss(0,12,d_)*(1-ss(26,92,d_))-.10*(1-ss(0,40,e))*(e>0)*av-.08*sous*av*ss(0,12,d_);Tn=Tn*occ[:,None];o=o*w+Tn*(1-w)
     # joues : traits du bas du visage gardés, front uni ; ligne des cils
     from scipy.interpolate import PchipInterpolator as P_
     hx,hy=np.array(OEIL_HAUT).T;bx,by=np.array(OEIL_BAS).T;a=np.clip(ax,hx[0],hx[-1]);du=P_(hx,hy)(a)-y;dl=y-P_(bx,by)(a);zo=(z<880)*(ax>hx[0]-1.5)*(ax<hx[-1]+3);ep=1.2+1.5*ss(42,76,ax)
     wl=(zo*(dl<-1.)*ss(-9,-7,du)*(1-ss(ep*.55,ep*1.25,du))*(.62+.36*ss(34,44,ax)))[:,None];wb=(zo*ss(-5,-3.5,dl)*(1-ss(.2,1.1,dl))*(du<-3))[:,None]*.55;o=o*(1-wb)+lin1([104,120,176])*wb;o=o*(1-wl)+lin1([18,20,28])*wl
+    lf=np.exp(-((y-467.4-2.6*(ax/50)**2)/2.1)**2)*(1-ss(46,56,ax))*(z<835);o=o*(1-.62*lf)[:,None]   # ligne de contact des lèvres
     # cuir chevelu sombre sous les mèches
-    h=HL(np.clip(z,700,1200))-y;k=ss(3,17,h+4*np.sin(ax*.55)+3*np.sin(z*.6))*(~ore)*ss(.85,1.12,np.where(ax>90,((z-986-(394-y)*.1)/40)**2+((y-394)/57)**2,9.));o=o*(1-k[:,None])+lin1([14,13,15])*k[:,None]
-    r=.58-.05*ss(.62,.9,-n[:,2])*(y<430);lev=((x/48)**2+((y-468)/17)**2<1);r=np.where(lev,.44,r);r=np.where(np.maximum(wl,wb)[:,0]>.25,.9,r);r=np.where(k>.5,1.,r)
+    h=HL(np.clip(z,700,1200))-y;k=ss(3,17,h+4*np.sin(ax*.55)+3*np.sin(z*.6))*ss(.85,1.1,np.where(ax>90,((z-986-(394-y)*.1)/37)**2+((y-396)/52)**2,9.));o=o*(1-k[:,None])+lin1([14,13,15])*k[:,None]
+    r=.58-.05*ss(.62,.9,-n[:,2])*(y<430);lev=((x/48)**2+((y-468)/17)**2<1);r=np.where(lev,.44,r);r=np.where(np.maximum(wl,wb)[:,0]>.25,.9,r);r=r+(.92-r)*np.clip(lf*1.6,0,1);r=np.where(k>.5,1.,r)
     oc=ore&(np.abs(n[:,0])<.35)&(((z-988)/20)**2+((y-392)/24)**2<1);o=np.where(oc[:,None],o*.7,o);return o,r
 def queue(out,rug,M,box,L,Z):
     """photo des mèches (fond remplacé par les mèches voisines) + bandes de fibres pour l'arrière"""
