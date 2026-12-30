@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><script src="./pw-diag.js?v=1"></script><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#120f18">
+<title>Pink Wars · Essai du T-01</title>
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./fracture.css?v=3.76.0">
+<link rel="stylesheet" href="./doto.css?v=notes-20261205">
+<link rel="stylesheet" href="./combat-liquid-glass.css?v=anneaux-munitions-1">
+<link rel="stylesheet" href="./t01-essai.css?v=1">
+<script defer src="./pw-identity.js?v=3.92.0"></script>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;overflow:hidden;background:#120f18;color:#f4eef4;font:15px/1.4 system-ui}
+#world{display:block;width:100vw;height:100dvh;touch-action:none}.en-jeu{touch-action:none;overscroll-behavior:none}
+#load{position:fixed;inset:0;z-index:60;display:grid;place-content:end center;justify-items:center;gap:12px;padding:0 24px max(9vh,env(safe-area-inset-bottom));text-align:center;background:linear-gradient(#0e0b1433 40%,#0e0b14f0),url('./assets/aegis-rd/t01-essai.webp?v=1') center/cover,#120f18}
+#load b{font-size:clamp(24px,4.4vw,46px);letter-spacing:.02em}#load i{display:block;width:min(320px,70vw);height:4px;border-radius:4px;background:#ffffff26;overflow:hidden}#load-bar{display:block;height:100%;width:4%;background:#ff8fc0;transition:width .3s}#load-secours{color:#ffc2dc}
+#voile{position:fixed;inset:0;z-index:50;background:#000;opacity:0;pointer-events:none;transition:opacity .45s}#voile.noir{opacity:1}
+</style></head><body>
+<canvas id="world"></canvas><div id="voile" aria-hidden="true"></div>
+<div id="t01-dit" class="t01-verre" role="status" hidden></div>
+<div id="load"><b>AEGIS T-01</b><i><span id="load-bar"></span></i><span id="load-text" role="status">Chargement du simulateur…</span><a id="load-secours" hidden href="./planque.html">Retour à la planque</a></div>
+<script type="module" src="./t01-essai-play.js?v=1"></script></body></html>

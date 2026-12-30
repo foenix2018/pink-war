@@ -300,12 +300,14 @@ pad(B,343,0,170,87,26,12,5,1.4)
 for x in range(321,370,10):pad(P if x==341 else A,x,0,177,6,17,3,2,.6)
 shaft(A,(320,0,170),(326,0,190),3);pad(B,326,0,192,12,13,10)
 shaft(B,(257,-51,188),(309,-51,208),7)
+part('Volant',(305,-51,206))
 rod(D,[(305-10*sin(t*tau/32),-51+25*cos(t*tau/32),206+22*sin(t*tau/32))for t in range(33)],3.9,8)
 for i in range(3):
     a=i*tau/3-.5*pi
     shaft(A,(305,-51,206),(305-10*sin(a),-51+25*cos(a),206+22*sin(a)),3)
 dial(B,(306,-51,206),0,9,7)
 dial(P,(310,-51,206),0,3,1)
+part('Habitacle')
 
 # Plateau, traverse, prises d'arrimage et feux à double optique.
 part('Plateau')
@@ -406,6 +408,13 @@ for s,m,t,name in [(1,P,V1,'Gaby'),(-1,C,V2,'Cara')]:
 # Socle, tourelle orientable, canon à recul et poignées
 part('Plateau')
 for z,r,d,mat in [(210,58,7,D),(215,54,7,A),(221,48,9,G),(226,45,3,P),(230,44,5,B),(236,38,10,G),(242,33,3,S)]:dial(mat,(659,0,z),2,r,d,32,1.3)
+# Mât de tir, rentré dans le plateau : il élève la tourelle au-dessus de l’arceau quand le poste est occupé.
+part('Mat',(659,0,243))
+shaft(S,(659,0,168),(659,0,243),21,28)
+for z in (172,196,220):dial(B,(659,0,z),2,24,6,28,1)
+for a in range(4):
+    c,d=cos(a*tau/4+.785),sin(a*tau/4+.785)
+    shaft(A,(659+25*c,25*d,166),(659+25*c,25*d,240),2.6,8)
 part('Azimut',(659,0,243))
 dial(B,(659,0,248),2,29,10,24)
 dial(D,(659,0,255),2,21,9,20)
@@ -591,9 +600,10 @@ for label,s in [('G',-1),('D',1)]:
 for name,p in [('Poste_GAB1',(516,105,216)),('Poste_CAR14',(516,-105,216)),('Sortie',(733,0,280))]:anchor(name,p)
 for name in ['Impulsion','Bouclier','Pont','Borne','Portique']:
     parts[name].hide_render=True;parts[name].hide_set(True)
-for child,par in [('Canon','Azimut'),('Sortie','Canon'),('Impulsion','Canon'),('Gaby','Poste_GAB1'),('Cara','Poste_CAR14')]:
+for child,par in [('Mat','Azimut'),('Canon','Azimut'),('Sortie','Canon'),('Impulsion','Canon'),('Gaby','Poste_GAB1'),('Cara','Poste_CAR14')]:
     parent(parts[child],par)
-exec((Path(__file__).parent/'aegis-t01-studio.py').read_text())
+# `--sans-studio` : modèles seuls, sans la mise en scène des images (compatible Blender 5).
+if '--sans-studio' not in sys.argv:exec((Path(__file__).parent/'aegis-t01-studio.py').read_text())
 
 # Les originaux et leurs axes restent dans le .blend. Le GLB de la baie
 # regroupe les pièces statiques par matériau pour réduire les appels GPU.
@@ -622,7 +632,7 @@ for j in range(12):
 for o in objects:
     data=o.data
     attr=data.color_attributes.new(name='AO',type='BYTE_COLOR',domain='POINT')
-    data.color_attributes.active_color=attr
+    data.color_attributes.active_color=attr;teintes=[]
     for v in data.vertices:
         p=o.matrix_world@v.co;n=v.normal.normalized();q=n.to_track_quat('Z','Y')
         org=p+n*.002;total=0
@@ -630,7 +640,8 @@ for o in objects:
             d=tree.ray_cast(org,q@direction,.36)[3]
             if d!=None:total+=1-d/.36
         oc=1-.74*total/len(rays)
-        attr.data[v.index].color=(oc,oc,oc,1)
+        teintes.extend((oc,oc,oc,1))
+    attr.data.foreach_set('color',teintes)
 # Fichiers indépendants : véhicule articulé, puis équipement du banc.
 def export(name,objects):
     bpy.ops.object.select_all(action='DESELECT')
@@ -641,10 +652,12 @@ def export(name,objects):
 bay=['Banc','Impulsion','Bouclier']
 export('AEGIS-T01',[o for o in sc.objects if o.type in ('MESH','EMPTY') and o.name not in bay])
 export('Banc-T01',[sc.objects[n] for n in bay])
+# Véhicule d’essai routier : roues, braquage, tourelle et effets mobiles, sans le pont.
+export('aegis-t01-route',[o for o in sc.objects if o.type in ('MESH','EMPTY') and o.name!='Banc'])
 # En exposition, les quatre roues calées sont consolidées avec la caisse.
 # Les axes de la tourelle et les postes restent actifs.
 bpy.ops.object.select_all(action='DESELECT')
 bpy.context.view_layer.objects.active=sc.objects['Vehicule']
-for o in sc.objects:o.select_set(o.name=='Vehicule' or o.name.startswith('Roue_'))
+for o in sc.objects:o.select_set(o.name in ('Vehicule','Volant') or o.name.startswith('Roue_'))
 bpy.ops.object.join()
-export('aegis-t01',[o for o in sc.objects if o.type in ('MESH','EMPTY') and not o.name.startswith('Direction_')])
+export('aegis-t01',[o for o in sc.objects if o.type in ('MESH','EMPTY') and o.name!='Mat' and not o.name.startswith('Direction_')])

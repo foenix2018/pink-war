@@ -21,7 +21,7 @@ Les pièces ont été dessinées sous Blender 4.3.2 par le script Python du proj
 
 Gaby (GAB-1, rose) protège le véhicule. Cara (CAR-14, bleue) oriente la tourelle. Leurs projections sur le banc laissent intactes les sphères de la campagne, les tenues, les armes et les sauvegardes. Les postes se déconnectent indépendamment entre deux essais.
 
-Un cycle de 5,4 secondes fait jouer trois tirs de contrôle sans dégât dans le refuge. Les cibles se trouvent au fond du banc. Le canon revient au centre et le bouclier se dissipe. Le banc simule aussi trois impacts entrants. Le 4×4 reste calé sur le pont. La conduite et le combat en mission restent à intégrer lorsqu’un niveau les utilisera.
+Un cycle de 5,4 secondes fait jouer trois tirs de contrôle sans dégât dans le refuge. Les cibles se trouvent au fond du banc. Le canon revient au centre et le bouclier se dissipe. Le banc simule aussi trois impacts entrants. Le 4×4 reste calé sur le pont. La conduite et le tir se testent dans le simulateur décrit plus bas. Le combat en mission reste à intégrer lorsqu’un niveau l’utilisera.
 
 | Configuration | Cibles atteintes | Impacts interceptés |
 | --- | --- | --- |
@@ -74,3 +74,14 @@ node --test tests/aegis-t01.test.mjs tests/aegis-rd*.test.mjs
 ```
 
 Le fichier destiné au jeu est `/tmp/atelier/aegis-t01.glb.gz`. Le vérifier dans `dist/assets/aegis-rd/`. Pour le parcours en navigateur, servir `dist` sur le port 4181 et lancer `node tools/verify-aegis-t01.cjs /tmp/controle` avec Chromium et Playwright installés.
+
+## Essai routier : conduite et poste de tir
+
+Accès : pupitre du T-01 (deuxième grotte, zone R&D), boutons **Prendre le volant** ou **Poste de tir**. La page `t01-essai.html` rejoue le relief de l’île du chapitre 19 comme un simulateur : aucun ennemi, aucune conséquence sur la campagne, les tenues ou les sauvegardes. « Retour à la planque » dans la pause ramène devant l’engin.
+
+- **Conduite** (`t01-conduite.js`) : moteur électrique, roues arrière motrices, un seul rapport, récupération d’énergie au lever de pied, antipatinage débrayable, frein à main sur l’essieu arrière, adhérence selon le sol. Valeurs mesurées en test : 0 à 80 km/h en 6 s environ, 119 km/h au maximum, arrêt depuis 50 km/h en 14 m environ. Ce sont des réglages de jeu, pas une fiche technique.
+- **Poste de tir** (`t01-tourelle.js`) : la tourelle monte sur un mât télescopique pour tirer par-dessus l’arceau. Canon à impulsion avec chauffe et blocage, zoom, huit cibles basculantes dont deux mobiles. L’engin peut avancer au pas depuis ce poste.
+- **Gaby (GAB-1)** se verrouille dans le logement droit : bouclier, les chocs entament sa réserve avant la caisse. **Cara (CAR-14)** se verrouille dans le logement gauche : tourelle trois fois plus vive, visée tenue quand la caisse bouge, suivi de la cible proche de l’axe. Chaque sphère s’implante ou se retire en roulant.
+- **Commandes** : ZQSD ou flèches, Espace frein à main, E changement de poste, V vue, G Gaby, C Cara, T antipatinage ; manette R2 accélérer, L2 freiner, stick gauche direction, croix frein à main ; tactile avec manche, accélérateur, frein, frein à main et tir.
+- **Fichiers** : `t01-essai-play.js` (boucle, caméras), `t01-vehicule.js` (montage, suspension, personne à bord), `t01-hud.js`, `t01-sons.js`, `t01-terrain.js`, `t01-plan.js`. Modèles : `tools/build-aegis-t01.py --sans-studio` (véhicule routier avec volant et mât séparés) et `tools/build-t01-essai.py` (cible et plot).
+- **Non fait** : mode casque, dégâts visibles sur la carrosserie, usage en mission. Rien n’a été essayé sur un iPhone, une manette ou un ordinateur physiques.
