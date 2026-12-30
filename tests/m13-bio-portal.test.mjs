@@ -10,7 +10,7 @@ const room=ROOMS.find(r=>r.id==='bio'), z=room.z+room.d/2;
 const materials=()=>Object.fromEntries(['steel','dark','concrete'].map(k=>[k,new T.MeshStandardMaterial()]));
 
 test('BIO-LAB threshold keeps the actual south opening and the original signage',()=>{
- assert.deepEqual(roomThreshold(room,Y).signs.map(s=>s.title),['BIO-LAB / PINK','SORTIE']);
+ assert.deepEqual(roomThreshold(room,Y).signs.map(s=>s.title),['BIO-LAB / B1','SORTIE']);
  assert.equal(START.y,Y);
  for(let x=room.x-3.5;x<=room.x+3.5;x+=.5){
   assert.ok(walkSurfaces(x,z).some(s=>s.height===Y));

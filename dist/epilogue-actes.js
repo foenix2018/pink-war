@@ -4,7 +4,7 @@ import {createHumanActor,loadHumanBody,loadHumanClips,cloneSkinned} from './huma
 import {solveChain} from './hero-posing.js';
 import {GLTFLoader} from './vendor/s19-gltf-loader.js';
 import {createCompanionDockArt,loadAegisDockKit} from './aegis-companion-docks.js?v=blender-v1';
-import {PLANS,camera as cadre,planA,lampes,tram,ACCEPTE,DISJONCTEUR,TRAM_DEPART} from './epilogue-scenario.js';
+import {PLANS,REPART,camera as cadre,planA,lampes,tram,ACCEPTE,DISJONCTEUR,TRAM_DEPART} from './epilogue-scenario.js';
 
 const borne=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),lisse=x=>x*x*(3-2*x),entre=(a,b,t)=>lisse(borne((t-a)/(b-a)));
 const cap=(dx,dz)=>Math.atan2(-dx,-dz);
@@ -193,6 +193,10 @@ export function createEpilogueActes(T,{compact=false,renderer=null,reduced=false
    const s=e.reverbere=new T.PointLight(0xffa552,0,15,1.7);s.position.set(-4.6,5.2,9.4);e.scene.add(s);
   },
   async refuge(e){
+   // sur le berceau vide : le fil rose, le bouton bleu et la montre arrêtée à cinq heures, qui repart
+   const souvenirs=[['watch-0500',[2.268,.300,7.488],[-Math.PI/2,0,-.22],1],['pink-thread',[2.35,.295,7.49],[0,.6,0],1],['blue-button',[2.315,.296,7.532],[-Math.PI/2,0,.4],1]];
+   await Promise.all(souvenirs.map(async([nom,p,r,k])=>{const g=await new GLTFLoader().loadAsync(new URL(`./assets/m00/${nom}.glb`,import.meta.url).href).catch(()=>null);if(!g||detruit)return;const o=g.scene;o.position.set(...p);o.rotation.set(...r);o.scale.setScalar(k);e.scene.add(o);if(nom==='watch-0500')e.aiguille=o.getObjectByName('MINUTE_HAND');}));
+   if(detruit)return;const lampe=new T.PointLight(0xffd9b8,.16,1.2,2);lampe.position.set(2.05,.62,7.72);e.scene.add(lampe);
    const kit=await loadAegisDockKit().catch(()=>null);if(detruit)return;const d=createCompanionDockArt(T,new Map(),{low:compact,dockKit:kit});kit?.dispose?.();e.scene.add(d.root);e.docks=d;
    // les socles veillent encore : une lueur rose, une lueur bleue, rien au-dessus
    for(const [x,c] of [[-2.15,0xff6fa6],[2.15,0x68d4ff]]){const l=new T.PointLight(c,.9,2.6,2);l.position.set(x,.62,7.3);e.scene.add(l);e.vifs.push(l);}
@@ -227,6 +231,8 @@ export function createEpilogueActes(T,{compact=false,renderer=null,reduced=false
    const porteur=acteurs.get(t<27.4?'civ_f07':'civ_m09');if(porteur?.root.visible){porteur.bones.handL.getWorldPosition(main);e.falot.root.position.copy(main);e.falot.root.position.y-=.30;e.lanterne.position.copy(e.falot.root.position);e.lanterne.position.y+=.10;}
   }else if(nom==='refuge'){
    for(const [i,l] of e.vifs.entries())l.intensity=.9*(.72+.28*Math.sin(t*1.15+i*1.9));e.docks.update?.(t,{});
+   // la grande aiguille tremble, puis avance d'une minute : il n'est plus cinq heures
+   if(e.aiguille)e.aiguille.rotation.z=t<REPART-1?0:t<REPART?-.022*Math.abs(Math.sin((t-REPART)*Math.PI*3)):-(Math.PI/30)*entre(REPART,REPART+.10,t);
   }else if(nom==='matin'){
    const p=planA(nom,t).nom,z=p==='tram'?tram(t):0;if(e.tram)e.tram.position.z=z;if(e.attente)e.attente.visible=t<ACCEPTE+.12;if(e.merci)e.merci.visible=t>=ACCEPTE+.12;
    if(p==='tram'){cible[0]=.1-.7*entre(29.4,31.4,t);cible[1]=1.55;cible[2]=borne(-5+z-2.2,-7.2,60);e.cible=cible;}else e.cible=null;

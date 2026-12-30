@@ -50,12 +50,14 @@ test('le catalogue : identifiants uniques, au moins une archive par chapitre, pl
 test('canon : aucune archive avant le chapitre 15 ne dit la parenté des sphères, aucune avant le 6 ne parle de NOX', () => {
   for (const f of RESEARCH_FINDS) {
     const text = [f.title, f.stamp, ...f.lines, f.footer].join(' ');
-    if (f.level < 15) assert.doesNotMatch(text, /sœur|Gabrielle|Carla|GAB-1|CAR-14|Ghjulia|Lisandru/, f.id);
+    // Les messages du répondeur sont les petites elles-mêmes, avant la Chute : elles se nomment, mais rien n'y parle des sphères.
+    if (/-repondeur$/.test(f.id)) assert.doesNotMatch(text, /sphère|GAB-1|CAR-14|matricule|sœur/, f.id);
+    else if (f.level < 15) assert.doesNotMatch(text, /sœur|Gabrielle|Carla|GAB-1|CAR-14|Ghjulia|Lisandru/, f.id);
     if (f.level < 6) assert.doesNotMatch(text, /NOX|NX-1/, f.id);
     assert.doesNotMatch(text, /\b2182\b|vendredi/, f.id + ' : date inventée retirée');
   }
   // Rappel des repères canon du document d'audit.
-  assert.match(researchById('n05-orme-recu').stamp + researchById('n05-orme-recu').lines.join(' '), /17\/11\/2189, 05 h 58/);
+  assert.match(researchById('n05-orme-recu').stamp + researchById('n05-orme-recu').lines.join(' '), /17\/11\/2189, 05 h 02\. Destinataire : VEILLE-4/);
   assert.match(researchById('n10-note-kessler').lines.join(' '), /Je signe/);
 });
 

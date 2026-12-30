@@ -57,11 +57,11 @@ test('the secret of the spheres holds until chapter 15; the parents stay a myste
 
 test('continuity with chapters 01, 04 and 05, the bible’s enemies and the companion skills of mission 7',()=>{
   const m01=read('m01-extension-story.js');assert.match(m01,/VEILLE-4/);assert.match(m01,/Tilleuls/);assert.match(m01,/05 H 58/,'the message of chapter 01');
-  assert.match(M07.logFor('relais-grotte').lines.join(' '),/05 h 51/,'seven minutes before the chapter 01 recording');
+  assert.match(M07.logFor('relais-grotte').lines.join(' '),/14 h 51/,'the afternoon before, while the father was cornered');
   assert.match(M07.logFor('journal').footer,/03 h 40/);assert.match(m01,/03 h 40 — Coupure[\s\S]*Tilleuls ne répond plus/);
   assert.match(read('m04-story.js'),/PROCÉDURE DE RÉCUPÉRATION PRIORITAIRE/);assert.match(M07.linesFor('recuperation','ghju')[0].text,/PROCÉDURE DE RÉCUPÉRATION/);
   assert.match(read('ligne9-story.js'),/Pour Tomas/,'Tomas of the Ligne 9 market note');
   assert.ok(M07.SCRIPT.liaison,'the advanced skills open here');
   assert.match(bible,/N-08\*\*, une unité qui apprend/);assert.match(all('ghju'),/SY-05/);
-  for(const date of ['17 novembre 2189','17/11/2189'])assert.ok(all('ghju').includes(date),date);
+  for(const date of ['17 novembre 2189','16/11/2189'])assert.ok(all('ghju').includes(date),date);
 });

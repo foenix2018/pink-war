@@ -1,3 +1,4 @@
+import {tilleulCollisions} from './m15-tilleul.js';
 import {v103ArchitectureCollisions} from './m15-v103-architecture-spec.js';
 import {n15ClinicalEnabledCollisions} from './m15-clinical-spec.js';
 import {ridge15,ease} from './campaign-massif-sculpt.js?v=cretes-1';
@@ -30,7 +31,7 @@ function buildRocks(){
 export function m15WorldCollisions(options){
  const rocks=m15RockPlan().filter(r=>r.size>=1.30);
  // Both quality profiles render every collidable rock; only small gravel can disappear.
- return [...L.buildCollisions(options),...n15ClinicalEnabledCollisions(),...v103ArchitectureCollisions(),...L.RESEARCH_STATIONS,...L.FIELD_STATIONS,...spaceCollisions(),...galleryCollisions(),...rocks.map(r=>({kind:'rock',x:r.x,z:r.z,y:r.y,hx:r.size*.52,hz:r.size*.48,height:r.h*.88,navPad:.08}))];
+ return [...L.buildCollisions(options),...n15ClinicalEnabledCollisions(),...v103ArchitectureCollisions(),...L.RESEARCH_STATIONS,...L.FIELD_STATIONS,...tilleulCollisions(),...spaceCollisions(),...galleryCollisions(),...rocks.map(r=>({kind:'rock',x:r.x,z:r.z,y:r.y,hx:r.size*.52,hz:r.size*.48,height:r.h*.88,navPad:.08}))];
 }
 const clamp01=v=>Math.min(1,Math.max(0,v));
 const eased=v=>{const t=clamp01(v);return t*t*(3-2*t);};

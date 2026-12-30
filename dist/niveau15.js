@@ -1,3 +1,4 @@
+import {createTilleul} from './m15-tilleul.js';
 import {campaignVoiceSeconds} from './campaign-voice.js?v=1';
 import {requireMissionCycleEntry} from './refuge-mission-entry.js';
 await requireMissionCycleEntry(15);
@@ -212,6 +213,7 @@ function closeDocument(){
  if(!touchControls?.root&&!xr?.active&&running)canvas.requestPointerLock?.().catch?.(()=>{});
 }
 
+let tilleul=null;
 // ---------- World ----------
 function createWorld(profile,surfaceBake=null){
  arrivalPresentation?.dispose();arrivalPresentation=createCampaignArrivalPresentation(T,scene,{renderer,low:low()||navigator.maxTouchPoints>1,getContext:()=>audioCtx,getListener:()=>game?.player,getYaw:()=>yaw,enabled:()=>enableAudio&&running&&!paused});
@@ -219,6 +221,7 @@ function createWorld(profile,surfaceBake=null){
  art.build(m15WorldCollisions());
  if(!postProps){postProps=buildFamilyPost(T,{x:VEILLE_POST.x,y:VEILLE_POST.y,z:VEILLE_POST.z,yaw:VEILLE_POST.yaw});scene.add(postProps.group);}
  if(!nyxLabArt)nyxLabArt=createNyxLabArt(T,scene);
+ if(!tilleul)tilleul=createTilleul(T,scene,{low:low()||profile.phone});
  // Head lamp of the AEGIS helmet: on automatically in the dark, L to force it.
  lamp=new T.SpotLight(0xf4f1e6,0,30,.46,.6,1.15);lamp.position.set(.12,.05,0);lamp.target.position.set(0,-.4,-6);camera.add(lamp);camera.add(lamp.target);
  const sc=document.createElement('canvas');sc.width=1024;sc.height=200;const tex=new T.CanvasTexture(sc);tex.colorSpace=T.SRGBColorSpace;

@@ -11,7 +11,7 @@ test('L’histoire gold master fait foi et la règle est inscrite dans les instr
 });
 
 test('Les textes du jeu suivent les faits du gold master',()=>{
- const mara=lire('dist/signature-story.js');assert.match(mara,/Une seule destination pour les deux : les Tilleuls/);
+ const mara=lire('dist/signature-story.js');assert.match(mara,/C’est lui qui me l’avait demandé, la veille au soir/);
  assert.match(lire('dist/m15-story.js'),/le jour où nous chanterions La Veillée/);
  assert.match(lire('dist/m18-story.js'),/aucune clé n’agit sous la contrainte/);
  assert.doesNotMatch(lire('dist/i3-recit.js'),/personne n’est mort/);

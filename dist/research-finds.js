@@ -240,7 +240,7 @@ export const RESEARCH_FINDS = Object.freeze([
      'Un détail de fiche, noté en rouge : « Ne jamais choisir. »'],
     'Une sangle qui permet de ne pas choisir entre l’arme et la personne.',
     H('ghju', { reloadMul: -0.08 }, 'Recharge −8 % pour GHJU (se cumule).', 'GAB-1 : « C’est exactement ce qu’elle cherchait. Elle ne le dira pas. »')),
-  F('n13-formulaire-volontaire', 13, 'archive', 'Formulaire de « consentement » du BIO-LAB', 'BIO-LAB · salle d’accueil', 'FORMULAIRE TYPE · PROGRAMME PINK · SANS NOM',
+  F('n13-formulaire-volontaire', 13, 'archive', 'Formulaire de « consentement » du BIO-LAB', 'BIO-LAB · salle d’accueil', 'FORMULAIRE TYPE · PROGRAMME CONVERGENCE · SANS NOM',
     ['« Je soussigné, ____________, accepte de participer au programme à titre volontaire. »',
      'Signature du volontaire : vide. Signature du Directoire : tamponnée, datée, identique sur chacun des 112 formulaires.',
      'Dans la marge, quelqu’un a gratté la case « libre de se retirer » jusqu’au papier.'],

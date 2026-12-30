@@ -1,5 +1,6 @@
 // Épilogue « Le Premier Matin » : découpage du film. Module pur (aucun affichage) : durées, plans, caméras, textes et sons.
 // I. la rue avant l'aube · II. les deux berceaux du refuge · III. le toit (m20-first-morning.js) · IV. le matin · titre · les deux pixels.
+export const REPART=17; // la montre de LYLU repart (acte refuge)
 export const RADIO='MARA VOSS · RADIO VESPER';
 const P=(at,fin,nom,de,a,options={})=>Object.freeze({at,fin,nom,de:Object.freeze(de),a:Object.freeze(a),...options});
 // Une prise : œil x,y,z puis point visé x,y,z puis champ vertical en 16/9. `portrait` : autre mouvement pour un téléphone tenu debout.
@@ -14,7 +15,7 @@ export const PLANS=Object.freeze({
  refuge:Object.freeze([
   P(0,7.6,'berceaux',[0,1.46,13.0,0,1.02,7.3,46],[0,1.34,11.3,0,.98,7.3,44],{portrait:[[-1.35,1.40,11.9,-2.10,1.10,7.3,46],[1.35,1.40,11.9,2.10,1.10,7.3,46]]}),
   P(7.6,14.2,'berceau-vide',[-2.75,1.34,10.45,-2.0,.90,7.3,36],[-2.35,1.28,10.05,-1.95,.88,7.3,35]),
-  P(14.2,22.0,'montre',[0,0,0,0,0,0,30],[0,0,0,0,0,0,28])
+  P(14.2,22.0,'montre',[2.255,.485,7.60,2.300,.30,7.500,36],[2.255,.455,7.585,2.290,.30,7.497,34])
  ]),
  matin:Object.freeze([
   P(0,11.4,'automate',[-7.75,1.52,17.55,-10.6,1.22,15.6,38],[-8.25,1.50,17.25,-10.6,1.24,15.65,35]),
@@ -58,7 +59,7 @@ export const TRAM_DEPART=23.9;
 export function tram(t){const u=Math.max(0,t-TRAM_DEPART),a=.62,v=5.4,ta=v/a;return u<ta?.5*a*u*u:.5*a*ta*ta+v*(u-ta);}
 export const SONS=Object.freeze({
  rue:Object.freeze([{at:.3,nom:'vent'},{at:DISJONCTEUR,nom:'levier',pan:-.25},{at:ALLUMAGE,nom:'arc',pan:0},{at:ALLUMAGE+.45,nom:'arc',pan:.2},{at:ALLUMAGE+.92,nom:'arc',pan:-.1},{at:36.6,nom:'vent'}]),
- refuge:Object.freeze([{at:.2,nom:'refuge'},{at:11.6,nom:'porte',pan:.2},...[17,18,19,20,21].map(at=>({at,nom:'tic',pan:0}))]),
+ refuge:Object.freeze([{at:.2,nom:'refuge'},{at:11.6,nom:'porte',pan:.2},...[0,1,2,3,4].map(i=>({at:REPART+i,nom:'tic',pan:0}))]),
  matin:Object.freeze([{at:ACCEPTE,nom:'bouton',pan:-.1},{at:ACCEPTE+.35,nom:'valide',pan:-.1},{at:10.8,nom:'marche',pan:.25},{at:TRAM_DEPART-.5,nom:'tram',pan:.05},{at:25.4,nom:'enfants',pan:-.35},{at:37,nom:'vent'},{at:49.2,nom:'marche',pan:-.1}])
 });
 const lisse=x=>x*x*(3-2*x),borne=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
