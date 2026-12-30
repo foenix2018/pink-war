@@ -3,8 +3,8 @@ import {ASTRA_FINISHES,astraFinish,setAstraFinish} from './astra-colors.js';
 import {installRefugeSpatialBudget} from './refuge-spatial-budget.js?v=79';
 import {createCampaignVoicePlayer} from './campaign-voice.js?v=1';
 import {radioReports,radioCurrent,radioSession,radioNear,RADIO_ROOM,RADIO_NEAR_POINT} from './refuge-radio-life.js?v=26';
-import {loadAegisRD} from './aegis-rd-art.js?v=rd9-t01-c2';
-import {installT01,T01_STATION} from './aegis-t01.js?v=1';
+import {loadAegisRD} from './aegis-rd-art.js?v=rd9-t01-c2-2';
+import {installT01,T01_STATION,T01_ARRIVEE,essaiURL} from './aegis-t01.js?v=2';
 import {RD_STATIONS,RD_AIRLOCK_STATIONS,RD_HANGAR_STATIONS,isRDPortalObstacle,rdLocal} from './aegis-rd-layout.js?v=rd5-z2';
 import {RD_C_OPENING,RD_C_SOLID,isRDCourFurnitureObstacle,rdRefugeIsolated,createRDMainOcclusion} from './aegis-rd-refuge-links.js?v=1';
 import {RD_CUT_BOXES} from './aegis-rd-portal.js';
@@ -515,7 +515,7 @@ async function boot(){
   if(cycleOn()&&Number.isInteger(cycleState?.weapon)&&armoryWeaponAvailable(game,cycleState.weapon)){
    game.hideoutLoadout=missionWeaponSlots(characterId,[cycleState.weapon]);game.player.carriedWeapons=game.hideoutLoadout;game.weaponIndex=cycleState.weapon;
   }
-  const spawn=fromMission?REFUGE_MISSION_ARRIVAL:fromRange?REFUGE_ARRIVAL:art.layout.spawn;cameraYaw=spawn.yaw||0;Object.assign(game.player,{x:spawn.x,z:spawn.z,yaw:cameraYaw,elevation:spawn.elevation||0,hp:profile.health,shield:Math.min(game.shieldCapacity,profile.shield)});game.charges=profile.charges;
+  const spawn=params.get('entrance')==='rd'&&rdArt?.t01&&!fromMission?T01_ARRIVEE:fromMission?REFUGE_MISSION_ARRIVAL:fromRange?REFUGE_ARRIVAL:art.layout.spawn;cameraYaw=spawn.yaw||0;Object.assign(game.player,{x:spawn.x,z:spawn.z,yaw:cameraYaw,elevation:spawn.elevation||0,hp:profile.health,shield:Math.min(game.shieldCapacity,profile.shield)});game.charges=profile.charges;
   nanoFx=createNanoForgeFX(T,{scene,camera:overview,getWeapon:()=>rig?.model.gun});
   resize(graphics);bindWorld();alerteLampes=lampes;lancerAlerte();
   if(!alerte){condamnerEchelle(T,scene);if(posteEchelle)Object.assign(posteEchelle,{name:'Accès au toit',action:'Accès condamné'});}
@@ -971,6 +971,7 @@ function roomStationModel(id){
    'Les pièces équipables et les tenues déverrouillées se préparent au terminal de la salle.'],
   buttons:[{label:'Voir les tenues',onSelect:()=>{if(vr?.active)openVRStation('outfits');else{closePanel();chooseStation('outfits');}}}]};
  if(id===T01_STATION.id&&rdArt?.t01)return rdArt.t01.panel(action=>{
+  if(action==='volant'||action==='tireur')return enterT01(action==='tireur'?'tireur':'pilote');
   if(!rdArt.t01.command(action))return;
   if(action==='test'){
    if(vr?.active)closeVRMenu();else closePanel();
@@ -1431,6 +1432,11 @@ async function travel(door,url,text){
 function enterRange(){
  if(leaving)return;
  saveCurrent();return travel('aegis-range',hideoutRangeURL({characterId,renderer:params.get('renderer'),quality:savedQuality}),'Ouverture du stand de tir…');
+}
+function enterT01(poste){
+ if(leaving)return;
+ const {gaby,cara}=rdArt.t01.snapshot();if(!vr?.active)closePanel();saveCurrent();
+ return travel('rd-t01',essaiURL({characterId,poste,gaby,cara,quality:savedQuality,renderer:params.get('renderer')}),'Simulateur du T-01…');
 }
 function enterNoxLab(){
  if(leaving)return;

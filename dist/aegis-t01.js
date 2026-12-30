@@ -6,6 +6,13 @@ export const T01_STATION=Object.freeze({
  id:'rd-t01',room:'rd-grotte',name:'AEGIS T-01',action:'Essayer le 4×4 sur le banc',
  ...rdPoint(5.26,51.90),radius:1.55,
 });
+/** Place et regard au retour du simulateur : devant le pupitre, tourné vers l'engin. */
+export const T01_ARRIVEE=Object.freeze((()=>{const p=rdPoint(5.26,51.90),v=rdPoint(bayX,bayZ);return {x:p.x,z:p.z,elevation:p.y??0,yaw:Math.atan2(p.x-v.x,p.z-v.z)};})());
+/** Essai routier : poste choisi et sphères connectées au banc. */
+export function essaiURL({characterId,poste='pilote',gaby=false,cara=false,quality=null,renderer=null}){
+ const q=new URLSearchParams({character:characterId==='lylu'?'lylu':'ghju',poste:poste==='tireur'?'tireur':'pilote',gaby:gaby?'1':'0',cara:cara?'1':'0'});
+ if(renderer==='webgl')q.set('renderer','webgl');if(quality)q.set('quality',quality);return './t01-essai.html?'+q;
+}
 function body(id,x,y,z,w,d,h){
  return {id:'rd-t01-'+id,kind:'rd-equipment',...rdPoint(bayX+(x-429)*unit,bayZ-y*unit,rise+z*unit),
   hx:d*unit/2,hz:w*unit/2,height:h*unit,mantle:false,traversalFloor:true};
@@ -78,8 +85,10 @@ export function createT01Bench(root){
   const button=(id,label,sub,active=false)=>({id:'t01-'+id,label,sub,active,disabled:frame.running,onSelect:()=>onCommand(id)});
   return {title:T01_STATION.name,kicker:'AEGIS · BANC D’ESSAI',
    body:['Simulation sur plateforme. Les sphères restent disponibles pour la mission.',
-    frame.running?'Cycle en cours…':frame.shots?'Dernier essai · '+frame.hits+'/3 cibles atteintes · '+frame.blocked+'/3 impacts interceptés.':'La tourelle arrière tire sur trois cibles. Sans assistance, elle reste dans l’axe.'],
-   buttons:[button('gaby','Gaby · Bouclier',state.gaby?'GAB-1 connectée':'Poste libre',state.gaby),
+    frame.running?'Cycle en cours…':frame.shots?'Dernier essai · '+frame.hits+'/3 cibles atteintes · '+frame.blocked+'/3 impacts interceptés.':'Prends le volant ou le poste de tir dans le simulateur. Gaby et Cara y gardent la place choisie ici.'],
+   buttons:[button('volant','Prendre le volant','Simulateur · propulsion électrique'),
+    button('tireur','Poste de tir','Simulateur · tourelle sur cibles'),
+    button('gaby','Gaby · Bouclier',state.gaby?'GAB-1 connectée':'Poste libre',state.gaby),
     button('cara','Cara · Aide à la visée',state.cara?'CAR-14 connectée':'Poste libre',state.cara),
     button('test','Lancer le tir d’essai','Trois tirs simulés · 5,4 s')]};
  }

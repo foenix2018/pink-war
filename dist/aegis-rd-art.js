@@ -1,5 +1,5 @@
 import {RD_C_DOOR} from './aegis-rd-refuge-links.js?v=1';
-import {loadT01} from './aegis-t01.js?v=1';
+import {loadT01} from './aegis-t01.js?v=2';
 import {createRDResearch} from './aegis-rd-research.js?v=rd-astra-7';
 import {createRDAirlock} from './aegis-rd-airlock.js';
 import {createRDHangar} from './aegis-rd-hangar.js';
