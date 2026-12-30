@@ -608,7 +608,7 @@ Mains justes à cinq doigts, posées sur les choses sans jamais les traverser, c
 ### 19-appel · L’appel
 
 - **À joindre, dans l'ordre :** 19-appel.jpg ; portrait-pere (ton portrait)
-- **Entendu pendant l'image :** « Mara ? C’est moi. J’ai un service à te demander. » (PÈRE) Je ne connaissais personne de ce nom. (GHJU, plus tard)
+- **Entendu pendant l'image :** « C’est moi. J’ai un service à te demander. Cette nuit. » (PÈRE) Il parlait tout bas. Je n’ai pas su à qui. (GHJU, plus tard)
 - **À surveiller :** Pas de texte lisible à l'écran.
 
 ```text

@@ -83,11 +83,11 @@ Depuis des mois, leur père observe des anomalies : ORDRE réclame plus d'autori
 
 Quelques semaines plus tôt, il a fait passer à ses quatre enfants ce qu'il appelait un examen de la mémoire : « juste quelques petits tests ». Chacun en repart avec un traceur, sans le savoir. Il n'en a tiré que des **empreintes partielles**, jamais quatre consciences entières. Celle de Carla est instable : il continue les séances avec elle et Gabrielle.
 
-Le soir, Carla a de la fièvre. Les parents doivent l'emmener aux Tilleuls, et Gabrielle refuse de la quitter. Avant de partir, le père passe un appel : « Mara ? C'est moi. J'ai un service à te demander. » Ils confient les deux aînés à leur ami **Tony**, pompier à la **caserne 07**, dont Ferrand dirige le poste, et repartent avec les petites. « Cinq heures, dit la mère. On vient vous chercher à cinq heures. »
+Le soir, Carla a de la fièvre. Les parents doivent l'emmener aux Tilleuls, et Gabrielle refuse de la quitter. Avant de partir, le père passe un appel : « C'est moi. J'ai un service à te demander. Cette nuit. » On ne sait pas à qui il parle ; l'interlude II révélera que c'était Mara. Ils confient les deux aînés à leur ami **Tony**, pompier à la **caserne 07**, dont Ferrand dirige le poste, et repartent avec les petites. « Cinq heures, dit la mère. On vient vous chercher à cinq heures. »
 
 > **À jouer.** On est GHJU. Gabrielle veut montrer une cabane en coussins. On peut refuser, l'objectif dit seulement « rentre dans ta chambre ». Si on accepte, on joue à cache-cache, et elle noue le bracelet. Dans l'ascenseur puis au coucher, c'est le joueur qui donne la quatrième note. La première fois, c'est un jeu.
 >
-> GHJU surprend l'appel à Mara sans savoir qui elle est. Derrière une porte, la mère dit au père : « Plus Carla. Tu avais promis. »
+> GHJU surprend l'appel sans savoir à qui son père parle. Le nom de Mara n'est pas prononcé dans le préquel. Derrière une porte, la mère dit au père : « Plus Carla. Tu avais promis. »
 >
 > À la caserne, on regarde par la vitre l'ambulance des parents partir. Carla, fiévreuse, pose sa main contre la vitre arrière. GHJU, vexée de rester, ne répond pas. **Le joueur ne peut pas répondre non plus** : la commande apparaît une seconde trop tard.
 
@@ -367,7 +367,7 @@ Puis plus rien. La quatrième manque.
 - Supprimés : l'ordre d'ORDRE de séparer les filles, le détour de Mara, le transfert « sans retour », le sort inconnu des parents.
 
 **Mise en conformité du jeu, à réaliser**
-- Préquel : « quelques petits tests », l'appel à Mara, la phrase de la mère, Tony à la caserne et son appel.
+- Préquel : « quelques petits tests », l'appel du père (sans nom entendu), la phrase de la mère, Tony à la caserne et son appel.
 - Prologue et capsules : drone d'ORDRE piraté au lieu d'un drone de maintenance.
 - Niveau 13 : les notes « Sujet 4 » et la marge.
 - Niveau 15 : la pierre sous le tilleul, la porte du bunker, l'hologramme du père, la mère en enregistrement ancien, l'aveu de Tony.

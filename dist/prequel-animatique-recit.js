@@ -26,7 +26,7 @@ export const PLANS=Object.freeze([
  {id:'fievre',d:8,m:[[-.02,0,1.03],[.02,0,1.10]],f:0.52,amb:'nuit',l:[[.6,4.4,'MÈRE','Elle est brûlante. On l’emmène aux Tilleuls.'],[4.8,7.6,'GABRIELLE','Je reste avec elle.']]},
  {id:'porte',d:8,m:[[0,0,1.02],[.01,0,1.18]],f:.5,amb:'nuit',l:[[1,5,'MÈRE','Plus Carla. Tu avais promis.'],[5.6,7.6,'','…']]},
  {id:'ecoute',d:6,m:[[.02,0,1.04],[0,0,1.10]],f:.47,amb:'nuit',l:[[.8,5.4,V,'Je n’ai pas demandé : promis quoi.']]},
- {id:'appel',d:9,m:[[-.02,0,1.10],[.02,0,1.02]],f:.48,amb:'nuit',l:[[.8,5,'PÈRE','Mara ? C’est moi. J’ai un service à te demander.'],[5.4,8.6,V,'Je ne connaissais personne de ce nom.']]},
+ {id:'appel',d:9,m:[[-.02,0,1.10],[.02,0,1.02]],f:.48,amb:'nuit',l:[[.8,5,'PÈRE','C’est moi. J’ai un service à te demander. Cette nuit.'],[5.4,8.6,V,'Il parlait tout bas. Je n’ai pas su à qui.']]},
 
  {id:'facade',d:7.5,ch:3,m:[[-.02,.02,1.12],[.02,0,1.03]],f:0.64,amb:'rue',l:[[1,7,V,'Tony était pompier. L’ami de mes parents. Celui qu’on appelle quand c’est grave.']]},
  {id:'tony',d:7.5,m:[[0,0,1.03],[0,0,1.11]],f:0.58,amb:'piece',l:[[.7,4.4,'TONY','Vous dormez là cette nuit. Demain, petit-déjeuner de pompier.'],[4.8,7.1,'LYLU','C’est quoi ?']]},
