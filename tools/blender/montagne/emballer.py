@@ -54,7 +54,7 @@ for k in range(4):
 # ---- rochers : pieds de paroi, bords du ruisseau et du lac, semis en forêt
 LX,LZ,LY=M['lac'];cand=int(5e5);px=rg.uniform(-630,630,cand);pz=rg.uniform(-710,550,cand);ij=[(pz+720)/2,(px+640)/2];g_=lambda a:map_coordinates(a.astype(float),ij,order=1)
 flou=G((K['roc']>.5).astype(float),5);pied=map_coordinates(flou,[(pz+720)/1.25-.5,(px+640)/1.25-.5],order=1);roc=c('roc',px,pz);pe=PE(px,pz);eP,eR,dc,qq=[g_(M[k]) for k in('eP','eR','dc','q')];rai=np.minimum.reduce([np.hypot(px-a[1],pz-a[2])-a[4] for a in M['aires']])
-w=.050*S_(pied,.12,.45)*(1-S_(pe,.75,1.05))+.05*np.exp(-((eR-4.2)/1.8)**2)+.035*np.exp(-((qq-1.12)/.07)**2)+.0022;w*=(eP>5.5)*(dc>2.5)*(rai>1.5)*(H(px,pz)>-62);ok=rg.random(cand)<w;px,pz=px[ok],pz[ok];ph=pied[ok]
+w=.050*S_(pied,.12,.45)*(1-S_(pe,.75,1.05))+.05*np.exp(-((eR-4.2)/1.8)**2)+.035*np.exp(-((qq-1.12)/.07)**2)+.0022;w*=np.all([np.hypot(px-float(q[0]),pz-float(q[1]))>19 for p in M['pistes'] for q in (p[0],p[-1]) if abs(float(q[1]))>100],0);w*=(eP>5.5)*(dc>2.5)*(rai>1.5)*(H(px,pz)>-62);ok=rg.random(cand)<w;px,pz=px[ok],pz[ok];ph=pied[ok]
 t=np.exp(rg.normal(-.45,.55,len(px)))*(1+1.1*ph);t=np.clip(t,.25,3.6)
 libre=np.ones(len(px),bool);from scipy.spatial import cKDTree
 kt=cKDTree(np.c_[x,z]);dd,_=kt.query(np.c_[px,pz]);libre&=dd>t*.8+.4;px,pz,t=px[libre],pz[libre],t[libre];o=np.argsort(np.floor((pz+720)/32)*40+np.floor((px+640)/32),kind='stable');px,pz,t=px[o],pz[o],t[o]

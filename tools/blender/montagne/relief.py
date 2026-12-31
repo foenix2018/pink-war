@@ -118,10 +118,13 @@ for a,b in(('depart','fourche'),('fourche','sud'),('fourche','ouest'),('ouest','
             n_=np.arange(len(p));v_=np.interp(n_,pres,yy[i_[pres]]);d_=np.abs(n_[:,None]-pres[None]).min(1);w_=1-S_(d_,0,45);y=y*(1-w_)+v_*w_
     e=creuser(p,y,3.6,13);PISTES.append((a,b,p,y,e));pen=np.where(e<3,np.minimum(pen,-.35),pen)
 # dernière passe commune : là où deux lacets se frôlent, chaque chaussée retrouve sa propre altitude
+def largeur(p):
+    """demi-chaussée : 3,4 m en ligne, jusqu'à 8,5 m dans une épingle"""
+    k=np.arange(len(p));c=lambda d:p[np.clip(k+d,0,len(p)-1)];u,v=p-c(-8),c(8)-p;a=np.abs(np.arctan2(u[:,0]*v[:,1]-u[:,1]*v[:,0],(u*v).sum(1)));return 3.4+5.1*g1(np.maximum.reduce([np.roll(S_(a,.7,1.9),q) for q in range(-5,6)]),3)
 def chaussees(t=5.,aires=()):
     global h
     from scipy.spatial import cKDTree
-    p=np.concatenate([p[2] for p in PISTES]);y=np.concatenate([p[3] for p in PISTES]);e,i=cKDTree(p).query(np.stack([X.ravel(),Z.ravel()],1),distance_upper_bound=3.4+t);e=e.reshape(X.shape);i=np.minimum(i,len(p)-1).reshape(X.shape);w=1-S_(e,3.4,3.4+t);w[~np.isfinite(e)]=0
+    p=np.concatenate([p[2] for p in PISTES]);y=np.concatenate([p[3] for p in PISTES]);L_=np.concatenate([largeur(p[2]) for p in PISTES]);e,i=cKDTree(p).query(np.stack([X.ravel(),Z.ravel()],1),distance_upper_bound=16+t);e=e.reshape(X.shape);i=np.minimum(i,len(p)-1).reshape(X.shape);e=e-L_[i];w=1-S_(e,0,t);w[~np.isfinite(e)]=0
     for a_ in aires:w*=S_(np.hypot(X-a_[1],Z-a_[2]),a_[4]-7,a_[4]-1)
     h=h*(1-w)+y[i]*w
 def detendre(it=700):
@@ -137,7 +140,8 @@ def detendre(it=700):
     log('pistes détendues, écart restant',np.abs(x_).max().round(2),'déplacement',np.abs(y-np.concatenate([p[3] for p in PISTES])).max().round(1))
     for q,(a_,b_) in enumerate(zip(n[:-1],n[1:])):PISTES[q]=(*PISTES[q][:3],y[a_:b_],PISTES[q][4])
 detendre();chaussees(9.)
-eP=np.minimum.reduce([p[4] for p in PISTES])
+from scipy.spatial import cKDTree
+_e,_i=cKDTree(np.concatenate([p[2] for p in PISTES])).query(np.stack([X.ravel(),Z.ravel()],1));eP=(_e-np.concatenate([largeur(p[2]) for p in PISTES])[_i]+3.4).reshape(X.shape).clip(0)
 # aires planes : le Shaheen s'y pose (appuis à moins de 40 cm)
 AIRES=[]
 def aire(n,x,z,r0,tal=16,y=None):

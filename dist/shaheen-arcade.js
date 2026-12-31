@@ -1,6 +1,7 @@
 // Déplacement arcade d'un véhicule de fiction dans Pink Wars. Ces unités et
 // collisions appartiennent exclusivement à la carte 3D de la vallée AEGIS.
 import {GRID,HIGH,SUPPORT} from './t01-vallee-data.js?v=bord-1';
+import {massif,auMassif,surfaceMassif,dessusFalaise,PLAFOND} from './montagne-terrain.js?v=1';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,t)=>a+(b-a)*t,ease=k=>k*k*(3-2*k);
 const high=Uint8Array.from(atob(HIGH),c=>c.charCodeAt(0)),low=Uint8Array.from(atob(SUPPORT),c=>c.charCodeAt(0));
 export const SHAHEEN_START=Object.freeze({x:-3.5,z:10.5,yaw:0});
@@ -11,7 +12,7 @@ const support=[[-1.712,-4.448],[1.712,-4.448],[-1.712,3.488],[1.712,3.488]];
 // Footprint uses major visual parts, not a rectangular wall in the sky.
 const footprint=[[0,-6.5],[0,6.45],[-1.9,-4.8],[1.9,-4.8],[-1.9,5.1],[1.9,5.1],[0,0],[-4.3,-3.66],[4.3,-3.66],[-4.3,4.59],[4.3,4.59],[-3.1,-3.66],[3.1,-3.66],[-3.1,4.59],[3.1,4.59]];
 function gridIndex(x,z){const i=Math.floor((x-GRID.x0)/GRID.step),j=Math.floor((z-GRID.z0)/GRID.step);return i<0||j<0||i>=GRID.w||j>=GRID.h?-1:j*GRID.w+i;}
-export function valleySurface(x,z,sol){const k=gridIndex(x,z);return k<0?Infinity:sol(x,z)+Math.max(high[k]*.1,low[k]*.01);}
+export function valleySurface(x,z,sol){if(auMassif(x,z))return surfaceMassif(x,z);if(massif()&&z<GRID.z0+.12)return dessusFalaise(x,z)+.6;const k=gridIndex(x,z);return k<0?Infinity:sol(x,z)+Math.max(high[k]*.1,low[k]*.01);}
 export function monde(e,p){const c=Math.cos(e.yaw),s=Math.sin(e.yaw);return {x:e.x+p.x*c+p.z*s,z:e.z-p.x*s+p.z*c};}
 export function local(e,p){const c=Math.cos(e.yaw),s=Math.sin(e.yaw),dx=p.x-e.x,dz=p.z-e.z;return {x:dx*c-dz*s,z:dx*s+dz*c};}
 export function supportSol(e,terrain){const pts=support.map(([x,z])=>monde(e,{x,z})),ys=pts.map(p=>terrain.solRoulant(p.x,p.z));return {ok:ys.every(Number.isFinite)&&!pts.some(p=>terrain.bloque(p.x,p.z))&&Math.max(...ys)-Math.min(...ys)<.48,y:Math.max(...ys),range:Math.max(...ys)-Math.min(...ys)};}
@@ -28,7 +29,9 @@ export function librePieton(e,p,terrain,r=.27){
  return true;
 }
 export function creerShaheenArcade(terrain,start=SHAHEEN_START){
- const e={...start,y:0,sol:0,vx:0,vz:0,vy:0,rotation:0,phase:'sol',mode:'pied',message:'',pied:{x:0,z:0,y:0,yaw:0,vx:0,vz:0},cabine:{x:0,z:5.7,y:SHAHEEN_FLOOR,yaw:0},ouvrants:Object.fromEntries(SHAHEEN_KEYS.map(k=>[k,0])),cibles:Object.fromEntries(SHAHEEN_KEYS.map(k=>[k,0])),spheres:{gaby:1,cara:1},transition:null,assistance:null,route:null,enchaine:null};
+ const e={...start,y:0,sol:0,vx:0,vz:0,vy:0,rotation:0,phase:'sol',mode:'pied',message:'',pied:{x:0,z:0,y:0,yaw:0,vx:0,vz:0},cabine:{x:0,z:5.7,y:SHAHEEN_FLOOR,yaw:0},ouvrants:Object.fromEntries(SHAHEEN_KEYS.map(k=>[k,0])),cibles:Object.fromEntries(SHAHEEN_KEYS.map(k=>[k,0])),spheres:{gaby:1,cara:1},transition:null,assistance:null,route:null,enchaine:null,allure:0};
+ /** Espace libre devant l'appareil, 0 à 1 : près du sol, des arbres ou d'une paroi il reste lent et précis ; haut et dégagé, il file. */
+ function aisance(){if(!terrain.vaste?.(e.x,e.z))return 0;let c=e.y-gardeSol(e,terrain);for(const t of [.7,1.5,2.5])c=Math.min(c,e.y-terrain.surface(e.x+e.vx*t,e.z+e.vz*t));if(!Number.isFinite(c))return 0;return ease(clamp((c-2.5)/20,0,1));}
  function texte(s){e.message=s;}
  function reinit(){Object.assign(e,start,{phase:'sol',mode:'pied',vx:0,vz:0,vy:0,rotation:0,transition:null,assistance:null,route:null,enchaine:null});for(const k of SHAHEEN_KEYS)e.ouvrants[k]=e.cibles[k]=0;const g=supportSol(e,terrain);e.y=e.sol=Math.max(g.y,gardeSol(e,terrain));const p=monde(e,{x:0,z:SHAHEEN_TIP+1.05});Object.assign(e.pied,p,{y:terrain.solRoulant(p.x,p.z),yaw:e.yaw,vx:0,vz:0});texte('Approche du Shaheen et monte à bord.');}
  reinit();
@@ -144,10 +147,12 @@ export function creerShaheenArcade(terrain,start=SHAHEEN_START){
    }
    // Simple arcade motion/visual interpolation only, with the same map units
    // and scene bounds as the ground simulator. No real-world drone model.
-   const yaw=e.yaw+turn*dt*1.28,n=Math.max(1,Math.hypot(x,z)),f=8/n,vx=(x*Math.cos(yaw)-z*Math.sin(yaw))*f,vz=(-x*Math.sin(yaw)-z*Math.cos(yaw))*f,vy=climb*3.8;
-   const k=1-Math.exp(-dt*7);e.vx=lerp(e.vx,vx,k);e.vz=lerp(e.vz,vz,k);e.vy=lerp(e.vy,vy,k);
-   const target={...e,yaw,x:e.x+e.vx*dt,z:e.z+e.vz*dt,y:clamp(e.y+e.vy*dt,-10,SHAHEEN_DIM.altMax)};
+   const yaw=e.yaw+turn*dt*1.28,n=Math.max(1,Math.hypot(x,z)),a_=aisance(),f=(8+27*(e.allure+=(a_-e.allure)*(1-Math.exp(-dt*(a_>e.allure?.75:3.2)))))/n,vx=(x*Math.cos(yaw)-z*Math.sin(yaw))*f,vz=(-x*Math.sin(yaw)-z*Math.cos(yaw))*f,vy=climb*(3.8+7.5*e.allure);
+   const k=1-Math.exp(-dt*(7-4.6*e.allure));e.vx=lerp(e.vx,vx,k);e.vz=lerp(e.vz,vz,k);e.vy=lerp(e.vy,vy,k);
+   const target={...e,yaw,x:e.x+e.vx*dt,z:e.z+e.vz*dt,y:clamp(e.y+e.vy*dt,terrain.vaste?.(e.x,e.z)?-90:-10,terrain.vaste?.(e.x,e.z)?PLAFOND:SHAHEEN_DIM.altMax)};
    const supportNext=supportSol(target,terrain),floor=gardeSol(target,terrain);
+   // Le versant monte devant : l'appareil l'épouse. Un arbre ou une paroi l'arrête toujours.
+   if(terrain.vaste?.(e.x,e.z)&&Number.isFinite(floor)&&target.y<floor&&climb>=-.05&&floor-target.y<Math.hypot(target.x-e.x,target.z-e.z)*1.5+.04)target.y=floor+.02;
    if(libreVol(target,terrain)){e.x=target.x;e.z=target.z;e.yaw=target.yaw;e.y=target.y;}else{
     // Reject only the conflicting axis or downward motion; no traversal of the visible shore or rocks.
     for(const axis of ['x','z','yaw']){const trial={...e,[axis]:target[axis]};if(libreVol(trial,terrain))e[axis]=target[axis];else{if(axis==='x')e.vx=0;if(axis==='z')e.vz=0;}}

@@ -21,6 +21,7 @@ import {lireGLB,monterVehicule,poserEssai,T01_ROUTE,T01_ESSAI,OEIL,PIVOT,MAT} fr
 import {monterHudT01} from './t01-hud.js?v=bord-1';
 import {createT01Person,t01Outfit} from './t01-personnage.js?v=2-mixamo';
 import {creerSonsT01} from './t01-sons.js?v=2';
+import {massif,chargerMontagne,dansCarte,lieuMassif,MARGE} from './montagne-terrain.js?v=1';
 
 /** Monte le T-01. Sans `hote` : page d'essai autonome. Avec `hote` (sortie-monde.js) : même jeu dans le monde du refuge, avec son moteur, son terrain et son sas. */
 export async function monterJeuT01(hote=null){
@@ -33,9 +34,9 @@ const vallee=params.get('terrain')!=='ile',rawTerrain=hote?hote.terrain:hangarMo
 const terrain=hangarTrip&&!hangarMode?valleeAvecSas(rawTerrain,lock):rawTerrain;
 const {DEPART,solTerrain,solRoulant,adherence,matiere,bloque,impactSol,impactVolume}=terrain;
 const {CIBLES,PLOTS,impact,siteMini}=vallee?await import('./t01-vallee-plan.js?v=bord-1'):await import('./t01-plan.js?v=2');
-const RELIEF=new URL('./assets/vallee/t01-vallee-libre.glb.gz?v=4',import.meta.url);
+const RELIEF=new URL('./assets/vallee/vallee-coeur.glb.gz?v=1',import.meta.url);
 let selectedOutfit=t01Outfit(params.get('suit'));const abrite=()=>hote?hote.abrite(poste==='pied'?p:e):!!hangarMode;
-let hangarWorld=null;const hangarReveal=hangarLoading(hangarTrip?.motion?hangarTrip:null,$('load'));
+let hangarWorld=null,montagne=null;const hangarReveal=hangarLoading(hangarTrip?.motion?hangarTrip:null,$('load'));
 const reglages=(()=>{try{return JSON.parse(localStorage.getItem('rosee-settings')||'{}')||{};}catch{return{};}})();
 const scene=hote?hote.groupe:new T.Scene(),keys=new Set(),v3=()=>new T.Vector3();
 let renderer,camera,profile,rendu,mer,air,fx,engin,essai,hud,pause,civil=null,audio=null,vue=readPreferredView();
@@ -203,6 +204,7 @@ function placerCamera(dt){
   leve+=(haut-p0-leve)*(1-Math.exp(-dt*(haut-p0>leve?9:2.5)));poser(p0+leve);if(loin.distanceTo(cible)<3.2)poser(haut);camera.position.copy(loin);camera.up.set(0,1,0);camera.lookAt(cible.x,cible.y-(portrait?.9:.62),cible.z);camera.fov=(portrait?72:60)+Math.min(11,V*.42);
  }
  if(secousse>.0004&&!reglages.reduceMotion){const s=secousse;camera.position.y+=Math.sin(temps*71)*s*.5;camera.rotateZ(Math.sin(temps*53)*s*.35);camera.rotateX(Math.sin(temps*67)*s*.25);}secousse*=Math.exp(-dt*7);
+ if(massif())camera.near=abrite()||vue==='fps'||poste!=='pilote'?.065:.3;                    // le relief va jusqu'à l'horizon : la profondeur garde sa précision
  const libre=window.__T01?.cam;if(libre){tmp.set(...libre.slice(0,3));engin.caisse.localToWorld(tmp);camera.position.copy(tmp);tmp.set(...libre.slice(3,6));engin.caisse.localToWorld(tmp);camera.lookAt(tmp);camera.fov=libre[6]||45;}
  camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
 }
@@ -212,7 +214,7 @@ function retenir(de,a,marge){const s=impactSol(de,a),w=impactVolume(de,a),L=de.d
 
 function ambiance(dt=1){
  const pos=poste==='pied'?{x:p.x,y:p.elevation,z:p.z}:e;lampe.target.position.set(Math.round(pos.x*2)/2,pos.y,Math.round(pos.z*2)/2);lampe.position.copy(lampe.target.position).addScaledVector(SOLEIL,46);lampe.target.updateMatrixWorld();
- const o=vallee?0:clamp((-22-e.z)/26,0,1);lampe.intensity=2.1*(1-.62*o);voute.intensity=vallee?.72:1.5+.9*o;engin.phares.intensity+=((abrite()?46:300+o*260)-engin.phares.intensity)*(1-Math.exp(-dt*3));
+ const o=vallee?0:clamp((-22-e.z)/26,0,1);lampe.intensity=2.1*(1-.62*o)*(montagne?.25+.75*montagne.soleilEn(pos.x,pos.z):1);voute.intensity=vallee?.72:1.5+.9*o;engin.phares.intensity+=((abrite()?46:300+o*260)-engin.phares.intensity)*(1-Math.exp(-dt*3));
 }
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(renderPixelRatio(profile,devicePixelRatio,innerWidth,innerHeight));renderer.setSize(innerWidth,innerHeight,false);}
 const etape=(v,t)=>{$('load-bar').style.width=Math.round(v*100)+'%';writeText($('load-text'),t);};
@@ -247,9 +249,10 @@ function jouer(dt,c){
  const vit=Math.abs(e.u),dose=(vit>3?vit*.10:0)+e.patine*9+e.glisse*7;poudre+=dose*dt*(matiere(e.x,e.z)==='concrete'?.25:1);
  while(poudre>1){poudre--;const s=Math.random()<.5?1:-1,fxx=Math.sin(e.yaw)*1.7,fz=Math.cos(e.yaw)*1.7;fx.bouffee(e.x+fxx+Math.cos(e.yaw)*s*.9,solTerrain(e.x+fxx,e.z+fz)+.12,e.z+fz-Math.sin(e.yaw)*s*.9,{n:1,taille:.55+e.glisse*.5,couleur:0x8a7664,vy:.7,duree:1.3,etale:.7});}
  essai.avancer(dt,temps);fx.avancer(dt,camera);mer?.suivre(temps,camera.position.x,camera.position.z);sons.rouler(e,matiere(e.x,e.z),vue==='fps'&&pilote);
+ if(massif()&&!dansCarte(poste==='pied'?p.x:e.x,poste==='pied'?p.z:e.z,MARGE+7)&&!ditFin)dire('Limite du massif · fais demi-tour.',2.4);
  if(ditFin&&temps>ditFin){ditFin=0;writeHidden($('t01-dit'),true);}
  const s=e;hud.maj({kmh:conduite.kmh,rapport:s.rapport,kw:s.kw,charge:s.charge,caisse:protection.caisse,bouclier:protection.bouclier,gaby:engin.postes.gaby.voulu,cara:engin.postes.cara.voulu,poste,vue,esp:s.antipatinage,choc:chocHud,chaleur:tourelle.chaleur,canon:tourelle.etat,avance:tourelle.avance,zoom,
-  vise:poste==='pied'&&!approche&&!demandeDescente?(hangarMode?posteVise(e,p)&&'pilote':posteVise(e,p)):null,accroupi:p.crouched,but:poste==='pilote'?(demandeDescente?'Arrêt…':abrite()?'Hangar AEGIS':vallee?'Exploration libre':'Slalom : '+plots+' plots'):poste==='tireur'?abattues+' cible'+(abattues>1?'s':'')+' abattue'+(abattues>1?'s':''):poste==='transition'?(transition?.entre?'Montée à bord…':'Descente…'):approche?'Montée à bord…':abrite()?'Hangar AEGIS':'Vallée AEGIS'});
+  vise:poste==='pied'&&!approche&&!demandeDescente?(hangarMode?posteVise(e,p)&&'pilote':posteVise(e,p)):null,accroupi:p.crouched,but:poste==='pilote'?(demandeDescente?'Arrêt…':abrite()?'Hangar AEGIS':vallee?lieuMassif(e.x,e.z)||'Exploration libre':'Slalom : '+plots+' plots'):poste==='tireur'?abattues+' cible'+(abattues>1?'s':'')+' abattue'+(abattues>1?'s':''):poste==='transition'?(transition?.entre?'Montée à bord…':'Descente…'):approche?'Montée à bord…':abrite()?'Hangar AEGIS':lieuMassif(p.x,p.z)||'Vallée AEGIS'});
  if(poste==='tireur'){engin.bouche(bouche,axe);const h=impact(bouche,axe,CANON.portee,essai.cibles);hud.viser(ecran(h),verrou?ecran(verrou,clamp(26/camera.position.distanceTo(verrou)*zoom,.7,2.2)):null);}else hud.viser(null,null);
 }
 let poudre=0;
@@ -260,16 +263,16 @@ async function boot(){
  const mobile=!!(profile.phone||profile.tablet),compact=mobile||['low','performance'].includes(profile.artQuality)||profile.economy===true;
  const fluide=await createLevelFluidity({canvas:$('world'),WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile});renderer=fluide.renderer;const canvas=fluide.canvas||$('world');
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
- camera=new T.PerspectiveCamera(64,innerWidth/innerHeight,.065,5200);camera.rotation.order='YXZ';scene.add(camera);scene.background=new T.Color(vallee?0x2b2438:0x2a2036);scene.fog=new T.FogExp2(vallee?0x57455f:0x4a3247,vallee?.0024:.00106);addEventListener('resize',resize);resize();
+ camera=new T.PerspectiveCamera(64,innerWidth/innerHeight,.065,5200);camera.rotation.order='YXZ';scene.add(camera);scene.background=new T.Color(vallee?0x2b2438:0x2a2036);scene.fog=new T.FogExp2(vallee?0x57455f:0x4a3247,vallee?.0009:.00106);addEventListener('resize',resize);resize();
  lampe.castShadow=true;lampe.shadow.mapSize.setScalar(compact?1024:2048);Object.assign(lampe.shadow.camera,{left:-15,right:15,top:15,bottom:-15,near:1,far:90});lampe.shadow.bias=-.0004;lampe.shadow.normalBias=.03;scene.add(lampe,lampe.target,voute);
  const racine=new T.Group();racine.name=vallee?'Vallée AEGIS / relief Blender':'Simulateur / relief Blender';scene.add(racine);
- if(!hangarMode){rendu=createM18Rendu(T,racine,{compact,dossier:vallee?'vallee':'m19-ile',renderer,niveaux:compact,geometryFiles:vallee?{vallee:'t01-vallee-libre-base.bin.gz?v=3'}:null});rendu.reste.setRGB(vallee?.44:.46,.40,.50);}
+ if(!hangarMode){rendu=createM18Rendu(T,racine,{compact,dossier:vallee?'vallee':'m19-ile',renderer,niveaux:compact,geometryFiles:vallee?{vallee:'vallee-coeur.bin.gz?v=1'}:null});rendu.reste.setRGB(vallee?.44:.46,.40,.50);}
  etape(.08,vallee?'La vallée et ses flancs…':'Relief du simulateur…');
  let route,materiel;
  if(hangarMode){
   hangarWorld=await makeHangarWorld(T,scene,'t01',lock,{low:compact});{const vue=hangarWorld.prepareOutside().then(ok=>{if(ok)lock.autoriser();});if(hangarTrip.direction==='in')await vue;}route=await lireGLB(T01_ROUTE);
  }else if(vallee){
-  const [,,,relief,v,m]=await Promise.all([rendu.zone('vallee').then(()=>etape(.34,'Terrain naturel et refuge…')),rendu.zone('antre'),rendu.poserCiel(scene,{fichier:'ciel',intensite:1}),lireGLB(RELIEF),lireGLB(T01_ROUTE),lireGLB(T01_ESSAI)]);
+  const [,,,relief,v,m]=await Promise.all([rendu.zone('vallee').then(()=>etape(.34,'Terrain naturel et refuge…')),rendu.zone('antre'),chargerMontagne().then(()=>import('./montagne-decor.js?v=1')).then(m=>m.creerDecorMontagne(T,scene,{renderer,compact,rendu})).then(m=>montagne=m),lireGLB(RELIEF),lireGLB(T01_ROUTE),lireGLB(T01_ESSAI)]);
   relief.name='Vallée libre — terrain Blender';relief.traverse(o=>{if(o.isMesh){o.castShadow=!/Sol naturel/i.test(o.name);o.receiveShadow=true;}});
   scene.add(relief);route=v;materiel=m;
  }else{
@@ -295,7 +298,7 @@ async function boot(){
   const dt=Math.min(.25,fluide.tick(now)||1/60),c=pad.read(dt,keys,navigator.getGamepads?.()||[],{focused:!document.hidden});if(c.pause)basculerPause();if(document.hidden||enPause||quitte)return;
   const before={...e};if(lock){lock.step(dt,e,poste==='pied'?p:null);if(hangarReady()){void quitter();return;}}
   if(c.interact)action('poste');if(c.companion)action(sienne);if(c.next)action('vue');if(c.crouchToggle&&poste==='pilote')action('esp');
-  jouer(dt,c);crossing(before);ambiance(dt);if(!hangarMode){rendu.zones.get(vallee?'vallee':'ile').group.visible=true;if(vallee)rendu.zones.get('antre').group.visible=(poste==='pied'?p.z:e.z)<32;if(compact)rendu.eloigner(camera.position,{pres:14,loin:vallee?50:46});}renderer.render(scene,camera);
+  jouer(dt,c);crossing(before);ambiance(dt);if(!hangarMode){rendu.zones.get(vallee?'vallee':'ile').group.visible=true;if(vallee)rendu.zones.get('antre').group.visible=(poste==='pied'?p.z:e.z)<32;montagne?.suivre(camera,dt);if(compact)rendu.eloigner(camera.position,{pres:14,loin:vallee?50:46});}renderer.render(scene,camera);
  }catch(x){if(!frame.vu){frame.vu=true;console.error(x);}}};
  enJeu=true;hud.visible(true);if(!hangarMode&&params.get('poste')==='tireur')posteActif('tireur');pause.setVisible(true);document.body.classList.add('en-jeu');requestAnimationFrame(frame);etape(1,'');requestAnimationFrame(()=>requestAnimationFrame(()=>{$('load').hidden=true;hangarReveal?.();if(hangarMode&&!hangarTrip.motion)accesVehicule('pilote');}));setTimeout(()=>{aide.hidden=true;},26000);
  if(params.has('debug'))window.__T01={hangar:()=>({trip:!!hangarTrip,local:!!hangarMode,near:hangarReady(),lock:lock?.snapshot(),return:planqueURL()}),tenue:()=>engin.personne?.outfit?.(),terrain:vallee?'vallee':'ile',conduite,tourelle,protection,engin,essai,scene,regard,visee,action,hud,get camera(){return camera;},get renderer(){return renderer;},poser(x,zz,y=0){if(poste==='pied'||transition)return;conduite.poser(x,zz,y);capCamera=y;montee=e.y;},etat:()=>({terrain:vallee?'vallee':'ile',poste,vue,x:e.x,z:e.z,yaw:e.yaw,kmh:conduite.kmh,abattues,plots,tirsTotal,enPause,pied:{...p},embarquement:{vise:poste==='pied'?posteVise(e,p):null,approche:approche?.poste||null,transition:transition?{entre:transition.entre,poste:transition.poste,t:transition.t}:null},acteur:engin.personne?{tenue:engin.personne.outfit?.(),parent:engin.personne.root.parent===engin.caisse?'caisse':'scene',position:engin.personne.root.getWorldPosition(v3()).toArray(),visible:engin.personne.root.visible}:null,devers:e.devers,pente:e.pente,roueY:[...e.roueY],gaby:implantee('gaby'),cara:implantee('cara'),verrou:!!verrou,info:{appels:renderer.info.render.calls,triangles:renderer.info.render.triangles}})};
@@ -303,7 +306,7 @@ async function boot(){
 /** Dans le monde du refuge : décor, moteur et boucle appartiennent à l'hôte ; ici l'engin, la personne à bord, le tableau de bord et la pause. */
 async function bootHote(){
  renderer=hote.renderer;profile=hote.profile;const compact=hote.compact;
- camera=new T.PerspectiveCamera(64,innerWidth/innerHeight,.065,1600);camera.rotation.order='YXZ';addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();});
+ camera=new T.PerspectiveCamera(64,innerWidth/innerHeight,.065,6000);hote.altitude(()=>poste==='pied'?p.elevation:e.y);camera.rotation.order='YXZ';addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();});
  const [route,materiel]=await Promise.all([lireGLB(T01_ROUTE),lireGLB(T01_ESSAI)]);await hote.souffle();
  fx=creerEffets(T,scene,{compact});engin=monterVehicule(T,scene,route,{hero});await hote.souffle();essai=poserEssai(T,scene,materiel,{cibles:CIBLES,plots:PLOTS,sol:solTerrain});await hote.souffle();
  const habiller=async tenue=>{const n=t01Outfit(tenue);if(civil&&n===selectedOutfit)return;const c=await createT01Person(scene,{hero,stage:n,mobile:hote.mobile}),ancien=civil;selectedOutfit=n;civil=c;engin.embarquer(c);if(ancien){ancien.root.removeFromParent();ancien.dispose?.();}};

@@ -4,6 +4,7 @@ import {RD_HANGAR,RD_HALL} from './aegis-rd-layout.js?v=rd6-grand-hall';
 import {createHangarTerrain,measureAt,PARK} from './hangar-drive-physics.js?v=grand-hall-1';
 import * as V from './t01-vallee-terrain.js?v=bord-1';
 import {valleySurface} from './shaheen-arcade.js?v=bord-1';
+import {massif} from './montagne-terrain.js?v=1';
 const borne=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const PORTE=Object.freeze({x:17.2,z:-1,largeur:RD_HANGAR.width,hauteur:RD_HANGAR.height,profondeur:RD_HANGAR.depth,course:RD_HANGAR.travel});
 export const DECALAGE=Object.freeze({x:PORTE.x-RD_HANGAR.x,z:PORTE.z-RD_HANGAR.z});
@@ -13,8 +14,8 @@ export const versVallee=p=>({...p,x:p.x+DECALAGE.x,z:p.z+DECALAGE.z});
 export const versHangar=p=>({...p,x:p.x-DECALAGE.x,z:p.z-DECALAGE.z});
 export const PLACE=Object.freeze(Object.fromEntries(Object.entries(PARK).map(([k,p])=>[k,Object.freeze(versVallee(p))])));
 const HALL={x0:RD_HALL.x0+DECALAGE.x,x1:RD_HALL.x1+DECALAGE.x,z0:RD_HALL.z0+DECALAGE.z,z1:RD_HALL.z1+DECALAGE.z};
-/** Vrai sous la falaise : grotte R&D, grand hall, et le mètre de tablier devant la porte. */
-export const dansHangar=(x,z)=>z<SEUIL&&(z<HALL.z0?x>7.7&&x<37.5:z<HALL.z1?x>HALL.x0-.1&&x<HALL.x1+.2:Math.abs(x-PORTE.x)<PORTE.largeur/2+.05);
+/** Vrai sous la falaise : grotte R&D, grand hall, et le mètre de tablier devant la porte. `y` : au-dessus, c'est la montagne. */
+export const dansHangar=(x,z,y=0)=>z<SEUIL&&y<7.6&&(z<HALL.z0?x>7.7&&x<37.5:z<HALL.z1?x>HALL.x0-.1&&x<HALL.x1+.2:Math.abs(x-PORTE.x)<PORTE.largeur/2+.05);
 /** Porte unique et automatique : elle s'ouvre devant l'engin ou la personne qui s'en approche, des deux côtés, et ne se ferme jamais sur quelqu'un. */
 export function creerPorte(kind){
  const etat={open:0,requested:0};let vantail=null,avant=null,qui=null;
@@ -39,29 +40,29 @@ export function creerPorte(kind){
 /** Sol, obstacles et rayons des deux lieux réunis. `hauteur` donne l'altitude du Shaheen : au-dessus de l'entrée, c'est le toit qui compte. */
 export function creerTerrainSortie(kind,porte,hauteur=()=>0){
  const h=createHangarTerrain(kind,{blocked:(x,z,y)=>porte.bloque(x+DECALAGE.x,z+DECALAGE.z,y)}),X=DECALAGE.x,Z=DECALAGE.z;
- const bas=()=>hauteur()<=4.2,tablier=(x,z)=>z>=SEUIL&&z<7.3&&x>8.6&&x<25.8;
- const bloque=(x,z)=>dansHangar(x,z)?h.bloque(x-X,z-Z):V.bloque(x,z);
+ const bas=()=>hauteur()<=4.2,ici=(x,z)=>dansHangar(x,z,hauteur()),tablier=(x,z)=>z>=SEUIL&&z<7.3&&x>8.6&&x<25.8;
+ const bloque=(x,z)=>ici(x,z)?h.bloque(x-X,z-Z):V.bloque(x,z);
  const local=p=>({x:p.x-X,y:p.y,z:p.z-Z});
  // Façade de béton en avant de la porte (jambages, linteau, projecteurs) : la caméra et les tirs s'y arrêtent.
  function facade(a,b){if(Math.min(a.z,b.z)>1.5)return null;const L=Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z),N=Math.max(2,Math.ceil(L/.12));
   for(let i=1;i<=N;i++){const t=i/N,x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t,z=a.z+(b.z-a.z)*t;if(z>-1.2&&z<1.5&&y<8.05&&Math.abs(x-PORTE.x)<10.7&&(y>4.42||Math.abs(x-PORTE.x)>PORTE.largeur/2+.1))return t;}return null;}
  function rayon(nom){const libre=rayonLibre(nom);return nom!=='impactVolume'?libre:(a,b)=>{const u=libre(a,b),v=a.z>-1.2?facade(a,b):null;return u===null?v:v===null?u:Math.min(u,v);};}
  function rayonLibre(nom){return (a,b)=>{
-  const A=a.z<SEUIL,C=b.z<SEUIL;if(A===C)return A&&(dansHangar(a.x,a.z)||dansHangar(b.x,b.z))?h[nom](local(a),local(b)):V[nom](a,b);
+  const A=a.z<SEUIL,C=b.z<SEUIL;const sousA=dansHangar(a.x,a.z,a.y),sousB=dansHangar(b.x,b.z,b.y);if(A===C||!sousA&&!sousB)return sousA||sousB?h[nom](local(a),local(b)):V[nom](a,b);
   const k=(SEUIL-a.z)/(b.z-a.z),m={x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k,z:SEUIL};
   // Au-dessus du linteau ou à côté de l'entrée, le rayon rencontre le massif de béton.
   const perce=Math.abs(m.x-PORTE.x)<PORTE.largeur/2&&m.y<4.6,un=A?h[nom](local(a),local(m)):V[nom](a,m);if(un!==null)return un*k;if(!perce)return nom==='impactVolume'&&m.y<7.9&&Math.abs(m.x-PORTE.x)<10.3?k:null;
   const deux=A?V[nom](m,b):h[nom](local(m),local(b));return deux===null?null:k+deux*(1-k);
  };}
  return {DEPART:PLACE[kind],bloque,
-  solTerrain:(x,z)=>dansHangar(x,z)?0:V.solTerrain(x,z),solRoulant:(x,z)=>dansHangar(x,z)?h.solRoulant(x-X,z-Z):V.solRoulant(x,z),
-  adherence:(x,z)=>dansHangar(x,z)||tablier(x,z)?.9:V.adherence(x,z),matiere:(x,z)=>dansHangar(x,z)||tablier(x,z)?'concrete':V.matiere(x,z),
-  surface:(x,z)=>dansHangar(x,z)&&bas()?h.surface(x-X,z-Z):dansHangar(x,z)&&z>-13&&x<27.5?8:valleySurface(x,z,V.solTerrain),
+  solTerrain:(x,z)=>ici(x,z)?0:V.solTerrain(x,z),solRoulant:(x,z)=>ici(x,z)?h.solRoulant(x-X,z-Z):V.solRoulant(x,z),
+  vaste:(x,z)=>!!massif()&&!ici(x,z),adherence:(x,z)=>ici(x,z)||tablier(x,z)?.9:V.adherence(x,z),matiere:(x,z)=>ici(x,z)||tablier(x,z)?'concrete':V.matiere(x,z),
+  surface:(x,z)=>dansHangar(x,z)&&bas()?h.surface(x-X,z-Z):dansHangar(x,z)&&z>-13&&x<27.5?Math.max(8,massif()?valleySurface(x,z,V.solTerrain):8):valleySurface(x,z,V.solTerrain),
   impactSol:rayon('impactSol'),impactVolume:rayon('impactVolume')};
 }
 /** Plafond du hangar et linteau des portes pour le Shaheen ; hors de l'entrée, rien ne le limite. Vrai si l'appareil s'est présenté trop haut. */
 export function limiterShaheen(avant,e,terrain){
- if(e.mode!=='pilote')return false;const m=measureAt('shaheen',e);if(e.z-m.z>=PORTE.z+.3||!dansHangar(PORTE.x,Math.min(e.z,-.1))||Math.abs(e.x-PORTE.x)>30)return;
+ if(e.mode!=='pilote')return false;const m=measureAt('shaheen',e);if(e.z-m.z>=PORTE.z+.3||!dansHangar(PORTE.x,Math.min(e.z,-.1))||Math.abs(e.x-PORTE.x)>30||e.z<-60)return;
  if(avant.y>4.2)return;                                                      // au-dessus du toit
  const sous=Math.abs(e.z-PORTE.z)<m.z,plafond=(sous?PORTE.hauteur:5.8)-m.height-.2;
  if(e.y>plafond){if(avant.y>plafond+.05&&e.z>PORTE.z){Object.assign(e,{x:avant.x,z:avant.z,yaw:avant.yaw,vz:Math.max(0,e.vz)});return true;}e.y=plafond;e.vy=Math.min(0,e.vy);}
@@ -74,7 +75,7 @@ export const gare=(kind,s)=>{const p=PLACE[kind];return Math.hypot(s.x-p.x,s.z-p
 export const devantSortie=l=>l.z>RD_HALL.z0&&RD_HANGAR.z-l.z<4.2&&Math.abs(l.x-RD_HANGAR.x)<RD_HANGAR.width/2+.4;
 /** À pied sous la falaise, la porte refermée derrière soi, le refuge reprend la main sans qu'on le voie. L'engin laissé dehors est regaré. */
 export function rentreAuRefuge(kind,p,e,porte){
- if(!dansHangar(p.x,p.z)||porte.etat.open>.001)return false;
+ if(!dansHangar(p.x,p.z,p.elevation??p.y??0)||porte.etat.open>.001)return false;
  if(gare(kind,e))return PORTE.z-p.z>5.4&&Math.hypot(p.x-e.x,p.z-e.z)>(kind==='t01'?3.4:9.6);
- return PORTE.z-p.z>(dansHangar(e.x,e.z)?27:5.4);
+ return PORTE.z-p.z>(dansHangar(e.x,e.z,e.y||0)?27:5.4);
 }

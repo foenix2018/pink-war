@@ -3,10 +3,12 @@
 import {createM18Rendu} from './m18-rendu.js?v=t01-vallee-libre-2';
 import {readBlenderAsset} from './goeland.js?v=1';
 import {chargerEntree} from './hangar-drive-world.js?v=grand-hall-1';
+import {chargerMontagne} from './montagne-terrain.js?v=1';
+import {creerDecorMontagne} from './montagne-decor.js?v=1';
 import {rdPoint,RD_ORIGIN} from './aegis-rd-layout.js?v=rd6-grand-hall';
 import {creerPorte,creerTerrainSortie,limiterShaheen,dansHangar,rentreAuRefuge,gare,versHangar,versVallee,DECALAGE,PORTE,PLACE} from './sortie-terrain.js?v=grand-hall-1';
-const SOLEIL=[-.43,.20,.88].map(v=>v/Math.hypot(.43,.20,.88));
-const RELIEF=new URL('./assets/vallee/t01-vallee-libre.glb.gz?v=4',import.meta.url);
+const SOLEIL=[-.43,.23,.88].map(v=>v/Math.hypot(.43,.23,.88));
+const RELIEF=new URL('./assets/vallee/vallee-coeur.glb.gz?v=1',import.meta.url);
 const image=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
 /** Repère du refuge vers celui de la sortie : même hangar, posé derrière la porte creusée dans la falaise. */
 export function repereRefuge(T){
@@ -19,7 +21,7 @@ export const joueurVersRefuge=p=>{const l=versHangar(p);return {...rdPoint(l.x,l
  * @param o renderer, canvas, profil, compact, mobile, params, environnement (reflets du refuge), intensite, rdArt, suivre(p,t), apresRetour(r)
  */
 export function creerSortie(T,o){
- const {renderer,rdArt}=o,scene=new T.Scene();scene.name='Sortie · hangar B et vallée';scene.background=new T.Color(0x2b2438);scene.fog=new T.FogExp2(0x57455f,.0024);
+ const {renderer,rdArt}=o,scene=new T.Scene();scene.name='Sortie · hangar B et vallée';scene.background=new T.Color(0x2b2438);scene.fog=new T.FogExp2(0x57455f,.0009);
  const vallee=new T.Group(),refuge=new T.Group();vallee.name='Vallée AEGIS';refuge.name='Hangar B du refuge';refuge.matrixAutoUpdate=false;refuge.matrix.copy(repereRefuge(T));scene.add(vallee,refuge);
  const soleil=new T.DirectionalLight(0xffa884,2.1),voute=new T.HemisphereLight(0xa890c8,0x40303a,.8);scene.add(soleil,soleil.target,voute);
  soleil.castShadow=true;soleil.shadow.mapSize.setScalar(o.compact?1024:2048);Object.assign(soleil.shadow.camera,{left:-16,right:16,top:16,bottom:-16,near:1,far:96});soleil.shadow.bias=-.0004;soleil.shadow.normalBias=.03;
@@ -31,11 +33,11 @@ export function creerSortie(T,o){
  const voile=document.createElement('div');voile.className='sortie-voile';voile.setAttribute('aria-hidden','true');
  const neant=document.createElement('div'),element=id=>id==='t01-dit'||id==='shaheen-dit'?interface_.querySelector('#'+id):neant;
  for(const f of ['t01-essai.css?v=5-sortie','shaheen-essai.css?v=4-sortie'])if(!document.querySelector('link[href*="'+f.split('?')[0]+'"]')){const l=document.createElement('link');l.rel='stylesheet';l.href=new URL('./'+f,import.meta.url).href;document.head.append(l);}
- const jeux={},attentes={};let rendu=null,decor=null,relief=null,entree=null,prepare=null,actif=null,adopte=null,ombres=null,t=0,echec=null;
+ const jeux={},attentes={};let rendu=null,decor=null,montagne=null,relief=null,entree=null,prepare=null,actif=null,adopte=null,ombres=null,t=0,echec=null;
  // ---- décor
  async function charger(){
-  rendu=createM18Rendu(T,vallee,{compact:o.compact,dossier:'vallee',renderer,niveaux:o.compact,geometryFiles:{vallee:'t01-vallee-libre-base.bin.gz?v=3'}});rendu.reste.setRGB(.44,.40,.50);
-  const etapes=[()=>rendu.zone('vallee'),()=>rendu.zone('antre'),()=>rendu.poserCiel(vallee,{fichier:'ciel',intensite:1}),async()=>{relief=(await readBlenderAsset(RELIEF)).root;relief.traverse(m=>{if(m.isMesh){m.castShadow=!/Sol naturel/i.test(m.name);m.receiveShadow=true;}});vallee.add(relief);},async()=>{entree=await chargerEntree();vallee.add(entree);}];
+  rendu=createM18Rendu(T,vallee,{compact:o.compact,dossier:'vallee',renderer,niveaux:true,geometryFiles:{vallee:'vallee-coeur.bin.gz?v=1'}});rendu.reste.setRGB(.44,.40,.50);
+  const etapes=[()=>rendu.zone('vallee'),()=>rendu.zone('antre'),async()=>{await chargerMontagne();montagne=await creerDecorMontagne(T,vallee,{renderer,compact:o.compact,rendu});},async()=>{relief=(await readBlenderAsset(RELIEF)).root;relief.traverse(m=>{if(m.isMesh){m.castShadow=!/Sol naturel/i.test(m.name);m.receiveShadow=true;}});vallee.add(relief);},async()=>{entree=await chargerEntree();vallee.add(entree);}];
   if(o.compact)for(const f of etapes){await f();await image();}else await Promise.all(etapes.map(f=>f()));
   const z=rendu.zones.get('vallee');scene.environment=z.env;scene.environmentIntensity=z.KE;decor=true;
  }
@@ -59,7 +61,7 @@ export function creerSortie(T,o){
  async function monter(genre){
   const groupe=new T.Group();groupe.name='Sortie · '+genre;let altitude=()=>0;const porte=creerPorte(genre),terrain=creerTerrainSortie(genre,porte,()=>altitude());let ui=[];
   const hote={params:new URLSearchParams(o.params()),renderer,canvas:o.canvas,profile:o.profil(),compact:o.compact,mobile:o.mobile,groupe,terrain,porte,element,souffle:image,
-   abrite:q=>dansHangar(q.x,q.z),rentrer:(p,e)=>rentreAuRefuge(genre,p,e,porte),sortir:()=>sortir(),altitude:f=>{altitude=f;},limiter:limiterShaheen,
+   abrite:q=>dansHangar(q.x,q.z,q.elevation??q.y??0),rentrer:(p,e)=>rentreAuRefuge(genre,p,e,porte),sortir:()=>sortir(),altitude:f=>{altitude=f;},limiter:limiterShaheen,
    adopterInterface(racine,pause,...autres){ui=[racine,pause.actions,pause.dialog,...autres].filter(Boolean);for(const n of ui){n.classList.add('sortie-ui');n.remove();}}};
   const corps=document.body,avant=corps.className,hero=corps.dataset.pwHero,depart=actif;
   const jeu=genre==='t01'?await (await import('./t01-essai-play.js?v=bord-1')).monterJeuT01(hote):await (await import('./shaheen-essai-play.js?v=bord-1')).monterJeuShaheen(hote);
@@ -71,7 +73,7 @@ export function creerSortie(T,o){
  async function chauffer(j){
   if(!renderer.isWebGLRenderer||o.sansChauffe)return;const cam=j.jeu.camera(),coin=new T.Vector4(),vue=new T.Vector4();
   const cadre=f=>{const coupe=renderer.getScissorTest();renderer.getViewport(vue);renderer.getScissor(coin);renderer.setScissorTest(true);renderer.setScissor(0,0,2,2);renderer.setViewport(0,0,2,2);scene.add(j.groupe);adopter(j.genre);ombrer(true);j.jeu.montrerTout(true);try{f();}finally{j.jeu.montrerTout(false);ombrer(false);rendre();j.groupe.removeFromParent();renderer.setViewport(vue);renderer.setScissor(coin);renderer.setScissorTest(coupe);}};
-  suivreSoleil(PLACE[j.genre]);let fini=null;
+  suivreSoleil(PLACE[j.genre]);{const v=cam.clone();v.position.set(0,6,70);v.lookAt(0,8,-20);v.updateMatrixWorld(true);montagne.suivre(v,0,true);}let fini=null;
   cadre(()=>{scene.updateMatrixWorld(true);if(renderer.compileAsync)fini=Promise.race([renderer.compileAsync(scene,cam).catch(()=>{}),new Promise(r=>setTimeout(r,9000))]);});await fini;await image();
   const mailles=[];for(const g of decor&&!chauffer.decor?[vallee,j.groupe]:[j.groupe])g.traverse(m=>{if(m.isMesh)mailles.push(m);});
   const taille=o.compact?5:12;for(let i=0;i<mailles.length;i+=taille){if(actif)return;const lot=new Set(mailles.slice(i,i+taille)),etat=mailles.map(m=>[m,m.layers.mask,m.frustumCulled]);
@@ -90,7 +92,7 @@ export function creerSortie(T,o){
   void j.jeu.habiller(tenue);j.jeu.entrer({joueur,spheres,poste});return true;
  }
  function sortir(){
-  if(!actif)return;const j=actif,p=j.jeu.sujet(),e=j.jeu.etat(),fondu=!dansHangar(p.x,p.z)||dansHangar(e.x,e.z)&&!gare(j.genre,{...e,phase:e.phase||'sol'});
+  if(!actif)return;const j=actif,p=j.jeu.sujet(),e=j.jeu.etat(),fondu=!dansHangar(p.x,p.z,p.y)||dansHangar(e.x,e.z,e.y||0)&&!gare(j.genre,{...e,phase:e.phase||'sol'});
   const fin=()=>{const r=j.jeu.sortir();actif=null;j.porte.remettre();j.groupe.removeFromParent();rendre();ombrer(false);for(const n of [interface_,...j.ui()])n.remove();document.body.classList.remove('sortie','pw-immersion-hud','t01','shaheen');
    o.apresRetour({genre:j.genre,spheres:r.spheres,joueur:r.aPied&&dansHangar(r.joueur.x,r.joueur.z)?joueurVersRefuge(r.joueur):null,range:!gare(j.genre,{...j.jeu.etat(),phase:j.jeu.etat().phase||'sol'})});};
   if(!fondu||sortir.voile)return fin();
@@ -98,11 +100,12 @@ export function creerSortie(T,o){
  }
  const cam=new T.Vector3();let volet=null;
  function dessiner(j,dt){
-  const p=j.jeu.sujet(),c=j.jeu.camera(),dedans=dansHangar(p.x,p.z),ouvert=j.porte.etat.open;c.getWorldPosition(cam);const oeilDedans=dansHangar(cam.x,cam.z)&&cam.y<7;
-  suivreSoleil(p);soleil.intensity=dedans&&ouvert<=.001?0:2.1;
+  const p=j.jeu.sujet(),c=j.jeu.camera(),dedans=dansHangar(p.x,p.z,p.y),ouvert=j.porte.etat.open;c.getWorldPosition(cam);const oeilDedans=dansHangar(cam.x,cam.z,cam.y);
+  suivreSoleil(p);const clair=dedans?1:montagne.soleilEn(p.x,p.z);dessiner.clair=(dessiner.clair??clair)+(clair-(dessiner.clair??clair))*(1-Math.exp(-dt*3));soleil.intensity=dedans&&ouvert<=.001?0:2.1*dessiner.clair;
+  montagne.ombre.setRGB(.4+.45*(1-dessiner.clair),.43+.42*(1-dessiner.clair),.5+.37*(1-dessiner.clair));
   vallee.visible=!dedans||!oeilDedans||ouvert>.001;refuge.visible=dedans||oeilDedans||ouvert>.001;
-  const antre=rendu.zones.get('antre').group;antre.visible=!oeilDedans&&p.z<36;
-  if(o.compact)rendu.eloigner(c.position,{pres:16,loin:52});
+  const antre=rendu.zones.get('antre').group;antre.visible=!oeilDedans&&p.z<60&&p.z>-40&&Math.abs(p.x)<90;
+  if(vallee.visible){montagne.suivre(c,dt);rendu.eloigner(c.position,o.compact?{pres:16,loin:52}:{pres:55,loin:150});}
   // Sous la falaise, l'engin et la personne ne reçoivent plus le reflet du ciel.
   const k=dedans?Math.max(.10,.10+.55*ouvert*Math.max(0,1-Math.abs(p.z-PORTE.z)/9)):1;dessiner.k=(dessiner.k??k)+(k-(dessiner.k??k))*(1-Math.exp(-dt*4));for(const [m,i]of j.reflets)m.envMapIntensity=i*dessiner.k;
   if(refuge.visible){const h=versHangar({x:Math.min(p.x,PORTE.x+27),z:Math.min(p.z,PORTE.z+4)});o.suivre({...rdPoint(h.x,h.z)},t);rdArt.root.visible=true;if(adopte?.range)adopte.range.visible=false;}
