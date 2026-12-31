@@ -506,6 +506,11 @@ body.pw-immersion-hud .pw-hud.pw-m01-hud .pw-hud-mission:not([hidden]){
  body.pw-immersion-hud .pw-hud[data-touch-skills=true]{--pw-charge-rise:68px;--pw-skill-rise:118px;--pw-orb-size:46px}
  body.pw-immersion-hud .pw-hud[data-touch-skills=true] :is(.pw-mobile-charge:not([hidden]),.pw-mobile-skills-toggle){right:calc(var(--pw-right) + (62px - var(--pw-orb-size)) / 2)!important}
  body.pw-immersion-hud .pw-hud[data-touch-skills=true] .pw-mobile-melee{bottom:calc(var(--pw-stick-bottom) + var(--pw-charge-rise) + 1px)!important}
+ /* En tenue, « Compétences » occupe cette hauteur : l'action se range à sa gauche, jamais dessous. */
+ body.pw-immersion-hud .pw-hud[data-touch-skills=true]:has(.pw-mobile-skills-toggle:not([hidden])) .pw-hud-context{
+  top:auto!important;bottom:calc(var(--pw-stick-bottom) + var(--pw-skill-rise))!important;right:calc(var(--pw-right) + 64px)!important;
+  width:46px!important;min-width:46px!important;max-width:46px!important;height:46px!important;min-height:46px!important;border-radius:17px!important
+ }
 
 }
 @media(prefers-reduced-motion:reduce){.pw-mobile-skills{transition:none!important}}

@@ -60,3 +60,19 @@ test('le 4×4 fait demi-tour dans le hall et ne passe pas sous le Shaheen garé'
 test('caméra : rayons continus à travers la porte, arrêtés par le massif et par une porte fermée',()=>{
  const {sas,t}=monterT01();assert.ok(t.impactVolume({x:17.2,y:2,z:-5},{x:17.2,y:2,z:5})!==null,'porte fermée');sas.etat.open=1;assert.equal(t.impactVolume({x:17.2,y:2,z:-5},{x:17.2,y:2,z:5}),null);assert.ok(t.impactVolume({x:17.2,y:6.5,z:5},{x:17.2,y:6.5,z:-5})!==null,'linteau');
 });
+
+test('descendre d’un engin ne ramène jamais au refuge : seuls la porte passée ou l’éloignement le font',()=>{
+ const ferme=()=>({etat:{open:0,requested:0},marche:null});
+ for(const [kind,ecarts] of [['shaheen',[[0,8.55],[5.6,0],[-5.6,0],[0,-8.6]]],['t01',[[2.1,.2],[-2.1,.2],[2,1.7],[-2,1.7]]]])for(const e of [PLACE[kind],{x:17.2,z:-9,y:0,yaw:0},{x:4,z:30,y:0,yaw:0}])for(const [a,b] of ecarts){
+  const p={x:e.x+a,z:e.z+b,elevation:e.y||0},porte=ferme();porte.marche={x:p.x,z:p.z,dehors:false};
+  assert.equal(rentreAuRefuge(kind,p,{...e,y:e.y||0},porte),false,kind+' descendu en '+p.x+','+p.z);
+ }
+});
+test('à pied hors d’un engin : le moteur, le HUD et les commandes communs du jeu',async()=>{
+ const lire=async f=>(await import('node:fs/promises')).readFile(new URL('../dist/'+f,import.meta.url),'utf8');
+ const [pied,armes,t01,sh,css]=await Promise.all(['sortie-pied.js','sortie-pied-armes.js','t01-essai-play.js','shaheen-essai-play.js','t01-essai.css'].map(lire));
+ for(const m of ['game-logic.js','combat-hud.js','sortie-marche.js'])assert.ok(pied.includes(m),m);
+ assert.match(armes,/import/);
+ for(const s of [t01,sh]){assert.match(s,/descendre\(/);assert.match(s,/monter\(/);assert.ok(!/const pied=[^;]*pied\.image/.test(s));}
+ assert.match(css,/\.t01:not\(\.a-pied\) \.fracture-session-actions/,'le bouton Pause du jeu reste visible à pied');
+});

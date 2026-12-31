@@ -26,6 +26,25 @@ Demandes : sortir du hangar B avec le T-01 et le Shaheen sans écran de chargeme
 - `aegis-hangar-passage.js` : `HANGAR_ACCESS` donne les points d'embarquement et le poste proposé.
 - `aegis-t01.js` : le panneau de cibles du banc sort du sol pendant un tir d'essai ; sinon l'arrière du 4×4 est libre.
 
+## À pied hors d'un engin (31 décembre 2026)
+
+- `sortie-pied.js` : descendre du Shaheen ou du T-01 passe au moteur commun `ArenaGame` : HUD, commandes tactiles, vues FPS / 3P, course, saut, escalade, couvert, mêlée, armes et compagnon des niveaux. Une seule instance pour les deux engins (`hote.pied`). Ne pas réécrire de marche ni de HUD propre à un engin.
+- `sortie-marche.js` : sol, obstacles et engin garé vus par ce moteur. Module pur, testé par `tests/sortie-marche.test.mjs`.
+- `sortie-pied-armes.js` : chargé en armure seulement. En tenue civile et dans le hangar, la zone est calme.
+- La santé, le bouclier et les armes viennent de la planque (`equipement`).
+
+## Pose en pente
+
+- `PENTE_POSE` = 15° au plus, creux de 35 cm au plus sous l'appareil. Il épouse le sol ; la personne reste droite. Au-delà, un message donne la pente.
+
+## Retour au refuge
+
+- `rentreAuRefuge` : seulement après avoir passé la porte, ou en s'éloignant de l'engin garé. Descendre de l'appareil, même dans le hangar, ne ramène jamais au refuge.
+
+## Préparation
+
+- Décor, code et engin se chargent en parallèle, dès l'approche de la zone B. `chauffer` envoie des lots pesés en octets, plus gros quand le joueur attend déjà devant l'engin (`presser`).
+
 ## Règles
 
 - Le relief creusé vient de `tools/blender/porte-hangar/` (`percer.py`, `percer.py --vallee`, `portail.py`, `ouvrir_hall.py`, `grand_hall.py`, `escamoter_cibles.py`). Ne pas retoucher les fichiers compressés à la main.

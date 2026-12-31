@@ -46,3 +46,12 @@ test('Bords et obstacle visible : le véhicule fictif ne traverse pas le relief 
  const state={...e};tick(c,2,{climb:-1});assert(e.y>=gardeSol(e,terrain)-.021||e.phase==='sol');
  assert(Number.isFinite(e.x+e.y+e.z));assert(state.x>SHAHEEN_START.x);
 });
+
+test('Posé en pente ou en dévers jusqu’à 15°, refusé au-delà, l’appareil épouse le sol',async()=>{
+ const {creerShaheenArcade,PENTE_POSE}=await import('../dist/shaheen-arcade.js?v=hud-compact-1-pied-1');
+ const essai=(deg,axe)=>{const k=Math.tan(deg*Math.PI/180),h=(x,z)=>(axe==='x'?x:z)*k,t={sol:h,solRoulant:h,solTerrain:h,bloque:()=>false,surface:h,matiere:()=>'grass'};
+  const c=creerShaheenArcade(t,{x:0,z:0,yaw:0}),e=c.e;Object.assign(e,{mode:'pilote',phase:'vol',x:0,z:0,y:3,yaw:0,vx:0,vz:0,vy:0});
+  for(let i=0;i<600&&e.phase!=='sol';i++)c.avancer(1/60,{climb:-1});return e;};
+ for(const axe of ['x','z'])for(const a of [0,5,9,13]){const e=essai(a,axe);assert.equal(e.phase,'sol',a+'° '+axe+' '+e.message);const m=Math.hypot(e.pente||0,e.devers||0)*57.3;assert.ok(Math.abs(m-a)<2.5,a+'° '+axe+' → '+m);}
+ assert.equal(PENTE_POSE,15);assert.notEqual(essai(22,'x').phase,'sol');
+});
