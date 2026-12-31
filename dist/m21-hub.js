@@ -108,9 +108,10 @@ function makePanels(T,data){
  const active=new T.MeshBasicMaterial({map,side:T.FrontSide,color:0xffffff});
  return {geo,passive,active};
 }
-export function buildSablesHub(T,scene,{low=false}={}){
+// `decor:false` : portes, planchers, obstacles et poste d'archives seulement ; le décor visible vient alors de Blender (m21-decor.js).
+export function buildSablesHub(T,scene,{low=false,decor=true}={}){
  const group=new T.Group();group.name='M21 · Salle du cœur industriel';scene.add(group);
- const groundMap=noiseMap(T,'tread'),alloyMap=noiseMap(T,'alloy'),rockMap=noiseMap(T,'concrete');
+ const [groundMap,alloyMap,rockMap]=['tread','alloy','concrete'].map(k=>decor?noiseMap(T,k):null);
  const std=(name,c,r=.76,m=.1,map=alloyMap)=>new T.MeshStandardMaterial({name,color:c,roughness:r,metalness:m,map});
  const rusty=std('Garde-corps chrome brossé',0x797979,.58,.61),steel=std('Acier gris chrome',0xa0a0a0,.50,.66),frame=std('Fer gris grenaillé',0x747474,.61,.52),dark=std('Profilés acier noir',0x282828,.67,.40);
  const joint=std('Joints / creux',0x252525,.94,.18),grate=std('Acier strié des passerelles',0x575757,.81,.44,groundMap);
@@ -129,6 +130,7 @@ export function buildSablesHub(T,scene,{low=false}={}){
  let serviceBatch=false;
  function zone(x,z){if(serviceBatch)return '05 / Galerie technique haute';return x<-13?'02 / Énergie':x>13?'03 / Radio':z>61?'04 / Archives':'01 / Salle du cœur';}
  function push(m,g,x,y,z,w,h,d,rx=0,ry=0,rz=0,tone=0,gate=''){
+  if(!decor)return;
   const where=zone(x,z),key=[where,mt.indexOf(m),gtypes.indexOf(g),gate].join(':');
   if(!batches.has(key))batches.set(key,{m,g,gate,where,entries:[]});
   temp.position.set(x,y,z);temp.scale.set(w,h,d);temp.rotation.set(rx,ry,rz);temp.updateMatrix();
@@ -400,7 +402,9 @@ export function buildSablesHub(T,scene,{low=false}={}){
  const cz=46.02;
  box(dark,0,.24,cz,5.87,.48,5.83);
  box(frame,0,.56,cz,5.35,.20,5.35);
- solid(0,cz,5.85,5.83,6.45);
+ // Émetteur central : contour à huit pans, comme le modèle, sans coins invisibles.
+ for(const [w,d] of [[5.85,2.6],[2.6,5.83],[4.75,4.75]])solid(0,cz,w,d,6.45);
+ solid(-12.25,46.6,.20,.20,4.9);
  tube(steelDark,[0,.64,cz],[0,1.27,cz],2.65);
  tube(dark,[0,1.24,cz],[0,5.91,cz],1.85);
  tube(steelDark,[0,1.46,cz],[0,5.78,cz],2.017);
@@ -497,16 +501,18 @@ export function buildSablesHub(T,scene,{low=false}={}){
  let spiral;
  serviceBatch=true;
  spiral=renderM21Spiral(T,group,{dark,frame,grate,steel,glow:cold,pushLight:o=>switched.power.push(o),
-  solid:o=>solids.push(o),box,tube,sign,low});
+  solid:o=>solids.push(o),box,tube,sign,low,decor});
  serviceBatch=false;
  // Functional powered side doors with leaves separate from static collider list.
  function leafMesh(parent,g,m,x,y,z,w,h,d){
+  if(!decor)return;
   if(!parent.userData.panels)parent.userData.panels=new Map();
   if(!parent.userData.panels.has(m))parent.userData.panels.set(m,[]);
   temp.position.set(x,y,z);temp.rotation.set(0,0,0);temp.scale.set(w,h,d);temp.updateMatrix();
   parent.userData.panels.get(m).push(temp.matrix.clone());
  }
  function finishLeaf(parent){
+  if(!parent.userData.panels)return;
   for(const [mat,matrices] of parent.userData.panels){
    const o=new T.InstancedMesh(Q,mat,matrices.length);
    for(let i=0;i<matrices.length;i++)o.setMatrixAt(i,matrices[i]);
@@ -671,7 +677,7 @@ export function buildSablesHub(T,scene,{low=false}={}){
  // Upper entry board and equipment-labelled room doors.
  box(joint,0,5.55,32.36,8.6,.64,.18);
  sign(0,0,5.55,32.46,8.2,.56,0);
- const panels=makePanels(T,[
+ const panels=decor&&makePanels(T,[
   {title:'SECTEUR ZÉRO',caption:'ORDRE // RELAIS RADIO DISSIMULÉ'},
   {title:'01  |  ÉNERGIE',caption:'TRANSFORMATEURS · RÉARMEMENT LOCAL'},
   {title:'02  |  SALLE RADIO',caption:'ÉCOUTE // DIFFUSION AUX UNITÉS'},
@@ -695,9 +701,10 @@ export function buildSablesHub(T,scene,{low=false}={}){
   if(k)switched[['','power','relay','archive'][k]].push(m);
  }
  // Low intensity and localized pool lights; zero flare/light until the player's next step.
- const hemi=new T.HemisphereLight(0xc3c3c3,0x505050,0);group.add(hemi);
+ const hemi=new T.HemisphereLight(0xc3c3c3,0x505050,0);if(decor)group.add(hemi);
  const lights=[];
  function lamp(x,y,z,c,p,dist,mode){
+  if(!decor)return;
   const light=new T.PointLight(c,0,dist,1.65);light.position.set(x,y,z);group.add(light);lights.push({light,p,mode});
  }
  lamp(0,6.8,37.4,0xefefef,33,23,'power');
@@ -770,7 +777,7 @@ export function buildSablesHub(T,scene,{low=false}={}){
  return {group,solids,solid:solids,blocks:solids,platforms:M21_HUB_PLATFORMS,doors:M21_HUB_DOORS,
   stations:M21_HUB_STATIONS,bounds:M21_HUB_BOUNDS,setPower(on){enabled=Boolean(on);if(!enabled)powerWarmth=0;apply();},setRelay(on){relay=Boolean(on);apply();},
   setArchive(on){archive=Boolean(on);apply();},setBroadcast(on){transmitter=Boolean(on);apply();},setAlarm(on){alarm=Boolean(on);apply();},setDoor,isDoorOpen:id=>doorState[id]?.target===1,doorColliders,animate,floorAt:m21HubFloor,heights:m21HubHeights,roofAt:m21HubRoof,onSpiral:nearSpiralDeck,canWalk:m21HubCanWalk,
-  read:()=>({power:enabled,powerWarmth,relay:enabled&&relay,archive:enabled&&relay&&archive,broadcast:transmitter,doors:Object.fromEntries(Object.entries(doorState).map(([k,q])=>[k,q.p]))}),
+  read:()=>({power:enabled,powerWarmth,alarm,relay:enabled&&relay,archive:enabled&&relay&&archive,broadcast:transmitter,doors:Object.fromEntries(Object.entries(doorState).map(([k,q])=>[k,q.p]))}),
   serviceDetected:p=>upperServiceDetected(p,doorState.service.p>=.985),
   stats:{batches:batchesN+archiveModels.batches,instances,triangles:triangles+archiveModels.triangles,archive:{batches:archiveModels.batches,deskTriangles:archiveModels.triangles,diagnosticMarks:48,diagnosticTriangles:96,previousDiagnosticTriangles:576,hologramLines:holo.geometry.attributes.position.count/2},spiral,textures:panels?4:3,lights:lights.length}};
 }

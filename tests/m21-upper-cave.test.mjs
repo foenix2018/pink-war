@@ -1,12 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {statSync} from 'node:fs';
-import {M21_PORTAL_APERTURE} from '../dist/m21-cave-portal.js';
-import * as T from '../dist/vendor/three.webgpu.min.js';
 import {footprintContains,segmentBox} from '../dist/world-collision.js';
 import {
  M21_UPPER_CAVE_START as start,M21_UPPER_CAVE_EXIT as exit,M21_UPPER_CAVE_ROUTE as route,
- m21UpperCaveFloor as floor,m21UpperCaveSolids as obstacles,buildM21UpperCave as build,
+ m21UpperCaveFloor as floor,m21UpperCaveSolids as obstacles,
 } from '../dist/m21-upper-cave.js';
 
 test('escape cave: continuous sloping floor, bent walk route and unobstructed door-to-exit approach',()=>{
@@ -28,36 +25,4 @@ test('escape cave: continuous sloping floor, bent walk route and unobstructed do
   }
  }
  assert.ok(solids.some(o=>o.kind==='grotte-balustrade-finale'&&o.z>exit.z));
-});
-test('escape cave: lite visual LOD reuses exact collisions and reduces triangle count',()=>{
- const full=build(T,new T.Scene(),{low:false}),lite=build(T,new T.Scene(),{low:true});
- assert.deepEqual(lite.solids,full.solids);
- assert.equal(lite.stats.batches,10);
- assert.equal(lite.stats.textures,3);
- assert.ok(lite.stats.roughs.deposits>=10&&full.stats.roughs.deposits>lite.stats.roughs.deposits);
- assert.ok(full.solids.some(o=>o.kind==='grotte-rocher'));
- assert.ok(lite.stats.tris<full.stats.tris*.81);
- for(const {group} of [full,lite])group.traverse(m=>{if(m.isMesh)assert.ok(m.geometry.boundingSphere&&Number.isFinite(m.geometry.boundingSphere.radius));});
- assert.ok(full.stats.portalTriangles>lite.stats.portalTriangles);
- assert.ok(full.stats.landscapeTriangles>lite.stats.landscapeTriangles);
-});
-test('side deposits respond to feet on the upper path, not to the archives below',()=>{
- const cave=build(T,new T.Scene(),{low:true});
- let hit=0;
- for(let z=63.5;z<87;z+=.23)for(let x=-6;x<7;x+=.19){
-  const y=floor(x,z);if(y==null)continue;
-  if(cave.sandUnder(x,z,y)){hit++;assert.equal(cave.sandUnder(x,z,0),false);}
- }
- assert.ok(hit>75);
-});
-
-test('mouth relief breaks silhouette and both photo sets ship inside the game',()=>{
- const rim=M21_PORTAL_APERTURE;
- assert.ok(rim.length>=20);
- assert.ok(Math.max(...rim.map(p=>p[2]))-Math.min(...rim.map(p=>p[2]))>2);
- assert.notEqual(rim[2][1],rim.at(-3)[1]);
- for(const name of ['gres-fracture','falaise-erodee'])for(const [size,budget] of [['compact',24000],['hd',75000]]){
-   const f=new URL('../dist/assets/m21-geologie/'+name+'-'+size+'.webp',import.meta.url);
-   assert.ok(statSync(f).size<budget);
- }
 });

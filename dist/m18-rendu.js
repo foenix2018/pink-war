@@ -10,19 +10,19 @@ import {impactsRapides} from './m01-impacts.js';
 import {PILES,fusionnable,fusionner,fondue,pile} from './decor-fusion.js';
 // Taille réelle (m) couverte par une répétition de chaque matière photographiée.
 const ILE={roche:13,herbe:6.5,gravier:5};   // une île entière : pas large et deux échelles mêlées, sinon le motif se répète
-const TILE={sol:4.2,beton:3.6,platre:2.6,metal:1.7,asphalte:2.6,herbe:2.2,coffrage:3.8,bois:1.4,parquet:2.6,carreau:2.4,terrazzo:.95,ecorce:1.1,gravier:1.6,
+const TILE={sable:2.6,gres:2.8,sol:4.2,beton:3.6,platre:2.6,metal:1.7,asphalte:2.6,herbe:2.2,coffrage:3.8,bois:1.4,parquet:2.6,carreau:2.4,terrazzo:.95,ecorce:1.1,gravier:1.6,
  brique:1.45,brique2:1.7,parpaing:2.2,pierre:2.4,rouille:1.6,tole:1.5,pave:1.8,planche:1.6,mousse:1.4,tissu:.5,
  roche:3.4,refract:1.5,larmee:.8,
  hangar:4.6,voile:4.4,bac:2.2,rivet:1.9,dallec:2,laquep:2.2,volet:2};
-const RELIEF={sol:.16,beton:.85,platre:.6,metal:.35,asphalte:1.1,herbe:1,coffrage:.9,bois:.4,parquet:.6,carreau:.8,terrazzo:.3,ecorce:1.2,gravier:1,
+const RELIEF={sable:1.1,gres:1.1,sol:.16,beton:.85,platre:.6,metal:.35,asphalte:1.1,herbe:1,coffrage:.9,bois:.4,parquet:.6,carreau:.8,terrazzo:.3,ecorce:1.2,gravier:1,
  brique:1,brique2:1,parpaing:.9,pierre:1.1,rouille:.6,tole:1,pave:1.1,planche:.7,mousse:1,tissu:.5,roche:1.25,refract:1,larmee:.8,
  hangar:.7,voile:.55,bac:.5,rivet:.7,dallec:.8,laquep:.4,volet:.6};
 // Matières photographiées rangées avec le chapitre 1 ; les autres sont communes (assets/m18).
 const CHAPITRE1=new Set(['brique','brique2','parpaing','pierre','rouille','tole','pave','planche','mousse','tissu']);
-const CREUSET=new Set(['roche','refract','larmee']),JANUS=new Set(['hangar','voile','bac','rivet','dallec','laquep','volet']);
+const CREUSET=new Set(['roche','refract','larmee']),JANUS=new Set(['hangar','voile','bac','rivet','dallec','laquep','volet']),SABLES=new Set(['sable','gres']);
 const MOUILLES=new Set(['asphalte','gravier','pave','sol','beton','hangar']);
-const DOSSIER={montagne:new URL('./assets/montagne/',import.meta.url),m18:new URL('./assets/m18/',import.meta.url),m01:new URL('./assets/m01/',import.meta.url),creuset:new URL('./assets/creuset/',import.meta.url),m02:new URL('./assets/m02/',import.meta.url),planque:new URL('./assets/planque/',import.meta.url),stand:new URL('./assets/stand/',import.meta.url),epilogue:new URL('./assets/epilogue/',import.meta.url),m03:new URL('./assets/m03-nuit/',import.meta.url),vallee:new URL('./assets/vallee/',import.meta.url),'m19-ile':new URL('./assets/m19-ile/',import.meta.url),'m19-citadelle':new URL('./assets/m19-citadelle/',import.meta.url),m08:new URL('./assets/m08-janus/',import.meta.url)};
-const dossierDe=role=>JANUS.has(role)?DOSSIER.m08:CREUSET.has(role)?DOSSIER.creuset:CHAPITRE1.has(role)?DOSSIER.m01:DOSSIER.m18;
+const DOSSIER={m21:new URL('./assets/m21/',import.meta.url),montagne:new URL('./assets/montagne/',import.meta.url),m18:new URL('./assets/m18/',import.meta.url),m01:new URL('./assets/m01/',import.meta.url),creuset:new URL('./assets/creuset/',import.meta.url),m02:new URL('./assets/m02/',import.meta.url),planque:new URL('./assets/planque/',import.meta.url),stand:new URL('./assets/stand/',import.meta.url),epilogue:new URL('./assets/epilogue/',import.meta.url),m03:new URL('./assets/m03-nuit/',import.meta.url),vallee:new URL('./assets/vallee/',import.meta.url),'m19-ile':new URL('./assets/m19-ile/',import.meta.url),'m19-citadelle':new URL('./assets/m19-citadelle/',import.meta.url),m08:new URL('./assets/m08-janus/',import.meta.url)};
+const dossierDe=role=>SABLES.has(role)?DOSSIER.m21:JANUS.has(role)?DOSSIER.m08:CREUSET.has(role)?DOSSIER.creuset:CHAPITRE1.has(role)?DOSSIER.m01:DOSSIER.m18;
 const linear=v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4;
 const matiere=g=>g.role==='peint'?'metal':g.role;
 const TO_LINEAR=Float32Array.from({length:256},(_,i)=>linear(i/255));
@@ -259,12 +259,12 @@ export function createM18Rendu(T,root,{compact=false,dossier='m18',renderer=null
     material=baked(new T.MeshStandardMaterial({roughness:g.r*2,metalness:g.m,envMap:env,lightMap:plan?lm:white,lightMapIntensity:Math.PI*h.K,side:dossier==='planque'&&(plan||['platre','beton','coffrage','brique','brique2','parpaing'].includes(g.role))?T.DoubleSide:T.FrontSide}),plan&&g.role!=='eau'?await macro:null,MOUILLES.has(g.role)?h.mouille||0:0,seul);
     // Les métaux reçoivent toute la scène ; les matières mates n'en gardent que le reflet rasant.
     material.envMapIntensity=h.KE*(plan?1:h.K)*(g.m>.3||g.role==='eau'?1:.35);
-    if(maps){material.map=maps.c;material.color.setScalar(2);if(maps.alpha)rugosite=true;else material.roughnessMap=maps.r;if(maps.n&&(plan||g.role==='roche')){material.normalMap=maps.n;material.normalScale.setScalar(seul&&g.role==='larmee'?1.6:RELIEF[g.role]??.35);}}
+    if(maps){material.map=maps.c;material.color.setScalar(2);if(maps.alpha)rugosite=true;else material.roughnessMap=maps.r;if(maps.n&&(plan||g.role==='roche'||SABLES.has(g.role))){material.normalMap=maps.n;material.normalScale.setScalar(seul&&g.role==='larmee'?1.6:RELIEF[g.role]??.35);}}
     else material.roughness=g.r;
     if(lv)vive(material,{texture:plan?lv:null,rapport:h.KV/h.K,force});
    }
    compacte(material,h.pw,{projete:projete&&!!material.map,teinte,rugosite});
-   if(ile&&ILE[matiere(g)]&&material.map)deuxEchelles(material);
+   if((ile&&ILE[matiere(g)]||g.role==='sable')&&material.map)deuxEchelles(material);
    for(const [k,v] of Object.entries(g.arrays)){
     if(k==='normal'&&material.isMeshBasicMaterial||k==='uv1'&&g.t!=='plan'||k==='uv'&&!material.map)continue;
     const a=attributs[k]=new T.BufferAttribute(v,k.startsWith('uv')?2:4,k!=='uv');

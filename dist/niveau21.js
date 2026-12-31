@@ -2,7 +2,6 @@ import {requireMissionCycleEntry} from './refuge-mission-entry.js';
 await requireMissionCycleEntry(8,'sables-muets');
 import {missionReturnURL,readRefugeCycle,cycleEnforced} from './refuge-mission-cycle.js';
 import {resetShoulderBoom,smoothShoulderBoom} from './shoulder-camera-boom.js';
-import {frameDelta} from './frame-timing.js';
 import {applyFPSCameraMotion} from './fps-motion.js';
 import {visualStance} from './posture-visual.js';
 import {updateCampaignOptics} from './campaign-optics.js?v=1';
@@ -20,7 +19,16 @@ import {WebGLRenderer} from './vendor/three.module.min.js';
 import {ArenaGame,traceEnemyHit} from './game-logic.js';
 import {createSuit6TargetLock} from './suit6-target-lock.js?v=human-1';
 const suitLock=createSuit6TargetLock(T,{traceEnemyHit});
-import {createCompatibleRenderer,graphicsProfile,rendererLabel,renderPixelRatio} from './renderer-policy.js';
+import {graphicsProfile,rendererLabel,renderPixelRatio} from './renderer-policy.js';
+import {createLevelFluidity} from './level-fluidity.js';
+import {createGraphicsRecovery} from './graphics-recovery.js';
+import {installCineGrade} from './cine-grade.js';
+import {createWorldShadows} from './world-shadows.js';
+import {createLightBudget} from './light-budget.js';
+import {mountFilmLook} from './film-look.js';
+import {createM21Decor} from './m21-decor.js';
+import {SABLES_START,SABLES_SHAFT,chargerRelief,desertSolides,dessousSolides,surSable} from './m21-monde.js';
+import {createSablesRecit,sceneMessage,FILE_APPELS,NOMBRE} from './m21-recit.js';
 import {createPinkWarsInput,createPinkWarsTouch} from './level2-input.js';
 import {mountCombatHud} from './combat-hud.js?v=accroupi-fixe-1-charge-3';
 import {createPauseMenu} from './fracture-menu.js?v=pause-restart-1';
@@ -64,7 +72,6 @@ import {createFieldRadio} from './m21-radio.js?v=1';
 import {buildMine,MINE_CARD,MINE_GATE} from './m21-mine.js?v=chrome-2-optique-1';
 import {createTracks} from './m21-sand-steps.js';
 import {sablesChapter9URL,SABLES_NEXT,SABLES_SUCCESS} from './m21-campaign-route.js?v=1';
-import {buildSablesDesert,SABLES_START,SABLES_SHAFT} from './m21-desert.js?v=sables-sol-1';
 const $=id=>document.getElementById(id),P=Math.PI, clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const params=new URLSearchParams(location.search);
 const read=(k,fallback)=>{try{return localStorage.getItem(k)||fallback}catch{return fallback}};
@@ -81,19 +88,21 @@ document.documentElement.dataset.universe=blue?'blue':'pink';
 for(const e of document.querySelectorAll('[data-hero]')){
  e.classList.toggle('chosen',e.dataset.hero===hero);const q=new URLSearchParams(params);q.set('character',e.dataset.hero);e.href='?'+q;
 }
-const profile=graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints},params.get('quality')||settings.quality||'auto',true);
-const low=['low','performance'].includes(profile.artQuality)||profile.phone||profile.headset;
-$('pw-native-load').value=.08;
-const {renderer,canvas}=await createCompatibleRenderer({canvas:$('game'),WebGL:WebGLRenderer,WebGPU:T.WebGPURenderer,profile});
-renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;renderer.outputColorSpace=T.SRGBColorSpace;
-$('pw-native-load').value=.24;
-const desert=buildSablesDesert(T,renderer),under=new T.Scene();under.background=new T.Color(0x020407);under.fog=new T.FogExp2(0x0a1015,.012);
-$('pw-native-load').value=.62;
-const cam=new T.PerspectiveCamera(67,1,.065,890);cam.rotation.order='YXZ';
+// Le décor cuit est dessiné par WebGL, sur tous les appareils.
+const profile={...graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints},params.get('quality')||settings.quality||'auto',true),preferWebGL:true};
+const low=['low','performance'].includes(profile.artQuality)||profile.phone||profile.headset,compact=['low','performance'].includes(profile.artQuality)||(profile.phone||profile.headset)&&!profile.mac;
+const recovery=createGraphicsRecovery({page:'m21'}),avancement=v=>{$('pw-native-load').value=v;};
+avancement(.06);
+const fluide=await createLevelFluidity({canvas:$('game'),WebGL:WebGLRenderer,WebGPU:T.WebGPURenderer,profile}),{renderer,canvas}=fluide;
+renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;installCineGrade(renderer);renderer.shadowMap.enabled=false;
+const repriseGalerie=(()=>{try{return params.get('fresh')!=='1'&&JSON.parse(read(saveKey,'null'))?.phase==='gallery';}catch{return false;}})();
+const dehors=new T.Scene(),under=new T.Scene(),meshHeight=await chargerRelief(),terrain=meshHeight,desert={scene:dehors,solids:desertSolides(),pitY:meshHeight(SABLES_SHAFT.x,SABLES_SHAFT.z)};
+avancement(.12);
+const art=createM21Decor(T,{dehors,dessous:under},{compact,renderer,economie:recovery.economie,low});
+const cam=new T.PerspectiveCamera(67,1,.065,1250);cam.rotation.order='YXZ';
 const lamp=new T.SpotLight(0xffefd7,0,29,.46,.54,1.35);lamp.position.set(.13,-.085,.06);lamp.target.position.set(.01,-.16,-5);cam.add(lamp,lamp.target);desert.scene.add(cam);
-const {terrain,meshHeight}=desert;
 const perimeter=attachRedBoundary(T,desert.scene,meshHeight,SAND_BOUNDS);
-let mine=null,blueprints=null,printNox=null,archiveKit=null,archiveComputer=null,noxPlan=read(noxKey,'0')==='1',noxDecoded=read(decodeKey,'0')==='1',openFile=null,noxConsole=null;
+let mine=null,murs=null,blueprints=null,printNox=null,archiveKit=null,archiveComputer=null,noxPlan=read(noxKey,'0')==='1',noxDecoded=read(decodeKey,'0')==='1',openFile=null,noxConsole=null;
 const tracks=createTracks(T,desert.scene,meshHeight);
 const dust=createFootDust(T,{low});desert.scene.add(dust.mesh);
 const shaftDist=(x,z)=>Math.hypot(x-SABLES_SHAFT.x,z-SABLES_SHAFT.z);
@@ -122,11 +131,12 @@ const traversal={
 let armor=null,enemyDestructionFX=null;
 const heroAudio=createHeroCapabilityAudio(()=>settings.sound!==false&&audio?.state==='running'?audio:null);
 const robotShutdownAudio=createRobotShutdownAudio({getContext:()=>settings.sound!==false&&audio?.state==='running'?audio:null,getListener:()=>game?.player,getYaw:()=>yaw});
+let recit=null,appels=false,silence=false,tenue=false,contexteTenu=false,finTenue=-9,finAttendue=false;
 let phase='surface',step=0,card=false,bulkhead=false,running=false,paused=false,reading=false,switching=false,scene=desert.scene,view=readPreferredView(),
  yaw=-Math.atan2(SABLES_SHAFT.x-SABLES_START.x,-(SABLES_SHAFT.z-SABLES_START.z))+.29,pitch=0,lookAim=0,
- last=0,held=false,fireEdge=false,aimHeld=false,crouch=false,touchSprint=false,queuedJump=false,
+ held=false,fireEdge=false,aimHeld=false,crouch=false,touchSprint=false,queuedJump=false,
  melee=false,charge=false,lampOn=false,beamAt=-10,signalReference=250,noticeUntil=0,descentAge=0,descentStart=null,journal=null,
- game,fieldRadio=createFieldRadio(),hack=null,radioLine=null,radioPulseAt=0,rig=null,weapon,companion,fx,xr,touch,gallery=null,loadingGallery=null,upperCave=null,upperCaveKit=null,egressOpened=false,exitReached=false,patrols=null,ascent=null,robotFactory=null,colliders=[],doorCount=-1,alarmCleared=false,serviceDoorVoice=null,serviceDoorSample=null,audio,foley,wind,windFilter;
+ game,fieldRadio=createFieldRadio(),hack=null,radioLine=null,radioPulseAt=0,rig=null,weapon,companion,fx,xr,touch,gallery=null,loadingGallery=null,upperCaveKit=null,egressOpened=false,exitReached=false,patrols=null,ascent=null,robotFactory=null,colliders=[],doorCount=-1,alarmCleared=false,serviceDoorVoice=null,serviceDoorSample=null,audio,foley,wind,windFilter;
 const skills=createCompanionSkills({characterId:hero,mission:2,mode:'campaign'});
 const mineReader=createMineReader();let scanFound=false;
 const sablesBodies=new Map();
@@ -177,7 +187,17 @@ function serviceDoorSound(){
   source.onended=stop;serviceDoorVoice={stop};source.start();
  });
 }
-function say(text,forTime=4,who=speaker){$('comms').hidden=false;$('comms').querySelector('b').textContent=who;$('comms').querySelector('span').textContent=text;noticeUntil=(game?.time||0)+forTime}
+// `parler` affiche ; `say` est une phrase de jeu : le récit attend qu'elle soit finie.
+function parler(text,forTime=4,who=speaker){$('comms').hidden=false;$('comms').querySelector('b').textContent=who;$('comms').querySelector('span').textContent=text;noticeUntil=(game?.time||0)+forTime}
+function say(text,forTime=4,who=speaker){parler(text,forTime,who);recit?.ceder((game?.time||0)+forTime);}
+const voixClips=new Map();let voixSource=null;
+function jouerVoix(nom){
+ if(settings.sound===false||!audio)return;
+ if(!voixClips.has(nom))voixClips.set(nom,fetch(new URL('./audio/m21-voix/'+nom+'.mp3',import.meta.url)).then(r=>r.ok?r.arrayBuffer():null).then(b=>b&&audio.decodeAudioData(b)).catch(()=>null));
+ void voixClips.get(nom).then(son=>{if(!son||audio.state!=='running')return;couperVoix();const s=audio.createBufferSource(),g=audio.createGain();s.buffer=son;g.gain.value=.85;s.connect(g);g.connect(audio.destination);s.onended=()=>{s.disconnect();g.disconnect();if(voixSource===s)voixSource=null;};voixSource=s;s.start();});
+}
+function couperVoix(){try{voixSource?.stop();}catch{}voixSource=null;}
+function nouveauRecit(d={}){couperVoix();recit=createSablesRecit(hero,{vues:d.vues||[],dire:l=>parler(l.texte,l.duree,l.nom),voix:jouerVoix});recit.etage=d.etage||0;}
 function ping(high=false){
  if(audio?.state!=='running')return;
  const n=audio.currentTime,osc=audio.createOscillator(),gain=audio.createGain();osc.type='sine';osc.frequency.setValueAtTime(high?980:610,n);osc.frequency.exponentialRampToValueAtTime(high?1340:700,n+.09);
@@ -186,7 +206,7 @@ function ping(high=false){
 function signal(d){return d<=8?'Brûlant':d<34?'Très chaud':d<82?'Chaud':d<148?'Tiède':d<211?'Froid':'Très froid';}
 let portails=null;
 function initScene(s,next){
- phase=next;scene=s;s.add(cam,dust.mesh);dust.reset();perimeter.reset();
+ phase=next;scene=s;s.add(cam,dust.mesh);cam.far=next==='gallery'?420:1250;dust.reset();perimeter.reset();
  enemyDestructionFX?.dispose();enemyDestructionFX=next==='gallery'?createEnemyDestructionFX(T,s,{camera:cam,low,maxDeaths:low?2:4,onSound:(kind,source)=>robotShutdownAudio.play(kind,source)}):null;
  robotShutdownAudio.stop();heroAudio.stop();
  if(next==='gallery'&&audio&&settings.sound!==false){void robotShutdownAudio.preload(audio);preloadServiceDoor();}
@@ -205,7 +225,7 @@ function normalizeSolid(b){return b.baseY===undefined?b:{...b,y:b.baseY};}
 function syncSolids(){
  const leaves=phase==='gallery'?gallery.doorColliders():[];
  doorCount=leaves.length;
- const list=phase==='gallery'?[...mine.solids,...gallery.solids,...(upperCave?.solids??[]),...leaves,...(mine.clear?[]:[mine.gateCollider])]:phase==='surface'?desert.solids:[];
+ const list=phase==='gallery'?[...(murs??=dessousSolides({sas:mine.solids,hall:gallery.solids,grotte:upperCaveKit.m21UpperCaveSolids()})),...leaves,...(mine.clear?[]:[mine.gateCollider])]:phase==='surface'?desert.solids:[];
  game.replaceObstacles(list.map(normalizeSolid));colliders=game.obstacles;
 }
 function resetBodies(){
@@ -214,9 +234,9 @@ function resetBodies(){
  sablesBodies.clear();enemyMeshes.clear();enemyDestructionFX?.reset();robotShutdownAudio.stop();heroAudio.stop();
 }
 function pose(x,z,a,y){yaw=a;pitch=0;const p=game.player;Object.assign(p,{x,z,elevation:y??traversal.height(x,z,0,.3),yaw:a,grounded:true,verticalSpeed:0,crouched:false});Object.assign(game.planarVelocity,{x:0,z:0});}
-function stateWrite(){save(saveKey,JSON.stringify({phase:phase==='gallery'?'gallery':'surface',step,card,bulkhead,scanFound,noxPlan,egressOpened,exitReached,completed:exitReached}));}
-function status(){const labels=['Suivre le signal de '+speaker+' au chaud-froid.','Explorer les galeries de la mine.','Ouvrir le sas d’ORDRE au bout de la galerie ouest.','Rétablir l’alimentation locale.','Pirater le signal avec '+speaker+' dans la salle Radio.','Copier les ordres dans les archives. Chercher les dossiers d’unités.',fromCampaign&&!noxPlan?'Récupérer le plan de NOX-1 dans les archives.':'Revenir à la console radio : faire couper l’émission à '+speaker+'.',exitReached?'Sortie atteinte. Rejoindre les Jardins suspendus au chapitre 09.':'Signal coupé. Monter par la passerelle le long des murs et suivre la grotte jusqu’à la sortie.'];hud.setObjective({label:'LES SABLES MUETS',detail:labels[step]});}
-function closeInterlude(){reading=false;if(finishPanel.open)finishPanel.close();stableReset();last=0;}
+function stateWrite(){save(saveKey,JSON.stringify({phase:phase==='gallery'?'gallery':'surface',step,card,bulkhead,scanFound,noxPlan,egressOpened,exitReached,completed:exitReached,appels,vues:recit?.vues||[],etage:recit?.etage||0}));}
+function status(){const labels=['Suivre le signal de '+speaker+' au chaud-froid.','Explorer la mine. Comprendre ce qui est arrivé au poste de nuit.','Ouvrir le sas d’ORDRE au bout de la galerie ouest.','Rétablir l’alimentation du Secteur Zéro.','Écouter le relais avec '+speaker+' dans la salle Radio.',appels?'Copier les ordres et les schémas d’ORDRE au terminal des archives.':'Entendre les appels retenus, dans les archives.',fromCampaign&&!noxPlan?'Récupérer le plan de NOX-1 dans les archives.':'Revenir à la console radio et couper le relais avec '+speaker+'.',exitReached?'Les serres de Vesper ont répondu. Les rejoindre.':'Les appels sont partis. Monter les cinq étages et suivre la grotte jusqu’au jour.'];hud.setObjective({label:'LES SABLES MUETS',detail:labels[step]});}
+function closeInterlude(){reading=false;if(finishPanel.open)finishPanel.close();stableReset();}
 async function advanceInterlude(vr=false){
  if(step!==7||!exitReached)return;
  const incoming=new URLSearchParams(location.search);if(vr)incoming.set('vr','1');
@@ -227,7 +247,7 @@ function showInterludeEnd(){
  if(step!==7||!exitReached||reading)return;
  reading=true;stableReset();document.exitPointerLock?.();
  const mandatory=missionReturnURL(hero,{level:8,beat:'sables-muets',suit:game.nano?.profile?.equippedSuit,weapon:game.weaponIndex});if(mandatory){nextChapter.href=mandatory;nextChapter.textContent='Retour au refuge';}
- if(xr?.active){xr.showJournal({stamp:'INTERLUDE TERMINÉ',title:'Signal coupé',lines:[SABLES_SUCCESS,SABLES_NEXT],choices:[
+ if(xr?.active){xr.showJournal({stamp:'INTERLUDE TERMINÉ',title:'Ils nous entendent',lines:[SABLES_SUCCESS,SABLES_NEXT],choices:[
   {label:'RETOUR AU REFUGE / CHAPITRE 09',action:()=>void advanceInterlude(true)},
   {label:'RESTER DANS LA GALERIE',action:()=>xr.closeJournal()}]},closeInterlude);
  }else{finishPanel.showModal();nextChapter.focus();}
@@ -250,13 +270,12 @@ function newGame(){
 function getGallery(){
  if(!loadingGallery)loadingGallery=Promise.all([
   import('./m21-hub.js?v=archives-2-pweis1'),import('./m21-blueprints.js?v=archive-3'),
-  import('./m21-archive-terminal.js?v=1'),import('./m21-upper-cave.js?v=sortie-1'),
+  import('./m21-archive-terminal.js?v=1'),import('./m21-upper-cave.js?v=sortie-1'),art.preparer('dessous'),
  ]).then(([m,b,terminal,cave])=>{
-  if(!mine)mine=buildMine(T,under,{low});
+  if(!mine)mine=buildMine(T,under);
   upperCaveKit=cave;
-  gallery=m.buildSablesHub(T,under,{low});
+  gallery=m.buildSablesHub(T,under,{low,decor:false});
   gallery.ambushCanWalk=m.serviceAmbushCanWalk;
-  upperCave=cave.buildM21UpperCave(T,under,{low});
   blueprints=b.buildEnemyBlueprints(T,under,{low});printNox=b.createNoxPlanCanvas;archiveKit=terminal;return gallery;
  }).catch(e=>{loadingGallery=null;throw e;});
  return loadingGallery;
@@ -292,7 +311,7 @@ function sablesArrival(path,flying,p){
  return best;
 }
 function tickPatrols(){
- if(!patrols||!mine.clear)return;
+ if(!patrols||!mine.clear||silence)return;
  const p=game.player;
  if(step>=3&&!exitReached&&onSablesServiceApproach(p,{doorOpen:gallery.isDoorOpen('service'),spiral:gallery.onSpiral(p.x,p.z,p.elevation)})){
   const source=patrols.service(game.time);
@@ -405,10 +424,10 @@ async function checkpoint(wanted=null){
  if(switching)return;switching=true;
  try{
   const prev=wanted??(()=>{try{return JSON.parse(read(saveKey,'null'))}catch{return null}})();
-  step=0;card=false;bulkhead=false;scanFound=false;mineReader.reset();egressOpened=false;exitReached=false;journal=null;openFile=null;reading=false;archiveComputer?.close();hack=null;radioLine?.removeFromParent();$('radio-progress').hidden=true;lampOn=false;descentAge=0;resetBodies();stableReset();newGame();$('archive').hidden=true;$('fade').style.opacity=0;
+  step=0;card=false;bulkhead=false;scanFound=false;appels=silence=finAttendue=false;mineReader.reset();egressOpened=false;exitReached=false;journal=null;nouveauRecit();openFile=null;reading=false;archiveComputer?.close();hack=null;radioLine?.removeFromParent();$('radio-progress').hidden=true;lampOn=false;descentAge=0;resetBodies();stableReset();newGame();$('archive').hidden=true;$('fade').style.opacity=0;
   if(finishPanel.open)finishPanel.close();
   if(prev?.phase==='gallery'){
-   await getGallery();step=clamp(Number(prev.step)||1,1,7);card=step>=2;bulkhead=step>=3;scanFound=card||!!prev.scanFound;
+   await getGallery();step=clamp(Number(prev.step)||1,1,7);appels=!!prev.appels||step>=6;nouveauRecit(prev);await art.prechauffer({camera:cam,quoi:'dessous'});card=step>=2;bulkhead=step>=3;scanFound=card||!!prev.scanFound;
    mine.takeBadge(card);mine.setGate(bulkhead,true);
    egressOpened=step===7&&Boolean(prev.egressOpened??prev.exitReached);
    exitReached=step===7&&Boolean(prev.exitReached);
@@ -417,19 +436,20 @@ async function checkpoint(wanted=null){
    initScene(under,'gallery');spawnPatrols();updateBroadcast();
    if(exitReached){const a=upperCaveKit.M21_UPPER_CAVE_EXIT;pose(a.x,a.z,P,a.y);}
    else if(egressOpened)pose(0,59.42,P,gallery.doors.egress.baseY);else if(step>=3)pose(0,34,P);else if(step===2)pose(9.42,9.52,-P/2);else pose(0,0,P);
-   say(step>=3?'Secteur Zéro. '+(step===7?'Émission coupée. La sortie est en haut du colimaçon.':'Je reconnais les appels des patrouilles.'):'Une ancienne mine. Les galeries de gauche et de droite partent des rails.');
+   if(step>=3)say(step===7?'Le relais est coupé. La sortie est en haut, au cinquième niveau.':'Secteur Zéro. Je reconnais les appels des patrouilles.');else recit.jouer('mine');
   }else{
+   if(!art.pret('dehors')){$('fade').style.opacity=1;await art.preparer('dehors');await art.prechauffer({camera:cam,quoi:'dehors'});$('fade').style.opacity=0;}
    initScene(desert.scene,'surface');pose(SABLES_START.x,SABLES_START.z,-Math.atan2(SABLES_SHAFT.x-SABLES_START.x,-(SABLES_SHAFT.z-SABLES_START.z))+.29);
-   tracks.reset(true);beamAt=-10;signalReference=250;$('comms').querySelector('span').dataset.tag='';say('Les logs du module de décryptage du Directoire pointent vers une balise lointaine. Je te guide au chaud-froid.',7);
+   tracks.reset(true);beamAt=-10;signalReference=250;$('comms').querySelector('span').dataset.tag='';recit.jouer('depart');
   }
   lampAction.set(false);
   if(wind)wind.gain.setTargetAtTime(phase==='surface'?.18:.016,audio.currentTime,.25);
-  $('pw-native-load').value=1;running=true;paused=false;skillMenu.setVisible(true);document.body.classList.remove('pw-shaded');$('shade').hidden=true;pauseUI.setVisible(true);hud.setVisible(true);hud.setCompanionAvailable(true);status();camera();snapActors(0,false,false,false);if(!xr?.active)renderer.render(scene,cam);
+  $('pw-native-load').value=1;running=true;paused=false;skillMenu.setVisible(true);document.body.classList.remove('pw-shaded');$('shade').hidden=true;pauseUI.setVisible(true);hud.setVisible(true);hud.setCompanionAvailable(true);status();camera();snapActors(0,false,false,false);decorer(0);recovery.ouvrir(phase);if(!xr?.active)renderer.render(scene,cam);
  }finally{switching=false;}
 }
 // Dehors, la recherche se fait au chaud-froid (aucun repère) ; dans la mine, le point de guidage mène à l'étape en cours.
 function guideMine(){
- if(!running||paused||reading||hack||mineReader.active||phase!=='gallery'||!gallery)return null;
+ if(!running||paused||reading||hack||silence||mineReader.active||phase!=='gallery'||!gallery)return null;
  const doors=gallery.doors,station=key=>gallery.stations[key],par=(porte,but)=>gallery.isDoorOpen(porte)?but:{...doors[porte],y:0,label:but.label},p=game.player;
  const vers=(o,label)=>o&&{x:o.x,z:o.z,y:o.baseY??o.y??0,label};
  let but=null;
@@ -437,12 +457,12 @@ function guideMine(){
  else if(!bulkhead)but=vers({x:MINE_GATE.x,z:MINE_GATE.z,y:0},'Sas d’ORDRE');
  else if(step<=3)but=par('energy',vers({x:station('power').x,z:station('power').z,y:0},'Alimentation'));
  else if(step===4||step===6)but=par('sync',vers({x:station('relay').x,z:station('relay').z,y:0},'Console radio'));
- else if(step===5)but=par('archive',vers({x:station('archive').x,z:station('archive').z,y:0},'Archives'));
+ else if(step===5)but=par('archive',vers({x:station('archive').x,z:station('archive').z,y:0},appels?'Terminal des archives':'Appels retenus'));
  else if(!exitReached){const e=doors.egress,exit=upperCaveKit?.M21_UPPER_CAVE_EXIT;but=gallery.isDoorOpen('egress')&&exit?vers(exit,'Sortie de la grotte'):vers({x:e.x,z:e.z,y:e.baseY},'Porte de sortie haute');}
  return but&&levelArrow([{id:'mine',...but}],{done:[],available:()=>true},p,yaw);
 }
 function near(){
- if(!running||paused||reading||hack||mineReader.active)return null;const p=game.player;
+ if(!running||paused||reading||hack||silence||finAttendue||mineReader.active)return null;const p=game.player;
  if(phase==='surface')return shaftDist(p.x,p.z)<4.35?['descend','Descendre dans la mine']:null;
  if(phase!=='gallery')return null;
  const close=(x,z,r=1.77)=>Math.hypot(p.x-x,p.z-z)<r&&p.elevation<.68;
@@ -451,7 +471,7 @@ function near(){
  if(!bulkhead&&close(MINE_GATE.x,MINE_GATE.z))return ['bulkhead','Déverrouiller le sas d’ORDRE'];
  if(!mine.clear)return null;
  const egress=gallery.doors.egress,exit=upperCaveKit?.M21_UPPER_CAVE_EXIT;
- if(exit&&Math.abs(p.elevation-exit.y)<.64&&Math.hypot(p.x-exit.x,p.z-exit.z)<1.9&&step===7)return ['cave-exit','Sortir de la grotte'];
+ if(exit&&Math.abs(p.elevation-exit.y)<.64&&Math.hypot(p.x-exit.x,p.z-exit.z)<1.9&&step===7)return exitReached?['cave-exit','Partir pour les serres']:recit.vu('appel')?recit.occupe?null:['answer','Tenir pour répondre']:null;
  if(Math.abs(p.elevation-egress.baseY)<.73&&Math.hypot(p.x-egress.x,p.z-egress.z)<1.86&&!gallery.isDoorOpen('egress'))
   return ['door:egress',step===7?'Ouvrir la porte vers la grotte':'Examiner la porte de sortie haute'];
  for(const [id,d] of Object.entries(gallery.doors)){
@@ -461,52 +481,54 @@ function near(){
  }
  const use=(key)=>{const a=gallery.stations[key];return close(a.x,a.z,1.95);};
  if(use('power'))return ['power',gallery.read().power?'Consulter l’alimentation':'Rétablir l’alimentation'];
- if(use('relay'))return ['relay',step<5?'Pirater le signal avec '+speaker:step===6?'Faire couper l’émission par '+speaker:step>=7?'Consulter le bilan de l’interlude':'Vérifier l’interception'];
+ if(use('relay'))return ['relay',step<5?'Écouter le relais avec '+speaker:step===6?'Tenir pour couper le relais':step>=7?'Consulter le bilan de l’interlude':'Vérifier l’interception'];
  const nox=blueprints?.noxStation;
  if(step>=5&&nox&&close(nox.x,nox.z,1.56))return ['nox',noxPlan?'Relire le plan de NOX-1':'Récupérer le plan de NOX-1'];
- if(use('archive'))return ['archive','Ouvrir le terminal des archives'];
+ if(use('archive'))return ['archive',step>=5&&!appels?'Entendre les appels retenus':'Ouvrir le terminal des archives'];
  return null;
 }
 function toggleLamp(){if(!running||paused||reading||phase==='descent')return false;lampOn=!lampOn;lampAction.set(lampOn);camera();return lampOn;}
 function interact(){
- audioReady();if(hack||mineReader.active)return;const id=near()?.[0];
+ audioReady();if(hack||mineReader.active||performance.now()-finTenue<450)return;const id=near()?.[0];
  if(!id){if(phase==='gallery')toggleLamp();return;}
  if(id==='descend'){
   if(phase!=='surface')return;phase='descent';descentAge=0;descentStart=cam.position.clone();stableReset();
-  void getGallery().catch(()=>{});say('Une échelle. Je passe devant pour sonder la galerie.',4);
+  void getGallery().catch(()=>{});recit.vider();recit.jouer('puits');
  }else if(id==='cave-exit'){
-  exitReached=true;egressOpened=true;stateWrite();status();showInterludeEnd();
+  showInterludeEnd();
+ }else if(id==='answer'){
+  startHack('answer');
  }else if(id==='wall-scan'){
   if(mineReader.start(game.player)){showMineBeam();say('Je lis les anciennes marques. Reste près de la paroi.',2);}
  }else if(id==='badge'){
   card=true;scanFound=true;mine.takeBadge(true);step=Math.max(step,2);stateWrite();status();ping(true);
-  say('Le registre indique un transfert des puits à une société écran du Directoire. Un ancien badge ouvre le sas ouest.',7);
+  say('Un badge technique, dans le tiroir du chef de poste. Quelqu’un entretenait une porte, tout au fond à l’ouest.',6);
  }else if(id==='bulkhead'){
-  if(!card){say('Lecteur hors réseau. Cherche le badge dans la galerie de droite.');return;}
+  if(!card){say('Le lecteur attend un badge. Le chef de poste devait en avoir un, dans la galerie de droite.');return;}
   mine.setGate(true);bulkhead=true;step=Math.max(step,3);stateWrite();status();
-  say('ORDRE a caché son relais au fond de la mine. J’entends les accusés de réception des patrouilles.',6);
+  recit.jouer('sas');
  }else if(id.startsWith('door:')){
   const key=id.split(':')[1];
   if(key==='sync'&&!gallery.read().power){say('La console radio est hors tension. L’alimentation se trouve dans la salle Énergie, à l’ouest.');return;}
-  if(key==='egress'&&step!==7){say('La porte est verrouillée par le relais. Coupe d’abord l’émission dans la salle Radio.');return;}
-  if(key==='archive'&&!gallery.read().relay){say('Les archives sont verrouillées. Laisse-moi pirater le relais dans la salle Radio.');return;}
+  if(key==='egress'&&step!==7){say('La porte haute obéit au relais. Il faut d’abord le couper, dans la salle Radio.');return;}
+  if(key==='archive'&&!gallery.read().relay){say('Les archives obéissent au relais. Laisse-moi d’abord l’écouter, dans la salle Radio.');return;}
   gallery.setDoor(key,true);syncSolids();
   if(key==='service')serviceDoorSound();
-  else if(key==='egress'){egressOpened=true;stateWrite();say('La grotte rejoint la surface. Suis la galerie naturelle.',5);ping(true);}
+  else if(key==='egress'){egressOpened=true;stateWrite();ping(true);}
   else ping(true);
  }else if(id==='power'){
   gallery.setPower(true);
   if(step<4){step=4;stateWrite();status();}ping(true);
-  say('La console répond. L’émetteur a sa propre alimentation : couper les lampes ne suffit pas.',6);
+  if(!recit.jouer('courant'))say('Le courant est là. La console radio est de l’autre côté du noyau.',4);
  }else if(id==='relay'){
   if(!gallery.read().power){say('La console ne répond pas. Rétablis l’alimentation.');return;}
   if(step>=7){say('La sortie se trouve au cinquième niveau. Prends la galerie technique et monte le long des murs.',6);return;}
-  if(step===5){say('J’ai ouvert les archives. Copie les ordres avant qu’on coupe l’émission.');return;}
+  if(step===5){if(!recit.jouer('avantcoupure'))say(appels?'Copie d’abord les ordres au terminal des archives.':'Les appels, d’abord. Ils sont aux archives.');return;}
   if(step===6&&fromCampaign&&!noxPlan){say('Le plan d’assemblage de NOX-1 est encore dans les archives. Récupère-le avant de couper le relais.',7);return;}
   startHack(step===6?'cut':'listen');
  }else if(id==='archive'||id==='nox'){
   if(step<5){say('Il faut d’abord accéder au signal dans la salle Radio.');return;}
-  if(id==='archive'){openArchiveTerminal();return;}
+  if(id==='archive'){if(appels)openArchiveTerminal();else ouvrirAppels();return;}
   openFile='nox';reading=true;stableReset();document.exitPointerLock?.();
   const stamp='DOSSIER CHÂSSIS · RÉVISION 0',title='NOX-1 : plan d’assemblage';
   const lines=['Fichier source d’assemblage. Il est séparé des fiches des unités d’ORDRE.','La console ne démarre pas le châssis : elle interprète ses pièces et les contrôles requis.'];
@@ -536,35 +558,86 @@ function showMineBeam(){
 function tickMineReader(dt){if(!mineReader.active)return;const outcome=mineReader.tick(dt,game.player);if(outcome){radioLine?.removeFromParent();$('radio-progress').hidden=true;if(outcome==='done'){scanFound=true;stateWrite();ping(true);say('Une trace de maintenance conduit au registre dans la galerie de droite. Le badge est encore là-bas.',5);}else say('Lecture interrompue. Approche-toi de la paroi.',2);return;}
  const a=companion?.root?.position||{x:game.player.x,y:game.player.elevation+1.4,z:game.player.z};const attr=radioLine.geometry.attributes.position;attr.setXYZ(0,a.x,a.y,a.z);attr.setXYZ(1,MINE_WALL_READER.wallX+(mineReader.progress-.5)*.8,MINE_WALL_READER.wallY-.18+mineReader.progress*.36,MINE_WALL_READER.wallZ-.035);attr.needsUpdate=true;$('radio-progress').value=mineReader.progress;
 }
+// Couper le relais et répondre aux serres se font en tenant l'action jusqu'au bout ; l'écoute se fait seule, à portée.
+const tenant=()=>!!xr?.active||tenue||contexteTenu||keys.has('KeyF');
+document.addEventListener('pointerdown',e=>{if(!e.target?.closest?.('.pw-hud-context'))return;contexteTenu=true;const id=near()?.[0];if(id==='answer'||id==='relay'&&step===6)interact();},true);
+for(const n of ['pointerup','pointercancel'])document.addEventListener(n,()=>{contexteTenu=false;},true);
+addEventListener('blur',()=>{contexteTenu=false;});
+const POINTS={listen:()=>gallery.stations.relay,cut:()=>gallery.stations.relay,answer:()=>upperCaveKit.M21_UPPER_CAVE_EXIT};
 function startHack(mode){
- hack={mode,left:3.2};$('radio-progress').hidden=false;$('radio-progress').value=0;
- say(mode==='cut'?'Je neutralise l’émetteur. Reste à portée.':'Je me branche. Il me faut quelques secondes pour isoler le canal.',4.5);
+ const duree={listen:3.2,cut:4.6,answer:1.7}[mode];hack={mode,duree,left:duree,tenir:mode!=='listen'};$('radio-progress').hidden=false;$('radio-progress').value=0;
+ if(mode==='listen')say('Je me branche. Il me faut quelques secondes.',3.4);
+ else if(mode==='cut'){recit.vider();if(!recit.jouer('couper'))say('Tiens bon. Je pousse avec toi.',3);}
  ping(true);radioPulseAt=0;
+ if(mode==='answer')return;
  if(!radioLine){
   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(6),3));
   radioLine=new T.Line(g,new T.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.65,toneMapped:false}));radioLine.frustumCulled=false;
  }
  radioLine.material.color.setHex(0xffffff);scene.add(radioLine);
 }
+function finirTenue(){radioLine?.removeFromParent();$('radio-progress').hidden=true;finTenue=performance.now();}
 function tickHack(dt){
- if(!hack)return;const q=gallery.stations.relay,p=game.player;
- if(Math.hypot(p.x-q.x,p.z-q.z)>4.1){hack=null;radioLine?.removeFromParent();$('radio-progress').hidden=true;say('Liaison interrompue. Reviens près de la console.');return;}
+ if(!hack)return;const q=POINTS[hack.mode](),p=game.player;
+ if(Math.hypot(p.x-q.x,p.z-q.z)>4.1){hack=null;finirTenue();say('Liaison interrompue. Reviens.',2.4);return;}
  const rr=companion?.root;
- if(rr){rr.position.lerp(new T.Vector3(q.x+.34,1.32,q.z-.38),Math.min(1,dt*6.5));
+ if(rr&&hack.mode!=='answer'){rr.position.lerp(new T.Vector3(q.x+.34,1.32,q.z-.38),Math.min(1,dt*6.5));
   const attr=radioLine.geometry.attributes.position;attr.setXYZ(0,rr.position.x,rr.position.y,rr.position.z);attr.setXYZ(1,q.x+.93,1.19,q.z);attr.needsUpdate=true;
  }
- hack.left-=dt;$('radio-progress').value=1-Math.max(0,hack.left)/3.2;
- if(game.time>radioPulseAt){ping(hack.left<1);radioPulseAt=game.time+.40;}
+ if(!hack.tenir||tenant())hack.left-=dt;
+ else{hack.left=Math.min(hack.duree,hack.left+dt*.8);hack.repos=(hack.repos||0)+dt;if(hack.repos>6){hack=null;finirTenue();return;}}
+ $('radio-progress').value=1-Math.max(0,hack.left)/hack.duree;
+ if(hack.mode!=='answer'&&game.time>radioPulseAt){ping(hack.left<1);radioPulseAt=game.time+.40;}
  if(hack.left>0)return;
- const mode=hack.mode;hack=null;radioLine?.removeFromParent();$('radio-progress').hidden=true;ping(true);
+ const mode=hack.mode;hack=null;finirTenue();ping(true);
  if(mode==='listen'){
-  step=5;gallery.setRelay(true);blueprints.setPowered(true);
-  say('Unités de terrain, confirmez convoi zéro-deux. Priorité au fret vers l’Anneau logistique.',6,'ORDRE · RADIO INTERCEPTÉE');
+  step=5;gallery.setRelay(true);blueprints.setPowered(true);gallery.setDoor('archive',true);syncSolids();recit.jouer('ecoute');
+ }else if(mode==='cut'){
+  step=7;updateBroadcast();art.liberer();recit.jouer('libres');
  }else{
-  step=7;updateBroadcast();say('Émission coupée. Plus de nouveaux renforts. Monte au cinquième niveau : la porte haute est déverrouillée.',7);
+  exitReached=true;egressOpened=true;finAttendue=recit.jouer('reponse');if(!finAttendue)showInterludeEnd();
  }
  stateWrite();status();
-
+}
+// La file des appels retenus : un par page. Le dernier est le leur, et il reste seul à l'écran.
+let appelLu=0;
+function ouvrirAppels(){
+ openFile='appels';appelLu=0;reading=true;stableReset();document.exitPointerLock?.();recit.vider();$('comms').hidden=true;couperVoix();
+ if(xr?.active){const montrer=()=>{const a=FILE_APPELS[appelLu],reste=appelLu<FILE_APPELS.length-1;xr.showJournal({stamp:'APPELS RETENUS · '+NOMBRE,title:a.recu,lines:[a.de+' → '+a.a,a.texte],choices:[{label:reste?'APPEL SUIVANT':'LE GARDER',action:()=>{if(reste){appelLu++;montrer();}else xr.closeJournal();}}]},closeArchive);};montrer();return;}
+ const A=$('archive');A.classList.remove('archive-nox','archive-register');A.classList.add('archive-appels');
+ for(const k of ['archive-picture','nox-console-slot','archive-terminal-slot'])$(k).hidden=true;
+ for(const k of ['archive-line','archive-detail','archive-close'])$(k).hidden=false;
+ A.hidden=false;montrerAppel();$('archive-close').focus({preventScroll:true});
+}
+function montrerAppel(){
+ const a=FILE_APPELS[appelLu],leur=!!a.leur;$('archive').classList.toggle('archive-leur',leur);
+ $('archive-stamp').textContent=leur?a.recu:'APPELS RETENUS · '+NOMBRE+' · TRANSMIS : 0';$('archive-title').textContent=leur?a.de+' → '+a.a:a.recu;
+ $('archive-line').textContent=a.texte;$('archive-detail').textContent=leur?'Reçu. Conservé. Jamais transmis.':a.de+' → '+a.a;$('archive-close').textContent=leur?'Le garder':'Appel suivant';
+}
+function finAppels(){
+ $('archive').classList.remove('archive-appels','archive-leur');appels=true;silence=recit.jouer(sceneMessage(hero));if(!silence)say('Copie les ordres au terminal. Après, on coupe.',4);
+}
+// Scènes jouées en marchant : le lieu parle, jamais un repère.
+function scenes(p){
+ recit.tick(game.time);
+ if(silence&&!recit.occupe){silence=false;say('Les ordres et les schémas sont dans le même terminal. Copie-les. Après, on coupe.',5);}
+ if(finAttendue&&!recit.occupe){finAttendue=false;showInterludeEnd();}
+ if(phase==='surface'){
+  const d=shaftDist(p.x,p.z);if(d<182)recit.jouer('coupure');
+  if(!recit.occupe){if(Math.hypot(p.x+83,p.z-66)<15)recit.jouer('autocar');else if(Math.hypot(p.x+52,p.z-34)<25)recit.jouer('onze');}
+  return;
+ }
+ if(recit.occupe||hack||silence)return;
+ if(p.z<31){
+  if(p.x>5.6&&p.x<10.6&&p.z>7&&p.z<12.2)recit.jouer('lampes');
+  else if(card&&p.x>10)recit.jouer('posteradio');
+  else if(p.x<-8.6&&p.z>26.4)recit.jouer('tableau');
+ }else if(step===7&&!exitReached){
+  if(p.z<61.1&&p.elevation<15.4){if(recit.monter(p.elevation))stateWrite();}
+  if(p.elevation>10&&p.z>66)recit.jouer('marques');
+  if(p.elevation>10&&p.z>77)recit.jouer('lampesfin');
+  if(p.elevation>10&&p.z>82.5&&recit.vu('lampesfin'))recit.jouer('appel');
+ }
 }
 function openArchiveTerminal(){
  openFile='archive';reading=true;stableReset();document.exitPointerLock?.();
@@ -576,7 +649,7 @@ function openArchiveTerminal(){
   };
   show(0);return;
  }
- $('archive').classList.remove('archive-nox');$('archive').classList.add('archive-register');
+ $('archive').classList.remove('archive-nox','archive-appels','archive-leur');$('archive').classList.add('archive-register');
  $('archive-stamp').textContent='ORDRE · ACCÈS LOCAL';
  $('archive-title').textContent='Terminal des archives';
  $('archive-picture').hidden=$('nox-console-slot').hidden=$('archive-line').hidden=$('archive-detail').hidden=$('archive-close').hidden=true;
@@ -587,11 +660,12 @@ function openArchiveTerminal(){
 function copyArchive(){
  if(openFile!=='archive')return;
  gallery.setArchive(true);journal='ORDRE_TRAFFIC';step=Math.max(step,6);
- say(step===7?'Ordres interceptés conservés.':'Schémas d’ORDRE copiés. Récupère le plan de NOX-1 puis reviens à la console : on coupe la liaison.',7);
+ say(step===7?'Ordres interceptés conservés.':'Schémas d’ORDRE copiés.'+(noxPlan?' On retourne à la console, et on coupe.':' Le plan de NOX-1 est juste à côté. Après, on coupe.'),6);
 }
 function closeArchive(){
- if(!reading)return;reading=false;noxConsole?.close();archiveComputer?.close();$('archive').hidden=true;
- if(openFile==='nox'){noxPlan=true;save(noxKey,'1');say('Dossier NOX-1 copié à part. Tu peux toujours revenir à cette console pour relire l’assemblage.',6);}
+ if(!reading)return;if(openFile==='appels'&&!xr?.active&&appelLu<FILE_APPELS.length-1){appelLu++;montrerAppel();return;}reading=false;noxConsole?.close();archiveComputer?.close();$('archive').hidden=true;
+ if(openFile==='nox'){noxPlan=true;save(noxKey,'1');say('Le plan de NOX. Il va enfin pouvoir finir ses phrases.',5);}
+ if(openFile==='appels')finAppels();
  openFile=null;stateWrite();status();
 }
 $('archive-close').onclick=closeArchive;
@@ -600,13 +674,13 @@ function descent(dt){
  cam.rotation.set(-.37,yaw,0,'YXZ');cam.position.lerpVectors(descentStart,new T.Vector3(SABLES_SHAFT.x,desert.pitY-12.5,SABLES_SHAFT.z),v);weapon.visible=false;
  if(wind)wind.gain.setTargetAtTime(.18*(1-v)+.016,audio.currentTime,.21);
  if(v!==1||switching)return;
- switching=true;getGallery().then(()=>{
+ switching=true;getGallery().then(()=>art.prechauffer({camera:cam,quoi:'dessous'})).then(()=>{
   card=bulkhead=scanFound=egressOpened=exitReached=false;mineReader.reset();step=1;mine.takeBadge(false);mine.setGate(false,true);
   for(const id of Object.keys(gallery.doors))gallery.setDoor(id,false,true);gallery.setAlarm(false);
   gallery.setPower(false);gallery.setRelay(false);gallery.setArchive(false);blueprints.setPowered(false);
-  initScene(under,'gallery');pose(0,0,P);spawnPatrols();updateBroadcast();stateWrite();status();tracks.reset();
+  appels=false;initScene(under,'gallery');pose(0,0,P);spawnPatrols();updateBroadcast();stateWrite();status();tracks.reset();decorer(0);if(compact)art.quitterDesert();
   $('fade').animate([{opacity:1},{opacity:0}],{duration:480});$('fade').style.opacity=0;
-  say('De vieux rails. Les mineurs ont laissé leur matériel. La lampe est manuelle.',6);camera();
+  recit.jouer('mine');camera();
  }).catch(e=>{console.warn(e);phase='surface';$('fade').style.opacity=0;say('La galerie ne répond pas. Tu peux réessayer depuis le bord du puits.');}).finally(()=>{switching=false;});
 }
 function camera(){
@@ -699,12 +773,12 @@ function action(kind,value){
 }
 function pause(){pauseUI.show();}
 const pauseUI=createPauseMenu({title:'LES SABLES MUETS',canOpen:()=>running&&!reading&&phase!=='descent',
- onPause(){paused=true;heroAudio.stop();robotShutdownAudio.stop();stableReset();},onResume(){paused=false;last=0;},onRestart(){pauseUI.hide(false);return restart();},onCheckpoint(){return checkpoint();},onVR(){return xr?.enter();},
+ onPause(){paused=true;heroAudio.stop();robotShutdownAudio.stop();stableReset();},onResume(){paused=false;},onRestart(){pauseUI.hide(false);return restart();},onCheckpoint(){return checkpoint();},onVR(){return xr?.enter();},
  onHome:async()=>{await xr?.exit();location.assign('./index.html?screen=chapters');},view:{getView:()=>view,onSelect:v=>{view=v;savePreferredView(v);},canChange:v=>!xr?.active&&(v==='fps'||!!rig)}});
 pauseUI.setVisible(false);
 async function restart(){stateWrite();save(saveKey,'{}');await checkpoint({phase:'surface'});}
 function update(dt){
- if(phase==='descent'){tracks.reset();foley?.pause();suitLock.clear();descent(dt);return;}
+ if(phase==='descent'){recit.tick(game.time+=dt);tracks.reset();foley?.pause();suitLock.clear();descent(dt);return;}
  const xc=xr?.active?xr.controls:null,c=xc?{moveX:xc.x,moveZ:xc.z,jump:xc.jump,jumpPressed:xc.jumpPressed,interact:xc.interact,aim:xc.aim,fire:xc.fire,sprint:xc.sprint,melee:xc.melee,charge:xc.charge}:pad.read(dt,keys,navigator.getGamepads?.()||[],{focused:!document.hidden}),t=touch.state;
  if(c.companion)skillMenu.setOpen(!skillMenu.isOpen);
  if(finishPanel.open){tracks.reset();foley?.pause();suitLock.clear();if(c.pause)closeInterlude();else if(c.interact)void advanceInterlude();return;}
@@ -722,7 +796,7 @@ function update(dt){
  if(coverMove?.newYaw!=null)yaw=coverMove.newYaw;
  game.step(dt,{x,z,yaw,moveYaw:xc?.moveYaw??yaw,coverMove,sprint:!coverMove&&sprint,jump,jumpPressed:queuedJump||c.jumpPressed,crouchToggle:crouch||c.crouchToggle,
   gamepadMoving:c.gamepadMoving,gamepadRunBlend:c.gamepadRunBlend,touchMoving:t.x!==0||t.z!==0,xrRunBlend:xc?.runBlend,xrSprintGrip:xc?.sprintGrip,xrAim:xc?.aim});
- queuedJump=crouch=false;if(phase==='gallery'){tickPatrols();portails?.sync(game,performance.now()*.001,true);}camera();
+ queuedJump=crouch=false;scenes(game.player);if(phase==='gallery'){tickPatrols();portails?.sync(game,performance.now()*.001,true);}camera();
  if(melee||c.melee){const {direction}=aimRay();game.melee(direction);}if(charge||c.charge){const {origin,direction}=aimRay();game.throwCharge(origin,direction);}melee=charge=false;
  if(fireEdge)fire.press(game.time);
  const firing=fire.requested(held||t.fire||c.fire,game.weapon,game.time);if(fireEdge&&game.weapon.semiAuto)game.triggerHeld=false;fireEdge=false;
@@ -738,7 +812,7 @@ function update(dt){
  const p=game.player,contact=tracks.step(p,yaw,dt,phase==='surface'&&shaftDist(p.x,p.z)>5.9);
  const reflection=settings.sound!==false?footfallReflection(audio,game):null;
  if(contact){
-  const upperSand=phase==='gallery'&&p.elevation>11.5&&upperCave?.sandUnder(p.x,p.z,p.elevation);
+  const upperSand=phase==='gallery'&&p.elevation>11.5&&surSable(p.x,p.z,p.elevation);
   const surface=phase==='surface'||upperSand?'sand':p.z<31||upperCaveKit?.m21UpperCaveFloor(p.x,p.z)!=null&&p.elevation>10?'stone':'metal';
   if(audio&&settings.sound!==false)foley.play(surface,{destination:audio.destination,...contact,landing:contact.kind==='landing',reflection});
   const kind=(phase==='surface'&&shaftDist(p.x,p.z)>5.9)||upperSand?'sand':phase==='gallery'&&p.z<30.7?'dirt':null;
@@ -757,25 +831,48 @@ function update(dt){
  weapon.userData.setFlash?.(running,game.time);weapon.userData.animateHands?.(Number(firing),firing?.34:.18,game.reloadRemaining>0?.8:0,dt);
  if(phase==='surface'){
   perimeter.update(p);
-  const d=shaftDist(p.x,p.z);desert.shaftMesh.visible=d<68;desert.skybox.position.set(p.x,0,p.z);
+  const d=shaftDist(p.x,p.z);art.updateDehors();
   if(game.time>=beamAt){ping(d<34);const tag=signal(d);const span=$('comms').querySelector('span');
-   if(game.time>noticeUntil||span.dataset.tag!==tag&&game.time>3.5){
+   if(!recit.occupe&&(game.time>noticeUntil||span.dataset.tag!==tag&&game.time>3.5)){
     const shift=d-signalReference;say(tag+' · '+(shift<-2?'Tu te rapproches.':shift>2?'Tu t’éloignes.':'Écoute les bips.'),4);span.dataset.tag=tag;signalReference=d;
    }
    beamAt=game.time+clamp(.24+d/72,.24,3.8);}
   if(d<48&&!loadingGallery)void getGallery().catch(()=>{});
- }else{tickMineReader(dt);tickHack(dt);const clear=mine.clear;mine.animate(dt);gallery.animate(game.time,dt);if(clear!==mine.clear||gallery.doorColliders().length!==doorCount)syncSolids();if(game.time>noticeUntil)$('comms').hidden=true;}
- hud.setGuide(guideMine());hud.setContext(near()?.[1]);hud.update(game,{journalPosition:{x:p.x,z:p.z}});
+ }else{tickMineReader(dt);tickHack(dt);const clear=mine.clear;mine.animate(dt);gallery.animate(game.time,dt);if(wind)wind.gain.setTargetAtTime(silence?0:p.elevation>10&&p.z>70?.07:.016,audio.currentTime,silence?.5:1.2);if(clear!==mine.clear||gallery.doorColliders().length!==doorCount)syncSolids();if(game.time>noticeUntil)$('comms').hidden=true;}
+ hud.setGuide(guideMine());hud.setContext(hack?.tenir?'Tenir':near()?.[1]);hud.update(game,{journalPosition:{x:p.x,z:p.z}});
+}
+const portesOuvertes=id=>id==='gate'?mine?.ouverture??0:gallery?.read().doors[id]??0;
+const ombres={},reserve={};let film=null,filmXr=false;
+for(const [nom,s,light,direction,ignorer] of [['surface',dehors,art.lune,art.directions.dehors,art.surface],['gallery',under,art.lampe,art.directions.dessous,art.root]]){
+ const maps=!profile.phone&&!profile.headset&&profile.shadows&&!low;
+ ombres[nom]=createWorldShadows(T,{scene:s,renderer,light,profile:{...profile,localOnly:!maps,shadowMoveThreshold:2,mapsAllowed:()=>maps},direction});
+ reserve[nom]=createLightBudget(T,s,{ignorer:[ignorer]});
+}
+// Lumières, zones visibles et portes du décor : une fois par image affichée.
+function decorer(dt){
+ if(!game)return;const p=game.player,bas=phase==='gallery'&&gallery;
+ if(bas){const e=gallery.read();art.regler({power:e.powerWarmth??Number(!!e.power),relay:!!e.relay,archive:!!e.archive,broadcast:step<7,alarm:!!e.alarm});art.updateDessous(game.time,dt,p,portesOuvertes);}else art.updateDehors();
+ const nom=bas?'gallery':'surface';
+ ombres[nom].update(game.time,p,{maps:true,entities:[...visibleCampaignEnemies(game),p],heightAt:e=>traversal.height(e.x,e.z,game.time,(e.elevation||0)+.3)});reserve[nom].tenir();
 }
 function render(t,frame){
- if(!last)last=t;const dt=frameDelta((t-last)/1000,!!xr?.active);last=t;
+ const dt=fluide.tick(t,!!xr?.active);
  if(document.hidden||!running||switching){tracks.reset();foley?.pause();suitLock.clear();}
  if(document.hidden)return;
- if(running&&!switching){if(xr?.active&&frame)xr.input(frame,dt);update(dt);if(xr?.active){xr.update(dt,{kick:0,yaw:0,pitch:0},0);xr.renderScope();}updateCampaignOptics(T,renderer,scene,cam,{enabled:running&&!switching&&!paused&&!reading&&!xr?.active,walls:game?.obstacles||[],floor:game?.player?.elevation,mobile:profile.phone||profile.economy});if(xr?.active||(!paused&&!reading))renderer.render(scene,cam);}
+ if(running&&!switching){
+  if(xr?.active&&frame)xr.input(frame,dt);
+  if(phase==='descent')update(dt);else{const S=fluide.slices(dt);for(let i=0;running&&!switching&&i<S.count;i++)update(S.dt);}
+  if(xr?.active){xr.update(dt,{kick:0,yaw:0,pitch:0},0);xr.renderScope();}
+  if(switching)return;
+  decorer(dt);recovery.battre(phase);
+  if(film){if(filmXr!==!!xr?.active){filmXr=!!xr?.active;film.setEnabled(!filmXr);}film.update(dt,{health:(game.player.hp??100)/100});}
+  updateCampaignOptics(T,renderer,scene,cam,{enabled:running&&!switching&&!paused&&!reading&&!xr?.active,walls:game?.obstacles||[],floor:game?.player?.elevation,mobile:profile.phone||profile.economy});
+  if(xr?.active||(!paused&&!reading))renderer.render(scene,cam);
+ }
 }
 renderer.setAnimationLoop(render);
 xr=createMissionXR({getWorld:()=>({T,scene,camera:cam,renderer,game,weapon,soldier:rig?.model.root,obstacles:colliders,accent:blue?'#80baff':'#ef91b4',createGun,createHand:()=>createGlove(gloves,{sleeve:false})}),
- getYaw:()=>yaw,setYaw:v=>{yaw=v},onFrame:render,isPaused:()=>paused||!running,onPause:pause,onResume:()=>{paused=false;pauseUI.hide(false);},onHome:()=>location.assign('./index.html?screen=chapters'),skillsInput:args=>skillMenu.xrInput(args),onExit:()=>{resize();last=0;renderer.setAnimationLoop(render);}});
+ getYaw:()=>yaw,setYaw:v=>{yaw=v},onFrame:render,isPaused:()=>paused||!running,onPause:pause,onResume:()=>{paused=false;pauseUI.hide(false);},onHome:()=>location.assign('./index.html?screen=chapters'),skillsInput:args=>skillMenu.xrInput(args),onExit:()=>{resize();renderer.setAnimationLoop(render);}});
 touch=createPinkWarsTouch(canvas,{onFire(v){audioReady();held=v;if(v)fireEdge=true;},onJump(){queuedJump=true},onInteract:interact,onReload:()=>action('reload'),onNext:()=>action('next'),onCrouch:()=>action('crouch'),onPause:pause,swipeLook:true});
 canvas.addEventListener('pointerdown',e=>{audioReady();if(!running||paused||reading||phase==='descent'||e.pointerType!=='mouse')return;
  if(e.button===2){aimHeld=true;return;}if(e.button!==0)return;
@@ -807,17 +904,25 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',stableReset);document.addEventListener('visibilitychange',()=>{if(document.hidden){tracks.reset();foley?.pause();}});
 try{if(params.get('fresh')!=='1'&&JSON.parse(read(saveKey,'null'))?.phase==='gallery')$('start').textContent='Reprendre l’interlude';}catch{}
+recovery.surveiller(canvas,{sauver:()=>{if(running)stateWrite();},echec:e=>{running=false;$('status').textContent=e.message+' Recharge la page.';$('shade').hidden=false;document.body.classList.add('pw-shaded');}});
+// Tout est prêt avant le premier pas : dehors et dessous pour une partie neuve, dessous seul pour une reprise.
+{const quoi=repriseGalerie?'dessous':'tout';
+ await art.preparer(quoi,{etape:(i,n)=>{avancement(.14+.56*i/n);$('status').textContent='Décor · '+i+' / '+n;}});
+ await art.prechauffer({camera:cam,quoi,etape:(i,n)=>{avancement(.70+.18*i/n);$('status').textContent='Préparation de l’image · '+i+' / '+n;}});}
+try{film=mountFilmLook({canvas,low,graded:()=>!!renderer?.fpsPresentation?.stats?.().enabled});}catch(e){console.warn('Sables / image',e);}
 $('pw-native-load').value=.88;$('start').disabled=false;$('status').textContent=rendererLabel(renderer)+' · '+(low?'profil léger':'prêt à jouer');
 $('start').onclick=async()=>{audioReady();$('start').disabled=true;try{await checkpoint(params.get('fresh')==='1'?{phase:'surface'}:null);}catch(e){$('status').textContent='Réessaie le chargement du secteur.';$('start').disabled=false;console.error(e);}};
 void installPinkWarsSoldier(T,desert.scene,hero,mats).then(r=>{rig=r;scene.add(r.model.root);r.model.root.visible=false;}).catch(e=>console.warn('Sables / modèle 3P',e));
 if(qa)window.__PINK_M21={
  heroMotion:()=>{const p=game?.player,m=rig?.model;return p&&{time:game.time,player:{x:p.x,y:p.elevation,z:p.z},root:m?.root.position.toArray()||null,visible:!!m?.root.visible,motion:m?.nativeMotion||null,speed:m?.locomotion?.speed??null,distance:m?.locomotion?.gait?.distance??null,crouched:p.crouched,grounded:p.grounded};},
- state:()=>({damageFX:enemyDestructionFX?.stats(),suit:game?.hideoutArmorLevel,jetpack:game?.player.jetpackActive,boundary:perimeter.stats(),dust:dust.stats(),surface:desert.sandStats,obstacles:colliders.length,hero,phase,step,card,scanFound,wallScan:mineReader.active?mineReader.progress:null,bulkhead,egressOpened,exitReached,noxPlan,noxDecoded,hack:hack?.mode??null,radio:fieldRadio.read(),gateClear:mine?.clear,tracks:tracks.count,game:!!game,running,pose:game&&{x:game.player.x,z:game.player.z,y:game.player.elevation},lampOn,signal:game&&signal(shaftDist(game.player.x,game.player.z)),archive:journal,models:!!rig,enemies:game?.enemies.map(e=>({id:e.id,form:e.form,x:e.x,z:e.z,y:e.elevation,ambush:!!e.isServiceAmbush,wave:e.serviceWave??0,source:e.serviceSource,visible:enemyMeshes.get(e.id)?.visible,modelLoaded:e.form!=='trooper'||!!enemyMeshes.get(e.id)?.userData.state?.actor,grounded:e.grounded,rotors:e.rotorHp})),power:gallery?.read(),stats:gallery?.stats,patrols:patrols?.stats(),ascent:ascent?.stats(),upperCave:upperCave?.stats,mineStats:mine?.stats,audio:foley?.stats(),acoustics:laserRoomState(audio),draws:renderer.info.render.calls}),
+ state:()=>({damageFX:enemyDestructionFX?.stats(),suit:game?.hideoutArmorLevel,jetpack:game?.player.jetpackActive,boundary:perimeter.stats(),dust:dust.stats(),decor:art.stats(),recit:recit?.vues,etage:recit?.etage,appels,silence,obstacles:colliders.length,hero,phase,step,card,scanFound,wallScan:mineReader.active?mineReader.progress:null,bulkhead,egressOpened,exitReached,noxPlan,noxDecoded,hack:hack?.mode??null,radio:fieldRadio.read(),gateClear:mine?.clear,tracks:tracks.count,game:!!game,running,pose:game&&{x:game.player.x,z:game.player.z,y:game.player.elevation},lampOn,signal:game&&signal(shaftDist(game.player.x,game.player.z)),archive:journal,models:!!rig,enemies:game?.enemies.map(e=>({id:e.id,form:e.form,x:e.x,z:e.z,y:e.elevation,ambush:!!e.isServiceAmbush,wave:e.serviceWave??0,source:e.serviceSource,visible:enemyMeshes.get(e.id)?.visible,modelLoaded:e.form!=='trooper'||!!enemyMeshes.get(e.id)?.userData.state?.actor,grounded:e.grounded,rotors:e.rotorHp})),power:gallery?.read(),stats:gallery?.stats,patrols:patrols?.stats(),ascent:ascent?.stats(),mineStats:mine?.stats,audio:foley?.stats(),acoustics:laserRoomState(audio),draws:renderer.info.render.calls}),
  walk:(x,z,count=1)=>{yaw=Math.atan2(game.player.x-x,game.player.z-z);for(let i=0;i<count;i++){keys.add('KeyW');update(1/60);}keys.delete('KeyW');},
  locate:(x,z,a)=>{pose(x,z,a??yaw);perimeter.update(game.player,phase==='surface');camera();},
  seek:(i)=>{if(phase!=='descent')throw Error('not descending');for(let k=0;k<i;k++)descent(.08);},
+ image:()=>{camera();snapActors(0,false,false,false);decorer(.016);renderer.render(scene,cam);},
+ vue:(x,y,z,tx,ty,tz)=>{const q=game.player;Object.assign(q,{x,z,elevation:Math.max(0,y-1.6)});for(let i=0;i<60;i++)gallery?.animate(game.time+=.05,.05);art.updateDessous&&decorer(1);art.directions&&phase==='gallery'&&art.updateDessous(game.time,1,q,portesOuvertes,performance.now()+9e3);weapon.visible=false;companion&&(companion.root.visible=false);if(rig)rig.model.root.visible=false;cam.position.set(x,y,z);cam.lookAt(tx,ty,tz);cam.updateMatrixWorld(true);renderer.render(scene,cam);},
  view:(x,y,z,tx,ty,tz)=>{weapon.visible=false;cam.position.set(x,y,z);cam.lookAt(tx,ty,tz);cam.updateMatrixWorld(true);renderer.render(scene,cam);},
- rocks:()=>desert.rocks,ground:meshHeight,
+ ground:meshHeight,surface:()=>desert.solids,murs:()=>murs,art,recit:()=>recit,tenir:v=>{tenue=v;},
  serviceQA:()=>({
   doorBlocked:colliders.some(c=>c.doorID==='service'),
   alarmCleared,

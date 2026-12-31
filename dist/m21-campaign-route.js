@@ -11,8 +11,8 @@ export const sablesCampaignURL=(hero,search)=>missionURL('niveau21.html',hero,se
 export const sablesChapter9URL=(hero,search)=>missionURL('niveau9.html',hero,search,{source:'campaign',autostart:'1'});
 export const sablesChapter3URL=sablesChapter9URL; // legacy import alias: never sends the player back to N3.
 export const SABLES_N02_LEAD='Les archives JANUS indiquent le Secteur Zéro sous le désert.';
-export const SABLES_SUCCESS='Le relais d’ORDRE ne transmet plus d’alertes. Les schémas des unités révèlent leurs points faibles. Le plan de NOX-1 est dans les archives.';
-export const SABLES_NEXT='Rejoins les Jardins suspendus de Vesper. Les civils y ont besoin d’AEGIS.';
+export const SABLES_SUCCESS='Le relais d’ORDRE est coupé. Les 214 806 appels qu’il retenait depuis la Chute sont partis. Les schémas des unités et le plan de NOX-1 sont copiés.';
+export const SABLES_NEXT='Les serres, au-dessus de Vesper, ont répondu. Des civils y tiennent encore : rejoins les Jardins suspendus.';
 
 // Second interlude: a playable detour at the end of Act III. I3 has its own routes (i3-recit.js).
 export const signatureCampaignURL=(hero,search)=>missionURL('interlude2.html',hero,search,{source:'campaign'});

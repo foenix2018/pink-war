@@ -104,7 +104,7 @@ export function m21SpiralRoof(x,z,feet,otherwise=Infinity){
  * Indexed lengthwise panels, grouped by rise. Walls carry the deck on chrome
  * brackets, guardrails allow sightlines, and the centre remains open to the roof.
  */
-export function renderM21Spiral(T,group,{dark,frame,grate,steel,glow,pushLight,solid,box,tube,sign,low=false}){
+export function renderM21Spiral(T,group,{dark,frame,grate,steel,glow,pushLight,solid,box,tube,sign,low=false,decor=true}){
  const half=SPIRAL.half;
  // Preserve the tread texture but keep the underside-readable steel distinct
  // from the black walls in the large hall. No extra light sources or textures.
@@ -116,6 +116,7 @@ export function renderM21Spiral(T,group,{dark,frame,grate,steel,glow,pushLight,s
  function batch(parent){
   const maps=new Map();
   function quad(m,a,b,c,d,flip=false){
+   if(!decor)return;
    let g=maps.get(m);
    if(!g)maps.set(m,g={p:[],uv:[],i:[]});
    const i=g.p.length/3,dx=Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z),dy=Math.hypot(d.x-a.x,d.y-a.y,d.z-a.z);

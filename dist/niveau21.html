@@ -1,6 +1,6 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><script src="./pw-diag.js?v=1"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="Pink Wars · Les Sables muets, interlude entre les chapitres 02 et 03.">
+<meta name="description" content="Pink Wars · Les Sables muets, interlude entre les missions 08 et 09.">
 <title>Pink Wars · Les Sables muets</title><link rel="icon" href="icon.svg" type="image/svg+xml">
 <script src="mobile-fit.js?v=mobile-fit-3"></script><link rel="stylesheet" href="hud.css?v=3.47"><link rel="stylesheet" href="./m21-cover.css?v=20261226-cinema-hd"><link rel="stylesheet" href="./fracture.css?v=3.76.0"><link rel="stylesheet" href="./mobile-controls-v7.css?v=3.76.0"><link rel="stylesheet" href="./doto.css?v=notes-20261205"><script defer src="./pw-identity.js?v=3.92.0"></script><link rel="stylesheet" href="./m21-play-controls.css?v=1"><link rel="stylesheet" href="./m21-archives.css?v=1">
 <style>
@@ -40,6 +40,16 @@ body:is(.in-xr,.xr-mode) #hud{display:none!important}
 .nox-code-line small{display:inline-block;width:29px;text-align:right;padding-right:6px;color:#8f959a}.nox-active-line{background:#dce1e8;color:#101116}
 @media(max-width:670px){.nox-console.nox-split .nox-console-columns{grid-template-columns:1fr}.nox-console pre,.nox-console ol{max-height:170px}}
 #archive-picture canvas{display:block;width:100%;height:auto;border-radius:6px;border:1px solid #8797aa66}
+#archive.archive-appels .panel{max-width:640px;background:#0b1017f2}
+#archive.archive-appels h1{font-size:clamp(21px,3.6vw,30px);letter-spacing:0;line-height:1.15}
+#archive.archive-appels #archive-line{font-size:clamp(18px,2.6vw,23px);line-height:1.5;min-height:4.5em}
+#archive.archive-appels #archive-detail{color:#9aa6b4;font-size:13px;letter-spacing:.06em}
+#archive.archive-leur{background:#000}
+#archive.archive-leur .panel{border-color:transparent;background:#000;box-shadow:none;animation:leur 2.4s ease-out both}
+#archive.archive-leur .kicker,#archive.archive-leur h1{color:#c9d1da;font-weight:600}
+#archive.archive-leur #archive-line{color:#fff;font-size:clamp(21px,3.4vw,29px)}
+#archive.archive-leur #archive-close{background:transparent;color:#c9d1da;border-color:#8797aa55;margin-top:18px;animation:leur 1.2s 3s ease-out both}
+@keyframes leur{from{opacity:0}to{opacity:1}}@media(prefers-reduced-motion:reduce){#archive.archive-leur .panel,#archive.archive-leur #archive-close{animation:none}}
 #radio-progress{display:block;width:100%;margin-top:5px;height:7px;accent-color:#c980bd}
 #fade{position:fixed;inset:0;pointer-events:none;background:black;opacity:0;z-index:72}
 body.pw-shaded .pw-hud,body.pw-shaded #hud,body.pw-shaded #m02-touch-controls,body.pw-shaded .fracture-session-actions{visibility:hidden!important}
@@ -59,11 +69,11 @@ body.pw-shaded .pw-hud,body.pw-shaded #hud,body.pw-shaded #m02-touch-controls,bo
 <body class="pw-shaded"><canvas id="game"></canvas><div id="hud"><i id="crosshair"></i><div id="comms" hidden role="status" aria-live="polite"><b></b><span></span><progress id="radio-progress" max="1" hidden></progress></div></div>
 <div id="fade"></div>
 <section id="shade" class="sables-cover" aria-labelledby="sables-cover-title"><div class="panel sables-cover-panel">
-<header class="sables-cover-title"><img class="sables-cover-logo" src="./art/pink-wars-wordmark.svg?v=2" alt="Pink Wars" width="510" height="120"><div class="sables-cover-kicker">INTERLUDE 02 → 03</div><h1 id="sables-cover-title">Les Sables muets</h1></header>
-<div class="sables-cover-info"><p>Le module du Directoire indique une balise sous le désert. Suis son signal avant que le convoi 02 disparaisse.</p>
-<p id="hero-select"><a class="button" data-hero="ghju" href="?character=ghju">GHJU · Gaby</a> <a class="button" data-hero="lylu" href="?character=lylu">LYLU · Carla</a></p>
+<header class="sables-cover-title"><img class="sables-cover-logo" src="./art/pink-wars-wordmark.svg?v=2" alt="Pink Wars" width="510" height="120"><div class="sables-cover-kicker">INTERLUDE I · ENTRE LES MISSIONS 08 ET 09</div><h1 id="sables-cover-title">Les Sables muets</h1></header>
+<div class="sables-cover-info"><p>Une balise d’ORDRE émet sous le désert. Depuis sept ans, tous les appels passés par ici sont restés sans réponse.</p>
+<p id="hero-select"><a class="button" data-hero="ghju" href="?character=ghju">GHJU · Gaby</a> <a class="button" data-hero="lylu" href="?character=lylu">LYLU · Cara</a></p>
 <div class="sables-cover-controls"><button type="button" class="button primary" id="start" disabled>Entrer dans le désert</button><a class="button" href="./index.html?screen=chapters">Retour</a></div>
 <p id="status" role="status" aria-live="polite">Préparation du secteur…</p><progress id="pw-native-load" class="pw-refuge-progress" max="1" value="0" aria-label="Progression du chargement"></progress></div></div></section>
 <section id="archive" role="dialog" aria-modal="true" aria-labelledby="archive-title" hidden><div class="panel"><div class="kicker" id="archive-stamp">ORDRE · TRAFIC INTERCEPTÉ</div><h1 id="archive-title">Ordres de terrain</h1><p id="archive-line"></p><p id="archive-detail"></p><figure id="archive-picture" hidden></figure><div id="nox-console-slot" hidden></div><div id="archive-terminal-slot" hidden></div><button class="button primary" id="archive-close">Copier</button></div></section>
-<dialog class="panel" id="interlude-debrief" aria-labelledby="interlude-end-title"><div class="kicker">LES SABLES MUETS · INTERLUDE TERMINÉ</div><h1 id="interlude-end-title">Signal coupé</h1><p id="interlude-summary"></p><p id="interlude-next"></p><nav aria-label="Suite de la campagne"><a class="button primary" id="interlude-continue" href="./niveau3.html">Continuer vers le chapitre 03</a><button type="button" class="button" id="interlude-stay">Rester dans la galerie</button></nav></dialog>
-<script type="module">import('./niveau21.js?v=nox-r16-sables-ascension-1-optique-1-pweis1-horloge-1-pas-1-cycle-1-motion-committed-2').catch(e=>{document.getElementById('shade').classList.add('sables-cover-error');document.getElementById('status').textContent='Le secteur ne peut pas se charger. Réessaie depuis l’accueil.';console.error(e);});</script></body></html>
+<dialog class="panel" id="interlude-debrief" aria-labelledby="interlude-end-title"><div class="kicker">LES SABLES MUETS · INTERLUDE TERMINÉ</div><h1 id="interlude-end-title">Ils nous entendent</h1><p id="interlude-summary"></p><p id="interlude-next"></p><nav aria-label="Suite de la campagne"><a class="button primary" id="interlude-continue" href="./niveau9.html">Continuer vers la mission 09</a><button type="button" class="button" id="interlude-stay">Rester dans la galerie</button></nav></dialog>
+<script type="module">import('./niveau21.js?v=sables-blender-1').catch(e=>{document.getElementById('shade').classList.add('sables-cover-error');document.getElementById('status').textContent='Le secteur ne peut pas se charger. Réessaie depuis l’accueil.';console.error(e);});</script></body></html>
