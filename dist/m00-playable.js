@@ -19,7 +19,7 @@ import {TOUCH_LOOK_YAW,TOUCH_LOOK_PITCH,TOUCH_LOOK_HOLD} from './touch-orbit.js?
 import {arrowGuidance} from './objective-arrow.js';
 import {createSurfaceSteps} from './surface-steps.js';
 import {prequelClock,prequelViewSlices,prequelDamping,prequelMove,prequelFloor,createPrequelCadence,PREQUEL_FOOT_SURFACES} from './m00-walk-feel.js';
-import {valleeURL} from './vallee-route.js?v=arrival-receipt-3';
+import {filmURL} from './prequel-film-route.js?v=1';
 import {continuePrequel,continuationTarget} from './m00-continuation.js?v=arrival-receipt-3';
 import {createCapsulesSite} from './m00-capsules.js';
 import {loadVesperPlayableAssets} from './m00-vesper-blender.js';
@@ -52,13 +52,14 @@ select(selected);
 $('start').onclick=()=>start(0);
 $('resume').onclick=()=>{const p=readPrequelProgress(storage,selected);if(p.finished){showSavedComplete(p);return;}void start(p.stage);};
 $('replay').onclick=()=>{const u=new URL(location.href);u.searchParams.set('character',state.hero);u.searchParams.set('resume','0');location.replace(u);};
-$('next-story').onclick=()=>{if(!state?.finished)return;const to=continuePrequel(storage,{hero:state.hero,quality,renderer:params.get('renderer')});location.assign(to||valleeURL({characterId:state.hero,quality,renderer:params.get('renderer'),depuis:'film'}));};
+$('next-story').onclick=()=>{if(!state?.finished)return;continuePrequel(storage,{hero:state.hero,quality,renderer:params.get('renderer')});location.assign(filmURL({characterId:state.hero,quality,renderer:params.get('renderer')}));};
+$('voir-film').onclick=()=>location.assign(filmURL({characterId:selected,quality,renderer:params.get('renderer'),retour:'prequel'}));
 $('recover').onclick=()=>{const u=new URL(location.href);u.searchParams.set('character',state?.hero||selected);u.searchParams.set('resume','1');location.replace(u);};
 $('dismiss-caption').onclick=()=>{if(!dialogue){$('prequel-caption').hidden=true;captionUntil=0;}};
 $('equipment').onclick=()=>useEquipment();
 $('m00-confirm').onclick=()=>confirmAction();$('m00-cancel').onclick=()=>cancelAction();$('m00-optional').onclick=()=>optionalInteraction();$('m00-inspect').onclick=()=>inspectMemory();
 
-function showSavedComplete(progress){if(state)return;state=createState(selected,progress.stage);state.finished=true;$('prequel-menu').hidden=true;$('complete').hidden=false;const target=continuationTarget(storage,{hero:state.hero,quality,renderer:params.get('renderer')});$('next-story').textContent=target?.includes('screen=chapters')?'Retour à Histoire →':'Rejoindre la vallée →';}
+function showSavedComplete(progress){if(state)return;state=createState(selected,progress.stage);state.finished=true;$('prequel-menu').hidden=true;$('complete').hidden=false;const target=continuationTarget(storage,{hero:state.hero,quality,renderer:params.get('renderer')});$('next-story').textContent=target?.includes('screen=chapters')?'Voir le film →':'Le film, puis la vallée →';}
 function showLoading(title,text){$('load-title').textContent=title;$('load-text').textContent=text;$('prequel-loading').hidden=false;$('recover').hidden=$('back-error').hidden=true;}
 function errorScreen(message){
  failed=true;active=false;transitioning=false;clearInput();pauseAudio();
@@ -247,7 +248,7 @@ async function finishInteraction(){
  if(state.finished){
   active=false;paused=false;pauseAudio();hud?.setVisible(false);pause?.setVisible(false);
   $('prequel-caption').hidden=$('equipment').hidden=$('prequel-date').hidden=$('prequel-dot').hidden=true;
-  $('complete').hidden=false;const to=continuationTarget(storage,{hero:state.hero,quality,renderer:params.get('renderer')});$('next-story').textContent=to?.includes('screen=chapters')?'Retour à Histoire →':'Rejoindre la vallée →';document.body.classList.remove('en-jeu');touch?.root?.setAttribute('hidden','');
+  $('complete').hidden=false;const to=continuationTarget(storage,{hero:state.hero,quality,renderer:params.get('renderer')});$('next-story').textContent=to?.includes('screen=chapters')?'Voir le film →':'Le film, puis la vallée →';document.body.classList.remove('en-jeu');touch?.root?.setAttribute('hidden','');
   return;
  }
  const next=STAGES[state.stage];if(next.space!==zone||STAGES[current].cutAfter){const fade=$('m00-fade');fade.hidden=false;fade.dataset.on='true';transitioning=true;await new Promise(r=>setTimeout(r,reduced?1:360));}if(STAGES[current].cutAfter){transitioning=true;pauseAudio();showLoading('','');$('prequel-loading').classList.add('m00-silence');await new Promise(r=>setTimeout(r,3700));$('prequel-loading').classList.remove('m00-silence');}

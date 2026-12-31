@@ -36,7 +36,7 @@ test('parcours : préquel → vallée → planque ; mode Rejouer → carte des c
   const q=new URL(planqueDepuisVallee({characterId:'ghju'}),'https://x/').searchParams;assert.ok(arriveeSurface(q));
   const s=coffre();assert.equal(histoireACommencer('ghju',s),true);assert.equal(histoireACommencer('nox',s),false);noterVallee('ghju',s);assert.equal(histoireACommencer('ghju',s),false);assert.equal(histoireACommencer('lylu',s),true);
   assert.equal(histoireACommencer('ghju',coffre({'pink-wars-last-cleared':'3'})),false,'une partie commencée ne repart pas du film');
-  const p=lire('planque.js');assert.match(p,/SORTIE LIBRE DE LA PLANQUE/);assert.match(p,/PARTIR EN MISSION/);assert.match(p,/arriveeSurface\(params\)/);assert.match(lire('prologue.html'),/apresPrequel/);
+  const p=lire('planque.js');assert.match(p,/SORTIE LIBRE DE LA PLANQUE/);assert.match(p,/PARTIR EN MISSION/);assert.match(p,/arriveeSurface\(params\)/);assert.match(lire('prequel-film-route.js'),/apresPrequel/);
 });
 test('décor cuit complet : deux zones, vantaux mobiles, ciel, versions téléphone',()=>{
   const D=new URL('../dist/assets/vallee/',import.meta.url);

@@ -25,7 +25,4 @@ test('the archive has optional fixed illustrations and retains the ten original 
   const raw=readFileSync(new URL('../dist/'+path.slice(2),import.meta.url));
   assert.equal(raw.toString('ascii',8,12),'WEBP');assert.ok(raw.length<1e5);
  }
- const html=readFileSync(new URL('../dist/prologue.html',import.meta.url),'utf8');
- assert.match(html,/<details id="prequel-detail"[^>]+hidden/);
- assert.doesNotMatch(html,/<canvas|<video/);
 });

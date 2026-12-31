@@ -61,6 +61,6 @@ test('civilian gameplay uses official input, live HUD and pause; does not launch
  const main=readFileSync(new URL('../dist/m00-playable.js',import.meta.url),'utf8'),html=readFileSync(new URL('../dist/prequel-jouable.html',import.meta.url),'utf8'),css=readFileSync(new URL('../dist/m00-playable.css',import.meta.url),'utf8');
  assert.match(css,/body\.en-jeu\.pw-immersion-hud #m02-touch-controls \.m02-actions/);assert.match(css,/\.pw-hud-engine-fire/);
  assert.match(main,/mountCombatHud\(/);assert.match(main,/createPinkWarsTouch\(/);assert.match(main,/createPauseMenu\(/);assert.match(main,/calme:'préquel civil, sans armure ni arme'/);assert.match(main,/hud\.setCompanionAvailable\(!!s.adult\)/);assert.match(main,/hud\.setContext\(/);
- assert.match(main,/TOUCH_LOOK_HOLD/);assert.match(main,/valleeURL\(/);assert.doesNotMatch(main,/new ArenaGame|installPinkWarsSoldier|createCampaignPlayerCompanion|\.fireWeapon\(/);
+ assert.match(main,/TOUCH_LOOK_HOLD/);assert.match(main,/filmURL\(/);assert.doesNotMatch(main,/new ArenaGame|installPinkWarsSoldier|createCampaignPlayerCompanion|\.fireWeapon\(/);
  assert.match(html,/data-hero="ghju"/);assert.match(html,/data-hero="lylu"/);assert.doesNotMatch(html,/href="\.\/prologue\.html"/);
 });

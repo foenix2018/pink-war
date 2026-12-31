@@ -12,7 +12,7 @@ test('le préquel reste un lecteur d’images fixes, sans scène 3D animée', ()
   const reader = read('story-prologue.js');
   assert.doesNotMatch(html + reader, /m00-vesper|prequel-world|startPrologueWorld/);
   assert.equal(existsSync(new URL('../dist/story-prologue-world.js', import.meta.url)), false);
-  assert.match(html, /id="prequel-figure"/);
+  assert.match(html, /prequel-animatique\.js/);
 });
 
 test('chaque archive du préquel garde son image fixe et son texte', () => {
