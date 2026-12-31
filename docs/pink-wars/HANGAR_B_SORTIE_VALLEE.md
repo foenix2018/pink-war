@@ -51,6 +51,7 @@ Demandes : sortir du hangar B avec le T-01 et le Shaheen sans écran de chargeme
 - `sortie-memoire.js` (`libererGPU`) rend géométries, textures et programmes sans perdre la copie du processeur. Ce qui n'a plus de copie est laissé.
 - Téléphone : un seul engin préparé à la fois. À plus de 6 s hors de la zone B, `liberer()` rend tout ; l'engin est renvoyé sans téléchargement au retour.
 - `chauffer` garde le même nombre de lampes et la même ombre qu'en jeu. Les changer fait compiler chaque matière deux fois.
+- Coupure confirmée **en vol** avec le Shaheen. Rien ne grossit en parcourant la carte : c'est le total qui est trop haut. Porte close et à plus de 60 m, `mettreAuRepos` rend géométries et textures du hangar et du refuge (programmes gardés) : 155 → 104 Mo mesurés sur téléphone simulé. Les textures reviennent une par image à moins de 120 m de la porte, puis au refuge.
 - `reprendreRefuge` (`planque.js`) : si l'appareil coupe quand même, la page repart seule au même endroit ; à la deuxième coupure en cinq minutes, en mode léger (sans sortie directe).
 
 ## Règles

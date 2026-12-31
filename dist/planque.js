@@ -44,6 +44,7 @@ import {createRefugeHeroTextureLoader} from './refuge-hero-textures.js?v=compact
 import {createSoftShadowCoverage} from './soft-shadow-coverage.js';
 import {shadowsEnabled,watchShadowMode,shadowAppearance,SHADOW_MODE_ORDER,getShadowMode,setShadowMode} from './shadow-options.js';
 import {refugeStartupPolicy,canLoadRefugeExterior,refugeRecoveryURL,beginRefugeMobileBoot,noterCoupure,lireReprise} from './refuge-startup.js?v=visible-first-25-reprise-1';
+import {mettreAuRepos} from './sortie-memoire.js?v=2';
 import {readMissionQuality} from './mission-quality.js';
 import {FORUM_WELCOME,FORUM_DESTINATIONS} from './aegis-forum-welcome.js?v=rd2';
 import {canteenMenu,CANTEEN_SERVICE_ID} from './aegis-canteen-service.js';
@@ -1460,11 +1461,11 @@ function enterRange(){
 let sortie=null,sortieEnCours=null,sortieImpossible=false,sortieVoulue=null;
 const sortieLibre=()=>!sortieImpossible&&!safeRefuge&&!vr?.active&&!!renderer?.isWebGLRenderer&&!!rdArt?.sas;
 function ouvrirSortie(){
- return sortieEnCours??=Promise.all([import('./sortie-monde.js?v=hud-compact-1-pied-1-memoire-1'),import('./sortie-terrain.js?v=hud-compact-1-pied-1')]).then(([m,regle])=>{ouvrirSortie.regle=regle;
+ return sortieEnCours??=Promise.all([import('./sortie-monde.js?v=hud-compact-1-pied-1-memoire-2'),import('./sortie-terrain.js?v=hud-compact-1-pied-1')]).then(([m,regle])=>{ouvrirSortie.regle=regle;
   const profil=()=>({...graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu},savedQuality,true),preferWebGL:true}),g=profil();
   sortie=m.creerSortie(T,{renderer,canvas,rdArt,profil,sansChauffe:params.has('debug')&&params.has('sanschauffe'),mobile:!!(g.phone||g.tablet),compact:!!(g.phone||g.tablet)||['low','performance'].includes(g.artQuality)||g.economy===true,
    params:()=>({character:characterId,suit:civilMode?'civil':String(armorLevel),quality:savedQuality||'auto'}),environnement:()=>scene.environment,intensite:()=>scene.environmentIntensity??1,
-   suivre:p=>{rdArt.update(p,false,clock);rdArt.research.update(p,profile,(cycleOn()?nextCycleTarget()?.level:null)||nextHideoutChapter(profile),characterId);},audio:()=>refugeAudio?refugeContext:null,apresRetour:retourSortie});
+   suivre:p=>{rdArt.update(p,false,clock);rdArt.research.update(p,profile,(cycleOn()?nextCycleTarget()?.level:null)||nextHideoutChapter(profile),characterId);},audio:()=>refugeAudio?refugeContext:null,apresRetour:retourSortie,reposer:reposerRefuge});
   sortie.versSortie=(p,yaw)=>m.joueurVersSortie(p,yaw,rdLocal);if(params.has('debug'))window.__PINK_SORTIE=sortie;return sortie;
  }).catch(error=>{console.warn('Sortie du hangar / monde commun indisponible',error);sortieImpossible=true;return null;});
 }
@@ -1485,6 +1486,10 @@ function quitterZoneB(loin){
  if(!mobileRefuge||!sortie||!loin||preparerSortie.occupe){quitterZoneB.depuis=0;return;}
  const t=performance.now();quitterZoneB.depuis||=t;if(t-quitterZoneB.depuis>6000){quitterZoneB.depuis=0;sortie.liberer();}
 }
+/** Téléphone, pendant une sortie : le salon et les galeries rendent leurs géométries et leurs textures ; au retour, elles reviennent une par image. */
+let refugeAuRepos=null;
+function reposerRefuge(oui){if(oui)refugeAuRepos=mettreAuRepos(scene,renderer);else reposerRefuge.retour=!!refugeAuRepos;}
+function reprendreTextures(){if(reposerRefuge.retour&&!refugeAuRepos.reprendre(renderer,1)){refugeAuRepos=null;reposerRefuge.retour=false;}}
 function lancerSortie(kind,poste='pilote'){
  const spheres=kind==='t01'?rdArt.t01.snapshot():hangarSpheres(sessionStorage,characterId,kind),joueur=sortie.versSortie(game.player,cameraYaw);
  if(opened)closePanel();saveCurrent();clearMotion();refugeVoice?.stop();heroAudio.stop();$('notice').hidden=true;
@@ -2052,6 +2057,7 @@ function frame(now){
  if(fractureTV?.active)refugeFlares?.hide();
  if(pending||!game||renderStopped||fractureTV?.active)return;
  if(sortie?.actif){const dt=frameDelta(previous?(now-previous)/1000:.016);previous=now;clock+=dt;try{sortie.image(dt);frame.sortie=0;}catch(error){frame.sortie=(frame.sortie||0)+1;if(frame.sortie===1)console.error('Sortie du hangar / image',error);if(frame.sortie===240){message('La sortie s’est interrompue : retour au refuge.',6);sortie.sortir();}}return;}
+ if(reposerRefuge.retour)reprendreTextures();
  preparerSortie();
  pending=true;
  (async()=>{

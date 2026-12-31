@@ -2,7 +2,7 @@
 // Rien n'est rechargé : la vallée et les engins se préparent pendant que l'on marche dans le hangar, puis la boucle du refuge passe la main.
 import {createM18Rendu} from './m18-rendu.js?v=montagne-2';
 import {createLightBudget} from './light-budget.js';
-import {libererGPU} from './sortie-memoire.js?v=1';
+import {libererGPU,mettreAuRepos} from './sortie-memoire.js?v=2';
 import {readBlenderAsset} from './goeland.js?v=1';
 import {chargerEntree} from './hangar-drive-world.js?v=grand-hall-1';
 import {chargerMontagne} from './montagne-terrain.js?v=2';
@@ -117,12 +117,18 @@ export function creerSortie(T,o){
  }
  function sortir(){
   if(!actif)return;const j=actif,p=j.jeu.sujet(),e=j.jeu.etat(),fondu=!dansHangar(p.x,p.z,p.y)||dansHangar(e.x,e.z,e.y||0)&&!gare(j.genre,{...e,phase:e.phase||'sol'});
-  const fin=()=>{const r=j.jeu.sortir();actif=null;j.porte.remettre();j.groupe.removeFromParent();rendre();ombrer(false);for(const n of [interface_,...j.ui()])n.remove();document.body.classList.remove('sortie','pw-immersion-hud','pw-unified-hud','a-pied','t01','shaheen');
+  const fin=()=>{const r=j.jeu.sortir();actif=null;repos=null;cache=0;o.reposer?.(false);j.porte.remettre();j.groupe.removeFromParent();rendre();ombrer(false);for(const n of [interface_,...j.ui()])n.remove();document.body.classList.remove('sortie','pw-immersion-hud','pw-unified-hud','a-pied','t01','shaheen');
    o.apresRetour({genre:j.genre,spheres:r.spheres,joueur:r.aPied&&dansHangar(r.joueur.x,r.joueur.z)?joueurVersRefuge(r.joueur):null,range:!gare(j.genre,{...j.jeu.etat(),phase:j.jeu.etat().phase||'sol'})});};
   if(!fondu||sortir.voile)return fin();
   sortir.voile=true;document.body.append(voile);voile.offsetWidth;voile.classList.add('noir');setTimeout(()=>{fin();requestAnimationFrame(()=>requestAnimationFrame(()=>voile.classList.remove('noir')));setTimeout(()=>{voile.remove();sortir.voile=false;},420);},260);
  }
- const cam=new T.Vector3();let volet=null;
+ const cam=new T.Vector3();let volet=null,repos=null,cache=0;
+ /** Téléphone : dehors, porte close, le hangar et le refuge rendent leur mémoire ; elle revient texture par texture à l'approche de la porte. */
+ function reposer(p,dt){
+  if(!o.mobile)return;const l=Math.hypot(p.x-PORTE.x,p.z-PORTE.z);cache=refuge.visible||l<60?0:cache+dt;
+  if(!repos&&cache>2.5){repos=mettreAuRepos(refuge,renderer);o.reposer?.(true);}
+  else if(repos&&(refuge.visible||l<120)&&!repos.reprendre(renderer,refuge.visible?4:1)&&refuge.visible)repos=null;
+ }
  function dessiner(j,dt){
   const p=j.jeu.sujet(),c=j.jeu.camera(),dedans=dansHangar(p.x,p.z,p.y),ouvert=j.porte.etat.open;c.getWorldPosition(cam);const oeilDedans=dansHangar(cam.x,cam.z,cam.y);
   suivreSoleil(p);const clair=dedans?1:montagne.soleilEn(p.x,p.z);dessiner.clair=(dessiner.clair??clair)+(clair-(dessiner.clair??clair))*(1-Math.exp(-dt*3));soleil.intensity=dedans&&ouvert<=.001?0:2.1*dessiner.clair;
@@ -135,7 +141,7 @@ export function creerSortie(T,o){
   if(refuge.visible){const h=versHangar({x:Math.min(p.x,PORTE.x+27),z:Math.min(p.z,PORTE.z+4)});o.suivre({...rdPoint(h.x,h.z)},t);rdArt.root.visible=true;if(adopte?.range)adopte.range.visible=false;}
   // Vue de la vallée, porte close : le refuge est masqué, mais son vantail reste dans la baie.
   if(!refuge.visible&&!volet){const v=rdArt.root.getObjectByName('RD_Hangar_Outer');v.updateWorldMatrix(true,true);volet=v.clone(true);volet.matrixAutoUpdate=false;volet.matrix.copy(v.matrixWorld);volet.visible=true;scene.add(volet);}
-  if(volet)volet.visible=!refuge.visible;
+  if(volet)volet.visible=!refuge.visible;reposer(p,dt);
   lampes.tenir();renderer.render(scene,c);
  }
  return {

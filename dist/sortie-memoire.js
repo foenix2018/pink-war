@@ -11,18 +11,27 @@ export function textureRevient(t){
  const i=t.image;return !!i&&(i.width||i.videoWidth||0)>0;
 }
 /** @returns nombre d'éléments rendus */
-export function libererGPU(racine){
+export function libererGPU(racine){const vus=inventaire(racine,true);for(const x of vus)x.dispose?.();return vus.size;}
+/**
+ * Met un décor au repos le temps d'une sortie : géométries et textures rendues, programmes gardés (aucune recompilation au retour).
+ * @returns {taille, reprendre(renderer,n)} : renvoie n textures par appel, puis le nombre qui reste.
+ */
+export function mettreAuRepos(racine,renderer){
+ const vus=inventaire(racine,false),la=t=>!renderer?.properties?.get||!!renderer.properties.get(t).__webglTexture,file=[...vus].filter(x=>x.isTexture&&la(x));   // jamais une texture qui n'avait pas encore servi
+ for(const x of vus)x.dispose?.();
+ return {taille:vus.size,reprendre(renderer,n=1){while(n-->0&&file.length)renderer.initTexture?.(file.pop());return file.length;}};
+}
+function inventaire(racine,matieres){
  const vus=new Set();
  racine.traverse(o=>{
   if(!o.isMesh&&!o.isPoints&&!o.isLine&&!o.isSprite)return;
   if(geometrieRevient(o.geometry))vus.add(o.geometry);
   if(o.isInstancedMesh&&complet(o.instanceMatrix)&&(!o.instanceColor||complet(o.instanceColor))&&!o.morphTexture)vus.add(o);
   for(const m of [o.material,o.customDepthMaterial].flat()){
-   if(!m)continue;vus.add(m);
+   if(!m)continue;if(matieres)vus.add(m);
    const textures=[...Object.values(m),...Object.values(m.uniforms||{}).map(u=>u?.value)];
    for(const t of textures)if(textureRevient(t))vus.add(t);
   }
  });
- for(const x of vus)x.dispose?.();
- return vus.size;
+ return vus;
 }

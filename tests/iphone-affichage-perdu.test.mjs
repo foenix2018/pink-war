@@ -1,7 +1,7 @@
 // iPhone : l'appareil coupe l'affichage 3D quand la mémoire graphique manque. Moins de mémoire tenue, et reprise au même endroit.
 import {test} from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
 import * as T from '../dist/vendor/three.core.min.js';
-import {libererGPU,geometrieRevient,textureRevient} from '../dist/sortie-memoire.js';
+import {libererGPU,mettreAuRepos,geometrieRevient,textureRevient} from '../dist/sortie-memoire.js';
 import {noterCoupure,lireReprise} from '../dist/refuge-startup.js';
 const lire=f=>readFileSync(new URL('../dist/'+f,import.meta.url),'utf8');
 const memoire=()=>{const m=new Map([['progression','intacte']]);return {m,getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};};
@@ -27,4 +27,13 @@ test('téléphone : un seul engin en mémoire, tout est rendu loin de la zone B,
  assert.doesNotMatch(m,/soleil\.castShadow=false/,'l’ombre coupée pendant la préparation fait compiler chaque matière une seconde fois');
  assert.match(m,/refuge\.visible=false;lampes\.tenir\(\)/);
  assert.match(p,/sortie\.liberer\(\)/);assert.match(p,/autoRefugeRecovery\(\)\|\|reprendreRefuge\(\)/);
+});
+test('en vol, le refuge est mis au repos : programmes gardés, textures rendues une par une, jamais une qui n’avait pas servi',()=>{
+ const t=()=>new T.DataTexture(new Uint8Array(4),1,1),vue=t(),autre=t(),jamais=t(),g=new T.BoxGeometry(),mat=new T.MeshStandardMaterial({map:vue,normalMap:autre,roughnessMap:jamais}),rendus=[],venues=[];
+ for(const [n,x]of Object.entries({g,vue,autre,mat}))x.addEventListener('dispose',()=>rendus.push(n));
+ const r=new T.Group();r.add(new T.Mesh(g,mat));const renderer={properties:{get:x=>({__webglTexture:x!==jamais&&{}})},initTexture:x=>venues.push(x)},repos=mettreAuRepos(r,renderer);
+ assert.deepEqual(rendus.sort(),['autre','g','vue'],'la matière garde son programme');
+ assert.equal(repos.reprendre(renderer,1),1);assert.equal(venues.length,1);assert.equal(repos.reprendre(renderer,4),0);assert.ok(!venues.includes(jamais)&&venues.length===2);
+ const m=lire('sortie-monde.js'),p=lire('planque.js');
+ assert.match(m,/if\(!o\.mobile\)return/,'ordinateur inchangé');assert.match(m,/reposer\(p,dt\)/);assert.match(p,/reposer:reposerRefuge/);assert.match(p,/if\(reposerRefuge\.retour\)reprendreTextures\(\)/);
 });
