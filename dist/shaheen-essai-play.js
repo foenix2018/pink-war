@@ -74,7 +74,8 @@ function placerCamera(){
   if(e.mode==='transition'&&e.transition?.pose){const x=e.transition.pose;q=frame.localToWorld(v(x.x,x.y,x.z));yaw=e.yaw+x.yaw;}else{q=v(e.pied.x,e.pied.y,e.pied.z);yaw=e.pied.yaw;}
   const focus=q.clone().add(v(0,1.1,0)),dir=v(-Math.sin(yaw),lookPitch,-Math.cos(yaw));
   if(view==='fps'&&e.mode==='pied'){camera.position.copy(q).add(v(0,1.56,0));camera.lookAt(camera.position.clone().add(dir));camera.fov=portrait?78:70;}
-  else{const dst=focus.clone().add(v(Math.sin(yaw)*4.7,1.35,Math.cos(yaw)*4.7));{const l=frame.worldToLocal(dst.clone());if(Math.abs(l.x)<4.9&&l.z>-7.2&&l.z<7.9&&l.y<3.5)dst.y+=3.5-l.y;}   // à la descente, la vue passe au-dessus de la coque
+  else{const dst=focus.clone().add(v(Math.sin(yaw)*4.7,1.35,Math.cos(yaw)*4.7));{const coque=q=>{const l=frame.worldToLocal(q.clone());return Math.abs(l.x)<4.9&&l.z>-7.2&&l.z<6.95&&l.y<3.5?l:null;};let k=1;   // près de l'appareil, la vue se rapproche pour ne pas entrer dans la coque
+    while(k>.36&&coque(dst))dst.lerpVectors(focus,dst,(k-.05)/k),k-=.05;const l=coque(dst);if(l)dst.y+=3.5-l.y;else if(k<1)dst.y+=.45*(1-k);}
    cameraGround(focus,dst);camera.position.copy(dst);camera.lookAt(focus.clone().add(dir.multiplyScalar(.5)));camera.fov=66;}
  }
  if(massif())camera.near=e.mode==='pilote'&&view!=='fps'&&!(hote?hote.abrite(e):hangarMode)?.35:.06;
