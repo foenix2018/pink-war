@@ -171,6 +171,7 @@ export function decorAssetURL(name,root){
  // A targeted refuge revision invalidates the changed geometry and its
  // lightmaps (WebP and compressed iPhone ASTC), not other campaign assets.
  if(new URL(root).pathname.endsWith('/assets/planque/')&&/^(couloir|armes|quai|cour|centre|ouest|rue)(?:\.bin\.gz|-lm(?:-m)?\.(?:webp|pwt\.gz))$/.test(name))url.searchParams.set('v',/^cour(?:\.bin\.gz|-lm)/.test(name)?'refuge-repos-3':'refuge-circulation-2');
+ if(new URL(root).pathname.endsWith('/assets/montagne/'))url.searchParams.set('v','2');   // relief, rivière et chaînes : images changées ensemble
  return url;
 }
 async function binary(name,root){
@@ -186,7 +187,7 @@ export async function compressee(T,name,root,saut=0){
  const w=d.getUint16(4,true),h=d.getUint16(6,true),b=o[8],n=o[9],mips=[];
  for(let i=0,p=12;i<n;i++){const width=Math.max(1,w>>i),height=Math.max(1,h>>i),t=Math.ceil(width/b)*Math.ceil(height/b)*16;mips.push({data:o.subarray(p,p+t),width,height});p+=t;}
  mips.splice(0,Math.min(saut,n-1));
- const t=new T.CompressedTexture(mips,mips[0].width,mips[0].height,{4:T.RGBA_ASTC_4x4_Format,5:T.RGBA_ASTC_5x5_Format,6:T.RGBA_ASTC_6x6_Format}[b],T.UnsignedByteType);
+ const t=new T.CompressedTexture(mips,mips[0].width,mips[0].height,{4:T.RGBA_ASTC_4x4_Format,5:T.RGBA_ASTC_5x5_Format,6:T.RGBA_ASTC_6x6_Format,8:T.RGBA_ASTC_8x8_Format}[b],T.UnsignedByteType);
  t.colorSpace=o[10]?T.SRGBColorSpace:T.NoColorSpace;t.magFilter=T.LinearFilter;t.minFilter=mips.length>1?T.LinearMipmapLinearFilter:T.LinearFilter;t.needsUpdate=true;
  t.onUpdate=()=>{t.mipmaps=[];};return t;                 // une fois chez la carte graphique, la copie du processeur est rendue
 }

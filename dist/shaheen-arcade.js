@@ -1,7 +1,7 @@
 // Déplacement arcade d'un véhicule de fiction dans Pink Wars. Ces unités et
 // collisions appartiennent exclusivement à la carte 3D de la vallée AEGIS.
 import {GRID,HIGH,SUPPORT} from './t01-vallee-data.js?v=bord-1';
-import {massif,auMassif,surfaceMassif,dessusFalaise,PLAFOND} from './montagne-terrain.js?v=1';
+import {massif,auMassif,surfaceMassif,dessusFalaise,PLAFOND} from './montagne-terrain.js?v=2';
 import {resetShaheenWalk,stepShaheenWalk} from './shaheen-walk.js?v=1';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,t)=>a+(b-a)*t,ease=k=>k*k*(3-2*k);
 const high=Uint8Array.from(atob(HIGH),c=>c.charCodeAt(0)),low=Uint8Array.from(atob(SUPPORT),c=>c.charCodeAt(0));

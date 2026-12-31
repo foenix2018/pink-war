@@ -1,6 +1,6 @@
 // T-01 : exploration libre dans la vraie vallée AEGIS. Collision issue des maillages Blender évalués.
 import {GRID,HEIGHTS,SUPPORT,VALID,HIGH,DRY,DEPART} from './t01-vallee-data.js?v=bord-1';
-import {massif,dansCoeur,solMassif,roulantMassif,bloqueMassif,matiereMassif,adherenceMassif,dessusFalaise,rayonSol,rayonVolume} from './montagne-terrain.js?v=1';
+import {massif,dansCoeur,solMassif,roulantMassif,bloqueMassif,matiereMassif,adherenceMassif,dessusFalaise,rayonSol,rayonVolume} from './montagne-terrain.js?v=2';
 export {DEPART};
 // Une fois le massif chargé (montagne-terrain.js), cette grille ne répond plus que dans le cœur de la vallée ; autour, c'est la montagne.
 const dehors=(x,z)=>!!massif()&&!dansCoeur(x,z),falaise=(x,z)=>!!massif()&&z<z0+.12;

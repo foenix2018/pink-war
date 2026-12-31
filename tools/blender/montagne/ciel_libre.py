@@ -20,6 +20,8 @@ s=(ICI.parent/'vallee/monts.py').read_text().split('\n');i0=next(i for i,l in en
 SOLEIL=np.array([-.43,.20,.88]);SOLEIL/=np.linalg.norm(SOLEIL)
 corps='\n'.join(s[i0:i1]).replace("'hdr/belfast_4k.hdr'",repr(sys.argv[1]));exec(corps)
 VM=VM*(1-S_(PY,.80,.985))[...,None]**1.
+k_=(S_(PX,.70,.88)*(1-S_(PX,1.18,1.45))*S_(el[:,0,0],5,11)[:,None]*(1-S_(el[:,0,0],30,48))[:,None])[...,None]*.85;a=a*(1-k_)+gf(gf(a,w*.034,axis=1,mode='wrap'),h*.012,axis=0)*k_      # la nappe de nuages finit en voile, pas en bord net
+VM=np.minimum(VM,S_(gf(VM,w*.022,axis=1,mode='wrap'),.12,.97))      # le bord des nuages de la ville se fond dans le ciel
 a=a*(1-VM)+v*VM
 el=90-(np.arange(h)+.5)/h*180;az=(np.arange(w)+.5)/w*360-180
 # lointain : bande de brume à l'horizon, sauf devant la ville ; puis sol noyé

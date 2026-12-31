@@ -1,10 +1,10 @@
 // Sortie libre en véhicule depuis la zone B : le vrai hangar du refuge et la vallée dans une seule scène, dessinée par le moteur de la planque.
 // Rien n'est rechargé : la vallée et les engins se préparent pendant que l'on marche dans le hangar, puis la boucle du refuge passe la main.
-import {createM18Rendu} from './m18-rendu.js?v=montagne-1';
+import {createM18Rendu} from './m18-rendu.js?v=montagne-2';
 import {readBlenderAsset} from './goeland.js?v=1';
 import {chargerEntree} from './hangar-drive-world.js?v=grand-hall-1';
-import {chargerMontagne} from './montagne-terrain.js?v=1';
-import {creerDecorMontagne,matifier} from './montagne-decor.js?v=1';
+import {chargerMontagne} from './montagne-terrain.js?v=2';
+import {creerDecorMontagne,matifier} from './montagne-decor.js?v=2';
 import {rdPoint,RD_ORIGIN} from './aegis-rd-layout.js?v=rd6-grand-hall';
 import {creerPorte,creerTerrainSortie,limiterShaheen,dansHangar,rentreAuRefuge,gare,versHangar,versVallee,DECALAGE,PORTE,PLACE} from './sortie-terrain.js?v=montagne-1';
 const SOLEIL=[-.43,.23,.88].map(v=>v/Math.hypot(.43,.23,.88));

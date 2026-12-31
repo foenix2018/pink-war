@@ -7,7 +7,7 @@ import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {createLevelFluidity,writeText,writeHidden} from './level-fluidity.js';
 import {graphicsProfile,renderPixelRatio} from './renderer-policy.js';
-import {createM18Rendu} from './m18-rendu.js?v=montagne-1';
+import {createM18Rendu} from './m18-rendu.js?v=montagne-2';
 import {creerEffets} from './i3-fx.js';
 import {createPauseMenu} from './fracture-menu.js?v=pause-restart-1';
 import {createPinkWarsInput} from './level2-input.js?v=i2-right-3';
@@ -21,7 +21,7 @@ import {lireGLB,monterVehicule,poserEssai,T01_ROUTE,T01_ESSAI,OEIL,PIVOT,MAT} fr
 import {monterHudT01} from './t01-hud.js?v=icones-1-hud-compact-1';
 import {createT01Person,t01Outfit} from './t01-personnage.js?v=2-mixamo';
 import {creerSonsT01} from './t01-sons.js?v=2';
-import {massif,chargerMontagne,dansCarte,lieuMassif,MARGE} from './montagne-terrain.js?v=1';
+import {massif,chargerMontagne,dansCarte,lieuMassif,MARGE} from './montagne-terrain.js?v=2';
 
 /** Monte le T-01. Sans `hote` : page d'essai autonome. Avec `hote` (sortie-monde.js) : même jeu dans le monde du refuge, avec son moteur, son terrain et son sas. */
 export async function monterJeuT01(hote=null){
@@ -272,7 +272,7 @@ async function boot(){
  if(hangarMode){
   hangarWorld=await makeHangarWorld(T,scene,'t01',lock,{low:compact});{const vue=hangarWorld.prepareOutside().then(ok=>{if(ok)lock.autoriser();});if(hangarTrip.direction==='in')await vue;}route=await lireGLB(T01_ROUTE);
  }else if(vallee){
-  const [,,,relief,v,m]=await Promise.all([rendu.zone('vallee').then(()=>etape(.34,'Terrain naturel et refuge…')),rendu.zone('antre'),chargerMontagne().then(()=>import('./montagne-decor.js?v=1')).then(async m=>{montagne=await m.creerDecorMontagne(T,scene,{renderer,compact,rendu});montagne.matifier=m.matifier;}),lireGLB(RELIEF),lireGLB(T01_ROUTE),lireGLB(T01_ESSAI)]);
+  const [,,,relief,v,m]=await Promise.all([rendu.zone('vallee').then(()=>etape(.34,'Terrain naturel et refuge…')),rendu.zone('antre'),chargerMontagne().then(()=>import('./montagne-decor.js?v=2')).then(async m=>{montagne=await m.creerDecorMontagne(T,scene,{renderer,compact,rendu});montagne.matifier=m.matifier;}),lireGLB(RELIEF),lireGLB(T01_ROUTE),lireGLB(T01_ESSAI)]);
   relief.name='Vallée libre — terrain Blender';montagne.matifier(relief);relief.traverse(o=>{if(o.isMesh){o.castShadow=!/Sol naturel/i.test(o.name);o.receiveShadow=true;}});
   scene.add(relief);route=v;materiel=m;
  }else{

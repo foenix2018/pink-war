@@ -5,6 +5,7 @@ from pathlib import Path
 from PIL import Image
 from scipy.ndimage import map_coordinates,gaussian_filter as G,distance_transform_edt as edt
 C=ctypes.CDLL(sys.argv[1]);W=Path(sys.argv[2]);D=Path(__file__).resolve().parents[3]/'dist/assets/montagne';fp=ctypes.POINTER(ctypes.c_float);F=lambda a:a.ctypes.data_as(fp)
+sys.path.insert(0,str(Path(__file__).resolve().parent));from riviere import axe as RZ_,niveau as RY_,largeur as RL_,DEMI as RD_,PONT
 M=np.load(W/'massif.npz',allow_pickle=True);K=np.load(W/'carte.npz');A=np.load(W/'arbres.npz');h=M['h'].astype(float);n=641;rg=np.random.default_rng(21);S_=lambda x,a,b:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 def bruit(x,z,o,s,m=0):
     x=np.ascontiguousarray(x,'f4');z=np.ascontiguousarray(z,'f4');r=np.empty_like(x);C.bruit(F(x),F(z),F(r),x.size,o,s,m);return r.astype(float)
@@ -54,7 +55,7 @@ for k in range(4):
 # ---- rochers : pieds de paroi, bords du ruisseau et du lac, semis en forêt
 LX,LZ,LY=M['lac'];cand=int(5e5);px=rg.uniform(-630,630,cand);pz=rg.uniform(-710,550,cand);ij=[(pz+720)/2,(px+640)/2];g_=lambda a:map_coordinates(a.astype(float),ij,order=1)
 flou=G((K['roc']>.5).astype(float),5);pied=map_coordinates(flou,[(pz+720)/1.25-.5,(px+640)/1.25-.5],order=1);roc=c('roc',px,pz);pe=PE(px,pz);eP,eR,dc,qq=[g_(M[k]) for k in('eP','eR','dc','q')];rai=np.minimum.reduce([np.hypot(px-a[1],pz-a[2])-a[4] for a in M['aires']])
-w=.050*S_(pied,.12,.45)*(1-S_(pe,.75,1.05))+.05*np.exp(-((eR-4.2)/1.8)**2)+.035*np.exp(-((qq-1.12)/.07)**2)+.0022;w*=np.all([np.hypot(px-float(q[0]),pz-float(q[1]))>19 for p in M['pistes'] for q in (p[0],p[-1]) if abs(float(q[1]))>100],0);w*=(eP>5.5)*(dc>2.5)*(rai>1.5)*(H(px,pz)>-62);ok=rg.random(cand)<w;px,pz=px[ok],pz[ok];ph=pied[ok]
+w=.050*S_(pied,.12,.45)*(1-S_(pe,.75,1.05))+.05*np.exp(-((eR-4.2)/1.8)**2)+.035*np.exp(-((qq-1.12)/.07)**2)+.0022;eV=g_(M['eV']);w+=.05*np.exp(-((eV-RD_-1.5)/4.5)**2)*S_(bruit(px*.02,pz*.02,3,37),-.15,.25);w*=np.all([np.hypot(px-float(q[0]),pz-float(q[1]))>19 for p in M['pistes'] for q in (p[0],p[-1]) if abs(float(q[1]))>100],0);w*=(eP>5.5)*(dc>2.5)*(rai>1.5)*(H(px,pz)>RY_(px)-.5)*((np.abs(px-PONT['x'])>9)|(pz<PONT['z0']-14));ok=rg.random(cand)<w;px,pz=px[ok],pz[ok];ph=pied[ok]
 t=np.exp(rg.normal(-.45,.55,len(px)))*(1+1.1*ph);t=np.clip(t,.25,3.6)
 libre=np.ones(len(px),bool);from scipy.spatial import cKDTree
 kt=cKDTree(np.c_[x,z]);dd,_=kt.query(np.c_[px,pz]);libre&=dd>t*.8+.4;px,pz,t=px[libre],pz[libre],t[libre];o=np.argsort(np.floor((pz+720)/32)*40+np.floor((px+640)/32),kind='stable');px,pz,t=px[o],pz[o],t[o]
@@ -65,7 +66,7 @@ T['bois']={'nb':len(bx),'p':mets(np.stack([np.round((bx+640)*50),np.round((bz+72
 # ---- lieux posés
 AI={a[0]:(float(a[1]),float(a[2]),float(a[3]),float(a[4])) for a in M['aires']};R=np.load(W/'lieux.npz');LI=[];BO=[]
 def pose(nom,x,z,yaw=0.,y=None):LI.append([nom,round(x,2),round(float(H(x,z)) if y is None else y,3),round(z,2),round(yaw,3)]);return LI[-1]
-def boite(x,z,hx,hz,haut,yaw=0.,y=None):BO.append([round(x,2),round(z,2),hx,hz,round(yaw,3),haut])
+def boite(x,z,hx,hz,haut,yaw=0.,y=None):BO.append([round(x,2),round(z,2),hx,hz,round(yaw,3),haut]+([] if y is None else [round(y,2)]))
 def disque(x,z,r,haut):BO.append([round(x,2),round(z,2),r,-1,0,haut])
 a=AI['guet'];gx_,gz_=a[0]+11,a[1]-8;pose('tour',gx_,gz_,.35,a[2]);boite(gx_,gz_,2.75,2.75,13.,.35)
 a=AI['cabane'];gx_,gz_=a[0]-9.,a[1]-10.;pose('cabane',gx_,gz_,.5,a[2]-.04);boite(gx_,gz_,3.5,2.6,4.8,.5)
@@ -73,7 +74,10 @@ a=AI['sommet'];pose('relais',a[0]-7.,a[1]-7.5,0,float(H(a[0]-7.,a[1]-7.5)));disq
 for k in('belvedere','lac','sud','guet'):a=AI[k];pose('balises',a[0],a[1],{'belvedere':.4,'lac':1.2,'sud':2.,'guet':3.4}[k],a[2]);yw={'belvedere':.4,'lac':1.2,'sud':2.,'guet':3.4}[k];disque(a[0]+12.1*math.cos(yw),a[1]-12.1*math.sin(yw),.12,4.6)
 # ponton : de la rive sud vers le lac
 zz=np.arange(LZ,LZ+90,.25);yy=H(np.full(len(zz),-84.),zz);zr=float(zz[np.argmax(yy>LY+.35)]);pose('ponton',-84.,zr+1.2,math.pi,LY);T['ponton']=[-84.,round(zr+1.2,2),LY+.645]
-PI=[p.astype(float) for p in M['pistes']];sud=PI[1];j=np.argmin(np.abs(sud[:,1]-541));dx,dz=sud[j-6,:2]-sud[j,:2];yw=math.atan2(dx,dz);pose('barrage',sud[j,0],sud[j,1],yw);boite(sud[j,0],sud[j,1],10.9,.6,2.0,yw)
+PI=[p.astype(float) for p in M['pistes']];bx_,bz_=PONT['x'],PONT['z1']+7.;pose('barrage',bx_,bz_,math.pi,PONT['y']);boite(bx_,bz_,10.9,.6,2.0,0.)
+# pont : tablier droit, une poutre à treillis de chaque côté
+pose('pont',PONT['x'],(PONT['z0']+PONT['z1'])/2,0.,PONT['y']);T['pont']=[PONT['x'],round(PONT['z0'],2),round(PONT['z1'],2),PONT['y'],PONT['demi']]
+for s_ in(-1,1):boite(PONT['x']+s_*(PONT['demi']+.28),(PONT['z0']+PONT['z1'])/2,.28,(PONT['z1']-PONT['z0'])/2,3.6,0.,PONT['y'])
 def carrefour(nom,p,off):x_,z_=p[0]+off[0],p[1]+off[1];pose(nom,x_,z_,0);disque(x_,z_,.12,3.4)
 carrefour('pan_fourche',PI[0][-1],(5.6,-5.6));carrefour('pan_ouest',PI[2][-1],(5.5,5.5));carrefour('pan_est',PI[4][-1],(-5.5,5.5));carrefour('pan_lac',PI[3][-1],(5.5,-5.8))
 T['lieux']=LI;T['obstacles']=BO;T['aires']=[[k,*[round(v,2) for v in a]] for k,a in AI.items()];T['pieces']={}
@@ -85,24 +89,16 @@ from crete import dessus as _dessus
 _d,_x,_z,_p=_dessus();top=np.array([[(lambda q:q.max() if q.max()>-900 else -60.)(_d[int((z-_z)/_p):int((z+1-_z)/_p)+1,int((x-_x)/_p):int((x+1-_x)/_p)+1]) for x in range(-44,45)] for z in range(-14,15)])
 T['toit']={'x0':-44,'z0':-14,'w':top.shape[1],'h':top.shape[0],'p':mets(np.round(top*100).astype('i2'))};print('dessus de la falaise',top.min().round(1),top.max().round(1))
 # ---- eau : lac et ruisseau (ruban), pistes simplifiées pour la carte
-T['lac']=[LX,LZ,round(LY,3)];r,yr=M['r'],M['yr'];s=np.arange(0,len(r),4);p=r[s];tg=np.gradient(p,axis=0);tg/=np.linalg.norm(tg,axis=1)[:,None];N_=np.stack([-tg[:,1],tg[:,0]],1);ye=np.minimum.accumulate(np.array([H(*q_) for q_ in p])+.42);T['ruisseau']={'nb':len(p),'p':mets(np.c_[p,ye,N_*3.6].astype('f4'))}
+T['lac']=[LX,LZ,round(LY,3)];r,yr=M['r'],M['yr'];s=np.arange(0,len(r),4);p=r[s];tg=np.gradient(p,axis=0);tg/=np.linalg.norm(tg,axis=1)[:,None];N_=np.stack([-tg[:,1],tg[:,0]],1);ye=np.maximum(np.minimum.accumulate(np.array([H(*q_) for q_ in p])+.42),RY_(p[:,0])+.02);T['ruisseau']={'nb':len(p),'p':mets(np.c_[p,ye,N_*3.6].astype('f4'))}
 T['pistes']=[np.round(np.r_[p[::12,:2],p[-1:,:2]],1).tolist() for p in PI]
-# ---- couronne : sommets au-delà de la carte (jamais visités), éclairés de la même façon
-tt=np.r_[0,9*(1.155**np.arange(1,34)-1)/.155*.62];tt=tt[tt<2300];tt[1:]=np.interp(np.arange(1,len(tt)),[1,len(tt)-1],[tt[1],2300])*.25+tt[1:]*.75;k=np.arange(0,1280,8.);cote=np.r_[np.c_[k-640,0*k-720],np.c_[0*k+640,k-720],np.c_[640-k,0*k+560],np.c_[0*k-640,560-k]];ctr=np.array([0,-80.]);dirs=cote-ctr;m_=len(cote);RX=np.stack([cote[:,0]*(1+t/640) for t in tt]);RZ=np.stack([(cote[:,1]+80)*(1+t/640)-80 for t in tt]);t=tt[:,None]
-bord=H(cote[:,0],cote[:,1])[None];an=np.arctan2(dirs[:,1],dirs[:,0]);sud_=np.exp(-(((an-np.pi/2+np.pi)%(2*np.pi)-np.pi)/.62)**4)[None]
-wx_=bruit(RX*.004,RZ*.004,3,141)*70;wz_=bruit(RX*.004,RZ*.004,3,143)*70;cr=bruit((RX+wx_)*.0033,(RZ+wz_)*.0033,5,131,1);lo=bruit(RX*.0011,RZ*.0011,3,133);pt=bruit((RX+wx_)*.013,(RZ+wz_)*.013,4,137,1)
-mont=20+S_(t,40,900)*70+(G(cr,(0,1.2))-.15)*(235-40*S_(t,200,1500))+lo*110+(pt-.35)*46;plaine=-70-60*S_(t,60,900)+cr*14;cib=mont*(1-sud_)+plaine*sud_;w=S_(t,0,300);y=bord*(1-w)+cib*w+((pt-.4)*30)*S_(t,0,60)*(1-S_(t,120,400))*(1-sud_);y[0]=bord[0]
-Pn=np.stack([RX,y,RZ],2);v1=np.roll(Pn,-1,1)-np.roll(Pn,1,1);v2=np.gradient(Pn,axis=0);nn=np.cross(v1,v2);nn/=np.linalg.norm(nn,axis=2,keepdims=True);nn*=np.sign(nn[...,1:2]);sl=np.sqrt(1-nn[...,1]**2)/np.maximum(nn[...,1],.05)
-roc=S_(sl+(cr-.5)*.4,.5,.95)[...,None];ne=(S_(y+lo*60+pt*40,235,300)*S_(1.25-sl,0,.6))[...,None];al=np.array([.040,.042,.024])*(1-roc)+(np.array([.150,.124,.106])*(.62+.8*pt[...,None]))*roc;al=al*(1-ne)+np.array([.62,.64,.70])*ne
-SO=K['SOL'];vi=np.ones_like(y)
-hz=np.full((560,560),-200.);g0=np.linspace(-2800,2800,560);from scipy.interpolate import LinearNDInterpolator as LI_
-ph_=LI_(np.c_[RX.ravel(),RZ.ravel()],y.ravel(),fill_value=-140.);GX,GZ=np.meshgrid(g0,g0);hz=ph_(GX,GZ);de=(np.abs(GX)<640)&(np.abs(GZ+80)<640);hz[de]=H(GX[de],GZ[de])
-for s_ in np.arange(15,1500,14.):
-    a_,b_=RX+SO[0]/np.hypot(SO[0],SO[2])*s_,RZ+SO[2]/np.hypot(SO[0],SO[2])*s_;hh=map_coordinates(hz,[(b_+2800)/5600*559,(a_+2800)/5600*559],order=1,mode='nearest');vi=np.minimum(vi,np.clip((y+4+SO[1]/np.hypot(SO[0],SO[2])*s_-hh)/(s_*.05+4)+.5,0,1))
-li=(vi*np.clip(nn@SO,0,1))[...,None]*np.array([1.,.56,.38])*2.55+(.62+.25*nn[...,1:2])*np.array([.40,.37,.56])*.86+.03;col=al*li;e0=np.array([map_coordinates(K['coul'][...,i],[np.clip((RZ[0]+720)/1.25-.5,2,1021),np.clip((RX[0]+640)/1.25-.5,2,1021)],order=1) for i in range(3)]).T;ww=1-S_(t,0,50);col=col*(1-ww[...,None])+e0[None]*ww[...,None]
-I=np.arange(len(tt)*m_).reshape(len(tt),m_);J=np.roll(I,-1,1);tri=np.concatenate([np.stack([I[:-1],I[1:],J[1:]],2).reshape(-1,3),np.stack([I[:-1],J[1:],J[:-1]],2).reshape(-1,3)]);v_=Pn.reshape(-1,3);c_=np.cross(v_[tri[:,1]]-v_[tri[:,0]],v_[tri[:,2]]-v_[tri[:,0]]);tri[c_[:,1]<0]=tri[c_[:,1]<0][:,::-1]
-sv=T['KL'];T['KL']=1.6;T['couronne']=geo(v_,nn.reshape(-1,3),tri,col=col.reshape(-1,3));T['KC']=1.6;T['KL']=sv
+# ---- rivière : axe tous les 20 m, sur toute la largeur du relief lointain
+xr=np.arange(-3200,3201,20.);T['riviere']={'x0':-3200,'pas':20,'nb':len(xr),'demi':RD_,'fond':5.2,'y0':float(RY_(0.)),'pente':float(RY_(1.)-RY_(0.)),'p':mets(np.stack([RZ_(xr),RL_(xr)],1).astype('f4'))}
+# ---- relief lointain (lointain.py) : 6 400 m, un point tous les 10 m, et sa lisière
+Q=np.load(W/'lointain.npz');q=np.round(Q['h']*10).astype('i4');d=q.copy();d[:,1:]=q[:,1:]-q[:,:-1];d[1:,0]=q[1:,0]-q[:-1,0];d2=d.copy();d2[1:,1:]=d[1:,1:]-d[:-1,1:]
+T['loin']={'n':641,'pas':10,'x0':-3200,'z0':-3280,'relief':mets(np.stack([(d2&255).astype('u1'),((d2>>8)&255).astype('u1')])),'K':MAXI}
+im=srgb(np.clip(Q['coul']/MAXI,0,1));Image.fromarray((im*255+.5).astype('u1')).save(D/'sol-loin.webp',quality=90,method=6);Image.fromarray((Q['poids']*255+.5).astype('u1')).save(D/'poids-loin.webp',quality=86,method=6)
+a=Q['arbres'];T['lisiere']={'nb':len(a),'p':mets(a[:,:4].astype('f4')),'l':mets(np.c_[np.round(a[:,4:6]*255),a[:,6]].astype('u1'))}
 # ---- brume : teinte de l'horizon du ciel, par direction
 ci=np.asarray(Image.open(D/'ciel.webp').convert('RGB'),float)/255;ci=np.where(ci<=.04045,ci/12.92,((ci+.055)/1.055)**2.4);b=ci[1000:1050].mean(0).reshape(64,64,3).mean(1);b=np.stack([G(np.r_[b,b,b][:,i],2.5)[64:128] for i in range(3)],1);T['brume']=np.round(b,4).reshape(-1).tolist()
 J_=json.dumps(T,separators=(',',':')).encode();J_+=b' '*(-(8+len(J_))%4);raw=b'PWM1'+struct.pack('<I',len(J_))+J_+bytes(buf);open(D/'massif.bin.gz','wb').write(gzip.compress(raw,9,mtime=0))
-print('massif',len(raw)//1024,'Ko,',os.path.getsize(D/'massif.bin.gz')//1024,'Ko compressés · arbres',len(x),'· rochers',len(px),'· bois',len(bx),'· obstacles',len(BO),'· couronne',len(tri),'triangles');print(LI);print({f:os.path.getsize(D/f)//1024 for f in os.listdir(D)});print('brume',b[::8].round(3).tolist())
+print('massif',len(raw)//1024,'Ko,',os.path.getsize(D/'massif.bin.gz')//1024,'Ko compressés · arbres',len(x),'· rochers',len(px),'· bois',len(bx),'· obstacles',len(BO),'· lisière',len(a));print(LI);print({f:os.path.getsize(D/f)//1024 for f in os.listdir(D)});print('brume',b[::8].round(3).tolist())

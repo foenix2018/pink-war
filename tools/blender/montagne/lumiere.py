@@ -12,16 +12,19 @@ def bruit(f,o,s,m=0):
     x=np.ascontiguousarray(X*f,'f4');z=np.ascontiguousarray(Z*f,'f4');r=np.empty_like(x);C.bruit(F(x),F(z),F(r),x.size,o,s,m);return r.astype(float)
 h=E('h',1);eP,eR,q,dc,banc=[E(k) for k in('eP','eR','q','dc','banc')];LX,LZ,LY=M['lac'];h2=h+(bruit(.35,3,5)*.35)*S_(eP,3,6)
 gz,gx=np.gradient(h2.astype(float),pas);pente=np.hypot(gx,gz);nn=np.dstack([-gx,np.ones_like(h),-gz]);nn/=np.linalg.norm(nn,axis=2,keepdims=True)
-eau=(q<1.3)&(h<LY+.05);rive=np.where(q<1.5,np.clip((h-LY)/2.2,0,1),1)
+from riviere import axe as RZ_,niveau as RY_,DEMI as RD_
+eV=E('eV');RY=RY_(X);fleuve=(eV<RD_+12)&(h<RY+.05);LYe=np.where(fleuve,RY,LY)                       # rivière
+eau=((q<1.3)&(h<LY+.05))|fleuve;rive=np.where(q<1.5,np.clip((h-LY)/2.2,0,1),1)
 aire=np.minimum.reduce([np.hypot(X-a[1],Z-a[2])-a[4] for a in M['aires']])
 # carrefours dégagés : on y fait demi-tour en 4×4
 BOUTS=[q[:2] for p in M['pistes'] for q in (p[0],p[-1]) if abs(float(q[1]))>100];carrefour=np.minimum.reduce([np.hypot(X-float(a),Z-float(b)) for a,b in BOUTS])
 # ---- matières
 roc=S_(pente+bruit(.05,3,31)*.35+bruit(.23,2,33)*.16,.66,.98);neige=S_(h+bruit(.02,4,41)*46+22*nn[...,2]*-1,196,236)*S_(1.55-pente,0,.55)
-grav=np.maximum.reduce([1-S_(eP+bruit(.3,2,9)*1.3,3.1,4.6),(1-S_(rive,.25,.95))*(q<1.5),1-S_(eR,2.,5.)*1.,.75*(1-S_(aire+bruit(.2,2,3)*2,-4,1)),.55*S_(pente,.48,.62)*S_(bruit(.09,3,15),.02,.4)]);grav=grav*(1-roc*.8*(eP>5))
+grav=np.maximum.reduce([1-S_(eP+bruit(.3,2,9)*1.3,3.1,4.6),(1-S_(rive,.25,.95))*(q<1.5),1-S_(eR,2.,5.)*1.,.75*(1-S_(aire+bruit(.2,2,3)*2,-4,1)),.55*S_(pente,.48,.62)*S_(bruit(.09,3,15),.02,.4)]);grav=grav*(1-roc*.8*(eP>5));grav=np.maximum(grav,1-S_(eV+bruit(.06,3,27)*7+bruit(.3,2,28)*2,RD_+5,RD_+14));roc=roc*S_(eV,RD_+2,RD_+9)
 # ---- forêt : densité par versant ; ni sur la piste, ni sur l'eau, ni au-dessus de 190 m
-den=S_(bruit(.0075,4,55)+.32,.05,.42)*(1-S_(pente,.62,.92))*(1-S_(h+bruit(.013,3,19)*40,150,196))*S_(eP,5.2,11)*S_(eR,3.5,8)*S_(aire,1,9)*S_(carrefour,14,21)*S_(q,1.12,1.5)*np.where((Z<12)&((Z<-14)|(np.abs(X)>44)),S_(dc,1.5,6),S_(dc,3,16))
-den*=np.where(Z>470,1-.6*S_(Z,470,560),1);rng=np.random.default_rng(12);A=[]
+den=S_(bruit(.0075,4,55)+.32,.05,.42)*(1-S_(pente,.62,.92))*(1-S_(h+bruit(.013,3,19)*40,150,196))*S_(eP,5.2,11)*S_(eR,3.5,8)*S_(aire,1,9)*S_(carrefour,14,21)*S_(q,1.12,1.5)*S_(eV+bruit(.03,3,29)*8,RD_+9,RD_+24)*np.where((Z<12)&((Z<-14)|(np.abs(X)>44)),S_(dc,1.5,6),S_(dc,3,16))
+den*=np.where(Z>RZ_(X),.45,1)*(1-.95*S_(Z,262+.30*np.abs(X+10),312+.30*np.abs(X+10))*(1-S_(np.abs(X+10)+bruit(.02,3,91)*40,150,215))*(Z<RZ_(X)));      # prairie : du refuge, on voit la rivière
+rng=np.random.default_rng(12);A=[]
 R=2.35;case={};essais=int(2.6e5);px=rng.uniform(-634,634,essais);pz=rng.uniform(-714,556,essais);d_=map_coordinates(den,[(pz+720)/pas-.5,(px+640)/pas-.5],order=1,mode='nearest');lis=map_coordinates(bruit(.03,3,81),[(pz+720)/pas-.5,(px+640)/pas-.5],order=1,mode='nearest')
 for x,z,d,l in zip(px,pz,d_,lis):
     if rng.random()>d**1.2 or d<.06:continue
@@ -48,7 +51,7 @@ L=(vis*ndl)[...,None]*SOLEIL+(cl*(1-.55*f)*(.72+.28*nn[...,1]))[...,None]*CIEL+(
 v1,v2,v3=bruit(.011,4,61),bruit(.05,4,63),bruit(.19,3,65);mel=lambda a,b,t:a*(1-t[...,None])+b*t[...,None];co=lambda *c:np.broadcast_to(np.array(c,float),(n,n,3))
 herbe=mel(co(.070,.078,.030),co(.128,.098,.048),S_(v1+v2*.5,-.25,.35));herbe=mel(herbe,co(.052,.040,.026),.72*S_(f,.12,.6));herbe=mel(herbe,co(.115,.098,.062),S_(h+v2*30,120,185)*.7)
 roche=mel(co(.118,.094,.080),co(.190,.158,.134),S_(v1+v2*.7+v3*.4,-.35,.4));roche=mel(roche,co(.128,.084,.056),.75*(1-S_(dc,8,70)));roche=mel(roche,co(.105,.088,.082),.6*banc*S_(v3,-.2,.3))
-terre=mel(co(.128,.096,.068),co(.175,.142,.110),S_(v3,-.3,.3));T=mel(herbe,roche,roc);T=mel(T,terre,np.clip(grav,0,1));T=mel(T,co(.62,.64,.70),neige);T=np.where(eau[...,None],T*np.array([.45,.55,.6])*np.exp(-np.clip(LY-h,0,9)*.35)[...,None],T)
+terre=mel(co(.128,.096,.068),co(.175,.142,.110),S_(v3,-.3,.3));T=mel(herbe,roche,roc);T=mel(T,terre,np.clip(grav,0,1));T=mel(T,co(.62,.64,.70),neige);T=np.where(eau[...,None],T*np.array([.45,.55,.6])*np.exp(-np.clip(LYe-h,0,9)*.35)[...,None],T)
 # creux et arêtes : le relief se lit même en plein soleil
 hf=h2.astype(float);L=L*np.clip(1+(.34*np.tanh((hf-G(hf,2.2))/.9)+.30*np.tanh((hf-G(hf,7))/3.2)+.24*np.tanh((hf-G(hf,22))/13))*(.35+.65*roc),.30,1.65)[...,None]
 np.savez(W/'carte.npz',coul=(T*L).astype('f4'),alb=T.astype('f4'),L=L.astype('f4'),roc=roc.astype('f4'),grav=np.clip(grav,0,1).astype('f4'),neige=neige.astype('f4'),cime=cime,cl=cl,foret=f.astype('f4'),eau=eau,h=h,SOL=SOL)

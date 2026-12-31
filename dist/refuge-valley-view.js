@@ -17,7 +17,7 @@ export function refugeReliefVisible({view,eye,direction,outerOpen=0,inspection=f
  return (view==='drone'&&eye.x>22&&eye.y>-3.4&&toward)||(outerOpen>.001&&dist<24&&toward);
 }
 export async function loadValleySky(T,{refuge=false}={}){
- const t=await new T.TextureLoader().loadAsync(asset(refuge?'refuge-horizon-2k.webp?v=1':'vallee-horizon-2k.webp?v=1').href);
+ const t=await new T.TextureLoader().loadAsync(asset(refuge?'refuge-horizon-2k.webp?v=2':'vallee-horizon-2k.webp?v=1').href);
  t.colorSpace=T.SRGBColorSpace;t.mapping=T.EquirectangularReflectionMapping;t.minFilter=T.LinearFilter;t.generateMipmaps=false;return t;
 }
 export function applyValleySky(scene,texture){if(!texture)return false;scene.background=texture;scene.backgroundRotation?.set(0,0,0);return true;}

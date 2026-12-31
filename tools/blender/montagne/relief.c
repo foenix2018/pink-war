@@ -42,3 +42,13 @@ void soleil(const float*h,const float*c,const float*d,int n,float pas,const floa
 void ciel(const float*h,int n,float pas,float*o){
  #pragma omp parallel for schedule(dynamic,8)
  for(int j=0;j<n;j++)for(int i=0;i<n;i++){float y0=h[j*n+i],S=0;for(int k=0;k<16;k++){float a=k*.392699f+.1f,dx=cosf(a),dy=sinf(a),t=0;for(float s=1;s<260/pas;s*=1.32f){float x=i+dx*s,y=j+dy*s;if(x<0||y<0||x>n-1||y>n-1)break;float q=(lit(h,n,x,y)-y0)/(s*pas);if(q>t)t=q;}S+=1/(1+t*t);}o[j*n+i]=S/16;}}
+// chaînes de montagnes : soulèvement U et incision par l'eau drainée (loi E = K·A^m·pente, résolue de l'aval vers l'amont). fixe[] garde son altitude
+void fleuves(float*h,const float*U,const unsigned char*fixe,int n,float pas,float K,float dt,int it){
+ int M=n*n;int*rec=malloc(M*4),*ord=malloc(M*4);float*A=malloc(M*4),*f=malloc(M*4);unsigned char*vu=malloc(M);T=malloc(sizeof(No)*(M+8));static const int X[8]={1,-1,0,0,1,1,-1,-1},Y[8]={0,0,1,-1,1,-1,1,-1};
+ for(int k=0;k<it;k++){nt=0;memset(vu,0,M);for(int i=0;i<M;i++)if(fixe[i]){vu[i]=1;rec[i]=i;f[i]=h[i];pousse(h[i],i);}
+  int m=0;while(nt){No q=tire();int c=q.k,x=c%n,y=c/n;ord[m++]=c;
+   if(!fixe[c]){float D=0;for(int p=0;p<8;p++){int a=x+X[p],b=y+Y[p];if(a<0||b<0||a>=n||b>=n)continue;int e=b*n+a;if(vu[e]!=2)continue;float d=(f[c]-f[e])/(p>3?1.41421f:1);if(d>D){D=d;rec[c]=e;}}}
+   vu[c]=2;for(int p=0;p<8;p++){int a=x+X[p],b=y+Y[p];if(a<0||b<0||a>=n||b>=n)continue;int e=b*n+a;if(vu[e])continue;vu[e]=1;rec[e]=c;f[e]=fmaxf(h[e],f[c]+1e-3f);pousse(f[e],e);}}
+  for(int i=0;i<M;i++)A[i]=pas*pas;for(int i=m-1;i>=0;i--){int c=ord[i];if(rec[c]!=c)A[rec[c]]+=A[c];}
+  for(int i=0;i<m;i++){int c=ord[i],r=rec[c];if(r==c)continue;int dg=(c%n!=r%n)&&(c/n!=r/n);float F=K*dt*sqrtf(A[c])/(pas*(dg?1.41421f:1));h[c]=(h[c]+U[c]*dt+F*h[r])/(1+F);}}
+ free(rec);free(ord);free(A);free(f);free(vu);free(T);T=0;}

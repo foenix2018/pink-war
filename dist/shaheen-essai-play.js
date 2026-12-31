@@ -5,7 +5,7 @@ import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {createLevelFluidity,writeText} from './level-fluidity.js';
 import {graphicsProfile,renderPixelRatio} from './renderer-policy.js';
-import {createM18Rendu} from './m18-rendu.js?v=montagne-1';
+import {createM18Rendu} from './m18-rendu.js?v=montagne-2';
 import {createPauseMenu} from './fracture-menu.js?v=pause-restart-1';
 import {createPinkWarsInput} from './level2-input.js?v=i2-right-3';
 import {shaheenRefugeReturnURL} from './shaheen-refuge-station.js?v=grand-hall-1';
@@ -18,7 +18,7 @@ import {monterShaheen} from './shaheen-essai-model.js?v=moteurs-1';
 import {monterHudShaheen} from './shaheen-essai-hud.js?v=icones-1-moteurs-1-hud-compact-1-marche';
 import {resetMotorPanel,motorCount,toggleMotor} from './shaheen-motor-panel.js?v=1';
 import {createTouchOrbit,TOUCH_LOOK_YAW,TOUCH_LOOK_PITCH,TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-edge-v56';
-import {massif,chargerMontagne,dansCarte,lieuMassif,MARGE} from './montagne-terrain.js?v=1';
+import {massif,chargerMontagne,dansCarte,lieuMassif,MARGE} from './montagne-terrain.js?v=2';
 // Dépendance expresse du lot T01 Mixamo vérifié : les huit vraies tenues,
  // le squelette commun et les deux rigs civils, jamais un personnage générique.
 import {createT01Person,t01Outfit} from './t01-personnage.js?v=2-mixamo';
@@ -175,7 +175,7 @@ rendu=createM18Rendu(T,rel,{compact,dossier:'vallee',renderer,economie:safeBoot,
  // Le décor, le modèle et la tenue sélectionnée restent tous les mêmes.
  etape(.12,'Vallée AEGIS · terrain et matières…');
  const reliefURL=new URL('./assets/vallee/vallee-coeur.glb.gz?v=1',import.meta.url);
- let _relief;const paysage=async()=>{await chargerMontagne();const d=await import('./montagne-decor.js?v=1');montagne=await d.creerDecorMontagne(T,scene,{renderer,compact,rendu});paysage.mat=d.matifier;};
+ let _relief;const paysage=async()=>{await chargerMontagne();const d=await import('./montagne-decor.js?v=2');montagne=await d.creerDecorMontagne(T,scene,{renderer,compact,rendu});paysage.mat=d.matifier;};
  if(compact){
   await rendu.zone('vallee');verifierContexte();await souffle();
   etape(.25,'Vallée AEGIS · relief et ciel…');

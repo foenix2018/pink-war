@@ -15,7 +15,7 @@ a=a[::4096//w*(2 if W<2048 else 1),::(2 if W<2048 else 1)] if W<2048 else a;h,w=
 el=(90-(np.arange(h)+.5)/h*180)[:,None,None];hz=gf(a[int(h*.470):int(h*.496)].mean(0,keepdims=True),w*.02,axis=1,mode='wrap');k=np.clip(-el/3,0,1);a=a*(1-k)+hz*.35*k
 lum=a.mean(2,keepdims=True);a=(a*.80+lum*.20)*np.array([.90,.70,.86]);lum=a.mean(2,keepdims=True);fl_=gf(gf(lum,w*.03,axis=1,mode='wrap'),h*.03,axis=0);a=a*np.clip(lum/fl_,.3,2.)**1.4*.46/(1+fl_/.55)*(1-.45*np.clip(el/60,0,1))
 # la ville que GHJU et LYLU voient par la baie : la même image, posée dans l'axe de la vitre (+z), 118 degrés de large
-pl=np.array(Image.open('/home/user/pink-war/dist/assets/hideout/vesper-horizon-window.webp').convert('RGB'),float)/255;pl=np.where(pl<=.04045,pl/12.92,((pl+.055)/1.055)**2.4);EXC=float(os.environ.get('EXC','.8'));xt=np.geomspace(1e-5,30,6000);yt=np.clip(xt*(2.51*xt+.03)/(xt*(2.43*xt+.59)+.14),0,1);pl=np.interp(pl,yt,xt)/(EXC*np.array([1.05,.97,.98]))
+pl=np.array(Image.open('/home/user/pink-war/tools/blender/vallee/ville-vesper.webp').convert('RGB'),float)/255;pl=np.where(pl<=.04045,pl/12.92,((pl+.055)/1.055)**2.4);EXC=float(os.environ.get('EXC','.8'));xt=np.geomspace(1e-5,30,6000);yt=np.clip(xt*(2.51*xt+.03)/(xt*(2.43*xt+.59)+.14),0,1);pl=np.interp(pl,yt,xt)/(EXC*np.array([1.05,.97,.98]))
 LARG,HZ=118.,.705;az_=(np.arange(w)+.5)/w*360-180;dx=((az_-90+180)%360-180);px=dx/LARG+.5;py=HZ-el[:,0,0]/LARG*3.;PX,PY=np.meshgrid(px,py);c0=np.clip(PX*1920-.5,0,1918.9);l0=np.clip(PY*640-.5,0,638.9);ci,li=c0.astype(int),l0.astype(int);fc,fl=(c0-ci)[...,None],(l0-li)[...,None]
 v=(pl[li,ci]*(1-fc)+pl[li,ci+1]*fc)*(1-fl)+(pl[li+1,ci]*(1-fc)+pl[li+1,ci+1]*fc)*fl
 S_=lambda x,p,q:(lambda t:t*t*(3-2*t))(np.clip((x-p)/(q-p),0,1))

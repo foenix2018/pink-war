@@ -1,6 +1,6 @@
 // Massif du refuge : 1 280 m sur 1 280, exploré en 4×4 depuis le hangar, en Shaheen et à pied. Vrai relief, vraies commandes.
 import {test} from 'node:test';import assert from 'node:assert/strict';import {readFileSync,statSync} from 'node:fs';import {gunzipSync} from 'node:zlib';
-import * as M from '../dist/montagne-terrain.js?v=1';
+import * as M from '../dist/montagne-terrain.js?v=2';
 import * as V from '../dist/t01-vallee-terrain.js?v=montagne-1';
 import {creerPorte,creerTerrainSortie,limiterShaheen,dansHangar,PLACE} from '../dist/sortie-terrain.js';
 import {creerConduite,braquageMax} from '../dist/t01-conduite.js';
@@ -92,5 +92,28 @@ test('à pied : on marche sur la montagne, au-dessus du hangar compris',()=>{
  assert.ok(!dansHangar(20,-30,30)&&dansHangar(20,-30,0));
 });
 test('téléphone : données et images légères, version compressée pour chaque image',()=>{
- const o=f=>statSync(new URL('../dist/assets/montagne/'+f,import.meta.url)).size;let s=o('massif.bin.gz');for(const f of ['sol','poids','detail','rameau','lointain','herbes','ciel']){assert.ok(o(f+'.webp')>1e4);s+=o(f+'-m.pwt.gz');}assert.ok(s<7e6,'téléchargement téléphone '+s);
+ const o=f=>statSync(new URL('../dist/assets/montagne/'+f,import.meta.url)).size;let s=o('massif.bin.gz');for(const f of ['sol','poids','detail','rameau','lointain','herbes','ciel','sol-loin','poids-loin']){assert.ok(o(f+'.webp')>1e4);s+=o(f+'-m.pwt.gz');const e=gunzipSync(lire('assets/montagne/'+f+'-m.pwt.gz')),R=lire('m18-rendu.js').toString();assert.ok(R.includes(`RGBA_ASTC_${e[8]}x${e[8]}_Format`),f+' : format '+e[8]+' inconnu du jeu');}assert.ok(s<7e6,'téléchargement téléphone '+s);
+});
+test('rivière : elle sépare le refuge de Vesper, d’un bord à l’autre de la carte, sans gué pour le 4×4',()=>{
+ for(let x=M.X0+22;x<M.X1-22;x+=6){const r=M.riviereEn(x);assert.ok(r.demi>55&&r.z>380&&r.z<520,'axe '+x);
+  if(Math.abs(x-T.pont[0])<T.pont[4]+8)continue;assert.ok(M.profondeurRiviere(x,r.z)>4,'fond '+x);assert.ok(M.bloqueMassif(x,r.z),'gué '+x);
+  let large=0;for(let z=r.z-90;z<r.z+90;z+=2)if(M.profondeurRiviere(x,z)>M.GUE)large+=2;assert.ok(large>70,'largeur '+x+' '+large);
+  assert.equal(M.surfaceMassif(x,r.z),r.y);}
+ assert.ok(M.riviereEn(-600).y<M.riviereEn(600).y,'elle descend vers l’ouest');
+ for(let i=0;i<T.arbres.nb;i++){const a=M.massif().arbres;if(a.z[i]>300)assert.ok(M.profondeurRiviere(a.x[i],a.z[i])<0,'arbre dans l’eau');}
+});
+test('pont de Vesper : tablier plein et plat, garde-corps, barrage d’ORDRE au bout',()=>{
+ const [x,z0,z1,y,demi]=T.pont;assert.ok(z1-z0>110);
+ for(let z=z0-6;z<z1+4;z+=1)for(const d of[-3.4,0,3.4]){assert.ok(Math.abs(M.roulantMassif(x+d,z)-y)<.12,`tablier ${d} ${z} ${M.roulantMassif(x+d,z)}`);assert.ok(!M.bloqueMassif(x+d,z),`libre ${d} ${z}`);}
+ for(const s of[-1,1])assert.ok(M.bloqueMassif(x+s*(demi+.28),(z0+z1)/2),'garde-corps');
+ assert.ok(M.bloqueMassif(x,z1+7),'barrage');const m=(z0+z1)/2,t=M.rayonSol({x,y:y+5,z:m},{x,y:y-5,z:m});assert.ok(Math.abs(t-.5)<.02,'on ne tire pas à travers');
+});
+test('T-01 : du hangar au bout du pont de Vesper',()=>{
+ const sas=creerPorte('t01');let c;const t=creerTerrainSortie('t01',sas,()=>c?.etat.y||0);c=conduite(t);c.poser(PLACE.t01.x,PLACE.t01.z,PLACE.t01.yaw);
+ const r=suivre(c,sas,[[31.9,-15],[26.5,-10],[18.6,-7],[17.2,2],[13,9],[4,18],[0,27],[0,40],...T.pistes[0],...T.pistes[1].slice(1),[T.pont[0],T.pont[1]+4],[T.pont[0],T.pont[2]-3]],{duree:300});assert.ok(r.arrive,JSON.stringify(r));process.env.VOIR&&console.log('pont',r);
+});
+test('chaînes lointaines : elles prolongent la carte sans marche au bord, montagnes au nord, plaine au sud',()=>{
+ for(const leger of[false,true]){const L=M.reliefLointain(T,leger),h=(x,z)=>L.H[Math.round((z-L.z0)/L.pas)*L.n+Math.round((x-L.x0)/L.pas)];
+  for(let k=0;k<=1280;k+=L.pas)for(const [x,z]of[[M.X0+k,M.Z0],[M.X0+k,M.Z1],[M.X0,M.Z0+k],[M.X1,M.Z0+k]])assert.ok(Math.abs(h(x,z)-M.solMassif(x,z))<.12,`bord ${x} ${z}`);
+  let nord=-99,sud=-99;for(let x=-2400;x<=2400;x+=40)for(let z=0;z<1600;z+=40){nord=Math.max(nord,h(x,-1000-z));if(Math.abs(x)<900)sud=Math.max(sud,h(x,900+z));}assert.ok(nord>380,'nord '+nord);assert.ok(sud<0,'sud '+sud);}
 });

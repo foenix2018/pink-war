@@ -6,7 +6,7 @@ export const N=641,PAS=2,X0=-640,Z0=-720,X1=640,Z1=560;
 export const COEUR=Object.freeze({x0:-44,x1:44,z0:-14,z1:50});
 export const dansCoeur=(x,z)=>x>COEUR.x0&&x<COEUR.x1&&z>COEUR.z0&&z<COEUR.z1;
 export const PENTE_MAX=1.0,GUE=.9,PLAFOND=430,MARGE=20;
-const URL_MASSIF=new URL('./assets/montagne/massif.bin.gz?v=1',import.meta.url);
+const URL_MASSIF=new URL('./assets/montagne/massif.bin.gz?v=2',import.meta.url);
 let etat=null,attente=null;
 const fract=v=>v-Math.floor(v),hasard=(i,k)=>fract(Math.sin((i+1)*12.9898+k*78.233)*43758.5453);
 export {hasard};
@@ -16,18 +16,23 @@ export function lireMassif(buffer){
  const n=d.getUint32(4,true),T=JSON.parse(new TextDecoder().decode(o.subarray(8,8+n))),base=8+n,copie=(i,l)=>o.slice(base+i,base+i+l).buffer;
  T.u1=(i,n)=>new Uint8Array(copie(i,n));T.i1=(i,n)=>new Int8Array(copie(i,n));T.u2=(i,n)=>new Uint16Array(copie(i,n*2));T.i2=(i,n)=>new Int16Array(copie(i,n*2));T.u4=(i,n)=>new Uint32Array(copie(i,n*4));T.f4=(i,n)=>new Float32Array(copie(i,n*4));return T;
 }
-function decoder(T){
- const n=N*N,b=T.u1(T.relief,n*2),h=new Float32Array(n),av=new Uint16Array(N);
+function decoder(T,relief=T.relief,N=641,unite=100){
+ const n=N*N,b=T.u1(relief,n*2),h=new Float32Array(n),av=new Uint16Array(N);
  for(let j=0;j<N;j++){let v=0;for(let i=0;i<N;i++){const k=j*N+i;let d=b[k]|b[n+k]<<8;if(i>0&&j>0)d=(d+av[i])&65535;if(i===0&&j>0)d=(d+av[0])&65535;
-   if(i>0)av[i]=d;v=i===0?d:(v+d)&65535;if(i===0)av[0]=v;h[k]=(v>50000?v-65536:v)/100;}}
+   if(i>0)av[i]=d;v=i===0?d:(v+d)&65535;if(i===0)av[0]=v;h[k]=(v>50000?v-65536:v)/unite;}}
  return h;
+}
+/** Relief des chaînes autour de la carte : un point tous les 10 m sur 6 400 m, ou tous les 20 m sur les profils légers. */
+export function reliefLointain(T,leger=false){
+ const L=T.loin,H=decoder(T,L.relief,L.n,10);if(!leger)return {...L,H};
+ const n=(L.n+1)/2,h=new Float32Array(n*n);for(let j=0;j<n;j++)for(let i=0;i<n;i++)h[j*n+i]=H[j*2*L.n+i*2];return {...L,n,pas:L.pas*2,H:h};
 }
 /** Tronc : rayon au pied, en mètres, selon la hauteur et l'espèce. */
 export const rayonTronc=(h,e)=>.045+h*(e===1?.010:.012);
 export const ENTERRE=.14,CIME=[.23,.18,.27,.10];
 function construire(T){
  const H=decoder(T),mat=T.u1(T.matiere,N*N),A=T.arbres,R=T.rochers,ap=T.u2(A.p,A.nb*2),ah=T.u1(A.h,A.nb),ae=T.u1(A.e,A.nb),rp=T.u2(R.p,R.nb*2),rt=T.u1(R.t,R.nb);
- const m={T,H,mat,lac:{x:T.lac[0],z:T.lac[1],y:T.lac[2]},arbres:{nb:A.nb,x:new Float32Array(A.nb),y:new Float32Array(A.nb),z:new Float32Array(A.nb),h:new Float32Array(A.nb),e:ae},rochers:{nb:R.nb,x:new Float32Array(R.nb),y:new Float32Array(R.nb),z:new Float32Array(R.nb),t:new Float32Array(R.nb)}};
+ const Q=T.riviere,axe=T.f4(Q.p,Q.nb*2),P=T.pont,m={T,H,mat,riviere:{...Q,axe},pont:{x:P[0],z0:P[1],z1:P[2],y:P[3],demi:P[4]},lac:{x:T.lac[0],z:T.lac[1],y:T.lac[2]},arbres:{nb:A.nb,x:new Float32Array(A.nb),y:new Float32Array(A.nb),z:new Float32Array(A.nb),h:new Float32Array(A.nb),e:ae},rochers:{nb:R.nb,x:new Float32Array(R.nb),y:new Float32Array(R.nb),z:new Float32Array(R.nb),t:new Float32Array(R.nb)}};
  const alt=(x,z)=>hauteur(H,x,z);
  for(let i=0;i<A.nb;i++){const a=m.arbres,x=a.x[i]=ap[i*2]/50+X0,z=a.z[i]=ap[i*2+1]/50+Z0;a.h[i]=ah[i]/12;a.y[i]=alt(x,z)-.06;}
  for(let i=0;i<R.nb;i++){const r=m.rochers,x=r.x[i]=rp[i*2]/50+X0,z=r.z[i]=rp[i*2+1]/50+Z0,t=r.t[i]=rt[i]/60;r.y[i]=alt(x,z)-ENTERRE*t;}
@@ -36,7 +41,7 @@ function construire(T){
  const total=A.nb+R.nb+T.obstacles.length,sx=new Float32Array(total),sz=new Float32Array(total),sr=new Float32Array(total),sy=new Float32Array(total),sh=new Float32Array(total),g=new Uint8Array(total);   // genre : 0 tronc, 1 rocher, 2 boîte, 3 mât
  for(let i=0;i<A.nb;i++){sx[i]=m.arbres.x[i];sz[i]=m.arbres.z[i];sy[i]=m.arbres.y[i];sh[i]=m.arbres.h[i];sr[i]=rayonTronc(sh[i],ae[i]);}
  for(let i=0,k=A.nb;i<R.nb;i++,k++){const t=m.rochers.t[i];g[k]=1;sx[k]=m.rochers.x[i];sz[k]=m.rochers.z[i];sy[k]=m.rochers.y[i];sh[k]=t*.94;sr[k]=t*.80;}
- T.obstacles.forEach((o,i)=>{const k=A.nb+R.nb+i;g[k]=o[3]<0?3:2;sx[k]=o[0];sz[k]=o[1];sy[k]=alt(o[0],o[1])-.4;sh[k]=o[5]+.4;sr[k]=o[3]<0?o[2]:Math.hypot(o[2],o[3]);});
+ T.obstacles.forEach((o,i)=>{const k=A.nb+R.nb+i;g[k]=o[3]<0?3:2;sx[k]=o[0];sz[k]=o[1];sy[k]=(o[6]??alt(o[0],o[1]))-.4;sh[k]=o[5]+.4;sr[k]=o[3]<0?o[2]:Math.hypot(o[2],o[3]);});
  const portee=k=>g[k]?sr[k]+.02:Math.max(.42,sh[k]*CIME[ae[k]]),pour=(k,f)=>{const r=portee(k),i0=Math.max(0,Math.floor((sx[k]-r-X0)/4)),i1=Math.min(C-1,Math.floor((sx[k]+r-X0)/4)),j0=Math.max(0,Math.floor((sz[k]-r-Z0)/4)),j1=Math.min(C-1,Math.floor((sz[k]+r-Z0)/4));for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)f(j*C+i);};
  for(let k=0;k<total;k++)pour(k,c=>nb[c+1]++);for(let c=0;c<C*C;c++)nb[c+1]+=nb[c];const liste=new Uint32Array(nb[C*C]),place=nb.slice();for(let k=0;k<total;k++)pour(k,c=>{liste[place[c]++]=k;});
  Object.assign(m,{C,debut:nb,liste,sx,sz,sr,sy,sh,g,boites:T.obstacles,k0:A.nb+R.nb,vu:new Uint32Array(total),tour:0,toit:{...T.toit,t:T.i2(T.toit.p,T.toit.w*T.toit.h)}});return m;
@@ -64,8 +69,15 @@ export const massif=()=>etat;
 export const auMassif=(x,z)=>!!etat&&!dansCoeur(x,z);
 const caseDe=(x,z)=>{const i=Math.floor((x-X0)/4),j=Math.floor((z-Z0)/4);return i<0||j<0||i>=320||j>=320?-1:j*320+i;};
 export const dansCarte=(x,z,m=MARGE)=>x>X0+m&&x<X1-m&&z>Z0+m&&z<Z1-m;
-export const solMassif=(x,z)=>hauteur(etat.H,x,z);
-export const penteMassif=(x,z)=>pente(etat.H,x,z);
+/** Tablier du pont, plein : on roule dessus, on ne passe pas dessous. */
+export const surPont=(x,z)=>{const p=etat.pont;return Math.abs(x-p.x)<p.demi+.3&&z>p.z0-.3&&z<p.z1+.3;};
+export const solMassif=(x,z)=>surPont(x,z)?Math.max(etat.pont.y,hauteur(etat.H,x,z)):hauteur(etat.H,x,z);
+export const penteMassif=(x,z)=>surPont(x,z)?0:pente(etat.H,x,z);
+/** Rivière de Vesper : axe z(x), demi-largeur et niveau de l'eau, sur toute la largeur du relief lointain. */
+export function riviereEn(x){const r=etat.riviere,u=Math.max(0,Math.min(r.nb-1.0001,(x-r.x0)/r.pas)),i=Math.floor(u),a=u-i,q=r.axe;return {z:q[i*2]*(1-a)+q[i*2+2]*a,demi:q[i*2+1]*(1-a)+q[i*2+3]*a,y:r.y0+r.pente*x};}
+export const profondeurRiviere=(x,z)=>{if(z<300||surPont(x,z))return -1;const r=riviereEn(x);return Math.abs(z-r.z)<r.demi+40?r.y-hauteur(etat.H,x,z):-1;};
+/** Profondeur d'eau, lac ou rivière ; négative au sec. */
+export const profondeurEau=(x,z)=>Math.max(profondeurLac(x,z),profondeurRiviere(x,z));
 /** Dessus de la falaise, au nord de la grille de conduite de la vallée. */
 export function dessusFalaise(x,z){const t=etat.toit,u=Math.max(0,Math.min(t.w-1.001,x-t.x0-.5)),v=Math.max(0,Math.min(t.h-1.001,z-t.z0-.5)),i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j,k=j*t.w+i;return ((t.t[k]*(1-a)+t.t[k+1]*a)*(1-b)+(t.t[k+t.w]*(1-a)+t.t[k+t.w+1]*a)*b)/100;}
 export const profondeurLac=(x,z)=>{const l=etat.lac;return Math.hypot(x-l.x,z-l.z)<190?l.y-solMassif(x,z):-1;};
@@ -77,17 +89,17 @@ export function roulantMassif(x,z){
  return h;
 }
 export function bloqueMassif(x,z){
- if(!dansCarte(x,z))return true;const m=etat;if(penteMassif(x,z)>PENTE_MAX||profondeurLac(x,z)>GUE)return true;
+ if(!dansCarte(x,z))return true;const m=etat;if(penteMassif(x,z)>PENTE_MAX||profondeurEau(x,z)>GUE)return true;
  const c=caseDe(x,z);for(let q=m.debut[c];q<m.debut[c+1];q++){const k=m.liste[q],g=m.g[k];if(g===2){if(dansBoite(m.boites[k-m.k0],x,z))return true;continue;}if(g===1&&m.sh[k]<.44)continue;const r=g===0?Math.max(.24,m.sr[k]):m.sr[k],dx=x-m.sx[k],dz=z-m.sz[k];if(dx*dx+dz*dz<r*r)return true;}
  return false;
 }
 const MATIERE=['grass','gravel','gravel','grass','grass'],ADHERENCE=[.74,.82,.84,.52,.70];
 const caseMat=(x,z)=>etat.mat[Math.max(0,Math.min(N-1,Math.round((z-Z0)/PAS)))*N+Math.max(0,Math.min(N-1,Math.round((x-X0)/PAS)))];
-export const matiereMassif=(x,z)=>MATIERE[caseMat(x,z)];
-export const adherenceMassif=(x,z)=>ADHERENCE[caseMat(x,z)];
+export const matiereMassif=(x,z)=>surPont(x,z)?'gravel':MATIERE[caseMat(x,z)];
+export const adherenceMassif=(x,z)=>surPont(x,z)?.86:ADHERENCE[caseMat(x,z)];
 /** Ce que l'appareil en vol ne traverse pas : sol, lac, cimes, rochers, bâtiments. Infini hors de la carte. */
 export function surfaceMassif(x,z){
- if(!dansCarte(x,z,MARGE-8))return Infinity;const m=etat;let h=solMassif(x,z);if(profondeurLac(x,z)>0)h=m.lac.y;
+ if(!dansCarte(x,z,MARGE-8))return Infinity;const m=etat;let h=solMassif(x,z);if(profondeurLac(x,z)>0)h=m.lac.y;else if(profondeurRiviere(x,z)>0)h=riviereEn(x).y;
  const c=caseDe(x,z);for(let q=m.debut[c];q<m.debut[c+1];q++){const k=m.liste[q],g=m.g[k];if(g===2){const b=m.boites[k-m.k0];if(dansBoite(b,x,z,.2))h=Math.max(h,m.sy[k]+m.sh[k]);continue;}
   const d=Math.hypot(x-m.sx[k],z-m.sz[k]);if(g===0){const r=m.sh[k]*CIME[m.arbres.e[k]]*.82;if(d<r)h=Math.max(h,m.sy[k]+m.sh[k]*(1-d/r*.86));}else if(d<m.sr[k])h=Math.max(h,m.sy[k]+(g===1?m.sh[k]*Math.sqrt(1-d*d/(m.sr[k]*m.sr[k])):m.sh[k]));}
  return h;
@@ -110,5 +122,5 @@ export function rayonVolume(a,b){
  return mieux<=1?mieux:null;
 }
 /** Lieu le plus proche, pour le tableau de bord. */
-const NOMS={belvedere:'Belvédère',guet:'Tour de guet',lac:'Lac',sud:'Vallée sud','col-ouest':'Col ouest',cabane:'Refuge forestier',sommet:'Sommet'};
+const NOMS={belvedere:'Belvédère',guet:'Tour de guet',lac:'Lac',sud:'Pont de Vesper','col-ouest':'Col ouest',cabane:'Refuge forestier',sommet:'Sommet'};
 export function lieuMassif(x,z){if(!auMassif(x,z))return null;let nom=null,d=70;for(const a of etat.T.aires){const q=Math.hypot(x-a[1],z-a[2]);if(q<d&&NOMS[a[0]]){d=q;nom=NOMS[a[0]];}}return nom;}

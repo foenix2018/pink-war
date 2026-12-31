@@ -193,6 +193,49 @@ def barrage():
     k.boite('metal',ORANGE,(0,2.45,.05),(3.4,.9,.06),b=.02);[k.tube('metal',TOLE,(x,1.6,.0),(x,2.9,.0),.035,n=6) for x in(-1.4,1.4)];k.texte('metal',(.02,.02,.02),'ZONE ORDRE',(0,2.58,.088),.34,0,.006);k.texte('metal',(.02,.02,.02),'DEMI-TOUR',(0,2.24,.088),.26,0,.006)
     for x in(-9,0,9):k.boite('lueur',(3.2,.10,.05),(x,1.95 if x else 3.0,0),(.14,.14,.14),b=.03)
     return k
+def pont():
+    """pont routier de Vesper : trois travées, poutres en treillis rivetées, piles de béton ; le tablier est à y = 0"""
+    from riviere import PONT,niveau
+    k=Kit();l=PONT['z1']-PONT['z0'];d=PONT['demi'];z0=-l/2;eau=float(niveau(PONT['x']))-PONT['y'];ACIER=(.105,.075,.060);ROUILLE=(.17,.075,.035);BIT=(.062,.058,.058);n=2*round(l/4);p=l/n
+    # chaussée en dalles courtes, joints, trottoirs de service et marquage usé
+    for i in range(n):
+        for j in range(4):x=(j-1.5)*d/2;k.boite('roche',BIT,(x,-.11+rg.uniform(-.006,0),z0+(i+.5)*p),(d/2-.004,.22,p-.012),b=.006,var=.16)
+        if i%3 and rg.random()<.8:k.boite('metal',(.30,.29,.26),(0,.004,z0+(i+.5)*p),(.13,.008,1.25),b=0,var=.3)
+        for s in(-1,1):k.boite('roche',BETON,(s*(d-.22),.07,z0+(i+.5)*p),(.40,.16,p-.03),b=.02)
+    t3=l/6
+    for z in(z0+.05,-t3,t3,-z0-.05):k.boite('metal',ACIER,(0,.004,z),(2*d-.9,.02,.22),b=0)
+    # poutres sous tablier et entretoises
+    for x in(-3.5,0,3.5):
+        k.boite('metal',ACIER,(x,-.72,0),(.05,1.0,l),b=0);[k.boite('metal',ACIER,(x,y,0),(.42,.05,l),b=0) for y in(-.25,-1.22)]
+    for i in range(0,n+1,2):k.boite('metal',ACIER,(0,-.62,z0+i*p),(2*d+.8,.62,.10),b=0)
+    # treillis latéraux : membrures, montants, diagonales, goussets rivetés
+    m=2*round(l/9)+1;q=l/m;H=3.5
+    for s in(-1,1):
+        x=s*(d+.28)
+        for y in(.10,H):
+            for i in range(m):k.boite('metal',ACIER,(x,y,z0+(i+.5)*q),(.34,.09,q),b=.01);k.boite('metal',ACIER,(x+.13*s,y-.13 if y>1 else y+.13,z0+(i+.5)*q),(.05,.24,q),b=0)
+        for i in range(m+1):
+            z=z0+i*q;k.boite('metal',ACIER,(x,H/2,z),(.20,H,.12),b=.01)
+            for y in(.30,H-.24):
+                k.boite('metal',ROUILLE,(x-.11*s,y,z),(.025,.46,.62),b=0,var=.25)
+                for a in(-.2,.2):
+                    for b_ in(-.13,.13):k.boite('metal',ACIER,(x-.13*s,y+b_,z+a),(.03,.04,.04),b=0)
+            if i<m:a,b=((.2,H-.15) if i%2 else (H-.15,.2));k.tube('metal',ACIER if rg.random()<.8 else ROUILLE,(x,a,z),(x,b,z+q),.062,n=6)
+        k.boite('metal',(.40,.33,.05),(x-.19*s,.78,0),(.05,.26,l),b=0,var=.05);k.tube('metal',ACIER,(x-.2*s,1.15,z0),(x-.2*s,1.15,-z0),.03,n=6)
+        for i in range(1,m,4):                                                 # lampadaires ; un sur deux est mort
+            z=z0+i*q;k.tube('metal',ACIER,(x,H,z),(x,H+2.6,z),.07,.05,8);k.tube('metal',ACIER,(x,H+2.6,z),(x-1.2*s,H+2.85,z),.045,.035,7);k.boite('metal',TOLE,(x-1.35*s,H+2.83,z),(.62,.10,.26),b=.02)
+            if (i//4+(s>0))%2:k.boite('lueur',(3.2,1.7,.75),(x-1.35*s,H+2.77,z),(.5,.03,.18),b=0)
+    # deux piles dans le lit et deux culées
+    for z in(-t3,t3):
+        k.boite('roche',BETON,(0,-1.62,z),(2*d+1.4,.75,2.1),b=.08)
+        for s in(-1,1):k.tube('roche',BETON,(s*3.1,eau-6.2,z),(s*3.1,-1.9,z),.98,.86,18)
+        k.boite('roche',BETON,(0,(eau-6.2-3.4)/2,z),(5.6,eau*-1+6.2-3.4,.9),b=.05);k.boite('roche',(.12,.12,.11),(0,eau+.10,z),(8.9,1.5,2.7),b=.25)
+        for s in(-1,1):k.boite('roche',(.12,.12,.11),(s*4.5,eau+.10,z),(1.9,1.5,1.9),yaw=math.pi/4,b=.2)
+    for s in(-1,1):
+        z=s*(l/2+.7);k.boite('roche',BETON,(0,-3.3,z),(2*d+2.4,6.1,1.4),b=.05)
+        for x in(-1,1):
+            k.boite('roche',BETON,(x*(d+1.0),-2.4,z+s*3.0),(.55,5.6,6.2),yaw=x*s*-.10,b=.05);k.boite('roche',BETON,(x*(d+.62),.72,z+s*.1),(.95,1.75,1.5),b=.06);k.boite('roche',BETON,(x*(d+.62),1.66,z+s*.1),(1.15,.16,1.7),b=.04)
+    k.boite('metal',TOLE,(d+.62,1.05,z0-1.40),(.8,.44,.04),b=.01);k.texte('metal',(.62,.60,.55),'VESPER',(d+.62,1.05,z0-1.44),.16,math.pi,.006);return k
 def bois_mort():
     k=Kit();k.tube('planche',(.105,.08,.06),(-2.6,.24,0),(2.4,.20,.3),.25,.17,11,irr=.05)
     for i in range(7):x=-1.8+i*.62;a=rg.uniform(.4,2.6);k.tube('planche',(.12,.10,.08),(x,.3,.1),(x+.15,.3+math.sin(a)*.6,.1+math.cos(a)*.6),.035,.012,5)
@@ -213,4 +256,10 @@ if 'lieux' in ARG:
         r=cuire(k,albsol=(.015,.025,.035) if n=='ponton' else (.10,.085,.045));print(n,{a:len(b[3]) for a,b in r.items()},flush=True)
         for a,b in r.items():
             for q,v in zip('pnci',b):out[f'{n}|{a}|{q}']=v
+    np.savez(W/'lieux.npz',**out)
+
+if 'pont' in ARG:
+    out=dict(np.load(W/'lieux.npz'));r=cuire(pont(),sol=False);print('pont',{a:len(b[3]) for a,b in r.items()});out={k:v for k,v in out.items() if not k.startswith('pont|')}
+    for a,b in r.items():
+        for q,v in zip('pnci',b):out[f'pont|{a}|{q}']=v
     np.savez(W/'lieux.npz',**out)

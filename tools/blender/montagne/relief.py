@@ -19,7 +19,10 @@ src=(DIST/'t01-vallee-data.js').read_text();g=json.loads(re.search(r'GRID=(\{.*?
 H0=np.frombuffer(base64.b64decode(re.search(r'HEIGHTS="([^"]*)"',src)[1]),'<i2').reshape(g['h'],g['w'])*.01
 def ancien(x,z):return map_coordinates(H0,[(z-g['z0'])/g['step']-.5,(x-g['x0'])/g['step']-.5],order=1,mode='nearest')
 # ---- vallées : (x, z, altitude du fond, demi-largeur)
-AXES=[[(0,26,0,40),(4,90,-7,46),(-14,180,-15,44),(14,300,-27,46),(-22,420,-40,54),(0,560,-55,80),(0,700,-70,120)],
+# la rivière : elle traverse toute la carte d'est en ouest et sépare le refuge de Vesper. Axe z(x), niveau de l'eau y(x), demi-largeur
+from riviere import axe as RZ_,niveau as RY_,DEMI as RD_,PONT
+AXES=[[(0,26,0,40),(4,90,-7,46),(-14,180,-15,44),(6,262,-31,62),(-6,322,-46,125),(-10,382,-58,215)],
+ [(x_,float(RZ_(x_)),float(RY_(x_))+4.,58) for x_ in range(-760,761,95)],
  [(-14,180,-15,34),(-120,168,-4,30),(-232,96,17,28),(-306,-20,44,26),(-352,-150,74,24),(-352,-262,88,22),(-296,-396,74,30),(-196,-520,58,46),(-60,-586,52,62)],
  [(14,200,-16,30),(116,186,-4,28),(236,112,20,28),(322,-14,48,26),(372,-150,80,24),(372,-280,95,22),(316,-420,76,28),(196,-524,58,40),(60,-590,52,52)]]
 P=[];rng=np.random.default_rng(4)
@@ -38,8 +41,8 @@ h=fond+haut*(.60+.62*cr+.22*gros)+bruit(X*.02,Z*.02,4,5)*(1.2+5*S_(d,6,70))
 def mont(x,z,y,r,al=1.,an=0.):
     c,s=np.cos(an),np.sin(an);u=((X-x)*c+(Z-z)*s)/al;v=-(X-x)*s+(Z-z)*c;q=np.hypot(u,v)/r;return y*np.exp(-(q**1.5)*1.5)
 for m in((24,-236,96,150,1.5,.12),(-70,-300,44,110,1.3,-.5),(120,-170,34,100),(-430,-430,70,190),(-560,-90,95,210,1.,0.),(560,-120,110,220),(500,-540,80,200),(-480,250,60,190),(470,270,70,190),(0,-760,90,150,3.,0)):h+=mont(*m)*(.55+.75*cr)
-bord=np.minimum.reduce([X-X0,-X0-X,Z-Z0]);h+=60*S_(-bord,-130,0)*(.4+cr)                                   # le pourtour se ferme, sauf au sud
-h=np.where(d<1,h,h)
+bord=np.minimum.reduce([X-X0,-X0-X,Z-Z0]);au_nord=S_(RZ_(X)-Z,40,150);h+=60*S_(-bord,-130,0)*(.4+cr)*au_nord                                   # le pourtour se ferme, sauf au sud
+sud=S_(Z-RZ_(X),RD_-4,RD_+46);h=h*(1-sud)+(RY_(X)+5.5+3.2*bruit(X*.012,Z*.012,4,17)+2.*S_(Z-RZ_(X),40,75))*sud      # rive de Vesper : la plaine commence
 # ---- bassin d'origine : le versant repart du haut de sa falaise et de ses talus
 rel=np.load(W/'rel.npz');D=rel['d'];rx,rz=float(rel['X0']),float(rel['Z0'])
 col=np.array([np.max(np.where(D[int(-18-rz):int(-1-rz),i]>8,D[int(-18-rz):int(-1-rz),i],-99)) for i in range(D.shape[1])]);ok=col>8;xi=np.arange(len(col))+rx+.5
@@ -69,7 +72,9 @@ raide=G(S_(np.hypot(*np.gradient(G(h,1.2),PAS)),.62,1.05),1.4)*S_(dc,5,24)
 for ep,fo,gr in((17.,.62,61),(6.5,.42,67)):
     u=(h+bruit(X*.013,Z*.013,4,gr)*ep*1.5)/ep;f_=u-np.floor(u);h=h+raide*fo*ep*(S_(f_,.22,.80)-f_)
 h=h+raide*((bruit(X*.031+wx*.02,Z*.031+wz*.02,5,71,1)-.42)*11+bruit(X*.11,Z*.11,3,73)*2.2)
-f32=h.astype('f4').copy();dur=(.55*raide+.04).astype('f4').copy();C.gouttes(F(f32),F(dur),N,160000,9);t2=np.full_like(f32,PAS*2.3);C.eboulis(F(f32),F(t2),N,5);h=f32.astype(float)
+# arêtes vives, dièdres et pans coupés : de la roche cassée, pas des plis
+ar=1-np.abs(bruit(X*.024+wx*.03,Z*.024+wz*.03,3,171));br_=1-np.abs(bruit(X*.071+wz*.02,Z*.071-wx*.02,3,173));h=h+raide*((ar**2.4-.52)*17+(br_**2-.58)*6.2)
+f32=h.astype('f4').copy();dur=(.55*raide+.04).astype('f4').copy();C.gouttes(F(f32),F(dur),N,160000,9);t2=np.full_like(f32,PAS*3.1);C.eboulis(F(f32),F(t2),N,3);h=f32.astype(float)
 log('ruissellement',h.max().round(1))
 # ---- lac au nord, dans la combe ; ruisseau vers la ville
 LAC=(-66.,-588.,51.0);LAC=(LAC[0],LAC[1],float(np.percentile(h[np.hypot((X-LAC[0])/125,(Z-LAC[1])/75)<1],22))-2.5);log('lac',LAC);q=np.hypot((X-LAC[0])/96,(Z-LAC[1])/52)+bruit(X*.012,Z*.012,3,3)*.22
@@ -92,12 +97,20 @@ def creuser(p,y,demi,talus,mode='piste'):
     return np.where(np.isfinite(e),e,99.)
 from scipy.ndimage import gaussian_filter1d as g1
 # ruisseau : naît sous le versant ouest, longe la vallée jusqu'au sud
-r=souple(np.array([(-252,84),(-196,122),(-140,150),(-96,172),(-60,190),(-46,226),(-34,262),(-26,300),(-34,344),(-58,392),(-62,432),(-46,474),(-40,520),(-44,558)],float)+rng.normal(0,5,(14,2)),9)
-yr=np.minimum.accumulate(g1(lit(h,r[:,0],r[:,1]),10)-.5);yr=np.minimum.accumulate(g1(yr,14));eR=creuser(r,yr-1.1,2.2,11,'ruisseau');log('ruisseau',yr[0].round(1),yr[-1].round(1))
+r=souple(np.array([(-252,84),(-196,122),(-140,150),(-96,172),(-60,190),(-46,226),(-34,262),(-26,300),(-40,335),(-50,360),(-52,float(RZ_(-52))-RD_+3)],float)+rng.normal(0,4,(11,2))*np.r_[np.ones(10),0][:,None],9)
+yr=np.minimum.accumulate(g1(lit(h,r[:,0],r[:,1]),10)-.5);yr=np.maximum(np.minimum.accumulate(g1(yr,14)),float(RY_(-52))+.12);eR=creuser(r,yr-1.1,2.2,11,'ruisseau');log('ruisseau',yr[0].round(1),yr[-1].round(1))
+# lit de la rivière : grèves en pente douce, chenal de 5 m, culées du pont
+def riviere():
+    global h
+    e=np.abs(Z-RZ_(X))/np.sqrt(1+np.gradient(RZ_(gx),gx)[None]**2)+bruit(X*.02,Z*.02,4,23)*7+bruit(X*.09,Z*.09,2,24)*1.3;e=e.clip(0);y=RY_(X)
+    lit_=y-5.2*np.clip(1-(np.minimum(e,RD_)/RD_)**2.6,0,1);greve=y+.10*np.maximum(e-RD_,0)+.35*S_(e,RD_,RD_+9);w=1-S_(e,RD_+4,RD_+26);h=h*(1-w)+np.where(e<RD_,lit_,greve)*w
+    # hors du lit, aucune terre plus basse que l'eau
+    d_=e-RD_;sol_=y+np.minimum(.10*np.maximum(d_,0)+.35*S_(d_,0,9),3.)+bruit(X*.03,Z*.03,3,26)*.8*S_(d_,8,30);h=np.where((d_>0)&(d_<260),sol_+np.logaddexp(0,(h-sol_)*1.6)/1.6*S_(d_,0,14)+np.maximum(h-sol_,0)*(1-S_(d_,0,14)),h);return e
+eV=riviere();log('rivière',float(RY_(-640)),float(RY_(640)))
 # ---- pistes : pente longue ≤ 14 %, tracées par coût
 Y0=lambda x,z:float(lit(h,np.array([x]),np.array([z]))[0])
-pen=np.zeros_like(X)+60*(q<1.22)+3*(eR<8)
-LIEUX=dict(depart=(10,48),fourche=(16,196),ouest=(-352,-222),est=(372,-232),lac=(-10,-512),plage=(-96,-520),belvedere=(-34,-92),guet=(236,-118),sud=(6,548),cabane=(-214,-466))
+pen=np.zeros_like(X)+60*(q<1.22)+3*(eR<8)+60*(eV<RD_+7)
+LIEUX=dict(depart=(10,48),fourche=(16,196),ouest=(-352,-222),est=(372,-232),lac=(-10,-512),plage=(-96,-520),belvedere=(-34,-92),guet=(236,-118),sud=(PONT['x'],PONT['z0']-9.),cabane=(-214,-466))
 def route(a,b,g0=.115):
     p=souple(carte(LIEUX[a],LIEUX[b],g0,pen),9);y=lit(h,p[:,0],p[:,1]);y=g1(y,22)
     for _ in range(40):                                                 # plafond de pente en long
@@ -127,11 +140,14 @@ def chaussees(t=5.,aires=()):
     p=np.concatenate([p[2] for p in PISTES]);y=np.concatenate([p[3] for p in PISTES]);L_=np.concatenate([largeur(p[2]) for p in PISTES]);e,i=cKDTree(p).query(np.stack([X.ravel(),Z.ravel()],1),distance_upper_bound=16+t);e=e.reshape(X.shape);i=np.minimum(i,len(p)-1).reshape(X.shape);e=e-L_[i];w=1-S_(e,0,t);w[~np.isfinite(e)]=0
     for a_ in aires:w*=S_(np.hypot(X-a_[1],Z-a_[2]),a_[4]-7,a_[4]-1)
     h=h*(1-w)+y[i]*w
+PLATS=dict(guet=(236,-118,18),belvedere=(-34,-92,15))
 def detendre(it=700):
     """altitudes de toutes les pistes ensemble : pente en long ≤ 15 %, talus franchissable entre deux lacets voisins"""
     from scipy.spatial import cKDTree
     p=np.concatenate([p[2] for p in PISTES]);y=np.concatenate([p[3] for p in PISTES]);n=np.cumsum([0]+[len(q_[2]) for q_ in PISTES]);fixe=np.zeros(len(p),bool);fixe[:60]=1
     for a_,b_ in zip(n[:-1],n[1:]):fixe[b_-1]=1
+    for q_,(a_,b_) in enumerate(zip(n[:-1],n[1:])):                    # sur une esplanade, la route est déjà à plat
+        if PISTES[q_][1] in PLATS:cx,cz,r_=PLATS[PISTES[q_][1]];m_=np.arange(a_,b_)[np.hypot(p[a_:b_,0]-cx,p[a_:b_,1]-cz)<r_];m_=m_[m_>b_-90];y[m_]=y[b_-1];fixe[m_]=1
     P_=cKDTree(p).query_pairs(15.,output_type='ndarray');D_=np.hypot(*(p[P_[:,0]]-p[P_[:,1]]).T);lim=np.where(D_<6.5,.15*D_,.975+.80*(D_-6.5))+.01;k_=np.ones(len(p));k_[fixe]=0;s_=k_[P_].sum(1);ok=s_>0;P_,lim,s_=P_[ok],lim[ok],s_[ok];i_,j_=P_.T
     for _ in range(it):
         d_=y[i_]-y[j_];x_=np.sign(d_)*np.maximum(np.abs(d_)-lim,0)/s_;m_=x_!=0
@@ -147,9 +163,12 @@ AIRES=[]
 def aire(n,x,z,r0,tal=16,y=None):
     global h
     y=Y0(x,z) if y is None else y;e=np.hypot(X-x,Z-z);w=1-S_(e,r0,r0+tal);h=h*(1-w)+y*w;AIRES.append((n,x,z,y,r0))
-aire('belvedere',-34,-92,15);aire('guet',236,-118,17,12);aire('lac',22,-500,16);aire('sud',30,505,17);aire('col-ouest',-374,-236,12,14);aire('cabane',-226,-478,18)
+aire('belvedere',-34,-92,15);aire('guet',236,-118,17,12);aire('lac',22,-500,16);aire('sud',PONT['x']+37,PONT['z0']-24,15);aire('col-ouest',-374,-236,17,14,Y0(-354,-224));aire('cabane',-226,-478,18)
 i=np.unravel_index(np.argmax(np.where((np.abs(X-24)<140)&(np.abs(Z+236)<120),h,-1e9)),h.shape);SOMMET=(X[i],Z[i],h[i]);aire('sommet',X[i],Z[i],10,12,h[i]-4.5)
 chaussees(5.,AIRES)
+# le lit reprend sa place, puis les deux culées
+for a_ in(-1,1):
+    zc=PONT['z0']-6 if a_<0 else PONT['z1']+9;ex=np.maximum(np.abs(X-PONT['x'])-8,0);ez=np.maximum(np.abs(Z-zc)-(6 if a_<0 else 9),0);w=1-S_(np.hypot(ex,ez),0,11);h=h*(1-w)+PONT['y']*w
 # ---- raccord exact au bassin d'origine
 rac=1-S_(dc,0,7);h=h*(1-rac)+np.where((Z>-4)&(Z<67.5),ancien(np.clip(X,-47.8,47.8),np.clip(Z,-4.8,67.7)),h)*rac*((Z>=z0+9)|(dc>0))+h*rac*0 if False else h
 prox=(dc<9)&~((np.abs(X-10)<30)&(Z>z1+2)&(eP<8))&(Z>=-4)&(Z<67)&(np.abs(X)<47.8);w=(1-S_(dc,1.5,9))*prox;h=h*(1-w)+ancien(X,Z)*w
@@ -163,4 +182,8 @@ cible=bas_+(haut_-bas_)*S_(dc,1.5,4.4);w=(1-S_(dc,4.,15))*la*(Z<15.5)*(eP>8);h=n
 log('aberrants',int((h<-80).sum()),np.argwhere(h<-80)[:4].tolist())
 interieur=(X>x0)&(X<x1)&(Z>z0)&(Z<z1);log('sommet',np.round(SOMMET,1),'min',h.min().round(1),'max',h.max().round(1))
 s=np.hypot(*np.gradient(h,PAS));log('pentes : <20°',(s<.36).mean().round(2),'<33°',(s<.65).mean().round(2),'>45°',(s>1).mean().round(2))
-np.savez(W/'massif.npz',h=h.astype('f4'),interieur=interieur,eP=eP.astype('f4'),eR=eR.astype('f4'),r=r,yr=yr,q=q.astype('f4'),banc=banc.astype('f4'),dc=dc.astype('f4'),pistes=np.array([np.c_[p[2],p[3]] for p in PISTES],dtype=object),noms=np.array([p[:2] for p in PISTES]),aires=np.array(AIRES,dtype=object),lac=np.array(LAC))
+# la route continue sur les deux rives ; le bord de la carte est droit entre deux points de 20 m, comme le relief lointain qui s'y raccorde
+eP=np.where((Z<=PONT['z0']+16)|(Z>=PONT['z1']-16),np.minimum(eP,np.hypot(np.maximum(np.abs(X-PONT['x'])-2.6,0),np.maximum(PONT['z0']-10-Z,0))),np.maximum(eP,9))
+_i=np.arange(N)
+for s_ in((0,slice(None)),(N-1,slice(None)),(slice(None),0),(slice(None),N-1)):h[s_]=np.interp(_i,_i[::10],h[s_][::10])
+np.savez(W/'massif.npz',eV=eV.astype('f4'),h=h.astype('f4'),interieur=interieur,eP=eP.astype('f4'),eR=eR.astype('f4'),r=r,yr=yr,q=q.astype('f4'),banc=banc.astype('f4'),dc=dc.astype('f4'),pistes=np.array([np.c_[p[2],p[3]] for p in PISTES],dtype=object),noms=np.array([p[:2] for p in PISTES]),aires=np.array(AIRES,dtype=object),lac=np.array(LAC))
