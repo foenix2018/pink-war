@@ -43,3 +43,10 @@ test('décor cuit complet : deux zones, vantaux mobiles, ciel, versions téléph
   for(const f of ['vallee.bin.gz','antre.bin.gz','vallee-lm.webp','antre-lm.webp','vallee-env.webp','antre-env.webp','ciel.webp','ciel-m.webp','ciel-m.pwt.gz','chargement.webp'])assert.ok(existsSync(new URL(f,D)),f);
   const brut=gunzipSync(readFileSync(new URL('antre.bin.gz',D))).toString('latin1');for(const v of ['vantail-g','vantail-d'])assert.ok(brut.includes(v),v);
 });
+test('la porte du hangar B est la même à pied et en véhicule : tablier plat et libre, porte close, falaise pleine',async()=>{
+  const {PORTE:P}=await import('../dist/sortie-terrain.js'),{VALLEY_GATE}=await import('../dist/hangar-drive-physics.js?v=grand-hall-1');
+  assert.deepEqual([P.x,P.z],[VALLEY_GATE.x,VALLEY_GATE.z]);
+  for(let x=9.5;x<25;x+=1)for(let z=.4;z<7;z+=1){assert.equal(bloque(x,z,.3),false,x+','+z);assert.ok(Math.abs(T.height(x,z))<.02,'plat '+x+','+z);}
+  for(const [x,z] of [[17.2,-1.4],[10,-1.4],[24,-2],[17.2,-6]])assert.equal(bloque(x,z,.3),true,x+','+z);
+  assert.ok(existsSync(new URL('../dist/assets/vallee/vallee-hangar.bin.gz',import.meta.url)));
+});

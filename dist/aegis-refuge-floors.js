@@ -9,7 +9,7 @@ const finishes=Object.freeze({
  operations:'concrete',clinical:'concrete',catwalk:'metal',pavers:'concrete',concrete:'concrete',tile:'concrete',bathTile:'concrete',oak:'wood',rubber:'carpet',steel:'metal'
 });
 const roomFinish=Object.freeze({
- 'rd-passerelle':'catwalk','rd-grotte':'steel','rd-labo':'steel',
+ 'rd-passerelle':'catwalk','rd-grotte':'steel','rd-hall':'concrete','rd-labo':'steel',
  'resident-dorm':'rubber','resident-sanitary':'bathTile','resident-hall':'concrete','resident-lockers':'steel',
  'resistance-school':'oak','resistance-office':'operations','resistance-archives':'rubber','resistance-maintenance':'steel',
  bibliotheque:'oak',briefing:'concrete',cour:'pavers',lounge:'oak',canteen:'tile',

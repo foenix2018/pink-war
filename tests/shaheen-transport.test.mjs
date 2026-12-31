@@ -45,21 +45,21 @@ test('Shaheen • substitution atomique, dégagement de la porte et de la voie c
  assert.ok(group.children.includes(model));
  const rig=rigGoeland(await parse('goeland')),apron=await parse('hangar-02');
  const stand=installHangarGoeland(group,rig,apron);group.updateMatrixWorld(true);
- assert.ok(!group.children.includes(model));assert.ok(group.getObjectByName('Hangar_02'));
+ assert.ok(!group.children.includes(model));assert.ok(!group.getObjectByName('Hangar_02'),'l’ancien panneau du sas est retiré');
  assert.ok(bounds(rig.root).max.x<-3);
  assert.ok(bounds(rig.ramp).max.z<RD_HANGAR.z-RD_HANGAR.depth/2-.65);
  assert.ok(Math.abs(bounds(rig.ramp).min.y)<.015);
  stand.update({x:0,z:13},false);assert.equal(rig.root.visible,false);
- stand.update({x:-9,z:57},false);assert.equal(rig.hold.visible,true);
+ stand.update({x:-9,z:38.6},false);assert.equal(rig.hold.visible,true);
  const layout=extendRefugeLayout({stations:[],rooms:[],doors:[],colliders:[]});
  stand.install(layout);installT01(layout);
  assert.ok(!layout.colliders.some(o=>o.id==='rd-hangar-cradle'));
  const nav=createHideoutNavigation(layout),tr=createRefugeTraversal();
  assert.ok(nav.clear(rdPoint(0,20.6),rdPoint(0,59)));
- for(const [x,z] of [[-9,43],[-9,48],[-9,53.35],[-6.5,44.82],[-11.6,51.58]]){
+ for(const [x,z] of [[-9,53.8],[-9,48],[-9,43.45],[-6.5,51.98],[-11.6,45.22]]){
   const q=rdPoint(x,z);assert.equal(nav.free(q.x,q.z,q.y),false,JSON.stringify(q));
  }
- const route=[rdPoint(0,40),rdPoint(-9,41),rdPoint(-13.5,47),rdPoint(-13.5,53.5),rdPoint(-9,57),rdPoint(-4.3,52),T01_STATION,rdPoint(0,40)];
+ const route=[rdPoint(0,40),rdPoint(-9,39.6),rdPoint(-13.5,47),rdPoint(-13.5,53.5),rdPoint(-9,57),rdPoint(-4.3,52),T01_STATION,rdPoint(0,40)];
  const p={...route[0],worldCanWalk:tr.canWalk,worldBounds:tr.bounds};
  for(const target of route.slice(1)){
   const path=nav.path(p,target);assert.ok(path?.length,JSON.stringify(target));

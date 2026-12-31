@@ -1,25 +1,23 @@
 // AEGIS: a physical hangar threshold with a single local outing. Gameplay scenes
 // are separate; the brief transition transfers the selected character and vehicle.
 // This module never changes campaign progression, weapons, or the flight controller.
-import {RD_HANGAR,RD_HANGAR_OUTER,RD_ORIGIN,rdLocal,rdPoint} from './aegis-rd-layout.js?v=rd5-z2-zones-abc-rd-work-hangar2';
+import {RD_PARK,RD_ORIGIN,rdLocal,rdPoint} from './aegis-rd-layout.js?v=rd6-grand-hall';
 const KEY='pink-wars-hangar-outing-v1',KINDS=['foot','t01','shaheen'];
 const heroOf=x=>x==='lylu'?'lylu':'ghju',suitOf=x=>/^[1-7]$/.test(String(x??''))?String(x):'civil';
-const station=(kind,x,z,name,action)=>Object.freeze({id:'rd-hangar-'+kind,kind:'access',hangarVehicle:kind,name,action,...rdPoint(x,z),room:'rd-grotte',radius:1.15});
-// Accessible outside the static models: front cab's side and rear ramp's foot.
-export const HANGAR_ACCESS=Object.freeze([station('t01',8.15,52.65,'AEGIS T-01 · accès conducteur','Monter dans le 4×4'),station('shaheen',-9.05,54.37,'Shaheen · pied de rampe','Monter dans le Shaheen')]);
+const station=(id,kind,poste,x,z,name,action,radius)=>Object.freeze({id:'rd-hangar-'+id,kind:'access',hangarVehicle:kind,poste,name,action,...rdPoint(x,z),room:z>59.9?'rd-hall':'rd-grotte',radius});
+// Autour des engins garés, comme dans un jeu de conduite : la place dépend de l'endroit où l'on se tient. (dx, dz) : repère du véhicule, -z devant.
+const autour=(kind,dx,dz)=>{const p=RD_PARK[kind],c=Math.cos(p.yaw),s=Math.sin(p.yaw);return [p.x+c*dx+s*dz,p.z-s*dx+c*dz];};
+const T01=(id,poste,dx,dz,r=1.55)=>station(id,'t01',poste,...autour('t01',dx,dz),'AEGIS T-01',poste==='tireur'?'Monter au poste de tir':'Conduire le 4×4',r);
+const SHAHEEN=(id,dx,dz,r)=>station(id,'shaheen','pilote',...autour('shaheen',dx,dz),'Shaheen','Monter à bord',r);
+export const HANGAR_ACCESS=Object.freeze([
+ T01('t01','pilote',-2.35,-.6),T01('t01-droite','pilote',2.35,-.6),T01('t01-avant','pilote',0,-3.8,1.3),
+ T01('t01-tir','tireur',-2.35,2.25),T01('t01-tir-droite','tireur',2.35,2.25),T01('t01-tir-arriere','tireur',0,4.75,1.7),
+ SHAHEEN('shaheen',0,8.55,2.3),SHAHEEN('shaheen-flanc',-5.5,4.4,2.1),SHAHEEN('shaheen-flanc-2',-5.5,.4,2.1),SHAHEEN('shaheen-flanc-3',-5.5,-3.6,2.1),SHAHEEN('shaheen-nez',0,-7.9,2)]);
 export const HANGAR_FOOT=Object.freeze({...rdPoint(-.35,70.8),yaw:Math.PI/2});
-export const HANGAR_OUTER_ACCESS=Object.freeze({id:'rd-hangar-exit',kind:'access',hangarVehicle:'foot',name:'Sas extérieur du hangar',action:'Ouvrir sortie · vallée',...rdPoint(1.72,72.42),room:'rd-sas-hangar',radius:1.55});
+export const HANGAR_OUTER_ACCESS=Object.freeze({id:'rd-hangar-exit',kind:'access',hangarVehicle:'foot',name:'Sas extérieur du hangar',action:'Ouvrir sortie · vallée',...rdPoint(1.72,71.9),room:'rd-hall',radius:1.55});
 export const hangarSealed=s=>s?.sas===true&&s.open<=.001&&s.requested===0&&s.outerOpen===0;
-export function hangarArrival(trip){if(trip?.returned&&trip.player&&trip.kind!=='foot'){const p=rdPoint(trip.player.x,trip.player.z,trip.player.y||0);return {...p,yaw:(trip.player.yaw||0)+RD_ORIGIN.yaw};}const s=HANGAR_ACCESS.find(s=>s.hangarVehicle===trip?.kind);return s?{x:s.x,z:s.z,elevation:s.elevation,yaw:Math.PI/2}:HANGAR_FOOT;}
-export const hangarClear=s=>s?.sas===true&&s.open>=.999&&s.requested===1&&s.outerOpen===0;
+export function hangarArrival(trip){if(trip?.returned&&trip.player&&trip.kind!=='foot'){const p=rdPoint(trip.player.x,trip.player.z,trip.player.y||0);return {...p,yaw:(trip.player.yaw||0)+RD_ORIGIN.yaw};}const s=HANGAR_ACCESS.find(s=>s.hangarVehicle===trip?.kind),v=s&&rdPoint(RD_PARK[trip.kind].x,RD_PARK[trip.kind].z);return s?{x:s.x,z:s.z,elevation:s.elevation,yaw:Math.atan2(s.x-v.x,s.z-v.z)}:HANGAR_FOOT;}
 export const nearHangarAccess=(player,s)=>!!player&&!!s&&Math.abs((player.elevation??player.y??0)-s.elevation)<.55&&Math.hypot(player.x-s.x,player.z-s.z)<s.radius;
-export function crossedHangar(before,after,gate){
- if(!before||!after||!hangarClear(gate)||Math.abs((after.elevation??after.y??0)-RD_ORIGIN.y)>.75)return false;
- const a=rdLocal(before.x,before.z),b=rdLocal(after.x,after.z),threshold=RD_HANGAR.z+.43;
- if(a.z>threshold||b.z<threshold||b.z<=a.z)return false;
- const k=(threshold-a.z)/(b.z-a.z),x=a.x+k*(b.x-a.x);
- return Math.abs(x-RD_HANGAR.x)<RD_HANGAR.width/2-.44;
-}
 function read(storage){try{return JSON.parse(storage.getItem(KEY)||'null');}catch{return null;}}
 const flags=(a={})=>({gaby:a.gaby!==false&&a.gaby!==0,cara:a.cara!==false&&a.cara!==0});
 const makeToken=()=>globalThis.crypto?.randomUUID?.()||`${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
@@ -33,8 +31,8 @@ function makeURL(trip,returning=false){
 }
 export function createHangarTrip(storage,{kind,hero,suit,quality,renderer,gate,player,before,spheres,debug=false,safeRefuge=false,token=makeToken()}={}){
  if(!KINDS.includes(kind))return null;
- if(kind==='foot'){if(!hangarSealed(gate)||!nearHangarAccess(player,HANGAR_OUTER_ACCESS))return null;}else if(!gate?.sas||!nearHangarAccess(player,HANGAR_ACCESS.find(s=>s.hangarVehicle===kind)))return null;
- const trip={id:token,kind,hero:heroOf(hero),suit:suitOf(suit),quality:typeof quality==='string'?quality:'auto',renderer:['webgl','webgpu'].includes(renderer)?renderer:null,...flags(spheres),debug:!!debug,safeRefuge:!!safeRefuge,returned:false,segment:kind==='foot'?'vallee':'hangar',direction:'out',innerOpen:hangarClear(gate),player:kind==='foot'?null:{...rdLocal(player.x,player.z),y:(player.elevation??player.y??RD_ORIGIN.y)-RD_ORIGIN.y,yaw:(player.yaw??0)-RD_ORIGIN.yaw}};
+ if(kind==='foot'){if(!hangarSealed(gate)||!nearHangarAccess(player,HANGAR_OUTER_ACCESS))return null;}else if(!gate?.sas||!HANGAR_ACCESS.some(s=>s.hangarVehicle===kind&&nearHangarAccess(player,s)))return null;
+ const trip={id:token,kind,hero:heroOf(hero),suit:suitOf(suit),quality:typeof quality==='string'?quality:'auto',renderer:['webgl','webgpu'].includes(renderer)?renderer:null,...flags(spheres),debug:!!debug,safeRefuge:!!safeRefuge,returned:false,segment:kind==='foot'?'vallee':'hangar',direction:'out',player:kind==='foot'?null:{...rdLocal(player.x,player.z),y:(player.elevation??player.y??RD_ORIGIN.y)-RD_ORIGIN.y,yaw:(player.yaw??0)-RD_ORIGIN.yaw}};
  try{storage.setItem(KEY,JSON.stringify(trip));if(read(storage)?.id!==trip.id)return null;return {...trip,url:makeURL(trip)};}catch{return null;}
 }
 export function readHangarTrip(storage,p,hero,kind){

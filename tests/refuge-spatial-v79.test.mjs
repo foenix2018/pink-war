@@ -39,7 +39,7 @@ test('exact refuge foot contacts, camera and flare occlusion across rooms and mo
  for(const [i,p] of spots.entries()){
   const y=p.y??p.elevation??0;
   Object.assign(old.player,{x:p.x,z:p.z,elevation:y});Object.assign(fast.player,old.player);
-  doors.update(.12,fast.player,{moving:true});rd.tick(.12,fast.player);hangar.tick(.12,fast.player);
+  doors.update(.12,fast.player,{moving:true});rd.tick(.12,fast.player);
   budget.sync();
   // Identical sole samples, duplicates, stair/low ceiling transitions.
   for(const dx of [-.22,-.11,0,.13,.24])for(const dz of [-.20,.04,.19]){

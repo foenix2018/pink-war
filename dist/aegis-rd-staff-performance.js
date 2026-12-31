@@ -3,7 +3,7 @@
 // sous Blender dans human-clips.glb. Les gestes de métier, contacts IK et
 // l'articulation de mâchoire ci-dessous sont une couche de présentation native,
 // pas des clips Mixamo nouvellement téléchargés.
-import {rdLabPoint,rdLocal,RD_STAFF} from './aegis-rd-layout.js?v=rd5-z2-zones-abc-rd-work';
+import {rdLabPoint,rdLocal,RD_STAFF} from './aegis-rd-layout.js?v=rd6-grand-hall';
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 const ease=(a,b,t)=>{const u=clamp((t-a)/(b-a));return u*u*(3-2*u);};
 const nano='rd-research-nano',armor='rd-research-armor';

@@ -1,4 +1,4 @@
-import {readHangarTrip,hangarReturnURL,finishHangarTrip,hangarLoading} from './aegis-hangar-passage.js?v=2';
+import {readHangarTrip,hangarReturnURL,finishHangarTrip,hangarLoading} from './aegis-hangar-passage.js?v=grand-hall-1';
 import {createCampaignVoicePlayer} from './campaign-voice.js?v=2';
 import {createFootfallCadence} from './player-footfall-cadence.js';
 import {resetShoulderBoom,smoothShoulderBoom,shoulderClearance} from './shoulder-camera-boom.js';
@@ -30,7 +30,7 @@ import {readHideoutProfile} from './hideout-state.js';
 import {maraArrived} from './story-contacts.js';
 import {normalizeMissionQuality} from './mission-quality.js';
 import {setScreenMusic} from './menu-music.js';
-import {ARRIVEE,SORTIE_SAS,PORTE,creerTraversee,volumes,objectif,devantPorte,dansGalerie,solVallee} from './vallee-layout.js';
+import {ARRIVEE,SORTIE_SAS,PORTE,creerTraversee,volumes,objectif,devantPorte,dansGalerie,solVallee} from './vallee-layout.js?v=porte-1';
 import {GARDES,phase,halte,conversation,DISTANCE_HALTE,rocheTombee} from './vallee-gardes.js?v=roche-1-custody-2';
 import {lireI3} from './i3-save.js';
 import {planqueDepuisVallee} from './vallee-route.js?v=arrival-receipt-3';
@@ -175,8 +175,8 @@ async function boot(){
  camera=new T.PerspectiveCamera(70,innerWidth/innerHeight,.05,600);scene.add(camera);scene.background=new T.Color(0x2b2438);scene.fog=new T.FogExp2(0x57455f,.0024);
  addEventListener('resize',resize);resize();
  lampe.castShadow=true;lampe.shadow.mapSize.setScalar(compact?1024:2048);Object.assign(lampe.shadow.camera,{left:-11,right:11,top:11,bottom:-11,near:1,far:80});lampe.shadow.bias=-.0004;lampe.shadow.normalBias=.03;scene.add(lampe,lampe.target,voute);
- const racine=new T.Group();racine.name='Vallée / décor Blender';scene.add(racine);rendu=createM18Rendu(T,racine,{compact,dossier:'vallee',renderer,niveaux:compact});
- etape(.1,'La vallée…');await Promise.all([rendu.zone('vallee').then(()=>etape(.45,'La grotte…')),rendu.zone('antre'),rendu.poserCiel(scene,{fichier:'ciel',intensite:1})]);
+ const racine=new T.Group();racine.name='Vallée / décor Blender';scene.add(racine);rendu=createM18Rendu(T,racine,{compact,dossier:'vallee',renderer,niveaux:compact,geometryFiles:{vallee:'vallee-hangar.bin.gz?v=1'}});
+ etape(.1,'La vallée…');await Promise.all([rendu.zone('vallee').then(()=>etape(.45,'La grotte…')),rendu.zone('antre'),rendu.poserCiel(scene,{fichier:'ciel',intensite:1}),import('./hangar-drive-world.js?v=grand-hall-1').then(m=>m.makeExteriorGate(racine)).catch(e=>console.warn('Vallée / porte du hangar',e))]);
  playerCover=createPlayerCover();
  const corps=PRESENTS.map(g=>({x:g.x,z:g.z,y:-.3,hx:.30,hz:.30,height:2.1,kind:'garde',surface:'fabric',mantle:false,noPlayerCover:true}));
  game=new ArenaGame([...volumes(),...corps],Math.random,creerTraversee(),hero);

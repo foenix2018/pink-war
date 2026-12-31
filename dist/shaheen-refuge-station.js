@@ -1,4 +1,4 @@
-import {rdPoint} from './aegis-rd-layout.js?v=rd5-z2-zones-abc-rd-work';
+import {rdPoint} from './aegis-rd-layout.js?v=rd6-grand-hall';
 import {appendMissionQuality} from './mission-quality.js';
 // Le véritable pupitre AEGIS extrait sous Blender, distinct des commandes du sas et hangar.
 export const SHAHEEN_CONSOLE=Object.freeze({localX:-4.15,localZ:46.5});

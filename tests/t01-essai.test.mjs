@@ -70,7 +70,7 @@ test('T-01 essai • le modèle routier porte les pièces mobiles et les deux lo
 test('T-01 essai • la console de la planque ouvre l’essai avec les sphères du banc, et le retour ramène devant l’engin',()=>{
  const u=new URL(essaiURL({characterId:'lylu',poste:'tireur',cara:true,quality:'low'}),'https://x/');assert.equal(u.pathname,'/t01-essai.html');assert.deepEqual(['character','poste','gaby','cara','quality'].map(k=>u.searchParams.get(k)),['lylu','tireur','0','1','low']);
  assert.equal(T01_ARRIVEE.x,T01_STATION.x);assert.equal(T01_ARRIVEE.elevation,T01_STATION.elevation);
- const q=lire('planque.js');assert.match(q,/enterT01\(action==='tireur'/);assert.match(q,/entrance'\)==='rd'/);
+ const q=lire('planque.js');assert.match(q,/enterT01\(poste\)/);assert.match(q,/entrance'\)==='rd'/);
  const js=lire('t01-essai-play.js'),html=lire('t01-essai.html');assert.match(js,/createLevelFluidity/);assert.match(js,/createPauseMenu/);assert.match(js,/fluide\.tick/);
  for(const [,f] of html.matchAll(/(?:src|href)="\.\/([^"?]+)/g))assert.ok(existsSync(new URL('../dist/'+f,import.meta.url)),f);
  for(const nom of ['t01-essai-play.js','t01-vehicule.js','t01-hud.js','t01-sons.js','t01-plan.js'])for(const [,f] of lire(nom).matchAll(/from '\.\/([^'?]+)/g))assert.ok(existsSync(new URL('../dist/'+f,import.meta.url)),nom+' → '+f);

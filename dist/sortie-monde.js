@@ -2,11 +2,11 @@
 // Rien n'est rechargé : la vallée et les engins se préparent pendant que l'on marche dans le hangar, puis la boucle du refuge passe la main.
 import {createM18Rendu} from './m18-rendu.js?v=t01-vallee-libre-2';
 import {readBlenderAsset} from './goeland.js?v=1';
-import {chargerEntree} from './hangar-drive-world.js?v=3-falaise';
-import {rdPoint,RD_ORIGIN} from './aegis-rd-layout.js?v=rd5-z2-zones-abc-rd-work-hangar2';
-import {creerSas,creerTerrainSortie,limiterShaheen,dansHangar,rentreAuRefuge,gare,versHangar,versVallee,DECALAGE,PORTE,PORTES,PLACE} from './sortie-terrain.js?v=3';
+import {chargerEntree} from './hangar-drive-world.js?v=grand-hall-1';
+import {rdPoint,RD_ORIGIN} from './aegis-rd-layout.js?v=rd6-grand-hall';
+import {creerPorte,creerTerrainSortie,limiterShaheen,dansHangar,rentreAuRefuge,gare,versHangar,versVallee,DECALAGE,PORTE,PLACE} from './sortie-terrain.js?v=grand-hall-1';
 const SOLEIL=[-.43,.20,.88].map(v=>v/Math.hypot(.43,.20,.88));
-const RELIEF=new URL('./assets/vallee/t01-vallee-libre.glb.gz?v=3',import.meta.url);
+const RELIEF=new URL('./assets/vallee/t01-vallee-libre.glb.gz?v=4',import.meta.url);
 const image=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
 /** Repère du refuge vers celui de la sortie : même hangar, posé derrière la porte creusée dans la falaise. */
 export function repereRefuge(T){
@@ -23,10 +23,10 @@ export function creerSortie(T,o){
  const vallee=new T.Group(),refuge=new T.Group();vallee.name='Vallée AEGIS';refuge.name='Hangar B du refuge';refuge.matrixAutoUpdate=false;refuge.matrix.copy(repereRefuge(T));scene.add(vallee,refuge);
  const soleil=new T.DirectionalLight(0xffa884,2.1),voute=new T.HemisphereLight(0xa890c8,0x40303a,.8);scene.add(soleil,soleil.target,voute);
  soleil.castShadow=true;soleil.shadow.mapSize.setScalar(o.compact?1024:2048);Object.assign(soleil.shadow.camera,{left:-16,right:16,top:16,bottom:-16,near:1,far:96});soleil.shadow.bias=-.0004;soleil.shadow.normalBias=.03;
- for(const [x,z,y,force,r,c]of [[-7,41,4.7,108,14,0xffeccf],[8,48,4.7,90,12,0xe7f4ff],[-5.4,60.2,5.1,100,10,0xd3e9ff],[-5.4,68.6,5.1,100,10,0xd3e9ff],[-5.4,72,5.1,100,10,0xd3e9ff]]){const l=new T.PointLight(c,force,r,2),p=versVallee({x,z});l.position.set(p.x,y,p.z);scene.add(l);}
+ for(const [x,z,y,force,r,c]of [[-7,41,4.7,108,14,0xffeccf],[8,46,4.7,90,13,0xe7f4ff],...(o.compact?[[-3,66.6,5.5,310,23,0xffecd2],[13,66.6,5.5,310,23,0xffecd2]]:[[-6,66.6,5.5,230,18,0xffecd2],[6.5,66.6,5.5,230,18,0xffecd2],[18.5,66.6,5.5,210,18,0xffecd2]])]){const l=new T.PointLight(c,force,r,2),p=versVallee({x,z});l.position.set(p.x,y,p.z);scene.add(l);}
  // Le massif arrête le soleil : volumes invisibles, dessinés seulement dans la carte d'ombre.
  {const m=new T.MeshBasicMaterial({colorWrite:false,depthWrite:false,side:T.DoubleSide}),g=PORTE.x-PORTE.largeur/2,d=PORTE.x+PORTE.largeur/2;
-  for(const [x0,x1,y0,y1,z0,z1]of [[-4,g,-1,12,-1.5,-1.2],[d,44,-1,12,-1.5,-1.2],[g,d,PORTE.hauteur,12,-1.5,-1.2],[-4,44,7.6,8.4,-48,-1.4],[g-.8,g-.3,-1,8,-20,-1.4]]){const b=new T.Mesh(new T.BoxGeometry(x1-x0,y1-y0,z1-z0),m);b.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);b.name='Ombre du massif';b.castShadow=true;b.renderOrder=-900;scene.add(b);}}
+  for(const [x0,x1,y0,y1,z0,z1]of [[-4,g,-1,12,-1.5,-1.2],[d,49,-1,12,-1.5,-1.2],[g,d,PORTE.hauteur,12,-1.5,-1.2],[-4,49,7.6,8.4,-48,-1.4],[g-.8,g-.3,-1,8,-20,-1.4]]){const b=new T.Mesh(new T.BoxGeometry(x1-x0,y1-y0,z1-z0),m);b.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);b.name='Ombre du massif';b.castShadow=true;b.renderOrder=-900;scene.add(b);}}
  const interface_=document.createElement('div');interface_.className='sortie-ui';interface_.id='sortie-ui';interface_.innerHTML='<div id="t01-dit" class="t01-verre" role="status" hidden></div><div id="shaheen-dit" class="t01-verre" role="status" hidden></div>';
  const voile=document.createElement('div');voile.className='sortie-voile';voile.setAttribute('aria-hidden','true');
  const neant=document.createElement('div'),element=id=>id==='t01-dit'||id==='shaheen-dit'?interface_.querySelector('#'+id):neant;
@@ -34,7 +34,7 @@ export function creerSortie(T,o){
  const jeux={},attentes={};let rendu=null,decor=null,relief=null,entree=null,prepare=null,actif=null,adopte=null,ombres=null,t=0,echec=null;
  // ---- décor
  async function charger(){
-  rendu=createM18Rendu(T,vallee,{compact:o.compact,dossier:'vallee',renderer,niveaux:o.compact,geometryFiles:{vallee:'t01-vallee-libre-base.bin.gz?v=2'}});rendu.reste.setRGB(.44,.40,.50);
+  rendu=createM18Rendu(T,vallee,{compact:o.compact,dossier:'vallee',renderer,niveaux:o.compact,geometryFiles:{vallee:'t01-vallee-libre-base.bin.gz?v=3'}});rendu.reste.setRGB(.44,.40,.50);
   const etapes=[()=>rendu.zone('vallee'),()=>rendu.zone('antre'),()=>rendu.poserCiel(vallee,{fichier:'ciel',intensite:1}),async()=>{relief=(await readBlenderAsset(RELIEF)).root;relief.traverse(m=>{if(m.isMesh){m.castShadow=!/Sol naturel/i.test(m.name);m.receiveShadow=true;}});vallee.add(relief);},async()=>{entree=await chargerEntree();vallee.add(entree);}];
   if(o.compact)for(const f of etapes){await f();await image();}else await Promise.all(etapes.map(f=>f()));
   const z=rendu.zones.get('vallee');scene.environment=z.env;scene.environmentIntensity=z.KE;decor=true;
@@ -44,7 +44,7 @@ export function creerSortie(T,o){
  function adopter(genre){
   if(adopte)return;const racines=[rdArt.root,rdArt.research?.root].filter(Boolean),parents=racines.map(r=>[r,r.parent]),mats=new Map(),mailles=[];
   for(const r of racines)refuge.add(r);
-  refuge.traverse(m=>{if(!m.isMesh)return;mailles.push([m,m.castShadow,m.receiveShadow]);m.receiveShadow=true;if(/RD_Hangar_(Gate|Outer)/.test(m.name)||/RD_Hangar_(Gate|Outer)/.test(m.parent?.name||''))m.castShadow=true;
+  refuge.traverse(m=>{if(!m.isMesh)return;mailles.push([m,m.castShadow,m.receiveShadow]);m.receiveShadow=true;if(/RD_Hangar_Outer/.test(m.name)||/RD_Hangar_Outer/.test(m.parent?.name||''))m.castShadow=true;
    for(const x of [m.material].flat())if(x.isMeshStandardMaterial&&!x.envMap&&!mats.has(x)){mats.set(x,x.envMapIntensity);x.envMap=o.environnement();x.envMapIntensity*=o.intensite();}});
   const range=genre==='t01'?rdArt.t01?.truck:rdArt.goeland?.root,vu=range?.visible;if(rdArt.goeland)rdArt.goeland.sorti=genre==='shaheen';if(range)range.visible=false;
   refuge.updateMatrixWorld(true);adopte={parents,mats,mailles,range,vu};
@@ -57,15 +57,15 @@ export function creerSortie(T,o){
  function ombrer(oui){const s=renderer.shadowMap;if(!s)return;if(oui){if(ombres)return;ombres={enabled:s.enabled,autoUpdate:s.autoUpdate,type:s.type};s.enabled=true;s.autoUpdate=true;}else if(ombres){Object.assign(s,ombres);s.needsUpdate=true;ombres=null;}}
  // ---- véhicules
  async function monter(genre){
-  const groupe=new T.Group();groupe.name='Sortie · '+genre;let altitude=()=>0;const sas=creerSas(genre),terrain=creerTerrainSortie(genre,sas,()=>altitude());let ui=[];
-  const hote={params:new URLSearchParams(o.params()),renderer,canvas:o.canvas,profile:o.profil(),compact:o.compact,mobile:o.mobile,groupe,terrain,sas,element,souffle:image,
-   abrite:q=>dansHangar(q.x,q.z),rentrer:(p,e)=>rentreAuRefuge(p)||gare(genre,e)&&Math.hypot(p.x-e.x,p.z-e.z)>(genre==='t01'?2.0:9.6),sortir:()=>sortir(),altitude:f=>{altitude=f;},limiter:limiterShaheen,
+  const groupe=new T.Group();groupe.name='Sortie · '+genre;let altitude=()=>0;const porte=creerPorte(genre),terrain=creerTerrainSortie(genre,porte,()=>altitude());let ui=[];
+  const hote={params:new URLSearchParams(o.params()),renderer,canvas:o.canvas,profile:o.profil(),compact:o.compact,mobile:o.mobile,groupe,terrain,porte,element,souffle:image,
+   abrite:q=>dansHangar(q.x,q.z),rentrer:(p,e)=>rentreAuRefuge(genre,p,e,porte),sortir:()=>sortir(),altitude:f=>{altitude=f;},limiter:limiterShaheen,
    adopterInterface(racine,pause,...autres){ui=[racine,pause.actions,pause.dialog,...autres].filter(Boolean);for(const n of ui){n.classList.add('sortie-ui');n.remove();}}};
   const corps=document.body,avant=corps.className,hero=corps.dataset.pwHero,depart=actif;
-  const jeu=genre==='t01'?await (await import('./t01-essai-play.js?v=6-sortie')).monterJeuT01(hote):await (await import('./shaheen-essai-play.js?v=12-sortie')).monterJeuShaheen(hote);
+  const jeu=genre==='t01'?await (await import('./t01-essai-play.js?v=bord-1')).monterJeuT01(hote):await (await import('./shaheen-essai-play.js?v=bord-1')).monterJeuShaheen(hote);
   // Le montage habille la page pour son propre écran. On rend ce qui était là, ou l'habillage de l'engin parti entre-temps.
   if(actif)habillerPage(actif);else if(!depart){corps.className=avant;if(hero===undefined)delete corps.dataset.pwHero;else corps.dataset.pwHero=hero;}
-  return {genre,jeu,groupe,sas,hote,ui:()=>ui,chaud:false,reflets:jeu.materiaux().map(m=>[m,m.envMapIntensity])};
+  return {genre,jeu,groupe,porte,hote,ui:()=>ui,chaud:false,reflets:jeu.materiaux().map(m=>[m,m.envMapIntensity])};
  }
  /** Compile et envoie à la carte graphique par petits lots, entre deux images du refuge. */
  async function chauffer(j){
@@ -83,36 +83,38 @@ export function creerSortie(T,o){
  // ---- entrée, image, retour
  function habillerPage(j){document.body.classList.add('sortie','pw-immersion-hud','t01');document.body.classList.toggle('shaheen',j.genre==='shaheen');document.body.dataset.pwHero=j.hote.params.get('character');}
  /** Prend la main tout de suite si l'engin est prêt. `joueur` est dans le repère de la sortie. */
- function entrer(genre,{joueur,spheres,porte=0,tenue}){
+ function entrer(genre,{joueur,spheres,tenue,poste='pilote'}){
   const j=jeux[genre];if(!j||actif)return false;
-  const porteInterieure=rdArt.root.getObjectByName('RD_Hangar_Gate'),porteExterieure=rdArt.root.getObjectByName('RD_Hangar_Outer');if(!porteInterieure||!porteExterieure)return false;
-  if(!j.portes){j.portes=true;j.sas.attacher('interieure',porteInterieure,porteInterieure.position.y-PORTE.course*porte);j.sas.attacher('exterieure',porteExterieure);}
-  actif=j;adopter(genre);ombrer(true);scene.add(j.groupe);j.sas.remettre(porte);document.body.append(interface_,...j.ui());habillerPage(j);
-  void j.jeu.habiller(tenue);j.jeu.entrer({joueur,spheres});return true;
+  const vantail=rdArt.root.getObjectByName('RD_Hangar_Outer');if(!vantail)return false;if(!j.attache){j.attache=true;j.porte.attacher(vantail);}
+  actif=j;adopter(genre);ombrer(true);scene.add(j.groupe);j.porte.remettre();document.body.append(interface_,...j.ui());habillerPage(j);
+  void j.jeu.habiller(tenue);j.jeu.entrer({joueur,spheres,poste});return true;
  }
  function sortir(){
-  if(!actif)return;const j=actif,force=j.jeu.sujet(),fondu=!dansHangar(force.x,force.z)||force.z>39.6+DECALAGE.z+12;
-  const fin=()=>{const r=j.jeu.sortir();actif=null;j.sas.remettre(0);j.groupe.removeFromParent();rendre();ombrer(false);for(const n of [interface_,...j.ui()])n.remove();document.body.classList.remove('sortie','pw-immersion-hud','t01','shaheen');
+  if(!actif)return;const j=actif,p=j.jeu.sujet(),e=j.jeu.etat(),fondu=!dansHangar(p.x,p.z)||dansHangar(e.x,e.z)&&!gare(j.genre,{...e,phase:e.phase||'sol'});
+  const fin=()=>{const r=j.jeu.sortir();actif=null;j.porte.remettre();j.groupe.removeFromParent();rendre();ombrer(false);for(const n of [interface_,...j.ui()])n.remove();document.body.classList.remove('sortie','pw-immersion-hud','t01','shaheen');
    o.apresRetour({genre:j.genre,spheres:r.spheres,joueur:r.aPied&&dansHangar(r.joueur.x,r.joueur.z)?joueurVersRefuge(r.joueur):null,range:!gare(j.genre,{...j.jeu.etat(),phase:j.jeu.etat().phase||'sol'})});};
   if(!fondu||sortir.voile)return fin();
   sortir.voile=true;document.body.append(voile);voile.offsetWidth;voile.classList.add('noir');setTimeout(()=>{fin();requestAnimationFrame(()=>requestAnimationFrame(()=>voile.classList.remove('noir')));setTimeout(()=>{voile.remove();sortir.voile=false;},420);},260);
  }
- const cam=new T.Vector3();
+ const cam=new T.Vector3();let volet=null;
  function dessiner(j,dt){
-  const p=j.jeu.sujet(),c=j.jeu.camera(),dedans=dansHangar(p.x,p.z),ouvert=j.sas.etat.exterieure.open;c.getWorldPosition(cam);const oeilDedans=dansHangar(cam.x,cam.z)&&cam.y<7;
+  const p=j.jeu.sujet(),c=j.jeu.camera(),dedans=dansHangar(p.x,p.z),ouvert=j.porte.etat.open;c.getWorldPosition(cam);const oeilDedans=dansHangar(cam.x,cam.z)&&cam.y<7;
   suivreSoleil(p);soleil.intensity=dedans&&ouvert<=.001?0:2.1;
   vallee.visible=!dedans||!oeilDedans||ouvert>.001;refuge.visible=dedans||oeilDedans||ouvert>.001;
   const antre=rendu.zones.get('antre').group;antre.visible=!oeilDedans&&p.z<36;
   if(o.compact)rendu.eloigner(c.position,{pres:16,loin:52});
   // Sous la falaise, l'engin et la personne ne reçoivent plus le reflet du ciel.
-  const k=dedans?Math.max(.10,.10+.55*ouvert*Math.max(0,1-Math.abs(p.z-PORTES.exterieure)/9)):1;dessiner.k=(dessiner.k??k)+(k-(dessiner.k??k))*(1-Math.exp(-dt*4));for(const [m,i]of j.reflets)m.envMapIntensity=i*dessiner.k;
-  if(refuge.visible){const h=versHangar({x:Math.min(p.x,PORTE.x+14),z:Math.min(p.z,PORTE.z+4)});o.suivre({...rdPoint(h.x,h.z)},t);rdArt.root.visible=true;if(adopte?.range)adopte.range.visible=false;}
+  const k=dedans?Math.max(.10,.10+.55*ouvert*Math.max(0,1-Math.abs(p.z-PORTE.z)/9)):1;dessiner.k=(dessiner.k??k)+(k-(dessiner.k??k))*(1-Math.exp(-dt*4));for(const [m,i]of j.reflets)m.envMapIntensity=i*dessiner.k;
+  if(refuge.visible){const h=versHangar({x:Math.min(p.x,PORTE.x+27),z:Math.min(p.z,PORTE.z+4)});o.suivre({...rdPoint(h.x,h.z)},t);rdArt.root.visible=true;if(adopte?.range)adopte.range.visible=false;}
+  // Vue de la vallée, porte close : le refuge est masqué, mais son vantail reste dans la baie.
+  if(!refuge.visible&&!volet){const v=rdArt.root.getObjectByName('RD_Hangar_Outer');v.updateWorldMatrix(true,true);volet=v.clone(true);volet.matrixAutoUpdate=false;volet.matrix.copy(v.matrixWorld);volet.visible=true;scene.add(volet);}
+  if(volet)volet.visible=!refuge.visible;
   renderer.render(scene,c);
  }
  return {
   preparer,entrer,sortir,scene,PLACE,
   pret:genre=>!!jeux[genre],erreur:()=>echec,get actif(){return actif?.genre||null;},
   image(dt){if(!actif)return;t+=dt;const j=actif;if(j.jeu.image(dt)&&actif===j)dessiner(j,dt);},
-  etat:()=>({actif:actif?.genre||null,prets:Object.keys(jeux),decor:!!decor,...(actif?{jeu:actif.jeu.etat(),sas:actif.sas.snapshot()}:{})}),jeu:()=>actif?.jeu,
+  etat:()=>({actif:actif?.genre||null,prets:Object.keys(jeux),decor:!!decor,...(actif?{jeu:actif.jeu.etat(),porte:actif.porte.snapshot()}:{})}),jeu:()=>actif?.jeu,
  };
 }

@@ -1,13 +1,15 @@
-import {rdPoint} from './aegis-rd-layout.js?v=rd5-z2';
+import {rdPoint,RD_PARK} from './aegis-rd-layout.js?v=rd6-grand-hall';
 
 // Repère Blender converti en glTF. Le dessus du pont est à 32 unités du sol.
-const unit=.0067, bayX=9, bayZ=50.4, rise=32*unit;
+const unit=.0067,{x:bayX,z:bayZ}=RD_PARK.t01,rise=32*unit;
+// Le banc est modélisé nez vers -x ; il est posé nez vers la sortie (+z).
+const place=(dx,dz)=>({x:bayX+dz,z:bayZ-dx}),pupitre=place(-3.74,1.5);
 export const T01_STATION=Object.freeze({
  id:'rd-t01',room:'rd-grotte',name:'AEGIS T-01',action:'Essayer le 4×4 sur le banc',
- ...rdPoint(5.26,51.90),radius:1.55,
+ ...rdPoint(pupitre.x,pupitre.z),radius:1.35,
 });
 /** Place et regard au retour du simulateur : devant le pupitre, tourné vers l'engin. */
-export const T01_ARRIVEE=Object.freeze((()=>{const p=rdPoint(5.26,51.90),v=rdPoint(bayX,bayZ);return {x:p.x,z:p.z,elevation:p.y??0,yaw:Math.atan2(p.x-v.x,p.z-v.z)};})());
+export const T01_ARRIVEE=Object.freeze((()=>{const p=rdPoint(pupitre.x,pupitre.z),v=rdPoint(bayX,bayZ);return {x:p.x,z:p.z,elevation:p.y??0,yaw:Math.atan2(p.x-v.x,p.z-v.z)};})());
 /** Essai routier : poste choisi et sphères connectées au banc. */
 export function essaiURL({characterId,poste='pilote',gaby=false,cara=false,quality=null,renderer=null,terrain=null,suit=null}){
  const q=new URLSearchParams({character:characterId==='lylu'?'lylu':'ghju',poste:poste==='tireur'?'tireur':'pilote',gaby:gaby?'1':'0',cara:cara?'1':'0'});
@@ -15,8 +17,9 @@ export function essaiURL({characterId,poste='pilote',gaby=false,cara=false,quali
  if(terrain==='ile')q.set('terrain','ile');if(renderer==='webgl')q.set('renderer','webgl');if(quality)q.set('quality',quality);return './t01-essai.html?'+q;
 }
 function body(id,x,y,z,w,d,h){
- return {id:'rd-t01-'+id,kind:'rd-equipment',...rdPoint(bayX+(x-429)*unit,bayZ-y*unit,rise+z*unit),
-  hx:d*unit/2,hz:w*unit/2,height:h*unit,mantle:false,traversalFloor:true};
+ const q=place((x-429)*unit,-y*unit);
+ return {id:'rd-t01-'+id,kind:'rd-equipment',...rdPoint(q.x,q.z,rise+z*unit),
+  hx:w*unit/2,hz:d*unit/2,height:h*unit,mantle:false,traversalFloor:true};
 }
 export function installT01(layout){
  layout.stations.push({...T01_STATION});
@@ -25,7 +28,7 @@ export function installT01(layout){
   body('avant',173,0,74,222,228,147),body('treuil',52,0,84,43,117,91),
   body('plancher',399,0,62,281,222,83),body('arceau',367,0,145,222,201,167),
   body('plateau',641,0,94,334,238,115),body('tourelle',650,0,208,171,94,88),
-  body('cibles',972,0,55,72,422,348),body('traverse',158,0,416,24,382,27));
+  body('traverse',158,0,416,24,382,27));
  for(const side of [-1,1]){
   layout.colliders.push(body('seuil'+side,429,side*186,-32,865,74,32),
    body('borne'+side,516,side*106,139,92,77,107),body('portique'+side,980,side*216,-32,72,62,474),
@@ -60,13 +63,16 @@ export function createT01Bench(root){
  const turret=find('Azimut'),barrel=find('Canon'),flash=find('Impulsion');
  const shield=find('Bouclier'),gaby=find('Gaby'),cara=find('Cara');
  const platform=find('Banc'),truck=find('Vehicule');
+ // Le panneau de cibles sort du sol le temps d'un tir d'essai : sinon l'arrière du 4×4 reste libre.
+ const cibles=root.getObjectByName('Cibles'),RENTRE=-3.3;let leve=0,avantTemps=0;if(cibles){cibles.position.y=RENTRE;cibles.visible=false;}
  barrel.attach(flash);
  const origin=barrel.position.x;
  shield.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.depthWrite=false;o.renderOrder=3;}});
  const state={gaby:true,cara:true};
  let started=null,clock=0,frame=t01Frame(state,-1);
  function update(time,force=false){
-  clock=time;
+  const dt=Math.max(0,Math.min(.1,time-avantTemps));avantTemps=clock=time;
+  if(cibles){const but=frame.running?1:0;if(leve!==but){leve+=Math.sign(but-leve)*Math.min(Math.abs(but-leve),dt*1.6);const k=leve*leve*(3-2*leve);cibles.position.y=RENTRE*(1-k);cibles.visible=leve>0;}}
   if(!force&&!frame.running)return false;
   const wasRunning=frame.running;
   frame=t01Frame(state,started===null?-1:time-started);
@@ -98,9 +104,11 @@ export function createT01Bench(root){
 }
 
 export async function loadT01(T,loadGLB){
- const root=await loadGLB(new URL('./assets/aegis-rd/aegis-t01.glb.gz?v=1',import.meta.url));
+ const root=await loadGLB(new URL('./assets/aegis-rd/aegis-t01.glb.gz?v=2',import.meta.url));
  const bench=createT01Bench(root);
- root.name='AEGIS T-01';root.position.set(bayX,rise,bayZ);
+ // L'engin entier d'un bloc (caisse, tourelle, sphères) : quand le 4×4 est sorti, seul le banc reste.
+ const engin=new T.Group();engin.name='T-01 garé';for(const o of [...root.children])if(o!==bench.platform)engin.add(o);root.add(engin);
+ root.name='AEGIS T-01';root.position.set(bayX,rise,bayZ);root.rotation.y=Math.PI/2;
  root.userData.planqueVivant=true;root.userData.toujoursVu=true;
  let triangles=0,batches=0;
  root.traverse(o=>{
@@ -118,5 +126,5 @@ export async function loadT01(T,loadGLB){
   root.visible=wide||Math.hypot(l.x-bayX,l.z-bayZ)<22;
   if(bench.update(t))onComplete?.(bench.snapshot());
  }
- return {...bench,snapshot,update,onComplete(fn){onComplete=fn;}};
+ return {...bench,truck:engin,snapshot,update,onComplete(fn){onComplete=fn;}};
 }

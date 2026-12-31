@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {creerConduite,T01} from '../dist/t01-conduite.js';
 import {creerPieton,choisirSortie,choisirMontee,choisirPosteProche,trajetAcces,positionAcces,monde,local,dansVehicule} from '../dist/t01-embarquement.js';
-import * as T from '../dist/t01-vallee-terrain.js?v=3-porte';
+import * as T from '../dist/t01-vallee-terrain.js?v=bord-1';
 const terrain={sol:T.solRoulant,bloque:T.bloque};
 const proof=JSON.parse(readFileSync(new URL('./fixtures/t01-vallee-proof.json',import.meta.url)));
 const motor=()=>creerConduite({...terrain,adherence:T.adherence,transmission4x4:true,rouesTerrain:true});

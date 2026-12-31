@@ -10,8 +10,7 @@ const opening=(c,k)=>{assert(c.ouvrir(k),k);tick(c,1.7);};
 const boarded=()=>{
  const c=creerShaheenArcade(terrain),e=c.e;
  assert.equal(e.mode,'pied');assert(c.procheRampe());assert(librePieton(e,e.pied,terrain));
- assert(c.action(),'rampe fermée : ouvre et embarque');tick(c,4);assert.equal(e.mode,'soute');
- assert(c.action('pilote'));tick(c,7);assert.equal(e.mode,'pilote');assert(e.ouvrants.cabine>.96);
+ assert(c.action(),'un seul appui : rampe, soute, poste pilote');tick(c,9);assert.equal(e.mode,'pilote');tick(c,1.8);assert(SHAHEEN_KEYS.every(k=>e.ouvrants[k]<.02),'ouvrants refermés');
  return c;
 };
 test('Shaheen reprend la coque originale Blender, rampe et six nouveaux ouvrants identifiables',async()=>{
@@ -29,8 +28,7 @@ test('Shaheen reprend la coque originale Blender, rampe et six nouveaux ouvrants
 });
 test('Vallée réelle : rampe, allée, portes cabine, siège et sortie',()=>{
  const c=boarded(),e=c.e;
- assert.equal(c.action(),true,'sortie poste au sol');tick(c,3);assert.equal(e.mode,'soute');
- assert(c.action('sortir'));tick(c,8);assert.equal(e.mode,'pied');assert(c.procheRampe());assert(librePieton(e,e.pied,terrain));
+ assert.equal(c.action(),true,'un seul appui pour descendre');tick(c,12);assert.equal(e.mode,'pied');assert(c.procheRampe());assert(librePieton(e,e.pied,terrain));
 });
 test('Vol libre : fermeture des ouvertures avant décollage, pilotes et sphères préservés, stationnaire et posé',()=>{
  const c=boarded(),e=c.e;
@@ -40,7 +38,7 @@ test('Vol libre : fermeture des ouvertures avant décollage, pilotes et sphères
  assert.equal(c.action(),false);assert.equal(c.ouvrir('rampe'),false);assert.equal(c.sph('cara'),false);
  tick(c,.5,{z:1});tick(c,.8);assert(e.z<start.z-.8);
  tick(c,.5,{z:-1});tick(c,.8);tick(c,6,{climb:-1});assert.equal(e.phase,'sol');assert(Math.abs(e.y-gardeSol(e,terrain))<.07);
- assert(c.action());tick(c,3);assert.equal(e.mode,'soute');
+ assert(c.action());tick(c,12);assert.equal(e.mode,'pied');
 });
 test('Bords et obstacle visible : le véhicule fictif ne traverse pas le relief de carte',()=>{
  const c=boarded(),e=c.e;tick(c,4,{climb:1});

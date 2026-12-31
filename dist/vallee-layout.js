@@ -1,5 +1,5 @@
 // Vallée de la planque : parcours, repères et règles de marche. Module pur ; les volumes viennent de la géométrie Blender (vallee-solides.js).
-import {hauteurVallee,praticable,VALLEE_SOLIDES} from './vallee-solides.js';
+import {hauteur as hauteurVallee,marchable as praticable,solides as VALLEE_SOLIDES} from './vallee-hangar.js';
 export const arriveeZ=40;
 export const ARRIVEE=Object.freeze({x:1.55,z:arriveeZ,yaw:.03});              // sur le chemin, face à la grotte
 export const SORTIE_SAS=Object.freeze({x:1.2,z:-33.4,yaw:Math.PI});            // dos à la porte, face à la galerie

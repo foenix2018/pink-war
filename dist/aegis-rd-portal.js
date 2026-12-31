@@ -1,5 +1,5 @@
 import {horsBoite} from './planque-coupe.js';
-import {RD_PORTAL} from './aegis-rd-layout.js?v=rd5-z2';
+import {RD_PORTAL} from './aegis-rd-layout.js?v=rd6-grand-hall';
 // Two adjoining carve volumes: rock or wall aperture, plus the old terrace
 // planter boxes directly in front of it. Existing paving remains.
 export const RD_CUT_BOXES=Object.freeze([RD_PORTAL,[25.48,-4.58,29.03,26.52,-2.95,34.38]]);

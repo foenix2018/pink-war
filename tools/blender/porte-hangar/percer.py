@@ -1,6 +1,7 @@
 """Creuse l'entrée du hangar dans la falaise de la vallée d'essai (T-01 et Shaheen).
 Décor, sol et collisions sont modifiés ensemble. Entrées : fichiers d'origine (dossier donné en argument), sorties : dist/.
-python percer.py <dossier des originaux>"""
+python percer.py <dossier des originaux>            vallée des véhicules
+python percer.py --vallee <dossier des originaux>   vallée à pied : vallee.bin.gz → vallee-hangar.bin.gz"""
 import bpy,sys,gzip,json,struct,base64,re,numpy as np
 from pathlib import Path
 from mathutils.bvhtree import BVHTree
@@ -8,7 +9,7 @@ from mathutils import Vector
 SRC=Path(sys.argv[-1]);DIST=Path(__file__).resolve().parents[3]/'dist'
 X,Z=17.2,-1.0                                   # milieu et plan de la porte extérieure
 APLAT=(8.4,26.0,-6.0,13.5)                      # tablier : sol ramené à zéro, assez long pour le Shaheen
-VOLUMES=[(7.95,26.45,-2.0,7.55,-14.0,-.45),(3.6,41.6,-9.0,17.6,-96.0,-13.9)]   # entrée, puis cavité du hangar
+VOLUMES=[(7.95,26.45,-2.0,7.55,-14.0,-.45),(3.6,41.6,-9.0,17.6,-96.0,-13.9),(7.6,47.3,-2.0,7.42,-15.2,-1.35)]   # entrée, cavité du hangar, grand hall
 DEGAGE=(8.7,25.7,-1.4,14.5)                     # rien ne doit rester debout ici
 AXE=(8.4,26.2,-1.4,20.5)                         # aucun arbre dans l'axe de sortie
 lisse=lambda t:t*t*(3-2*t)
@@ -43,31 +44,39 @@ def sol0(x,z):
 def baisse(x,z):
     g=sol0(x,z);return -poids(x,z)*np.where(g<-5,0,g)
 # ---- décor cuit
-raw=bytearray(gzip.decompress((SRC/'orig-t01-vallee-libre-base.bin.gz').read_bytes()));n=struct.unpack('<I',raw[4:8])[0];D=json.loads(raw[8:8+n]);base=8+n;corps=raw[base:]
-lo,ext=np.array(D['lo']),np.array(D['ext']);Z_=[];troncs=[];retires=0
-for g in D['groups']:
-    V=np.frombuffer(bytes(corps[g['p']:g['p']+g['nv']*6]),np.uint16).reshape(-1,3)/65535*ext+lo;I=np.frombuffer(bytes(corps[g['i']:g['i']+g['ni']*4]),np.uint32).reshape(-1,3).copy();Z_.append([g,V.copy(),I,morceaux(V,I)])
-bb=lambda V,I,c:{k:(V[I[c==k]].reshape(-1,3).min(0),V[I[c==k]].reshape(-1,3).max(0)) for k in np.unique(c)}
-def pres(a,b,q,m=0):return a[0]<q[1]+m and b[0]>q[0]-m and a[2]<q[3]+m and b[2]>q[2]-m
-for g,V,I,c in Z_:
-    if g.get('role')=='ecorce':
-        for k,(a,b) in bb(V,I,c).items():
-            if b[1]-a[1]>2.5 and pres(a,b,AXE,.6):troncs.append(((a[0]+b[0])/2,(a[2]+b[2])/2))
-print('arbres retirés',[(round(x,1),round(z,1)) for x,z in troncs])
-for q in Z_:
-    g,V,I,c=q;garde=np.ones(len(I),bool)
-    B=bb(V,I,c)
-    for k,(a,b) in B.items():
-        d=np.linalg.norm((b-a)[[0,2]]);cx,cz=(a[0]+b[0])/2,(a[2]+b[2])/2;arbre=g.get('role') in('ecorce','feuille') or (g.get('role')=='peint' and g.get('r')==1.0)
-        if (d<7 and a[1]<6 and pres(a,b,DEGAGE)) or (arbre and any(np.hypot(cx-x,cz-z)<3.4 for x,z in troncs)):garde[c==k]=False
-        elif d<9 and pres(a,b,(APLAT[0]-3,APLAT[1]+4.5,-1,APLAT[3]+9)):
-            s=np.unique(I[c==k]);V[s,1]+=baisse(V[s,0],V[s,2])
-    for bo in VOLUMES:garde&=~dedans(V[I],bo)
-    retires+=int((~garde).sum());I=I[garde];q[2]=I
-    P=np.clip(np.round((V-lo)/ext*65535),0,65535).astype(np.uint16);corps[g['p']:g['p']+g['nv']*6]=P.tobytes();corps[g['i']:g['i']+g['ni']*4]=I.astype(np.uint32).tobytes()+bytes(g['ni']*4-I.size*4);g['ni']=int(I.size)
-D['groups']=[g for g in D['groups'] if g['ni']]
-t=json.dumps(D,separators=(',',':')).encode();t+=b' '*(n-len(t)) if len(t)<=n else b' '*(-len(t)%4)
-(DIST/'assets/vallee/t01-vallee-libre-base.bin.gz').write_bytes(gzip.compress(bytes(raw[:4])+struct.pack('<I',len(t))+t+bytes(corps),9,mtime=0))
+def decorer(entree,sortie,sol=False):
+    raw=bytearray(gzip.decompress(entree.read_bytes()));n=struct.unpack('<I',raw[4:8])[0];D=json.loads(raw[8:8+n]);base=8+n;corps=raw[base:]
+    lo,ext=np.array(D['lo']),np.array(D['ext']);Z_=[];troncs=[];retires=0
+    for g in D['groups']:
+        V=np.frombuffer(bytes(corps[g['p']:g['p']+g['nv']*6]),np.uint16).reshape(-1,3)/65535*ext+lo;I=np.frombuffer(bytes(corps[g['i']:g['i']+g['ni']*4]),np.uint32).reshape(-1,3).copy();Z_.append([g,V.copy(),I,morceaux(V,I)])
+    bb=lambda V,I,c:{k:(V[I[c==k]].reshape(-1,3).min(0),V[I[c==k]].reshape(-1,3).max(0)) for k in np.unique(c)}
+    def pres(a,b,q,m=0):return a[0]<q[1]+m and b[0]>q[0]-m and a[2]<q[3]+m and b[2]>q[2]-m
+    for g,V,I,c in Z_:
+        if g.get('role')=='ecorce':
+            for k,(a,b) in bb(V,I,c).items():
+                if b[1]-a[1]>2.5 and pres(a,b,AXE,.6):troncs.append(((a[0]+b[0])/2,(a[2]+b[2])/2))
+    print('arbres retirés',[(round(x,1),round(z,1)) for x,z in troncs])
+    for q in Z_:
+        g,V,I,c=q;garde=np.ones(len(I),bool)
+        B=bb(V,I,c)
+        for k,(a,b) in B.items():
+            d=np.linalg.norm((b-a)[[0,2]]);cx,cz=(a[0]+b[0])/2,(a[2]+b[2])/2;arbre=g.get('role') in('ecorce','feuille') or (g.get('role')=='peint' and g.get('r')==1.0)
+            if (d<7 and a[1]<6 and pres(a,b,DEGAGE)) or (arbre and any(np.hypot(cx-x,cz-z)<3.4 for x,z in troncs)):garde[c==k]=False
+            elif sol and (d>=9 or g.get('role') in('roche','gravier','herbe')) and pres(a,b,(APLAT[0]-3,APLAT[1]+4.5,-1,APLAT[3]+9)):   # sol et chemin cuits dans le décor : ils suivent le tablier
+                s=np.unique(I[c==k]);e=V[s,1]-sol0(V[s,0],V[s,2]);k_=(V[s,2]>-1.5)&(np.abs(e)<9);s=s[k_];e=np.abs(e[k_]);x_,z_=V[s,0],V[s,2];fin=(g.get('role')!='roche')&(x_>8.2)&(x_<26.2)&(z_<10);q_=poids(x_,z_)*np.where(fin,1,lisse(np.clip((4.5-e)/3.7,0,1)));V[s,1]=V[s,1]*(1-q_)-.05*q_
+                if '-v' in sys.argv:print(g.get('role'),g.get('m',g.get('nom')),a.round(1),b.round(1),len(s))
+            elif d<9 and pres(a,b,(APLAT[0]-3,APLAT[1]+4.5,-1,APLAT[3]+9)):
+                s=np.unique(I[c==k]);V[s,1]+=baisse(V[s,0],V[s,2])
+        for bo in VOLUMES:garde&=~dedans(V[I],bo)
+        retires+=int((~garde).sum());I=I[garde];q[2]=I
+        P=np.clip(np.round((V-lo)/ext*65535),0,65535).astype(np.uint16);corps[g['p']:g['p']+g['nv']*6]=P.tobytes();corps[g['i']:g['i']+g['ni']*4]=I.astype(np.uint32).tobytes()+bytes(g['ni']*4-I.size*4);g['ni']=int(I.size)
+    D['groups']=[g for g in D['groups'] if g['ni']]
+    t=json.dumps(D,separators=(',',':')).encode();t+=b' '*(n-len(t)) if len(t)<=n else b' '*(-len(t)%4)
+    sortie.write_bytes(gzip.compress(bytes(raw[:4])+struct.pack('<I',len(t))+t+bytes(corps),9,mtime=0))
+    return Z_,troncs,retires
+if '--vallee' in sys.argv:                       # la vallée de l'histoire (vallee.html) : même entrée, même porte
+    decorer(DIST/'assets/vallee/vallee.bin.gz',DIST/'assets/vallee/vallee-hangar.bin.gz',True);raise SystemExit
+Z_,troncs,retires=decorer(SRC/'orig-t01-vallee-libre-base.bin.gz',DIST/'assets/vallee/t01-vallee-libre-base.bin.gz')
 # ---- relief : sol naturel et affleurements
 r=gzip.decompress((SRC/'orig-t01-vallee-libre.glb.gz').read_bytes());n=struct.unpack('<I',r[12:16])[0];J=json.loads(r[20:20+n]);bi=bytearray(r[28+n:]);R=[]
 def acc(i):
@@ -80,7 +89,7 @@ for m in J['meshes']:
             dy=baisse(V[:,0],V[:,2]);V[:,1]+=dy;t=V[I];f=np.cross(t[:,1]-t[:,0],t[:,2]-t[:,0]);u,inv=np.unique(V.round(3),axis=0,return_inverse=True);inv=inv.reshape(-1);S=np.zeros((len(u),3))
             for k in range(3):np.add.at(S,inv[I[:,k]],f)
             S/=np.linalg.norm(S,axis=1,keepdims=True)+1e-9;z=np.abs(dy)>.004;N[z]=S[inv[z]];garde=np.ones(len(I),bool)
-            c=t.mean(1);garde&=~((c[:,0]>8.3)&(c[:,0]<26.1)&(c[:,2]<-.8)&(c[:,2]>-15)&(c[:,1]<7));garde&=~dedans(t,VOLUMES[1])
+            c=t.mean(1);garde&=~((c[:,0]>8.3)&(c[:,0]<26.1)&(c[:,2]<-.8)&(c[:,2]>-15)&(c[:,1]<7));garde&=~dedans(t,VOLUMES[1]);garde&=~dedans(t,VOLUMES[2])
         else:
             c=morceaux(V,I);garde=np.ones(len(I),bool)
             for k,(a,b) in bb(V,I,c).items():

@@ -44,9 +44,9 @@ def tour(mat,c,r,axe,L,n=18,ch=.012):
 G,Dr=8.55,25.85                                                         # nu intérieur des piédroits
 # --- piédroits : fruit vers l'avant, éperons, joints de banchage creux
 for x0,x1,s in((6.95,G,-1),(Dr,27.45,1)):
-    pr=[(-13,0),(.55,0),(.15,5.05),(-13,5.05)]
+    f=-13 if s<0 else -1.55;pr=[(f,0),(.55,0),(.15,5.05),(f,5.05)]                  # à droite, le grand hall passe derrière la façade
     prisme('beton',pr,'x',x0,x1,.06,2)
-    for z in(-3.4,-6.2,-9.0):prisme('beton',[(z,0),(z+.5,0),(z+.5,4.3),(z,4.9)],'x',(x0-.42 if s<0 else x1-.1),(x0+.1 if s<0 else x1+.42),.04)
+    for z in(-3.4,-6.2,-9.0) if s<0 else ():prisme('beton',[(z,0),(z+.5,0),(z+.5,4.3),(z,4.9)],'x',(x0-.42 if s<0 else x1-.1),(x0+.1 if s<0 else x1+.42),.04)
     for y in(1.25,2.5,3.75):bloc('noir',x0+.12,x1-.12,y-.012,y+.012,.0,.585-.08*y,0)
     for y in(.62,1.87,3.12,4.37):
         for x in(x0+.38,x1-.38):tour('noir',(x,y,.46-.08*y),.035,'z',.09,10,0)

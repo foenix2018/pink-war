@@ -1,7 +1,7 @@
 import {readBlenderAsset,rigGoeland} from './goeland.js?v=1';
 import {createCompanionModel} from './companion-model.js';
 import {solveChain} from './hero-posing.js';
-import {SHAHEEN_FLOOR} from './shaheen-arcade.js?v=3-porte';
+import {SHAHEEN_FLOOR} from './shaheen-arcade.js?v=bord-1';
 export const SHAHEEN_ART=new URL('./assets/aegis-rd/shaheen-essai.glb.gz?v=1',import.meta.url);
 const ease=x=>x*x*(3-2*x);
 export async function monterShaheen(T,scene){

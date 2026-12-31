@@ -1,33 +1,39 @@
-# Zone B : sortir dans la vallée en véhicule, sans écran de chargement
+# Hangar B : monter à bord et sortir dans la vallée
 
-Demande : sortir librement du hangar B avec le T-01 et le Shaheen, sans page de chargement.
+Demandes : sortir du hangar B avec le T-01 et le Shaheen sans écran de chargement (30 décembre), puis agrandir la zone R&D pour pouvoir tourner, monter à bord en s'approchant, porte à détection automatique et sortie à pied cohérente (31 décembre).
 
-## Ce qui n'allait pas
+## En jeu
 
-| Constat | Cause |
+| Action | Ce qui se passe |
 | --- | --- |
-| Trois à quatre chargements par sortie | Le refuge, le hangar du véhicule et la vallée étaient trois pages, parcourues l'une après l'autre. |
-| Rien à voir dans le sas | Deux plaques de roche du modèle `hangar-sas.glb.gz` fermaient le couloir, derrière la porte intérieure et à mi-longueur. |
-| Porte extérieure posée au milieu de l'herbe | La façade n'était reliée ni au relief ni au refuge. |
-| Bouton de porte sous le bandeau de message, plusieurs appuis par porte | Commande entièrement manuelle. |
-| Shaheen arrêté juste après la porte | Le terrain remontait sous l'appareil. |
+| S'approcher d'un côté ou de l'avant du 4×4 | « Conduire le 4×4 » : un seul appui, on est au volant. |
+| S'approcher de l'arrière du 4×4 | « Monter au poste de tir ». |
+| S'approcher de la rampe, du flanc ou du nez du Shaheen | « Monter à bord » : marche, rampe, siège et fermeture s'enchaînent. |
+| Avancer vers la porte extérieure (à pied, en 4×4, en vol) | Elle s'ouvre seule, des deux côtés, et ne se ferme jamais sur quelqu'un. |
+| Rentrer | Passer la porte, se garer ou se poser, descendre et s'éloigner. |
+
+## Lieu
+
+- Double sas supprimé. Un grand hall en équerre de 38 × 13 m, 7 m de haut (`grand-hall.glb.gz`), prolonge la grotte R&D jusqu'à une porte unique de 16,8 × 4,5 m.
+- Le 4×4 y fait un tour complet (cercle de 7,4 m) dans les deux sens. `serre` augmente son braquage dans le hangar seulement.
+- La porte est au même endroit dans les deux vallées : x 17,2, z −1. Repère : hangar vers vallée = translation (22,6 ; −74,8).
+- `vallee.html` (vallée de l'histoire, à pied) montre la même façade et le même tablier, porte close : `vallee-hangar.js` et `vallee-hangar.bin.gz`. L'Interlude III garde le relief d'origine.
 
 ## Fonctionnement
 
-- `sortie-monde.js` : une seconde scène, dessinée par le moteur du refuge. Le vrai hangar de la planque y est déplacé le temps de la sortie, puis remis en place. La vallée et l'engin se préparent pendant la marche vers le véhicule, par petits lots. Aucun changement de page.
-- `sortie-terrain.js` : terrain commun, sas automatique (jamais deux portes ouvertes ensemble), limites du Shaheen sous les linteaux, places de stationnement. Module pur, testé par `tests/sortie-vallee.test.mjs`.
-- `t01-essai-play.js` et `shaheen-essai-play.js` : `monterJeuT01(hote)` et `monterJeuShaheen(hote)` montent le même jeu dans cette scène ; sans hôte, la page autonome reste disponible.
-- Repère : hangar vers vallée = translation (22,6 ; −74,8). Porte extérieure à x 17,2, z −1.
-- Retour : revenir à pied dans le hangar après s'être garé, ou Pause puis « Revenir au refuge ». L'engin est rangé à sa place s'il est resté dehors.
+- `sortie-monde.js` : une seconde scène, dessinée par le moteur du refuge. Le vrai hangar de la planque y est déplacé le temps de la sortie, puis remis en place. Aucun changement de page, à pied non plus.
+- `sortie-terrain.js` : sol commun, porte automatique, limites du Shaheen, places de stationnement. Module pur, testé par `tests/sortie-vallee.test.mjs`.
+- `aegis-hangar-passage.js` : `HANGAR_ACCESS` donne les points d'embarquement et le poste proposé.
+- `aegis-t01.js` : le panneau de cibles du banc sort du sol pendant un tir d'essai ; sinon l'arrière du 4×4 est libre.
 
 ## Règles
 
-- Le relief creusé vient de `tools/blender/porte-hangar/` (`percer.py`, `portail.py`, `degager_sas.py`). Ne pas retoucher les fichiers compressés à la main.
+- Le relief creusé vient de `tools/blender/porte-hangar/` (`percer.py`, `percer.py --vallee`, `portail.py`, `ouvrir_hall.py`, `grand_hall.py`, `escamoter_cibles.py`). Ne pas retoucher les fichiers compressés à la main.
+- Dans `percer.py`, roche, mousse et gravier suivent la même loi de déformation : des lois différentes ouvrent des fentes dans le talus.
 - Le refuge reste maître de ses objets : tout ce que `adopter()` change est rétabli par `rendre()`.
-- Les reflets d'un engin baissent sous la falaise (`dessiner`), le soleil s'arrête au massif.
+- Les collisions du hall viennent de `RD_COLLIDERS` ; un engin est arrêté par tout solide dont le bas est à moins de 2,2 m.
 
 ## Ce qui garde un chargement
 
-- La sortie **à pied** : elle mène à `vallee.html`, la vallée de l'histoire, qui n'a pas la nouvelle entrée.
-- Le casque VR, le mode de secours et un navigateur sans WebGL : ancien parcours par pages.
-- Si l'on appelle l'engin avant la fin de sa préparation, un message demande de patienter près de lui.
+- « Sortie libre de la planque » (vallée de l'histoire), le casque VR, le mode de secours et un navigateur sans WebGL.
+- Si l'on monte avant la fin de la préparation de l'engin, un message demande de patienter près de lui.

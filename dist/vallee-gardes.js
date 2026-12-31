@@ -1,6 +1,6 @@
 // Les deux gardes d'AEGIS à l'entrée de la grotte : qui ils sont, ce qu'ils disent selon l'avancée de l'histoire. Module pur.
 // Canon : Tony commande jusqu'au chapitre 15, Mara Voss tient les échanges à partir du 16 ; avant le 15 les sphères s'appellent GAB-1 et CAR-14.
-import {arriveeZ} from './vallee-layout.js';
+import {arriveeZ} from './vallee-layout.js?v=porte-1';
 export const GARDES=Object.freeze([
  Object.freeze({id:'roche',nom:'Sergente Roche',corps:'ordre_f1',x:-2.15,z:-3.9,yaw:Math.PI+.10}),
  Object.freeze({id:'bastien',nom:'Bastien',corps:'ordre_m3',x:4.45,z:-3.9,yaw:Math.PI-.10}),

@@ -36,12 +36,11 @@ body[data-pw-hero=lylu] #t01-hud{--a:#6fbcff}
 @media(prefers-reduced-motion:reduce){.t01-cadran{transition:none}}
 
 /* Accès physiques au T-01 : les pédales disparaissent à pied, deux postes distincts. */
-.t01-acces{display:none!important}.t01-pieton{position:absolute;right:var(--d);bottom:calc(var(--b) + 10px);gap:10px}
+.t01-pieton{position:absolute;right:var(--d);bottom:calc(var(--b) + 10px);gap:10px}
 #t01-hud:not([data-poste=pied]) .t01-pieton,[data-poste=pied] :is(.t01-pedales,.t01-spheres,.t01-cadran,[data-a=esp]),[data-poste=transition] :is(.t01-stick,.t01-pedales,.t01-spheres,.t01-cadran,[data-a=esp],[data-a=poste]),[data-poste=tireur] .t01-stick{display:none!important}
-[data-poste=pied] .t01-acces{display:flex!important}[data-poste=pied] .t01-acces[aria-disabled=true]{opacity:.47}
 [data-poste=pied] [data-a=poste],[data-poste=pilote] [data-a=poste],[data-poste=tireur] [data-a=poste]{border-color:var(--a)}
 [data-poste=pied] .t01-pieton .t01-rond{width:60px;height:60px}
-@media(max-height:430px){[data-poste=pied] .t01-colonne{gap:4px}[data-poste=pied] .t01-acces{min-height:42px}}
+@media(max-height:430px){[data-poste=pied] .t01-colonne{gap:4px}}
 /* Sortie en véhicule depuis le refuge : seule l'interface de l'engin reste à l'écran. */
 .sortie>:not(canvas):not(.sortie-ui):not(.sortie-voile):not(script):not(style):not(link){display:none!important}
 .sortie-voile{position:fixed;inset:0;z-index:70;background:#000;opacity:0;pointer-events:none;transition:opacity .24s}.sortie-voile.noir{opacity:1}

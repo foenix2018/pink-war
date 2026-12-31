@@ -1,6 +1,6 @@
 // AEGIS: source Blender courtyard masks; fixed sealed future C doorway.
 // No deck, new destination or interactable opens the future bay.
-import {rdLocal,RD_ORIGIN} from './aegis-rd-layout.js?v=rd5-z2';
+import {rdLocal,RD_ORIGIN} from './aegis-rd-layout.js?v=rd6-grand-hall';
 import {PLANQUE_VIVANT} from './planque-coupe.js';
 export const RD_C_DOOR=Object.freeze({x:-26.63,y:-4.6,z:39.95,yaw:-Math.PI/2});
 export const RD_C_OPENING=Object.freeze([-27.12,-4.59,37.26,-26.50,-.60,42.64]);

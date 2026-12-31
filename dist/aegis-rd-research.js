@@ -3,7 +3,7 @@ const meshoptReady=Promise.resolve(MeshoptSimplifier.ready).then(()=>MeshoptSimp
 import {ARMOR_STAGES} from './armor-progression.js';
 import {astraFinish,ASTRA_FINISHES,followAstraFinish,paintAstraPlate} from './astra-colors.js';
 import {paintAstraShell} from './hero-astra.js';
-import {rdLabPoint,rdLocal} from './aegis-rd-layout.js?v=rd5-z2';
+import {rdLabPoint,rdLocal} from './aegis-rd-layout.js?v=rd6-grand-hall';
 import {createRefugeHeroTextureLoader} from './refuge-hero-textures.js';
 
 // Campaign availability and fabrication ownership are deliberately separate.

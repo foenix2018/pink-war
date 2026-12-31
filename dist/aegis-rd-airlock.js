@@ -1,4 +1,4 @@
-import {RD_AIRLOCK_DOORS,RD_AIRLOCK_STATIONS,rdPoint,rdLocal} from './aegis-rd-layout.js?v=rd5-z2';
+import {RD_AIRLOCK_DOORS,RD_AIRLOCK_STATIONS,rdPoint,rdLocal} from './aegis-rd-layout.js?v=rd6-grand-hall';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const travel=1.94,duration=.95;
 export const isRDAirlockControl=id=>RD_AIRLOCK_STATIONS.find(s=>s.id===id);

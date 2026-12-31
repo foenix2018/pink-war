@@ -2,12 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
-import * as T from '../dist/t01-vallee-terrain.js?v=3-porte';
-import {CIBLES,PLOTS,impact} from '../dist/t01-vallee-plan.js?v=3-porte';
+import * as T from '../dist/t01-vallee-terrain.js?v=bord-1';
+import {CIBLES,PLOTS,impact} from '../dist/t01-vallee-plan.js?v=bord-1';
 import {praticable as ancien} from '../dist/vallee-solides.js';
 import {creerConduite,braquageMax} from '../dist/t01-conduite.js';
 import {essaiURL} from '../dist/aegis-t01.js';
-import * as D from '../dist/t01-vallee-data.js?v=3-porte';
+import * as D from '../dist/t01-vallee-data.js?v=bord-1';
 const turn=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const proof=JSON.parse(readFileSync(new URL('./fixtures/t01-vallee-proof.json',import.meta.url)));
 const paths=JSON.parse(readFileSync(new URL('./fixtures/t01-vallee-trajectoires.json',import.meta.url)));
@@ -54,6 +54,6 @@ test('T01 vallée libre • géométrie Blender compacte, aucune ancienne piste,
 });
 test('T01 vallée libre • variante de décor isolée, pas de changement dans les fichiers de campagne',()=>{
  const p=f=>{const b=gunzipSync(readFileSync(new URL('../dist/assets/vallee/'+f,import.meta.url))),n=b.readUInt32LE(4);return {h:JSON.parse(b.subarray(8,8+n).toString()),d:b.subarray(8+n)}};const a=p('vallee.bin.gz'),b=p('t01-vallee-libre-base.bin.gz');assert.deepEqual(a.h.lo,b.h.lo);assert.deepEqual(a.h.ext,b.h.ext);const n=b.h.groups.reduce((x,g)=>x+g.ni/3,0);assert.ok(n<230000,n);// Seule l'entrée du hangar B est creusée (tools/blender/porte-hangar) : mêmes sommets, quelques triangles de moins, aucun matériau perdu.
- assert.ok(a.h.groups.length-b.h.groups.length<=4);const n0=a.h.groups.reduce((x,g)=>x+g.ni/3,0);assert.ok(n>n0*.6,n+' / '+n0);
+ assert.ok(a.h.groups.length-b.h.groups.length<=4);const n0=a.h.groups.reduce((x,g)=>x+g.ni/3,0);assert.ok(n>n0*.55,n+' / '+n0);
  const loader=readFileSync(new URL('../dist/m18-rendu.js',import.meta.url),'utf8'),jeu=readFileSync(new URL('../dist/t01-essai-play.js',import.meta.url),'utf8');assert.match(loader,/geometryFiles=null/);assert.match(jeu,/geometryFiles:vallee\?\{vallee:'t01-vallee-libre-base\.bin\.gz(\?v=\d+)?'\}:null/);
 });

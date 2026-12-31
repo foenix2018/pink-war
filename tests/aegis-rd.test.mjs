@@ -27,9 +27,9 @@ test('courtyard → R&D, both stations and back, same floor, all collisions and 
 });
 test('bridge remains walkable; outer and jump perimeters, walls, tank and test stand stay solid',()=>{
  const l=layout(),t=createRefugeTraversal(),nav=createHideoutNavigation(l);
- for(let z=0;z<=59;z+=.2){const p=rdPoint(0,z);assert.equal(t.height(p.x,p.z,0,-4),-4.6);assert.ok(nav.free(p.x,p.z,p.y),JSON.stringify(p));}
- for(const [x,z] of [[-2.61,10],[2.61,10],[-15.1,30],[15.1,30],[0,60.1]]){
-  const outside=rdPoint(x,z);assert.equal(t.canWalk(outside.x,outside.z,.55,{...rdPoint(0,z>60?58:z),elevation:3}),false);
+ for(let z=0;z<=72;z+=.2){const p=rdPoint(0,z);assert.equal(t.height(p.x,p.z,0,-4),-4.6);assert.ok(nav.free(p.x,p.z,p.y),JSON.stringify(p));}
+ for(const [x,z] of [[-2.61,10],[2.61,10],[-15.1,30],[15.1,30],[24.6,66]]){
+  const outside=rdPoint(x,z);assert.equal(t.canWalk(outside.x,outside.z,.55,{...rdPoint(x>20?23:0,z),elevation:3}),false);
  }
  for(const c of RD_COLLIDERS.filter(c=>['rd-tank','rd-test-cell','rd-console'].includes(c.kind)))assert.equal(nav.free(c.x,c.z,-4.6),false,c.id);
  // No newly opened passage on the lower or private floor.

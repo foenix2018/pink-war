@@ -14,8 +14,6 @@ export function monterHudT01({hero,action}){
   <div class="t01-ligne"><span data-h="watts">0 kW</span><span data-h="batterie">86 %</span></div>
   <div class="t01-ligne t01-etats"><span>CAISSE <b data-h="caisse">100</b></span><span data-h="ligne-bouclier">BOUCLIER <b data-h="bouclier">—</b></span></div></div>
  <div class="t01-colonne"><button type="button" class="t01-carte t01-verre" data-a="poste"><span data-h="ico-poste">${ICONES.porte}</span><em data-h="vers"></em></button>
-  <button type="button" class="t01-carte t01-verre t01-acces" data-a="avant">${ICONES.volant}<em>MONTER AVANT<small>Conducteur</small></em></button>
-  <button type="button" class="t01-carte t01-verre t01-acces" data-a="arriere">${ICONES.tourelle}<em>MONTER ARRIÈRE<small>Tourelle</small></em></button>
   <button type="button" class="t01-carte t01-verre" data-a="vue">${ICONES.vue}<em data-h="vue"></em></button>
   <button type="button" class="t01-carte t01-verre" data-a="esp" aria-pressed="true">${ICONES.esp}<em>ANTIPATINAGE</em></button></div>
  <div class="t01-spheres"><button type="button" class="t01-carte t01-verre gaby" data-a="gaby" aria-pressed="false">${ICONES.gaby}<em>GABY<small data-h="gaby"></small></em></button>
@@ -60,15 +58,17 @@ export function monterHudT01({hero,action}){
  for(const n of ['touchend','touchcancel'])document.addEventListener(n,e=>{if(idTouchFeu!==null&&Array.from(e.changedTouches||[]).some(t=>t.identifier===idTouchFeu)){tenus.get(feu)?.();idTouchFeu=null;}if(!e.touches.length){const d=consommerRegardTir();relacher({actions:n!=='touchend'});if(n==='touchend')Object.assign(gesteFeu,d);}},{passive:true,capture:true});
  for(const n of ['blur','pagehide','orientationchange'])addEventListener(n,relacher);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)relacher();});
- const pc=v=>Math.round(v*100)+'',larg=(o,v)=>{const s='scaleX('+v.toFixed(3)+')';if(o.style.transform!==s)o.style.transform=s;};
+ let ico='';const pc=v=>Math.round(v*100)+'',larg=(o,v)=>{const s='scaleX('+v.toFixed(3)+')';if(o.style.transform!==s)o.style.transform=s;};
  return {racine:r,commandes:etat,tactile,relacher,consommerRegardTir,visible(v){if(!v)relacher();r.hidden=!v;},
   maj(s){
    writeText(h.kmh,String(Math.round(s.kmh)));writeText(h.rapport,s.rapport);writeText(h.watts,(s.kw<0?'+ ':'')+Math.abs(Math.round(s.kw))+' kW'+(s.kw<-1?' récup.':''));writeText(h.batterie,Math.round(s.charge*100)+' %');
    larg(h.kw,Math.max(0,Math.min(1,s.kw/285)));larg(h.regen,Math.max(0,Math.min(1,-s.kw/90)));writeText(h.caisse,pc(s.caisse));writeText(h.bouclier,s.gaby?pc(s.bouclier):'—');
    const tir=s.poste==='tireur',pied=s.poste==='pied',trans=s.poste==='transition';writeAttr(r,'data-poste',s.poste);
    writeText(h.poste,tir?'POSTE DE TIR':pied?'À PIED':trans?'ACCÈS AU VÉHICULE':'PILOTAGE 4×4');writeText(h.but,s.but);
-   writeText(h.vers,trans?'EN COURS…':pied?'MONTER':'DESCENDRE');writeAttr(r.querySelector('[data-a=poste]'),'aria-label',trans?'Accès en cours':pied?'Monter au poste proche':'Descendre du véhicule');
-   writeAttr(r.querySelector('[data-a=avant]'),'aria-disabled',String(!s.monteeAvant));writeAttr(r.querySelector('[data-a=arriere]'),'aria-disabled',String(!s.monteeArriere));writeAttr(r.querySelector('[data-a=crouch]'),'aria-pressed',String(!!s.accroupi));
+   // Une seule action, choisie par l'endroit où l'on se tient : au volant sur le côté et devant, à la tourelle derrière.
+   const feu=s.vise==='tireur',b=r.querySelector('[data-a=poste]');writeHidden(b,pied&&!s.vise);writeText(h.vers,trans?'EN COURS…':pied?(feu?'POSTE DE TIR':'CONDUIRE'):'DESCENDRE');writeAttr(b,'aria-label',trans?'Accès en cours':pied?(feu?'Monter au poste de tir':'Prendre le volant'):'Descendre du véhicule');
+   if(ico!==(pied?s.vise:'')){ico=pied?s.vise:'';h['ico-poste'].innerHTML=pied&&s.vise?(feu?ICONES.tourelle:ICONES.volant):ICONES.porte;}
+   writeAttr(r.querySelector('[data-a=crouch]'),'aria-pressed',String(!!s.accroupi));
 
    writeText(h.vue,s.vue==='third'?'VUE 3P':'VUE FPS');writeAttr(r.querySelector('[data-a=esp]'),'aria-pressed',String(s.esp));
    for(const k of ['gaby','cara']){writeAttr(r.querySelector('[data-a='+k+']'),'aria-pressed',String(s[k]));writeText(h[k],s[k]?(k==='gaby'?'bouclier':'visée stabilisée'):'à implanter');}

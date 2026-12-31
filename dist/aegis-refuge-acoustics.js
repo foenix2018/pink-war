@@ -6,7 +6,7 @@ import {apartmentFloorType,refugeFloorType} from './aegis-refuge-floors.js?v=ref
 import {REFUGE_ROOMS,REFUGE_HEIGHTS,REFUGE_STAIRS,REFUGE_DOORS,stairAt} from './aegis-refuge-layout.js?v=refuge-salle-repos-1-rd3';
 import {createRecordedZoneAudio} from './recorded-zone-audio.js';
 import {createBedroomDoorAudio} from './aegis-bedroom-door-audio.js';
-import {rdPoint,rdLabPoint,RD_ORIGIN} from './aegis-rd-layout.js?v=rd5-z2';
+import {rdPoint,rdLabPoint,RD_ORIGIN} from './aegis-rd-layout.js?v=rd6-grand-hall';
 const [upper,social,service]=REFUGE_HEIGHTS;
 // The same coordinates drive the physical ventilation units and the recorded audio.
 export const REFUGE_VENTS=Object.freeze([

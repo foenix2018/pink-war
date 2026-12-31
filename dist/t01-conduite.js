@@ -33,7 +33,7 @@ export function creerConduite({sol,adherence=()=>.6,bloque=()=>false,transmissio
  function pas(dt,c){
   if(c.park){e.u=e.w=e.r=e.ax=e.ay=0;e.braquage=vers(e.braquage,0,dt*3);e.rapport='P';e.kw=0;e.patine*=Math.exp(-dt*12);e.glisse*=Math.exp(-dt*12);return;}
   const [fx,fz]=avant(),[lx,lz]=gauche(),mu=adherence(e.x,e.z),P=T01.masse*G;
-  e.braquage=vers(e.braquage,borne(c.volant||0,-1,1)*braquageMax(e.u),dt*(Math.abs(c.volant||0)<.05?2.6:1.9));
+  e.braquage=vers(e.braquage,borne(c.volant||0,-1,1)*braquageMax(e.u)*(c.serre?1.32:1),dt*(Math.abs(c.volant||0)<.05?2.6:1.9));
   const Nar=borne(P*T01.avant/T01.empattement+(T01.masse*e.ax+P*Math.sin(e.pente||0))*T01.centre/T01.empattement,P*.18,P*.82),Nav=P-Nar;
   // --- pédales. Sous 0,6 m/s le frein engage la marche arrière ; l'accélérateur arrête d'abord un recul.
   let gaz=c.stop?0:borne(c.gaz||0,0,1),frein=c.stop?1:borne(c.frein||0,0,1),sens=1;

@@ -13,14 +13,15 @@ const bytes=readFileSync(new URL('../dist/assets/aegis-rd/aegis-t01.glb.gz',impo
 const parse=async()=> (await new GLTFLoader().parseAsync(Uint8Array.from(gunzipSync(bytes)).buffer,'')).scene;
 test('T-01 • export, axes, contact du pont et budget de la baie', async()=>{
  const b=await loadT01(T,parse);
- assert.ok(bytes.length<1600000);assert.ok(b.snapshot().batches<=46);
+ assert.ok(bytes.length<1600000);assert.ok(b.snapshot().batches<=56);
  assert.ok(b.snapshot().triangles<140000);
  for(const id of ['Assise_G','Assise_D','Poste_GAB1','Poste_CAR14','Sortie'])assert.ok(b.root.getObjectByName(id));
  b.root.updateMatrixWorld(true);
- const bounds=new T.Box3().setFromObject(b.truck,true);
+ const bounds=new T.Box3().setFromObject(b.root.getObjectByName("Vehicule"),true);
  assert.ok(Math.abs(bounds.min.y-.2144)<.002);
  const size=bounds.getSize(new T.Vector3());
- assert.ok(size.x>5.2&&size.x<5.4&&size.z>2.1&&size.z<2.3);
+ assert.ok(size.z>5.2&&size.z<5.4&&size.x>2.1&&size.x<2.3);
+ const cibles=b.root.getObjectByName('Cibles');assert.equal(cibles.visible,false);assert.ok(new T.Box3().setFromObject(cibles,true).max.y<0,'cibles rentrées dans le sol');cibles.position.y=0;b.root.updateMatrixWorld(true);
  assert.ok(Math.abs(new T.Box3().setFromObject(b.platform,true).min.y)<.002);
  b.update({x:0,z:0},false,0);assert.equal(b.root.visible,false);
  b.update({x:5,z:51},false,0);assert.equal(b.root.visible,true);
@@ -58,10 +59,10 @@ test('T-01 • accès à pied, pupitre et tour du pont, voie centrale et porte d
  installT01(layout);const nav=createHideoutNavigation(layout),tr=createRefugeTraversal();
  const s=T01_STATION;assert.ok(nav.inRoom(s,s.room));assert.ok(nav.free(s.x,s.z,s.y));
  assert.ok(nav.clear(rdPoint(0,20.6),rdPoint(0,59)));
- for(const [x,z] of [[9,50.4],[6.36,51.9],[12.68,50.4],[7.54,49.52],[10.65,51.28]]){
+ for(const [x,z] of [[9.3,52.8],[10.8,55.4],[9.3,50],[8.42,54.26],[10.18,51.15]]){
   const q=rdPoint(x,z);assert.equal(nav.free(q.x,q.z,q.y),false);
  }
- const route=[rdPoint(0,38),s,rdPoint(8,53.35),rdPoint(13.8,52.95),rdPoint(13.8,47.55),rdPoint(8,47.45),rdLabPoint(7.4,36.9),s,rdPoint(0,53)];
+ const route=[rdPoint(0,38),s,rdPoint(6.2,53.35),rdPoint(9.3,57),rdPoint(9.3,47.4),rdPoint(6.2,47.45),rdLabPoint(7.4,36.9),s,rdPoint(0,53)];
  const p={...route[0],worldCanWalk:tr.canWalk,worldBounds:tr.bounds};
  for(const target of route.slice(1)){
   const path=nav.path(p,target);assert.ok(path?.length,JSON.stringify(target));

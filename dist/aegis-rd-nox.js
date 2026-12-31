@@ -1,6 +1,6 @@
 import {RADIO_NOX_POINT,RADIO_ROOM} from './refuge-radio-life.js?v=26';
 import {NOX_TABLE,installNoxTable} from './nox-repair.js';
-import {RD_AIRLOCK_DOORS,rdPoint,rdLabPoint,rdLocal} from './aegis-rd-layout.js?v=rd5-z2';
+import {RD_AIRLOCK_DOORS,rdPoint,rdLabPoint,rdLocal} from './aegis-rd-layout.js?v=rd6-grand-hall';
 import {applyRobotVariant} from './nox-variant.js';
 import {createRefugeTraversal} from './aegis-refuge-layout.js';
 import {bodyOverlapsHeight,footprintContains,solidCollider} from './world-collision.js';

@@ -1,11 +1,11 @@
-import {rdPoint} from './aegis-rd-layout.js?v=rd5-z2';
+import {rdPoint,RD_PARK} from './aegis-rd-layout.js?v=rd6-grand-hall';
 import {RAMP_OPEN} from './goeland.js?v=1';
 
-// Le nez regarde l'entrée de l'atelier. Les quatre patins reposent sur
+// Le nez regarde la porte de la vallée, la rampe l'atelier. Les quatre patins reposent sur
 // la plaque d'inspection, les deux longerons du berceau restent dégagés.
-const x=-9.05,z=45.8,deck=.049,scale=1,u=.016*scale;
+const {x,z}=RD_PARK.shaheen,deck=.049,scale=1,u=.016*scale;
 function volume(id,a,b,y,w,base,top){
- return {id:'rd-goeland-'+id,kind:'rd-equipment',...rdPoint(x+y*u,z+((a+b)*.5-635)*u,deck+base*u),
+ return {id:'rd-goeland-'+id,kind:'rd-equipment',...rdPoint(x-y*u,z-((a+b)*.5-635)*u,deck+base*u),
   hx:(b-a)*u/2,hz:w*u/2,height:(top-base)*u,mantle:false,traversalFloor:true};
 }
 export function hangarColliders(){
@@ -32,7 +32,7 @@ export function installHangarGoeland(wing,craft,apron){
  wing.traverse(o=>{if(o.isMesh&&/^12.*GOÉLAND/i.test(o.name))old.push(o);});
  if(!old.length)return null;
  const {root,ramp}=craft;
- root.rotation.y=-Math.PI/2;root.scale.setScalar(scale);root.position.set(x,deck,z);
+ root.rotation.y=Math.PI/2;root.scale.setScalar(scale);root.position.set(x,deck,z);
  craft.open(1);
  // Le bout de la rampe descend sur le sol au-delà de la plaque.
  ramp.rotation.z=RAMP_OPEN-.044;
@@ -41,6 +41,7 @@ export function installHangarGoeland(wing,craft,apron){
  if(apron){
   const shadow=apron.getObjectByName('Ombre_pont');
   if(shadow)shadow.material.depthWrite=false;
+  apron.getObjectByName('Hangar_02')?.removeFromParent();              // enseigne de l'ancienne cloison
   wing.add(apron);
  }
  return {root,sorti:false,
@@ -49,7 +50,7 @@ export function installHangarGoeland(wing,craft,apron){
    const distance=Math.hypot(local.x-x,local.z-z);
    root.visible=!this.sorti&&(wide||distance<28);
    if(apron)apron.visible=wide||distance<28;
-   craft.hold.visible=wide||(local.z>z+3.8&&distance<16);
+   craft.hold.visible=wide||(local.z<z-3.8&&distance<16);
   },
   snapshot:()=>({visible:root.visible,hold:craft.hold.visible,rotors:craft.rotors.length,ramp:'open'})
  };

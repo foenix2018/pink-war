@@ -1,6 +1,6 @@
 // Exact Pink Wars panorama/terrain reference shared between the existing map and
 // the outer B hangar. This does not load a second level, renderer or gameplay.
-import {RD_ORIGIN,RD_HANGAR,RD_HANGAR_OUTER,rdPoint} from './aegis-rd-layout.js?v=rd5-z2-zones-abc-rd-work-hangar2';
+import {RD_ORIGIN,RD_HANGAR,RD_HANGAR_OUTER,rdPoint} from './aegis-rd-layout.js?v=rd6-grand-hall';
 // Repère propre à l'aperçu aérien (relief simplifié) : indépendant de la porte de la vallée jouable.
 export const VALLEY_GATE=Object.freeze({x:0.5,z:7.0});
 import {readBlenderAsset} from './goeland.js?v=1';
