@@ -86,6 +86,9 @@ test('paquet N20 : module de verrouillage embarqué équivalent, HUD et audio pr
  assert.ok(modules['combat-hud.js']);assert.match(modules['v32-campaign-entry.mjs'],/loadCombatSamples/);assert.match(modules['v32-campaign-entry.mjs'],/suitLock\.fire/);
 });
 test('Interlude III : roster natif des assaillants, pas des défenseurs',async()=>{
+ // Comme dans le jeu, la montagne est chargée avant l'assaut : les assaillants entrent par son col.
+ const {chargerMontagne}=await import('../dist/montagne-terrain.js?v=2'),{gunzipSync}=await import('node:zlib');
+ await chargerMontagne(gunzipSync(readFileSync(new URL('../dist/assets/montagne/massif.bin.gz',import.meta.url))));
  const {creerAssaut}=await import('../dist/i3-assaut.js');
  // Execute the precise adapter declared by the real interlude entry.
  const source=readFileSync(new URL('../dist/i3-play.js',import.meta.url),'utf8');
