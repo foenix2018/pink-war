@@ -5,7 +5,8 @@ const src=n=>fs.readFileSync(new URL('../dist/'+n,import.meta.url),'utf8');
 
 test('interlude II : la page charge le moteur commun et plus l\'ancienne mini-page',()=>{
   const h=src('interlude2.html');
-  assert.match(h,/src="\.\/i2-play\.js/);
+  assert.match(h,/src="\.\/i2-progress-entry\.js/);
+  assert.match(src('i2-progress-entry.js'),/import\('\.\/i2-play\.js/);
   assert.doesNotMatch(h,/signature\.js|signature\.css/);
   assert.match(h,/id="combat-hud"/);assert.match(h,/id="i2-bait"/);assert.match(h,/id="i2-radar"/);
 });

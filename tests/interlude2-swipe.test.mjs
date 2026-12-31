@@ -39,7 +39,9 @@ test('buttons, left thumb, paused game and mouse are not captured; cancellation 
 test('the public Interlude entry selects the document capture and excludes UI buttons',async()=>{
  const html=await readFile(new URL('../dist/interlude2.html',import.meta.url),'utf8');
  const js=await readFile(new URL('../dist/i2-play.js',import.meta.url),'utf8');
- assert.match(html,/i2-play\.js\?v=i2-right-6/);
+ const entry=await readFile(new URL('../dist/i2-progress-entry.js',import.meta.url),'utf8');
+ assert.match(html,/i2-progress-entry\.js\?v=i2-right-6/);
+ assert.match(entry,/i2-play\.js\?v=i2-right-6/);
  assert.match(html,/body\.i2-look-active\{touch-action:none/);
  assert.match(js,/lookSurface:document/);
  assert.match(js,/e\.target\?\.closest\?\.\('button,/);

@@ -1,3 +1,4 @@
+import {readVesper,furnishVesper} from './i2-vesper.js?v=1';
 import {registerCampaignFixture} from './campaign-optics.js?v=1';
 import {i2RailVisible} from './i2-tunnel-kit.js';
 import {i2PlatformCanopy} from './i2-platform-kit.js';
@@ -79,6 +80,10 @@ function enamel(T){
  };
 }
 export function createWorld(T,host,onBuild){
+ let art,decor,contact;
+ async function prepare(){
+  try{art=await readVesper(T)}catch(e){console.warn('I2 • décor de secours',e)}
+ }
  const box=new T.BoxGeometry(),tube=new T.CylinderGeometry(.5,.5,1,12),ball=new T.SphereGeometry(.5,12,8),roller=tube.clone().rotateZ(Math.PI/2);
  const shape=new T.Shape();
  for(const [i,[x,y]] of [[-.43,-.5],[.43,-.5],[.5,-.43],[.5,.43],[.43,.5],[-.43,.5],[-.5,.43],[-.5,-.43]].entries())(i?shape.lineTo:shape.moveTo).call(shape,x,y);
@@ -113,7 +118,7 @@ export function createWorld(T,host,onBuild){
   const c=document.createElement('canvas');c.width=384;c.height=100;const g=c.getContext('2d');
   g.fillStyle='#13222b';g.fillRect(0,0,384,100);
   g.strokeStyle='#436477';g.lineWidth=4;g.strokeRect(2,2,380,96);
-  g.fillStyle=color;g.fillRect(13,16,6,68);g.font='600 37px system-ui';g.textAlign='left';g.fillText(text,30,63,337);
+  g.fillStyle=color;g.fillRect(13,16,6,68);g.font='800 44px system-ui';g.textAlign='center';g.fillText(text,197,66,326);
   const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;
   const o=angle===null?new T.Sprite(new T.SpriteMaterial({map:tex})):new T.Mesh(plate,new T.MeshBasicMaterial({map:tex}));
   o.scale.set(scale,scale*100/384,1);if(angle!==null)o.rotation.y=angle;
@@ -150,6 +155,8 @@ export function createWorld(T,host,onBuild){
  function makeStation(item,sector){
   const spec=i2StationSpec(sector,item.k);
   const o=item.o=new T.Group();o.name='Pupitre '+item.k+' / '+spec.title;o.position.set(item.x,0,item.z);group.add(o);
+  if(decor)o.add(decor.mesh('Borne'));
+  else{
   const b=new Map(),p=(...a)=>add(b,...a);
   p('iron',0,.085,0,.81,.17,.71,'bevel');p('dark',0,.51,0,.64,.85,.58,'bevel');
   p('paint',0,.55,.301,.51,.61,.038,'bevel');p('edge',.175,.53,.324,.035,.16,.022,'bevel');
@@ -176,9 +183,9 @@ export function createWorld(T,host,onBuild){
    p('dark',.282,1.08,.177,.131,.020,.185,'bevel');
    p('rust',.282,1.109,.177,.072,.036,.072,'tube');
   }
-  batch(o,b);
+  batch(o,b);}
   const display=item.display=new T.Mesh(plate,stationDisplay(spec));
-  display.position.set(0,1.203,-.031);display.scale.set(.55,.275,1);display.name='Écran / '+spec.title;
+  display.position.set(0,1.203,decor?.062:-.031);display.scale.set(.55,.275,1);display.name='Écran / '+spec.title;
   o.add(display);labels.push(display);
   item.status=add(o,'window',0,.994,.356,.47,.036,.02,'bevel');
   item.mark=sign(item.k==='P'?'DOSSIER':item.k==='L'?'LUMIÈRE':spec.tag+'  '+spec.title,item.x,1.82,item.z,1.10,spec.accent);
@@ -222,7 +229,7 @@ export function createWorld(T,host,onBuild){
   native.scale.setScalar(.78);native.position.y=-.55*.78;native.rotation.y=Math.PI;pelvis.position.y=.55;
   native.add(pelvis);o.add(native);
   const mobile=globalThis.matchMedia?.('(pointer:coarse)').matches??false;
-  const asset=installProbeS19V3(native,pelvis,{showOpenDucts:true,...(mobile?{load:loadLiteProbe}:{})});
+  const asset=installProbeS19V3(native,pelvis,{showOpenDucts:true,...((mobile||decor)?{load:loadLiteProbe}:{})});
   const rec={native,asset};sondes.push(rec);
   asset?.ready.then(ok=>{
    if(!ok||native.parent!==o)return;
@@ -246,6 +253,7 @@ export function createWorld(T,host,onBuild){
   d.cone.frustumCulled=false;group.add(d.cone);d.scanFootprint=new Float32Array(23*2);
  }
  function build(grid,sector,drones,items){
+  decor?.dispose();decor=null;
   if(group){
    for(const o of labels){o.material.map.dispose();o.material.dispose();}
    group.traverse(o=>{if(o.isInstancedMesh)o.dispose();});
@@ -266,6 +274,26 @@ export function createWorld(T,host,onBuild){
   labels=[];lamps=[];dynamicRay=[];train=null;batches=new Map();tablets=items;powered=[];blackout=false;glows=[];sondes=[];
   hemi=new T.HemisphereLight(theme.light,0x687078,theme.ambient);group.add(hemi);
   sun=new T.DirectionalLight(sector===3?0xffdbac:0xd9e6f4,theme.sun);sun.position.set(-7,12,5);group.add(sun);
+  let partCount,batchCount;
+  auxLamp=serviceExit=null;
+  if(art){
+   host.background.setHex([0x18344a,0x183540,0x172b32,0x292424,0x1d3946][sector]);
+   host.fog.color.copy(host.background);host.fog.density=.044;
+   decor=furnishVesper(T,group,art,grid,sector,host.background);
+   partCount=decor.parts.length;batchCount=group.children.length;
+   train=decor.train;trainFar=(grid.length-1)*3;
+   for(const light of decor.lights){
+    lamps.push(light);
+    registerCampaignFixture(group,{position:[light[0],light[4],light[2]],color:light[3],size:[1.45,.034,.22],kind:'ceiling',active:()=>!blackout});
+   }
+   for(const {title,x,y,z} of decor.boards)sign(title,x,y,z,2.77,'#ffcb8b',0);
+   for(const [j,row] of grid.entries())for(const [i,k] of [...row].entries()){
+    if(k!=='T')continue;
+    for(const [dx,dz,angle] of [[0,1,0],[0,-1,Math.PI],[1,0,Math.PI/2],[-1,0,-Math.PI/2]]){
+     if(!'#T'.includes(grid[j+dz][i+dx]))sign('PASSAGE BAS',i*3+dx*1.51,1.48,j*3+dz*1.51,1.43,'#ffb571',angle);
+    }
+   }
+  }else{
   const p=(...a)=>add(batches,...a);
   for(let j=0;j<grid.length;j++)for(let i=0;i<grid[j].length;i++){
    decorateTile(p,grid,sector,i,j);
@@ -297,7 +325,7 @@ export function createWorld(T,host,onBuild){
   if(sector===0)i2PlatformCanopy(p,(...light)=>{lamps.push(light);registerCampaignFixture(group,{position:[light[0],light[4]??light[1],light[2]],color:light[3],size:[.6,.05,.20],kind:'ceiling',active:()=>!blackout});},grid);
   // Reuse a light in the existing pool for Mara's lamp, without increasing the light count.
   if(sector===3)lamps.push([20.24,1.78,-.16,0xffb978,1.84,3.8,.47]);
-  const partCount=batch(group,batches,(id,mesh,on)=>{if(/^(white|amber|teal)\//.test(id))powered.push({mesh,on});}),batchCount=batches.size;batches.clear();
+  partCount=batch(group,batches,(id,mesh,on)=>{if(/^(white|amber|teal)\//.test(id))powered.push({mesh,on});}),batchCount=batches.size;batches.clear();
   auxLamp=null;
   if(sector===2&&grid[6]?.[13]==='#'&&grid[7]?.[13]==='A'){
    auxLamp=add(group,'amber',39-.94,2.43,18+1.01,.26,.052,.031,'bevel');
@@ -319,7 +347,15 @@ export function createWorld(T,host,onBuild){
    }
   }
   if(!sector){trainFar=(grid.length-1)*3;makeTrain();}
-  for(const item of items)makeStation(item,sector);
+  }
+  for(const item of items){
+   if(decor&&sector===3&&item.k==='X'){
+    item.mark=sign('MARA VOSS',21,1.7,1.7,1.16,'#ffc586');
+    item.desk=true;
+   }else makeStation(item,sector);
+  }
+  contact??=new T.Mesh(shaft,new T.MeshBasicMaterial({map:softHalo(),color:0x030711,transparent:true,opacity:.88,depthWrite:false}));
+  contact.visible=false;contact.name='Ombre de contact';group.add(contact);
   for(const d of drones){makeDrone(d);dynamicRay.push(d.cone);}
   lights=Array.from({length:3},()=>{const l=new T.PointLight(0xffaa64,0,10,1.7);group.add(l);return l;});
   glows=lights.map(()=>{
@@ -328,9 +364,9 @@ export function createWorld(T,host,onBuild){
    group.add(sprite);return sprite;
   });
   beacon=new T.PointLight(0xe4c8a9,2,4.2,1.8);group.add(beacon);
-  const cols=grid[0].length,rows=grid.length,r=rng(3364+sector),arr=[],drops=sector===0?1150:260;
+  const cols=grid[0].length,rows=grid.length,r=rng(3364+sector),arr=[],drops=sector===0?390:200;
   for(let i=0;i<drops;i++){
-   const x=r()*cols*3-1.5,y=r()*8,z=r()*rows*3-1.5;arr.push(x,y,z,x+(sector?.018:.059),y+(sector?.016:.42),z);
+   const x=sector===0?20.36+r()*1.28+1.5:r()*cols*3-1.5,y=r()*8,z=r()*rows*3-1.5;arr.push(x,y,z,x+(sector?.018:.059),y+(sector?.016:.145),z);
   }
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(arr,3));
   dust=new T.LineSegments(geo,new T.LineBasicMaterial({color:sector?0xc0c0ad:0xc2e9fe,transparent:true,opacity:sector?.19:.36,depthWrite:false}));group.add(dust);
@@ -348,9 +384,9 @@ export function createWorld(T,host,onBuild){
    if(a){
     l.position.set(a[0],a[1],a[2]);l.color.setHex(a[3]);
     if(g.visible){
-     g.position.set(a[0],a[4],a[2]);g.material.color.setHex(a[3]);
+     g.position.set(a[0],a[4]-.11,a[2]);g.material.color.setHex(a[3]);
      const distance=Math.sqrt(dist2(a));
-     g.material.opacity=Math.max(.08,.27-distance*.009);g.scale.set(a[6]??2.6,a[6]===undefined?.89:a[6]*.54,1);
+     g.material.opacity=Math.max(.1,.45-distance*.012);g.scale.set(a[6]??2.6,a[6]===undefined?.89:a[6]*.54,1);
     }
    }
   }
@@ -366,6 +402,7 @@ export function createWorld(T,host,onBuild){
    if(auxLamp.finish!==key){auxLamp.finish=key;auxLamp.material=mat(key);}
   }
   const next=i2CurrentControl(tablets);
+  decor?.draw(t,off,next);
   if(serviceExit){
    const e=serviceExit,unlocked=e.before.length===2&&e.before.every(o=>o.used);
    const dt=e.at===null?0:t-e.at;
@@ -378,6 +415,7 @@ export function createWorld(T,host,onBuild){
    const state=i2StationState(item,next,off),now=state==='active';
    item.mark.visible=state!=='done'&&state!=='sleep'&&(now||(item.x-p.x)**2+(item.z-p.z)**2<49);
    item.mark.position.y=1.82+(now?.035*Math.sin(t*2):0);
+   if(item.desk){item.mark.visible=now&&Math.hypot(p.x-21,p.z-1.6)>4.4;continue;}
    const displayState=state+Number(Boolean(off));
    if(item.displayState!==displayState){
     item.displayState=displayState;
@@ -410,5 +448,14 @@ export function createWorld(T,host,onBuild){
    a.needsUpdate=true;
   }
  }
- return {build,draw,stats:()=>({...clockStats,probeDetail,sondes:sondes?.filter(r=>!!r.asset?.visual).length??0,halos:glows?.filter(o=>o.visible).length??0,helpers:sondes?.filter(r=>r.asset?.visual?.getObjectByName('Icosphere')?.visible).length??0,control:i2CurrentControl(tablets??[])}),get group(){return group;}};
+ function playerShadow(pl,visible){
+  if(!contact)return;
+  contact.visible=!!visible&&pl.elevation<1.6;
+  if(contact.visible){
+   contact.position.set(pl.x,.017,pl.z);
+   contact.scale.set(1.48+pl.elevation*.4,1,1.88);
+   contact.material.opacity=.94*(1-pl.elevation*.55);
+  }
+ }
+ return {prepare,build,draw,shadow:playerShadow,stats:()=>({blender:!!decor,...clockStats,probeDetail,sondes:sondes?.filter(r=>!!r.asset?.visual).length??0,halos:glows?.filter(o=>o.visible).length??0,helpers:sondes?.filter(r=>r.asset?.visual?.getObjectByName('Icosphere')?.visible).length??0,control:i2CurrentControl(tablets??[])}),get group(){return group;}};
 }
