@@ -1,11 +1,11 @@
 // Massif du refuge : 1 280 m sur 1 280, exploré en 4×4 depuis le hangar, en Shaheen et à pied. Vrai relief, vraies commandes.
 import {test} from 'node:test';import assert from 'node:assert/strict';import {readFileSync,statSync} from 'node:fs';import {gunzipSync} from 'node:zlib';
 import * as M from '../dist/montagne-terrain.js?v=1';
-import * as V from '../dist/t01-vallee-terrain.js?v=bord-1';
+import * as V from '../dist/t01-vallee-terrain.js?v=montagne-1';
 import {creerPorte,creerTerrainSortie,limiterShaheen,dansHangar,PLACE} from '../dist/sortie-terrain.js';
 import {creerConduite,braquageMax} from '../dist/t01-conduite.js';
 import {creerPieton} from '../dist/t01-embarquement.js';
-import {creerShaheenArcade,valleySurface} from '../dist/shaheen-arcade.js?v=bord-1';
+import {creerShaheenArcade,valleySurface} from '../dist/shaheen-arcade.js?v=montagne-1';
 const lire=f=>readFileSync(new URL('../dist/'+f,import.meta.url));
 const avant=[V.bloque(-46,20),V.solTerrain(10,60)];
 await M.chargerMontagne(gunzipSync(lire('assets/montagne/massif.bin.gz')));const m=M.massif(),T=m.T,aire=n=>T.aires.find(a=>a[0]===n);
@@ -76,6 +76,11 @@ test('Shaheen : décolle du hangar, survole la montagne vite et haut, se pose au
  assert.ok(vers(0,30,45,40),'montée '+ici());assert.ok(vers(60,150,120,60,8),'vallée '+ici());assert.ok(vmax>20,'vitesse en altitude '+vmax);
  const [,x,z,y]=aire('sommet');assert.ok(vers(x,z+60,y+30,90,8),'approche '+ici());assert.ok(vers(x,z,y+8,60,1.2),'sommet '+ici());pas({climb:-1},8);assert.equal(e.phase,'sol',ici());assert.ok(Math.abs(e.y-y)<1,ici());
  assert.ok(c.action());pas({},16);assert.equal(e.mode,'pied',ici());assert.ok(e.pied.y>y-1.5);
+ // Retour : du sommet à la porte du refuge, puis dans le hangar, posé.
+ assert.ok(c.action());pas({},16);assert.equal(e.mode,'pilote',ici());pas({climb:1},7);assert.ok(e.y>y+15,'redécollage '+ici());
+ assert.ok(vers(60,150,150,60,10)&&vers(17.2,70,45,40,5)&&vers(17.2,24,4,40,1.2),'approche de la porte '+ici());
+ for(let i=0;i<600&&Math.abs(tour(e.yaw))>.02;i++)pas({turn:Math.max(-1,Math.min(1,-tour(e.yaw)*2))});
+ assert.ok(vers(17.2,10,1.4,20,.6)&&vers(17.2,-12,1,25,.8)&&vers(17.2,-28,1,20,.8),'rentrée '+ici());pas({climb:-1},5);assert.equal(e.phase,'sol',ici());assert.ok(dansHangar(e.x,e.z,e.y));
 });
 test('Shaheen : jamais sous le relief ni dans un arbre, même manche au sol à pleine vitesse',()=>{
  const t={...V,surface:(x,z)=>M.auMassif(x,z)?M.surfaceMassif(x,z):Infinity,vaste:()=>true},[,x,z,y]=aire('col-ouest'),c=creerShaheenArcade(t,{x,z,yaw:2.6}),e=c.e;Object.assign(e,{mode:'pilote',phase:'vol',y:y+60});

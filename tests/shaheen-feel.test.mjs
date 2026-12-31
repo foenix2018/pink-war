@@ -18,3 +18,9 @@ test('SHAHEEN: au large il file à plus de 200 km/h et se penche franchement ; p
  run(2,{z:1});const frein=run(6,{});assert.ok(frein.pM>.25,'cabré '+frein.pM);assert.ok(Math.abs(frein.fin.pitch)<.02&&Math.abs(frein.fin.roll)<.02,'à plat à l’arrêt');
  for(const [y,vaste]of [[1.5,true],[3,false]]){const r=vol(y,vaste),a=r(3,{z:1,turn:1});assert.ok(a.v<32&&Math.max(-a.pm,a.pM,-a.rm,a.rM)<.12,'discret près du sol');}
 });
+
+test('SHAHEEN: une aile au-dessus d’un talus d’un mètre n’empêche pas de se poser ; un rocher sous le ventre, si, et le jeu le dit',async()=>{
+ const {creerShaheenArcade}=await import('../dist/shaheen-arcade.js');
+ const poser=surface=>{const t={solTerrain:()=>0,solRoulant:()=>0,bloque:()=>false,surface,vaste:()=>true},c=creerShaheenArcade(t);Object.assign(c.e,{x:0,z:0,yaw:0,mode:'pilote',phase:'vol',y:4,message:''});for(let i=0;i<360;i++)c.avancer(1/60,{x:0,z:0,turn:0,climb:-1});return c.e;};
+ let e=poser(x=>x>3?1:0);assert.equal(e.phase,'sol');assert.ok(e.y<.1);e=poser((x,z)=>Math.hypot(x,z)<1?1.4:0);assert.equal(e.phase,'vol');assert.match(e.message,/Obstacle/);
+});

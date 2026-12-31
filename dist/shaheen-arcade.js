@@ -10,14 +10,15 @@ export const SHAHEEN_DIM=Object.freeze({halfWidth:4.55,halfLong:6.72,altMax:30})
 export const SHAHEEN_KEYS=Object.freeze(['rampe','cabine','latG','latD','trappeG','trappeD']);
 const support=[[-1.712,-4.448],[1.712,-4.448],[-1.712,3.488],[1.712,3.488]];
 // Footprint uses major visual parts, not a rectangular wall in the sky.
-const footprint=[[0,-6.5],[0,6.45],[-1.9,-4.8],[1.9,-4.8],[-1.9,5.1],[1.9,5.1],[0,0],[-4.3,-3.66],[4.3,-3.66],[-4.3,4.59],[4.3,4.59],[-3.1,-3.66],[3.1,-3.66],[-3.1,4.59],[3.1,4.59]];
+// Troisième valeur : garde au sol mesurée sur le modèle (nacelles à 1,77 m, nez et queue à 0,5 m), avec une marge.
+const footprint=[[0,-6.5,.4],[0,6.45,.4],[-1.9,-4.8,0],[1.9,-4.8,0],[-1.9,5.1,.4],[1.9,5.1,.4],[0,0,.3],...[-4.3,4.3,-3.1,3.1].flatMap(x=>[[x,-3.66,1.55],[x,4.59,1.55]])];
 function gridIndex(x,z){const i=Math.floor((x-GRID.x0)/GRID.step),j=Math.floor((z-GRID.z0)/GRID.step);return i<0||j<0||i>=GRID.w||j>=GRID.h?-1:j*GRID.w+i;}
 export function valleySurface(x,z,sol){if(auMassif(x,z))return surfaceMassif(x,z);if(massif()&&z<14)return z<GRID.z0+.12?dessusFalaise(x,z)+.6:Math.max(dessusFalaise(x,z)+.6,sousFalaise(x,z,sol));return sousFalaise(x,z,sol);}
 function sousFalaise(x,z,sol){const k=gridIndex(x,z);return k<0?Infinity:sol(x,z)+Math.max(high[k]*.1,low[k]*.01);}
 export function monde(e,p){const c=Math.cos(e.yaw),s=Math.sin(e.yaw);return {x:e.x+p.x*c+p.z*s,z:e.z-p.x*s+p.z*c};}
 export function local(e,p){const c=Math.cos(e.yaw),s=Math.sin(e.yaw),dx=p.x-e.x,dz=p.z-e.z;return {x:dx*c-dz*s,z:dx*s+dz*c};}
 export function supportSol(e,terrain){const pts=support.map(([x,z])=>monde(e,{x,z})),ys=pts.map(p=>terrain.solRoulant(p.x,p.z));return {ok:ys.every(Number.isFinite)&&!pts.some(p=>terrain.bloque(p.x,p.z))&&Math.max(...ys)-Math.min(...ys)<.48,y:Math.max(...ys),range:Math.max(...ys)-Math.min(...ys)};}
-export function gardeSol(e,terrain){let y=-Infinity;for(const [x,z]of footprint){const p=monde(e,{x,z});y=Math.max(y,terrain.surface(p.x,p.z));}return y;}
+export function gardeSol(e,terrain){let y=-Infinity;for(const [x,z,garde]of footprint){const p=monde(e,{x,z});y=Math.max(y,terrain.surface(p.x,p.z)-garde);}return y;}
 export function libreVol(e,terrain){const g=gardeSol(e,terrain);return Number.isFinite(g)&&e.y>=g-.02;}
 export function librePieton(e,p,terrain,r=.27){
  if(terrain.bloque(p.x,p.z))return false;
@@ -153,15 +154,18 @@ export function creerShaheenArcade(terrain,start=SHAHEEN_START){
    const target={...e,yaw,x:e.x+e.vx*dt,z:e.z+e.vz*dt,y:clamp(e.y+e.vy*dt,terrain.vaste?.(e.x,e.z)?-90:-10,terrain.vaste?.(e.x,e.z)?PLAFOND:SHAHEEN_DIM.altMax)};
    const supportNext=supportSol(target,terrain),floor=gardeSol(target,terrain);
    // Le versant monte devant : l'appareil l'épouse. Un arbre ou une paroi l'arrête toujours.
-   if(terrain.vaste?.(e.x,e.z)&&Number.isFinite(floor)&&target.y<floor&&climb>=-.05&&floor-target.y<Math.hypot(target.x-e.x,target.z-e.z)*1.5+.04)target.y=floor+.02;
-   if(libreVol(target,terrain)){e.x=target.x;e.z=target.z;e.yaw=target.yaw;e.y=target.y;}else{
+   if(terrain.vaste?.(e.x,e.z)&&Number.isFinite(floor)&&target.y<floor&&floor-(climb<-.05?e.y:target.y)<Math.hypot(target.x-e.x,target.z-e.z)*1.5+.04)target.y=floor+.02;
+   if(libreVol(target,terrain)){e.x=target.x;e.z=target.z;e.yaw=target.yaw;e.y=target.y;}
+   // Petite bosse, souche, caillou : il se soulève et passe par-dessus au lieu de rester accroché.
+   else if(terrain.vaste?.(e.x,e.z)&&Number.isFinite(floor)&&floor-e.y<.6&&libreVol({...e,y:Math.max(e.y,gardeSol(e,terrain))},terrain)&&Math.hypot(e.vx,e.vz)>.3)e.y=Math.min(floor+.02,e.y+dt*3);
+   else{
     // Reject only the conflicting axis or downward motion; no traversal of the visible shore or rocks.
     for(const axis of ['x','z','yaw']){const trial={...e,[axis]:target[axis]};if(libreVol(trial,terrain))e[axis]=target[axis];else{if(axis==='x')e.vx=0;if(axis==='z')e.vz=0;}}
     const g=gardeSol(e,terrain);if(climb>=0)e.y=Math.max(e.y,target.y);else if(Number.isFinite(g))e.y=Math.max(e.y>g?g:e.y,Math.min(e.y,target.y));
    }
    const sg=supportSol(e,terrain),g=gardeSol(e,terrain);e.sol=sg.y;
    if(climb<-.05&&sg.ok&&Number.isFinite(g)&&e.y<=Math.max(g,sg.y)+.062&&g-sg.y<.37){e.y=Math.max(g,sg.y);e.phase='sol';e.vx=e.vz=e.vy=0;texte('Shaheen posé · tu peux ouvrir les accès.');}
-   else if(climb<-.05&&e.y<=g+.10&&!sg.ok){texte('Appuis insuffisants. Choisis un sol plus plat.');e.vy=0;}
+   else if(climb<-.05&&e.y<=g+.10&&(!sg.ok||g-sg.y>=.37)){texte(sg.ok?'Obstacle sous l’appareil. Décale-toi pour te poser.':'Appuis insuffisants. Choisis un sol plus plat.');e.vy=0;}
   }
   return e;
  }

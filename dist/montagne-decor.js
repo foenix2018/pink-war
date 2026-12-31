@@ -1,7 +1,7 @@
 // Montagne du refuge, 1 280 m sur 1 280 : relief à niveaux continus, forêt, rochers, sous-bois, lac, ruisseau, lieux et ciel.
 // Modèles, lumière et ombres viennent de Blender (tools/blender/montagne) ; ici, seul ce qui est près est dessiné en détail.
 import {ShaderChunk} from './vendor/three.module.min.js';
-import {bakedLights,compressee} from './m18-rendu.js?v=t01-vallee-libre-2';
+import {bakedLights,compressee} from './m18-rendu.js?v=montagne-1';
 import {chargerMontagne,hasard,rayonTronc,ENTERRE,COEUR,X0,Z0,N,PAS} from './montagne-terrain.js?v=1';
 const RACINE=new URL('./assets/montagne/',import.meta.url),SOLEIL=[-.42433,.23355,.86840];
 const LUMIERES=bakedLights(ShaderChunk.lights_fragment_begin,{ambiance:false});

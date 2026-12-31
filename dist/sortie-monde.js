@@ -1,12 +1,12 @@
 // Sortie libre en véhicule depuis la zone B : le vrai hangar du refuge et la vallée dans une seule scène, dessinée par le moteur de la planque.
 // Rien n'est rechargé : la vallée et les engins se préparent pendant que l'on marche dans le hangar, puis la boucle du refuge passe la main.
-import {createM18Rendu} from './m18-rendu.js?v=t01-vallee-libre-2';
+import {createM18Rendu} from './m18-rendu.js?v=montagne-1';
 import {readBlenderAsset} from './goeland.js?v=1';
 import {chargerEntree} from './hangar-drive-world.js?v=grand-hall-1';
 import {chargerMontagne} from './montagne-terrain.js?v=1';
 import {creerDecorMontagne,matifier} from './montagne-decor.js?v=1';
 import {rdPoint,RD_ORIGIN} from './aegis-rd-layout.js?v=rd6-grand-hall';
-import {creerPorte,creerTerrainSortie,limiterShaheen,dansHangar,rentreAuRefuge,gare,versHangar,versVallee,DECALAGE,PORTE,PLACE} from './sortie-terrain.js?v=grand-hall-1';
+import {creerPorte,creerTerrainSortie,limiterShaheen,dansHangar,rentreAuRefuge,gare,versHangar,versVallee,DECALAGE,PORTE,PLACE} from './sortie-terrain.js?v=montagne-1';
 const SOLEIL=[-.43,.23,.88].map(v=>v/Math.hypot(.43,.23,.88));
 const RELIEF=new URL('./assets/vallee/vallee-coeur.glb.gz?v=1',import.meta.url);
 const image=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
@@ -64,7 +64,7 @@ export function creerSortie(T,o){
    abrite:q=>dansHangar(q.x,q.z,q.elevation??q.y??0),rentrer:(p,e)=>rentreAuRefuge(genre,p,e,porte),sortir:()=>sortir(),altitude:f=>{altitude=f;},limiter:limiterShaheen,
    adopterInterface(racine,pause,...autres){ui=[racine,pause.actions,pause.dialog,...autres].filter(Boolean);for(const n of ui){n.classList.add('sortie-ui');n.remove();}}};
   const corps=document.body,avant=corps.className,hero=corps.dataset.pwHero,depart=actif;
-  const jeu=genre==='t01'?await (await import('./t01-essai-play.js?v=bord-1')).monterJeuT01(hote):await (await import('./shaheen-essai-play.js?v=bord-1')).monterJeuShaheen(hote);
+  const jeu=genre==='t01'?await (await import('./t01-essai-play.js?v=montagne-1')).monterJeuT01(hote):await (await import('./shaheen-essai-play.js?v=montagne-1')).monterJeuShaheen(hote);
   // Le montage habille la page pour son propre écran. On rend ce qui était là, ou l'habillage de l'engin parti entre-temps.
   if(actif)habillerPage(actif);else if(!depart){corps.className=avant;if(hero===undefined)delete corps.dataset.pwHero;else corps.dataset.pwHero=hero;}
   return {genre,jeu,groupe,porte,hote,ui:()=>ui,chaud:false,reflets:jeu.materiaux().map(m=>[m,m.envMapIntensity])};

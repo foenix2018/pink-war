@@ -5,15 +5,15 @@ import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {createLevelFluidity,writeText} from './level-fluidity.js';
 import {graphicsProfile,renderPixelRatio} from './renderer-policy.js';
-import {createM18Rendu} from './m18-rendu.js?v=t01-vallee-libre-2';
+import {createM18Rendu} from './m18-rendu.js?v=montagne-1';
 import {createPauseMenu} from './fracture-menu.js?v=pause-restart-1';
 import {createPinkWarsInput} from './level2-input.js?v=i2-right-3';
 import {shaheenRefugeReturnURL} from './shaheen-refuge-station.js?v=grand-hall-1';
 import {normalizeMissionQuality,appendMissionQuality} from './mission-quality.js';
 import {readPreferredView,savePreferredView} from './view-options.js';
-import * as valleyTerrain from './t01-vallee-terrain.js?v=bord-1';
+import * as valleyTerrain from './t01-vallee-terrain.js?v=montagne-1';
 import {readBlenderAsset} from './goeland.js?v=1';
-import {creerShaheenArcade,valleySurface,SHAHEEN_FLOOR,SHAHEEN_START} from './shaheen-arcade.js?v=bord-1';
+import {creerShaheenArcade,valleySurface,SHAHEEN_FLOOR,SHAHEEN_START} from './shaheen-arcade.js?v=montagne-1';
 import {monterShaheen} from './shaheen-essai-model.js?v=bord-1';
 import {monterHudShaheen} from './shaheen-essai-hud.js?v=4-lieu';
 import {vehicleLook} from './vehicle-touch.js?v=1';
@@ -74,7 +74,8 @@ function placerCamera(){
   if(e.mode==='transition'&&e.transition?.pose){const x=e.transition.pose;q=frame.localToWorld(v(x.x,x.y,x.z));yaw=e.yaw+x.yaw;}else{q=v(e.pied.x,e.pied.y,e.pied.z);yaw=e.pied.yaw;}
   const focus=q.clone().add(v(0,1.1,0)),dir=v(-Math.sin(yaw),lookPitch,-Math.cos(yaw));
   if(view==='fps'&&e.mode==='pied'){camera.position.copy(q).add(v(0,1.56,0));camera.lookAt(camera.position.clone().add(dir));camera.fov=portrait?78:70;}
-  else{const dst=focus.clone().add(v(Math.sin(yaw)*4.7,1.35,Math.cos(yaw)*4.7));cameraGround(focus,dst);camera.position.copy(dst);camera.lookAt(focus.clone().add(dir.multiplyScalar(.5)));camera.fov=66;}
+  else{const dst=focus.clone().add(v(Math.sin(yaw)*4.7,1.35,Math.cos(yaw)*4.7));{const l=frame.worldToLocal(dst.clone());if(Math.abs(l.x)<4.9&&l.z>-7.2&&l.z<7.9&&l.y<3.5)dst.y+=3.5-l.y;}   // à la descente, la vue passe au-dessus de la coque
+   cameraGround(focus,dst);camera.position.copy(dst);camera.lookAt(focus.clone().add(dir.multiplyScalar(.5)));camera.fov=66;}
  }
  if(massif())camera.near=e.mode==='pilote'&&view!=='fps'&&!(hote?hote.abrite(e):hangarMode)?.35:.06;
  camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
@@ -115,7 +116,7 @@ async function bootHote(){
    reset();paused=false;view=readPreferredView();controller.reinit();Object.assign(e.spheres,{gaby:spheres?.gaby?1:0,cara:spheres?.cara?1:0});
    Object.assign(e.pied,{x:joueur.x,z:joueur.z,y:terrain.solRoulant(joueur.x,joueur.z),yaw:joueur.yaw,vx:0,vz:0});lookPitch=0;active=true;hud.racine.hidden=false;hud.maj(e,view);pause.setVisible(true);
    e.ouvrants.rampe=e.cibles.rampe=1;controller.action();
-   if(!feel)void import('./shaheen-feel.js?v=1').then(({createShaheenFeel})=>{feel??=createShaheenFeel(T,{scene,craft,ground:solTerrain,renderer,compact,enabled:true});feel.reset(e);if(!active||paused)feel.pause();else feel.unlock();}).catch(err=>console.warn('SHAHEEN / effets optionnels ignorés',err));else{feel.reset(e);feel.resume();}
+   if(!feel)void import('./shaheen-feel.js?v=2').then(({createShaheenFeel})=>{feel??=createShaheenFeel(T,{scene,craft,ground:solTerrain,renderer,compact,enabled:true});feel.reset(e);if(!active||paused)feel.pause();else feel.unlock();}).catch(err=>console.warn('SHAHEEN / effets optionnels ignorés',err));else{feel.reset(e);feel.resume();}
   },
   sortir(){if(pause.isOpen)pause.hide();active=false;paused=false;reset();feel?.pause();hud.racine.hidden=true;pause.setVisible(false);$('shaheen-dit').hidden=true;const c=document.getElementById('shaheen-cockpit');if(c)c.hidden=true;return {spheres:{gaby:!!e.spheres.gaby,cara:!!e.spheres.cara},joueur:{x:e.pied.x,z:e.pied.z,yaw:e.pied.yaw},aPied:e.mode==='pied'};},
   image(dt){
@@ -183,7 +184,7 @@ await makeExteriorGate(scene,lock);
  active=true;hud.racine.hidden=false;hud.maj(e,view);pause.setVisible(true);$('load').hidden=true;document.body.classList.add('en-jeu');dire(e.message);launch?.ready();hangarReveal?.();if(hangarMode&&!hangarTrip.motion)controller.action();
  // Les effets décoratifs et les sept téléchargements audio ne conditionnent
  // plus le lancement. En mode sûr, ils ne sont pas démarrés.
- if(!safeBoot)setTimeout(async()=>{try{const {createShaheenFeel}=await import('./shaheen-feel.js?v=1');if(!active)return;feel=createShaheenFeel(T,{scene,craft,ground:solTerrain,renderer,compact,enabled:p.get('effects')!=='0'});feel.reset(e);if(paused||document.hidden)feel.pause();}catch(err){console.warn('SHAHEEN / effets optionnels ignorés',err);}},0);
+ if(!safeBoot)setTimeout(async()=>{try{const {createShaheenFeel}=await import('./shaheen-feel.js?v=2');if(!active)return;feel=createShaheenFeel(T,{scene,craft,ground:solTerrain,renderer,compact,enabled:p.get('effects')!=='0'});feel.reset(e);if(paused||document.hidden)feel.pause();}catch(err){console.warn('SHAHEEN / effets optionnels ignorés',err);}},0);
  if(p.has('debug'))window.__SHAHEEN={hangar:()=>({trip:!!hangarTrip,local:!!hangarMode,near:hangarReady(),lock:lock?.snapshot(),return:retour()}),controller,craft,scene,hud,renderer,camera,snapshot:()=>({hero,suit,mode:e.mode,phase:e.phase,x:e.x,y:e.y,z:e.z,altitude:e.y-e.sol,yaw:e.yaw,speed:Math.hypot(e.vx,e.vz),pied:{...e.pied},cabine:{...e.cabine},transition:e.transition?{kind:e.transition.kind,progress:e.transition.progress}:null,ouvrants:{...e.ouvrants},assistance:e.assistance,notice:e.message,spheres:{...e.spheres},view,cameraVisual:e.mode==='pilote'?(view==='fps'?'cockpit-optique':'exterieur'):(view==='fps'?'fps':'third'),cockpit:!document.querySelector('#shaheen-cockpit')?.hidden,paused,feel:feel?.stats(),pose:craft.snapshot(),return:retour(),info:{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles}})};requestAnimationFrame(frame);
  function frame(now){
   requestAnimationFrame(frame);const dt=Math.min(.09,Math.max(.001,fluide.tick(now)||1/60));temps+=dt;

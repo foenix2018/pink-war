@@ -7,7 +7,7 @@ import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {createLevelFluidity,writeText,writeHidden} from './level-fluidity.js';
 import {graphicsProfile,renderPixelRatio} from './renderer-policy.js';
-import {createM18Rendu} from './m18-rendu.js?v=t01-vallee-libre-2';
+import {createM18Rendu} from './m18-rendu.js?v=montagne-1';
 import {creerEffets} from './i3-fx.js';
 import {createPauseMenu} from './fracture-menu.js?v=pause-restart-1';
 import {createPinkWarsInput} from './level2-input.js?v=i2-right-3';
@@ -30,7 +30,7 @@ const $=id=>hote?hote.element(id):document.getElementById(id),params=hote?.param
 const hero=params.get('character')==='lylu'?'lylu':'ghju',bleu=hero==='lylu',sienne=bleu?'cara':'gaby',quality=normalizeMissionQuality(params.get('quality'))||'auto';
 const hangarTrip=hote?null:readHangarTrip(sessionStorage,params,hero,'t01'),hangarMode=hangarTrip?.segment==='hangar'&&params.get('terrain')==='hangar';
 const lock=hangarTrip?createHangarInterlock('t01',{interior:!!hangarMode,entry:hangarMode?(hangarTrip.direction==='in'?'return':'park'):'outbound'}):null;
-const vallee=params.get('terrain')!=='ile',rawTerrain=hote?hote.terrain:hangarMode?createHangarTerrain('t01',lock):vallee?await import('./t01-vallee-terrain.js?v=bord-1'):await import('./t01-terrain.js?v=2');
+const vallee=params.get('terrain')!=='ile',rawTerrain=hote?hote.terrain:hangarMode?createHangarTerrain('t01',lock):vallee?await import('./t01-vallee-terrain.js?v=montagne-1'):await import('./t01-terrain.js?v=2');
 const terrain=hangarTrip&&!hangarMode?valleeAvecSas(rawTerrain,lock):rawTerrain;
 const {DEPART,solTerrain,solRoulant,adherence,matiere,bloque,impactSol,impactVolume}=terrain;
 const {CIBLES,PLOTS,impact,siteMini}=vallee?await import('./t01-vallee-plan.js?v=bord-1'):await import('./t01-plan.js?v=2');

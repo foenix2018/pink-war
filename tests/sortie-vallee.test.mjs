@@ -2,7 +2,7 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
 import {creerPorte,creerTerrainSortie,limiterShaheen,PORTE,PLACE,dansHangar,gare,rentreAuRefuge,devantSortie,versHangar,versVallee} from '../dist/sortie-terrain.js';
 import {creerConduite,braquageMax} from '../dist/t01-conduite.js';
-import {creerShaheenArcade} from '../dist/shaheen-arcade.js?v=bord-1';
+import {creerShaheenArcade} from '../dist/shaheen-arcade.js?v=montagne-1';
 const tour=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function monterT01(){const sas=creerPorte('t01'),t=creerTerrainSortie('t01',sas),c=creerConduite({sol:t.solRoulant,adherence:t.adherence,bloque:t.bloque,transmission4x4:true,rouesTerrain:true});c.poser(PLACE.t01.x,PLACE.t01.z,PLACE.t01.yaw);return{sas,t,c,e:c.etat};}
 /** Suit des points de passage avec le volant et les pédales du jeu. */
