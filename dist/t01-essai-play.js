@@ -15,11 +15,11 @@ import {createTouchOrbit,TOUCH_LOOK_YAW,TOUCH_LOOK_PITCH,TOUCH_LOOK_HOLD} from '
 import {normalizeMissionQuality,appendMissionQuality} from './mission-quality.js';
 import {readPreferredView,savePreferredView} from './view-options.js';
 import {creerConduite} from './t01-conduite.js?v=4x4-1';
-import {creerPieton,choisirSortie,choisirMontee,posteVise,choisirApproche,trajetAcces,positionAcces} from './t01-embarquement.js?v=bord-1';
+import {creerPieton,choisirSortie,choisirMontee,posteVise,pietonLibre,choisirApproche,trajetAcces,positionAcces} from './t01-embarquement.js?v=hud-compact-1-pied-1';
 import {creerTourelle,creerProtection,cibleAssistee,CANON} from './t01-tourelle.js';
 import {lireGLB,monterVehicule,poserEssai,T01_ROUTE,T01_ESSAI,OEIL,PIVOT,MAT} from './t01-vehicule.js?v=4-campagne';
 import {monterHudT01} from './t01-hud.js?v=icones-1-hud-compact-1';
-import {createT01Person,t01Outfit} from './t01-personnage.js?v=2-mixamo';
+import {createT01Person,t01Outfit} from './t01-personnage.js?v=hud-compact-1-pied-1';
 import {creerSonsT01} from './t01-sons.js?v=2';
 import {massif,chargerMontagne,dansCarte,lieuMassif,MARGE} from './montagne-terrain.js?v=2';
 
@@ -30,7 +30,7 @@ const $=id=>hote?hote.element(id):document.getElementById(id),params=hote?.param
 const hero=params.get('character')==='lylu'?'lylu':'ghju',bleu=hero==='lylu',sienne=bleu?'cara':'gaby',quality=normalizeMissionQuality(params.get('quality'))||'auto';
 const hangarTrip=hote?null:readHangarTrip(sessionStorage,params,hero,'t01'),hangarMode=hangarTrip?.segment==='hangar'&&params.get('terrain')==='hangar';
 const lock=hangarTrip?createHangarInterlock('t01',{interior:!!hangarMode,entry:hangarMode?(hangarTrip.direction==='in'?'return':'park'):'outbound'}):null;
-const vallee=params.get('terrain')!=='ile',rawTerrain=hote?hote.terrain:hangarMode?createHangarTerrain('t01',lock):vallee?await import('./t01-vallee-terrain.js?v=montagne-1'):await import('./t01-terrain.js?v=2');
+const vallee=params.get('terrain')!=='ile',rawTerrain=hote?hote.terrain:hangarMode?createHangarTerrain('t01',lock):vallee?await import('./t01-vallee-terrain.js?v=hud-compact-1-pied-1'):await import('./t01-terrain.js?v=2');
 const terrain=hangarTrip&&!hangarMode?valleeAvecSas(rawTerrain,lock):rawTerrain;
 const {DEPART,solTerrain,solRoulant,adherence,matiere,bloque,impactSol,impactVolume}=terrain;
 const {CIBLES,PLOTS,impact,siteMini}=vallee?await import('./t01-vallee-plan.js?v=bord-1'):await import('./t01-plan.js?v=2');
@@ -43,6 +43,7 @@ let renderer,camera,profile,rendu,mer,air,fx,engin,essai,hud,pause,civil=null,au
 let enJeu=false,enPause=false,quitte=false,poste='pilote',temps=0,zoomVoulu=0,zoom=1,secousse=0,ditFin=0,chocHud=0,abattues=0,plots=0,tir=false,souris=null,verrou=null,capCamera=0,montee=0,leve=0,fov=64;
 const conduite=creerConduite({sol:solRoulant,adherence,bloque,transmission4x4:true,rouesTerrain:true}),e=conduite.etat,tourelle=creerTourelle(),protection=creerProtection();
 const terrainPied={sol:solRoulant,bloque},pieton=creerPieton(terrainPied,e),p=pieton.etat;
+let aPied=null;   // sortie depuis le refuge : la marche est celle du jeu (sortie-pied.js)
 let transition=null,approche=null,demandeDescente=false,saut=false,tirsTotal=0;
 const regard={yaw:0,pitch:0,repos:9},visee={yaw:0,pitch:0};
 const SOLEIL=v3().set(-.43,.20,.88).normalize(),lampe=new T.DirectionalLight(0xffa884,2.1),voute=new T.HemisphereLight(0xa890c8,0x40303a,1.5);
@@ -72,6 +73,7 @@ function accesVehicule(n=null){
   if(!choix){approche=choisirApproche(e,p,n,terrainPied);if(!approche)dire('Pas d’accès libre de ce côté · fais le tour du T-01.',3);return;}approche=null;
   engin.poser(e);engin.racine.updateMatrixWorld(true);engin.beginMontage();
   const loc=engin.caisse.worldToLocal(v3().set(p.x,p.elevation,p.z)),siege=engin.seatPose(choix.poste);
+  aPied?.monter();
   transition={entre:true,poste:choix.poste,sortie:choix,parcours:trajetAcces(siege,loc,choix.edge),t:0,yaw:tour(p.yaw-e.yaw)};
  }else{
   if(Math.abs(e.u)>.35||Math.abs(e.w)>.25){demandeDescente=true;dire('Arrêt du véhicule avant de descendre…',2);return;}
@@ -102,7 +104,7 @@ function actualiserAcces(dt){
  engin.animerAcces(temps,dt,pos,cap,{poste:t.poste,entre:t.entre,edge,progress:k});
  if(k>=1){
   if(t.entre)posteActif(t.poste);
-  else{engin.finDescente();pieton.poser(t.sortie,e.yaw);transition=null;poste='pied';}
+  else{engin.finDescente();pieton.poser(t.sortie,e.yaw);transition=null;poste='pied';aPied?.descendre();}
  }
 }
 function changerVue(n){vue=n==='third'?'third':'fps';savePreferredView(vue);return true;}
@@ -230,27 +232,30 @@ function jouer(dt,c){
  const choc=conduite.avancer(dt,pilote?(demandeDescente?{stop:true}:{volant:-i.lateral,gaz:i.gaz,frein:i.frein,main:i.main,...(abrite()?{vmax:6,serre:true}:{})}):{park:true});
  if(demandeDescente&&Math.abs(e.u)<.35&&Math.abs(e.w)<.25)accesVehicule();
  if(poste==='pied'){
+  if(aPied)aPied.jouer(dt,c);
+  else{
   if(c.crouchToggle)p.crouched=!p.crouched;
   if(approche&&Math.hypot(i.lateral,i.avance)>.20){approche=null;}
   if(approche){const wp=approche.path[0];if(wp){const dx=wp.x-p.x,dz=wp.z-p.z,dist=Math.hypot(dx,dz);if(dist<.20)approche.path.shift();else{p.yaw=Math.atan2(-dx,-dz);const ox=p.x,oz=p.z;pieton.avancer(dt,{z:.65});if(Math.hypot(p.x-ox,p.z-oz)<.001){approche=null;dire('Accès obstrué · essaie l’autre côté.',3);}}}else{const n=approche.poste;approche=null;accesVehicule(n);}}
-  else pieton.avancer(dt,{x:i.lateral,z:i.avance,sprint:!!c.sprint,jump:saut||c.jumpPressed});saut=false;
+  else pieton.avancer(dt,{x:i.lateral,z:i.avance,sprint:!!c.sprint,jump:saut||c.jumpPressed});saut=false;}
  }
  if(choc>1.2){const p=protection.choc(choc,implantee('gaby'));secousse=Math.max(secousse,Math.min(.10,choc*.012));sons.coup('choc',Math.min(.9,.15+choc*.07),.62,2600);if(choc>4)sons.coup('gravats',.3);vibrer(Math.min(80,choc*10));secouerManette(Math.min(1,choc*.12),160);if(p.absorbe>0){engin.choquer(p.absorbe*5);}if(p.degats>.01)chocHud=.7;fx.bouffee(e.x,e.y+.6,e.z,{n:4,taille:.9,couleur:0x7a6a58,vy:1.2,duree:.9,etale:1.6});}
  chocHud=Math.max(0,chocHud-dt);protection.avancer(dt,implantee('gaby'));
  const n=essai.bousculer(e);if(n){plots+=n;sons.coup('choc',.12,1.7,1800);}
- engin.poser(e);engin.racine.updateMatrixWorld(true);pointer(dt);engin.avancer(dt,camera);
+ engin.poser(e);engin.racine.updateMatrixWorld(true);pointer(dt);engin.avancer(dt,aPied?.actif?aPied.camera:camera);
  tir=!abrite()&&poste==='tireur'&&i.feu;const coups=tourelle.avancer(dt,tir&&engin.mat>.85);
  for(const ev of tourelle.vider()){if(ev==='surchauffe'){dire('Canon en surchauffe. Laisse-le refroidir.',3);sons.coup('servo',.6,.6);}else if(ev==='froide')dire('Canon prêt.',1.6);}
  zoomVoulu=poste==='tireur'&&i.vise?1:zoomVoulu;if(poste==='tireur'&&lire.vise&&!i.vise)zoomVoulu=0;lire.vise=i.vise;
  if(poste==='transition')actualiserAcces(dt);
- if(poste==='pied')engin.animerAPied(temps,dt,p,vue==='fps',solRoulant);else if(poste!=='transition')engin.animerPersonne(temps,dt,{poste,premiere:vue==='fps',azimut:tourelle.azimut});
- placerCamera(dt);if(coups){engin.racine.updateMatrixWorld(true);tirer(coups);}
+ if(poste==='pied'){if(!aPied)engin.animerAPied(temps,dt,p,vue==='fps',solRoulant);}else if(poste!=='transition')engin.animerPersonne(temps,dt,{poste,premiere:vue==='fps',azimut:tourelle.azimut});
+ if(!aPied?.actif)placerCamera(dt);if(coups){engin.racine.updateMatrixWorld(true);tirer(coups);}
  // poussière soulevée par les roues motrices
  const vit=Math.abs(e.u),dose=(vit>3?vit*.10:0)+e.patine*9+e.glisse*7;poudre+=dose*dt*(matiere(e.x,e.z)==='concrete'?.25:1);
  while(poudre>1){poudre--;const s=Math.random()<.5?1:-1,fxx=Math.sin(e.yaw)*1.7,fz=Math.cos(e.yaw)*1.7;fx.bouffee(e.x+fxx+Math.cos(e.yaw)*s*.9,solTerrain(e.x+fxx,e.z+fz)+.12,e.z+fz-Math.sin(e.yaw)*s*.9,{n:1,taille:.55+e.glisse*.5,couleur:0x8a7664,vy:.7,duree:1.3,etale:.7});}
- essai.avancer(dt,temps);fx.avancer(dt,camera);mer?.suivre(temps,camera.position.x,camera.position.z);sons.rouler(e,matiere(e.x,e.z),vue==='fps'&&pilote);
+ essai.avancer(dt,temps);fx.avancer(dt,aPied?.actif?aPied.camera:camera);mer?.suivre(temps,camera.position.x,camera.position.z);sons.rouler(e,matiere(e.x,e.z),vue==='fps'&&pilote);
  if(massif()&&!dansCarte(poste==='pied'?p.x:e.x,poste==='pied'?p.z:e.z,MARGE+7)&&!ditFin)dire('Limite du massif · fais demi-tour.',2.4);
  if(ditFin&&temps>ditFin){ditFin=0;writeHidden($('t01-dit'),true);}
+ if(aPied?.actif){hud.viser(null,null);return;}
  const s=e;hud.maj({kmh:conduite.kmh,rapport:s.rapport,kw:s.kw,charge:s.charge,caisse:protection.caisse,bouclier:protection.bouclier,gaby:engin.postes.gaby.voulu,cara:engin.postes.cara.voulu,poste,vue,esp:s.antipatinage,choc:chocHud,chaleur:tourelle.chaleur,canon:tourelle.etat,avance:tourelle.avance,zoom,
   vise:poste==='pied'&&!approche&&!demandeDescente?(hangarMode?posteVise(e,p)&&'pilote':posteVise(e,p)):null,accroupi:p.crouched,but:poste==='pilote'?(demandeDescente?'Arrêt…':abrite()?'Hangar AEGIS':vallee?lieuMassif(e.x,e.z)||'Exploration libre':'Slalom : '+plots+' plots'):poste==='tireur'?abattues+' cible'+(abattues>1?'s':'')+' abattue'+(abattues>1?'s':''):poste==='transition'?(transition?.entre?'Montée à bord…':'Descente…'):approche?'Montée à bord…':abrite()?'Hangar AEGIS':lieuMassif(p.x,p.z)||'Vallée AEGIS'});
  if(poste==='tireur'){engin.bouche(bouche,axe);const h=impact(bouche,axe,CANON.portee,essai.cibles);hud.viser(ecran(h),verrou?ecran(verrou,clamp(26/camera.position.distanceTo(verrou)*zoom,.7,2.2)):null);}else hud.viser(null,null);
@@ -305,6 +310,7 @@ async function boot(){
 }
 /** Dans le monde du refuge : décor, moteur et boucle appartiennent à l'hôte ; ici l'engin, la personne à bord, le tableau de bord et la pause. */
 async function bootHote(){
+ const pied=hote.pied;let siege=false;
  renderer=hote.renderer;profile=hote.profile;const compact=hote.compact;
  camera=new T.PerspectiveCamera(64,innerWidth/innerHeight,.065,6000);hote.altitude(()=>poste==='pied'?p.elevation:e.y);camera.rotation.order='YXZ';addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();});
  const [route,materiel]=await Promise.all([lireGLB(T01_ROUTE),lireGLB(T01_ESSAI)]);await hote.souffle();
@@ -312,27 +318,47 @@ async function bootHote(){
  const habiller=async tenue=>{const n=t01Outfit(tenue);if(civil&&n===selectedOutfit)return;const c=await createT01Person(scene,{hero,stage:n,mobile:hote.mobile}),ancien=civil;selectedOutfit=n;civil=c;engin.embarquer(c);if(ancien){ancien.root.removeFromParent();ancien.dispose?.();}};
  await habiller(params.get('suit'));
  hud=monterHudT01({hero,action});hud.visible(false);
- pause=createPauseMenu({title:'AEGIS T-01 — vallée',canOpen:()=>enJeu&&!quitte,view:{getView:()=>vue,onSelect:changerVue,canChange:()=>true},
-  onPause(){enPause=true;relacher();sons.taire();},onResume(){enPause=false;audio?.resume?.().catch(()=>{});},onHome:()=>{enPause=false;void quitter();},onVR:()=>{throw Error('Le T-01 n’est pas encore disponible au casque.');}});
+ pause=createPauseMenu({title:'AEGIS T-01 — vallée',canOpen:()=>enJeu&&!quitte,view:{getView:()=>vue,onSelect:n=>{pied.choisirVue(n);return changerVue(n);},canChange:()=>true},
+  onPause(){enPause=true;relacher();sons.taire();pied.suspendre(true);},onResume(){enPause=false;audio?.resume?.().catch(()=>{});pied.suspendre(false);},onHome:()=>{enPause=false;pied.suspendre(false);void quitter();},onVR:()=>{throw Error('Le T-01 n’est pas encore disponible au casque.');}});
  {const b=pause.dialog.querySelector('[data-pause-action="home"]');b.textContent='Revenir au refuge';}
  pause.setVisible(false);hote.adopterInterface(hud.racine,pause);ecouter(hote.canvas);recommencer();
+ const LIEU=()=>abrite()?'HANGAR AEGIS':(lieuMassif(p.x,p.z)||'VALLÉE AEGIS').toUpperCase();
+ /** Marche assistée jusqu'à la portière ou au plateau ; le stick la reprend aussitôt. */
+ function guide(dt,s){
+  if(!approche)return null;if(Math.hypot(s.x,s.z)>.2){approche=null;return null;}
+  const wp=approche.path[0],pose=()=>({x:p.x,z:p.z,y:p.elevation,yaw:p.yaw});
+  if(!wp){const n=approche.poste;approche=null;accesVehicule(n);return pose();}
+  const dx=wp.x-p.x,dz=wp.z-p.z;if(Math.hypot(dx,dz)<.2){approche.path.shift();return pose();}
+  p.yaw=Math.atan2(-dx,-dz);p.grounded=true;const ox=p.x,oz=p.z;pieton.avancer(dt,{z:1});if(Math.hypot(p.x-ox,p.z-oz)<.001){approche=null;dire('Accès obstrué · essaie l’autre côté.',3);}return pose();
+ }
+ aPied={get actif(){return pied.actif;},camera:pied.camera,
+  /** Gaby ou Cara quitte son logement et accompagne ; elle le reprend quand on remonte à bord. */
+  descendre(){siege=!!engin.postes[sienne].voulu;if(siege)engin.implanter(sienne,false);relacherTactile();pied.descendre({x:p.x,z:p.z,y:p.elevation},p.yaw);},
+  monter(){if(!pied.actif)return;vue=pied.vue;pied.monter();if(siege)engin.implanter(sienne,true);siege=false;relacherTactile();},
+  jouer(dt,c){
+   if(!pied.actif)this.descendre();
+   const v=approche?null:posteVise(e,p),veut=pied.image(dt,c,{contexte:v==='tireur'?'Poste de tir':v?'Prendre le volant':'',lieuNom:LIEU(),guide});
+   if(poste!=='pied'||approche)return;const s=pied.etat();Object.assign(p,{x:s.x,z:s.z,elevation:s.y,yaw:s.yaw,vx:s.vx,vz:s.vz,speed:Math.hypot(s.vx,s.vz),grounded:s.grounded,crouched:s.crouched});
+   if(veut&&!pied.game.player.mantle)accesVehicule();
+  }};
  const pad=createPinkWarsInput();conduite.poser(DEPART.x,DEPART.z,DEPART.yaw);engin.finDescente();poste='pied';engin.poser(e);
  const caches=[],materiaux=[];scene.traverse(o=>{if(o.isMesh)for(const m of [o.material].flat())if(m.isMeshStandardMaterial&&!materiaux.includes(m))materiaux.push(m);});
  return {
-  genre:'t01',camera:()=>camera,materiaux:()=>materiaux,habiller,
+  genre:'t01',camera:()=>pied.actif?pied.camera:camera,materiaux:()=>materiaux,habiller,
   /** Images de préparation : tout ce qui apparaîtra (dômes, bouclier, tirs) est compilé pendant que le refuge continue de tourner. */
   montrerTout(oui){const L=caches;if(oui){const f=o=>{if(o===civil?.root)return;if(!o.visible){L.push(o);o.visible=true;}for(const q of o.children)f(q);};f(engin.racine);}else{for(const o of L)o.visible=false;L.length=0;}},
-  entrer({joueur,spheres,poste:ordre='pilote'}){
+  entrer({joueur,spheres,equipement,poste:ordre='pilote'}){
    keys.clear();transition=null;approche=null;demandeDescente=false;quitte=false;enPause=false;conduite.poser(DEPART.x,DEPART.z,DEPART.yaw);tourelle.remettre();protection.reparer();essai.remettre();fx.vider();zoomVoulu=0;zoom=1;tir=false;capCamera=e.yaw;montee=0;vue=readPreferredView();
    for(const id of ['gaby','cara']){engin.implanter(id,!!spheres?.[id]);engin.postes[id].k=spheres?.[id]?1:0;}
    engin.poser(e);engin.finDescente();pieton.poser({x:joueur.x,z:joueur.z,y:solRoulant(joueur.x,joueur.z)},joueur.yaw);poste='pied';Object.assign(regard,{yaw:0,pitch:0,repos:9});
-   enJeu=true;hud.visible(true);pause.setVisible(true);son();if(ordre!=='pied')accesVehicule(ordre);
+   enJeu=true;hud.visible(true);pause.setVisible(true);son();
+   pied.lier({kind:'t01',terrain:rawTerrain,libre:(x,z)=>pietonLibre(e,x,z,terrainPied),engin:()=>e,abrite:()=>hote.abrite(p),personne:()=>civil,escorte:()=>true,pause:()=>action('pause')});pied.partir(equipement);aPied.descendre();if(ordre!=='pied')accesVehicule(ordre);
   },
-  sortir(){if(pause.isOpen)pause.hide();enJeu=false;enPause=false;relacher();sons.taire();hud.visible(false);pause.setVisible(false);writeHidden($('t01-dit'),true);return {spheres:{gaby:!!engin.postes.gaby.voulu,cara:!!engin.postes.cara.voulu},joueur:{x:p.x,z:p.z,yaw:p.yaw},aPied:poste==='pied'};},
+  sortir(){if(pause.isOpen)pause.hide();aPied.monter();enJeu=false;enPause=false;relacher();sons.taire();hud.visible(false);pause.setVisible(false);writeHidden($('t01-dit'),true);return {spheres:{gaby:!!engin.postes.gaby.voulu,cara:!!engin.postes.cara.voulu},joueur:{x:p.x,z:p.z,yaw:p.yaw},aPied:poste==='pied'};},
   image(dt){
    const c=pad.read(dt,keys,navigator.getGamepads?.()||[],{focused:!document.hidden});if(c.pause)basculerPause();if(document.hidden||enPause||quitte)return false;
-   const pied=poste==='pied';hote.porte.step(dt,e,pied?p:null);if(hangarReady()){void quitter();return false;}
-   if(c.interact)action('poste');if(c.companion)action(sienne);if(c.next)action('vue');if(c.crouchToggle&&poste==='pilote')action('esp');
+   hote.porte.step(dt,e,poste==='pied'?p:null);if(hangarReady()){void quitter();return false;}
+   if(!pied.actif){if(c.interact)action('poste');if(c.companion)action(sienne);if(c.next)action('vue');if(c.crouchToggle&&poste==='pilote')action('esp');}
    jouer(dt,c);engin.phares.intensity+=((abrite()?46:300)-engin.phares.intensity)*(1-Math.exp(-dt*3));return true;
   },
   sujet:()=>poste==='pied'?{x:p.x,y:p.elevation,z:p.z}:{x:e.x,y:e.y,z:e.z},etat:()=>({poste,vue,x:e.x,z:e.z,y:e.y,yaw:e.yaw,kmh:conduite.kmh,pied:{x:p.x,z:p.z},transition:!!transition,enPause}),conduite,action,
@@ -340,8 +366,8 @@ async function bootHote(){
 }
 function ecouter(canvas){
  const actif=()=>!hote||enJeu;
- const libre=ev=>enJeu&&!enPause&&!quitte&&!ev.target?.closest?.('button,a,input,dialog,.t01-stick');
- addEventListener('keydown',ev=>{if(!actif())return;if(enJeu&&!enPause&&['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(ev.code))ev.preventDefault();son();if(ev.metaKey||ev.ctrlKey)return;keys.add(ev.code);if(ev.repeat||!enJeu||enPause)return;
+ const libre=ev=>!aPied?.actif&&enJeu&&!enPause&&!quitte&&!ev.target?.closest?.('button,a,input,dialog,.t01-stick');
+ addEventListener('keydown',ev=>{if(!actif())return;if(enJeu&&!enPause&&['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(ev.code))ev.preventDefault();son();if(ev.metaKey||ev.ctrlKey)return;keys.add(ev.code);if(ev.repeat||!enJeu||enPause||aPied?.actif)return;
   const k={KeyV:'vue',KeyG:'gaby',KeyC:'cara',KeyT:'esp',KeyE:'poste',KeyF:'poste',Digit1:'avant',Digit2:'arriere',Space:poste==='pied'?'jump':null,KeyX:'crouch'}[ev.code];if(k)action(k);},true);
  addEventListener('keyup',ev=>keys.delete(ev.code));addEventListener('blur',relacher);addEventListener('pointerdown',()=>{if(actif())son();},{capture:true});
  document.addEventListener('visibilitychange',()=>{if(document.hidden){relacher();if(enJeu&&!enPause&&!quitte)pause.show();}});

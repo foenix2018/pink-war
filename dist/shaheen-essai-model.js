@@ -2,7 +2,7 @@ import {createMotorVisual} from './shaheen-motor-panel.js?v=1';
 import {readBlenderAsset,rigGoeland} from './goeland.js?v=1';
 import {createCompanionModel} from './companion-model.js';
 import {solveChain} from './hero-posing.js';
-import {SHAHEEN_FLOOR} from './shaheen-arcade.js?v=montagne-1';
+import {SHAHEEN_FLOOR} from './shaheen-arcade.js?v=hud-compact-1-pied-1';
 export const SHAHEEN_ART=new URL('./assets/aegis-rd/shaheen-essai.glb.gz?v=1',import.meta.url);
 const ease=x=>x*x*(3-2*x);
 export async function monterShaheen(T,scene){
@@ -37,7 +37,7 @@ export async function monterShaheen(T,scene){
   if(!actor)return;const m=e.mode,p=e.transition?.pose;
   const at=(pos,yaw,options={})=>actor.update(t,dt,{position:{x:pos.x,z:pos.z,elevation:pos.y,grounded:pos.grounded!==false},yaw,velocity:{x:0,y:0,z:0},visible:true,followCampaign:false,...options});
   if(m==='pied'){
-   attacher(actor,false);const q=e.pied;
+   attacher(actor,false);const q=e.pied;if(q.externe)return;   // à pied dans la sortie : le moteur commun anime la personne (sortie-pied.js)
    at(q,q.yaw,{velocity:{x:q.vx,y:q.vy||0,z:q.vz},moving:Math.hypot(q.vx,q.vz)>.04,speed:Math.hypot(q.vx,q.vz),crouched:!!q.crouched,sprint:!!q.sprint,ground:inp.ground||(()=>q.y),station:null});
   }else if(m==='transition'&&p){
    attacher(actor,true);
@@ -53,8 +53,12 @@ export async function monterShaheen(T,scene){
    attacher(actor,true);const place={x:0,z:-.04,y:SHAHEEN_FLOOR,yaw:0,kind:'sit',tablet:false};
    actor.setSpots({pilote:place});at(place,0,{station:'pilote',ground:()=>SHAHEEN_FLOOR});tenir(actor);
   }
+  // Appareil posé en pente : debout à bord ou sur la rampe, la personne reste droite ; assise, elle suit son siège.
+  if((e.devers||e.pente)&&(m==='soute'||m==='transition'&&p)){const k=m==='soute'||/^(embarquer|sortir)$/.test(e.transition.kind)?1:e.transition.kind==='siege'?1-e.transition.progress:e.transition.progress;
+   droit.setFromEuler(pli.set(-Math.atan(e.pente||0),0,Math.atan(e.devers||0),'YXZ')).invert();actor.root.quaternion.premultiply(neutre.identity().slerp(droit,k));}
   actor.root.visible=!(view==='fps'&&m!=='transition');actor.root.updateWorldMatrix(true,true);
  }
+ const droit=new T.Quaternion(),neutre=new T.Quaternion(),pli=new T.Euler();
  function poser(e,dt,inp,view){
   t+=dt;frame.position.set(e.x,e.y,e.z);frame.rotation.set(-Math.atan(e.pente||0),e.yaw,Math.atan(e.devers||0));
   rig.open(ease(e.ouvrants.rampe));soute.visible=e.phase==='sol'||e.mode!=='pilote'||e.ouvrants.rampe>.01;cabine.visible=soute.visible;light.visible=soute.visible;

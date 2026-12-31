@@ -62,7 +62,7 @@ export function createT01AccessMotions(actor){
    for(const {bone,sample} of e.tracks)bone.quaternion.fromArray(sample.evaluate(t)).normalize();
    return true;
   },
-  accessDuration(poste,entre){const e=entries.get(poste+'-'+(entre?'monter':'descendre'));return e?Math.max(1.7,Math.min(3.1,e.duration*.78)):0;},
+  accessDuration(poste,entre){const e=entries.get(poste+'-'+(entre?'monter':'descendre'));return e?Math.max(1.1,Math.min(1.9,e.duration*.55)):0;},
   get ready(){return [...entries.keys()];}
  };
 }

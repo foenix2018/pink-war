@@ -1,11 +1,11 @@
 // Massif du refuge : 1 280 m sur 1 280, exploré en 4×4 depuis le hangar, en Shaheen et à pied. Vrai relief, vraies commandes.
 import {test} from 'node:test';import assert from 'node:assert/strict';import {readFileSync,statSync} from 'node:fs';import {gunzipSync} from 'node:zlib';
 import * as M from '../dist/montagne-terrain.js?v=2';
-import * as V from '../dist/t01-vallee-terrain.js?v=montagne-1';
+import * as V from '../dist/t01-vallee-terrain.js?v=hud-compact-1-pied-1';
 import {creerPorte,creerTerrainSortie,limiterShaheen,dansHangar,PLACE} from '../dist/sortie-terrain.js';
 import {creerConduite,braquageMax} from '../dist/t01-conduite.js';
 import {creerPieton} from '../dist/t01-embarquement.js';
-import {creerShaheenArcade,valleySurface} from '../dist/shaheen-arcade.js?v=montagne-1';
+import {creerShaheenArcade,valleySurface} from '../dist/shaheen-arcade.js?v=hud-compact-1-pied-1';
 const lire=f=>readFileSync(new URL('../dist/'+f,import.meta.url));
 const avant=[V.bloque(-46,20),V.solTerrain(10,60)];
 await M.chargerMontagne(gunzipSync(lire('assets/montagne/massif.bin.gz')));const m=M.massif(),T=m.T,aire=n=>T.aires.find(a=>a[0]===n);

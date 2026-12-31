@@ -30,7 +30,7 @@ body[data-pw-hero=lylu] #t01-hud{--a:#6fbcff}
 [data-canon=surchauffe] .t01-mire span{color:#ff9c8b}
 #t01-dit{position:fixed;z-index:7;left:50%;top:max(74px,calc(env(safe-area-inset-top) + 66px));transform:translateX(-50%);max-width:min(460px,46vw);padding:8px 15px;border-radius:14px;text-align:center;font:600 13px/1.35 system-ui;color:#f6f4fb;pointer-events:none}#t01-dit[hidden]{display:none}
 #t01-aide{position:fixed;z-index:4;left:max(14px,env(safe-area-inset-left));bottom:14px;max-width:calc(50vw - 125px);font:500 11.5px/1.6 system-ui;color:#e9edf6;opacity:.86;text-align:left;pointer-events:none;text-shadow:0 1px 3px #000}.tactile~#t01-aide,#t01-aide[hidden]{display:none}#t01-aide kbd{font:700 10.5px system-ui;padding:1px 5px;border-radius:5px;border:1px solid #ffffff4a;background:#0d142266}
-.t01 .fracture-session-actions{display:none!important}
+.t01:not(.a-pied) .fracture-session-actions{display:none!important}
 @media(orientation:portrait){.t01-cadran{bottom:calc(var(--b) + 172px);width:196px}.t01-haut{max-width:calc(100vw - 110px)}#t01-dit{top:calc(var(--h) + 172px);max-width:84vw}.t01-stick{width:46vw}.t01-stick>div{width:118px;height:118px}.t01-pedale{width:66px}#t01-aide{display:none}}
 @media(max-height:430px){.t01-carte{min-height:37px;padding:4px 10px 4px 8px;font-size:10px!important}.t01-colonne{top:calc(var(--h) + 56px);gap:5px}.t01-spheres{gap:5px;top:calc(var(--h) + 58px)}.t01-pedale.gaz{height:120px}.t01-pedale.frein{height:88px}.t01-vitesse b{font-size:36px}.t01-cadran{padding:7px 16px 8px}}
 @media(prefers-reduced-motion:reduce){.t01-cadran{transition:none}}
@@ -44,6 +44,9 @@ body[data-pw-hero=lylu] #t01-hud{--a:#6fbcff}
 /* Sortie en véhicule depuis le refuge : seule l'interface de l'engin reste à l'écran. */
 .sortie>:not(canvas):not(.sortie-ui):not(.sortie-voile):not(script):not(style):not(link){display:none!important}
 .sortie-voile{position:fixed;inset:0;z-index:70;background:#000;opacity:0;pointer-events:none;transition:opacity .24s}.sortie-voile.noir{opacity:1}
+/* À pied pendant la sortie : le HUD du jeu remplace le tableau de bord de l'engin. */
+.sortie-pied:not(.sortie-ui),body:not(.a-pied) #sortie-pied,body.a-pied #t01-hud,body.a-pied #shaheen-cockpit{display:none!important}
+.sortie-mire{position:fixed;left:50%;top:50%;width:7px;height:7px;border-radius:50%;border:1px solid #ebedfc;transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 0 2px #19151c}.sortie-mire[hidden]{display:none}
 #sortie-ui{position:fixed;inset:0;z-index:7;pointer-events:none}
 
 /* HUD véhicules minimal : bouton rond de 48 CSS px, pictogramme seul, état lisible sans texte. */

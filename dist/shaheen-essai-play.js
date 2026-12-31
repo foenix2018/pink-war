@@ -11,17 +11,17 @@ import {createPinkWarsInput} from './level2-input.js?v=i2-right-3';
 import {shaheenRefugeReturnURL} from './shaheen-refuge-station.js?v=grand-hall-1';
 import {normalizeMissionQuality,appendMissionQuality} from './mission-quality.js';
 import {readPreferredView,savePreferredView} from './view-options.js';
-import * as valleyTerrain from './t01-vallee-terrain.js?v=montagne-1';
+import * as valleyTerrain from './t01-vallee-terrain.js?v=hud-compact-1-pied-1';
 import {readBlenderAsset} from './goeland.js?v=1';
-import {creerShaheenArcade,valleySurface,SHAHEEN_FLOOR,SHAHEEN_START} from './shaheen-arcade.js?v=marche-campagne-1';
-import {monterShaheen} from './shaheen-essai-model.js?v=moteurs-1';
+import {creerShaheenArcade,librePieton,valleySurface,SHAHEEN_FLOOR,SHAHEEN_START} from './shaheen-arcade.js?v=hud-compact-1-pied-1';
+import {monterShaheen} from './shaheen-essai-model.js?v=hud-compact-1-pied-1';
 import {monterHudShaheen} from './shaheen-essai-hud.js?v=icones-1-moteurs-1-hud-compact-1-marche';
 import {resetMotorPanel,motorCount,toggleMotor} from './shaheen-motor-panel.js?v=1';
 import {createTouchOrbit,TOUCH_LOOK_YAW,TOUCH_LOOK_PITCH,TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-edge-v56';
 import {massif,chargerMontagne,dansCarte,lieuMassif,MARGE} from './montagne-terrain.js?v=2';
 // Dépendance expresse du lot T01 Mixamo vérifié : les huit vraies tenues,
  // le squelette commun et les deux rigs civils, jamais un personnage générique.
-import {createT01Person,t01Outfit} from './t01-personnage.js?v=2-mixamo';
+import {createT01Person,t01Outfit} from './t01-personnage.js?v=hud-compact-1-pied-1';
 /** Monte le Shaheen. Sans `hote` : page d'essai autonome. Avec `hote` (sortie-monde.js) : même vol dans le monde du refuge, avec son moteur, son terrain et son sas. */
 export async function monterJeuShaheen(hote=null){
 const p=hote?.params??new URLSearchParams(location.search),hero=p.get('character')==='lylu'?'lylu':'ghju',quality=normalizeMissionQuality(p.get('quality'))||'auto',suit0=t01Outfit(p.get('suit'));let suit=suit0;
@@ -83,8 +83,8 @@ function placerCamera(){
    const o=craft.visual;o.updateWorldMatrix(true,false);const from=o.localToWorld(v(0,1.95,-6.84)),towards=o.localToWorld(v(0,1.95+lookPitch*10,-22));
    camera.up.set(0,1,0).transformDirection(o.matrixWorld);camera.position.copy(from);camera.lookAt(towards);camera.up.set(0,1,0);camera.fov=(portrait?82:72)+8*(e.allure||0);
   }else{
-   const r=craft.visual.rotation,m=e.allure||0,focus=frame.localToWorld(v(0,1.30,0)),dist=(portrait?16:13)+2.2*m;   // il s'écarte dans le virage et la vue penche un peu avec lui
-   const dest=frame.localToWorld(v(r.z*m*5,5.9-1.1*m+lookPitch*3.0,dist));if(hote?hote.abrite(e):hangarMode)dest.y=Math.min(dest.y,4.55);cameraGround(focus,dest);camera.position.copy(dest);camera.lookAt(focus);camera.rotateZ(r.z*m*.16);camera.fov=(portrait?63:68)+15*m;
+   const r=craft.visual.rotation,m=e.allure||0,plat=(x,y,z)=>v(e.x+Math.cos(e.yaw)*x+Math.sin(e.yaw)*z,e.y+y,e.z-Math.sin(e.yaw)*x+Math.cos(e.yaw)*z),focus=plat(0,1.30,0),dist=(portrait?16:13)+2.2*m;   // il s'écarte dans le virage et la vue penche un peu avec lui
+   const dest=plat(r.z*m*5,5.9-1.1*m+lookPitch*3.0,dist);if(hote?hote.abrite(e):hangarMode)dest.y=Math.min(dest.y,4.55);cameraGround(focus,dest);camera.position.copy(dest);camera.lookAt(focus);camera.rotateZ(r.z*m*.16);camera.fov=(portrait?63:68)+15*m;
   }
  }else if(e.mode==='soute'){
   const q=e.cabine,d=view==='fps'?0:.80,from=v(q.x+Math.sin(q.yaw)*d,view==='fps'?2.07:2.08,q.z+Math.cos(q.yaw)*d),to=v(q.x-Math.sin(q.yaw)*1.6,1.96+lookPitch*.36,q.z-Math.cos(q.yaw)*1.6);
@@ -108,11 +108,11 @@ function ecouter(canvas){
  // Échap appartient au menu pause commun : l'écouter ici aussi le refermait aussitôt.
  addEventListener('keydown',ev=>{if(hote&&!active)return;
   if(active&&!paused&&['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(ev.code))ev.preventDefault();
-  if(ev.ctrlKey&&ev.code!=='ControlLeft'||ev.metaKey||ev.code==='Escape')return;keys.add(ev.code);if(ev.repeat||paused)return;
+  if(ev.ctrlKey&&ev.code!=='ControlLeft'||ev.metaKey||ev.code==='Escape')return;keys.add(ev.code);if(ev.repeat||paused||hote?.pied.actif)return;
   const k={KeyF:'interact',KeyE:'interact',KeyV:'vue',KeyR:'rampe',KeyB:'cabine',KeyG:'gaby',KeyH:'cara',KeyO:'ouvrants',KeyI:e.mode==='pilote'?'moteurs':null,Digit1:'motor-0',Digit2:'motor-1',Digit3:'motor-2',Digit4:'motor-3',KeyC:'crouch',Space:e.mode==='pied'?'jump':null,KeyJ:e.mode==='pied'?'jump':null}[ev.code];if(k)action(k);
  },true);addEventListener('keyup',ev=>keys.delete(ev.code));addEventListener('blur',reset);
  document.addEventListener('visibilitychange',()=>{if(document.hidden){reset();if(active&&!paused)pause.show();}});
- canvas.addEventListener('pointerdown',ev=>{if(paused||!active||pointer!==null||ev.clientX<innerWidth*.5||ev.pointerType==='mouse'&&ev.button!==0)return;dx=dy=0;pointer={id:ev.pointerId,x:ev.clientX,y:ev.clientY,touch:ev.pointerType!=='mouse'};if(pointer.touch)orbit.start(ev.pointerId,ev.clientX,ev.clientY,innerWidth);try{canvas.setPointerCapture(ev.pointerId);}catch{};});
+ canvas.addEventListener('pointerdown',ev=>{if(paused||!active||hote?.pied.actif||pointer!==null||ev.clientX<innerWidth*.5||ev.pointerType==='mouse'&&ev.button!==0)return;dx=dy=0;pointer={id:ev.pointerId,x:ev.clientX,y:ev.clientY,touch:ev.pointerType!=='mouse'};if(pointer.touch)orbit.start(ev.pointerId,ev.clientX,ev.clientY,innerWidth);try{canvas.setPointerCapture(ev.pointerId);}catch{};});
  canvas.addEventListener('pointermove',ev=>{if(pointer?.id!==ev.pointerId)return;if(pointer.touch){const q=orbit.move(ev.pointerId,ev.clientX,ev.clientY);dx+=q.fineX;dy+=q.deltaY;}else{dx+=ev.clientX-pointer.x;dy+=ev.clientY-pointer.y;}pointer.x=ev.clientX;pointer.y=ev.clientY;});
  for(const n of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(n,ev=>{if(pointer?.id===ev.pointerId){orbit.end(ev.pointerId);pointer=null;}});
  document.addEventListener('touchend',ev=>{if(!ev.touches.length)releaseLook();},{passive:true,capture:true});document.addEventListener('touchcancel',ev=>{if(!ev.touches.length)releaseLook();},{passive:true,capture:true});
@@ -121,34 +121,47 @@ function ecouter(canvas){
 }
 /** Dans le monde du refuge : décor, moteur et boucle appartiennent à l'hôte ; ici l'appareil, la personne à bord, le tableau de bord et la pause. */
 async function bootHote(){
+ const pied=hote.pied;let siege=0;
  renderer=hote.renderer;profile=hote.profile;const compact=hote.compact;hote.altitude(()=>e.mode==='pied'?e.pied.y:e.y);
  camera=new T.PerspectiveCamera(65,innerWidth/innerHeight,.06,6000);camera.rotation.order='YXZ';addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();});
  craft=await monterShaheen(T,scene);await hote.souffle();
  const habiller=async tenue=>{const n=t01Outfit(tenue);if(person&&n===suit)return;const c=await createT01Person(scene,{hero,stage:n,mobile:hote.mobile}),ancien=person;suit=n;person=c;craft.personne(c);if(ancien){ancien.root.removeFromParent();ancien.dispose?.();}};
  await habiller(suit0);await hote.souffle();
  hud=monterHudShaheen({hero,action});hud.racine.hidden=true;
- pause=createPauseMenu({title:'SHAHEEN — vallée',canOpen:()=>active,view:{getView:()=>view,onSelect:n=>{view=n;savePreferredView(n);},canChange:()=>true},onPause(){paused=true;reset();feel?.pause();},onResume(){paused=false;feel?.resume();},onHome:()=>{paused=false;hote.sortir();},onVR:()=>{throw Error('Shaheen disponible sur écran.');}});
+ pause=createPauseMenu({title:'SHAHEEN — vallée',canOpen:()=>active,view:{getView:()=>view,onSelect:n=>{view=n;savePreferredView(n);pied.choisirVue(n);},canChange:()=>true},onPause(){paused=true;reset();feel?.pause();pied.suspendre(true);},onResume(){paused=false;feel?.resume();pied.suspendre(false);},onHome:()=>{paused=false;pied.suspendre(false);hote.sortir();},onVR:()=>{throw Error('Shaheen disponible sur écran.');}});
  pause.dialog.querySelector('[data-pause-action="home"]').textContent='Revenir au refuge';
  pause.setVisible(false);hote.adopterInterface(hud.racine,pause,document.getElementById('shaheen-cockpit'));ecouter(hote.canvas);
  for(const name of ['pointerdown','touchstart','keydown'])addEventListener(name,()=>{if(active)feel?.unlock();},{capture:true,passive:true});
  const pad=createPinkWarsInput(),caches=[],materiaux=[];let prevPause=false,inp={};craft.poser(e,.01,{},view);
  scene.traverse(o=>{if(o.isMesh)for(const m of [o.material].flat())if(m.isMeshStandardMaterial&&!materiaux.includes(m))materiaux.push(m);});
+ /** À pied, Gaby ou Cara quitte son logement et accompagne ; elle le reprend quand on remonte à bord. */
+ function descendre(){siege=e.spheres[partner];if(siege)e.spheres[partner]=0;pied.descendre({x:e.pied.x,z:e.pied.z,y:e.pied.y},e.pied.yaw);}
+ function monter(){if(!pied.actif)return;view=pied.vue;pied.monter();if(siege)e.spheres[partner]=1;siege=0;lookPitch=0;reset();}
+ const guide=(h,s)=>{controller.avancer(h,{...s,externe:true});const q=e.pied;return e.assistance||e.mode!=='pied'?{x:q.x,z:q.z,y:q.y,yaw:q.yaw}:null;};
  return {
-  genre:'shaheen',camera:()=>camera,materiaux:()=>materiaux,habiller,
+  genre:'shaheen',camera:()=>pied.actif?pied.camera:camera,materiaux:()=>materiaux,habiller,
   montrerTout(oui){if(oui){const f=o=>{if(o===person?.root)return;if(!o.visible){caches.push(o);o.visible=true;}for(const q of o.children)f(q);};f(craft.root);}else{for(const o of caches)o.visible=false;caches.length=0;}},
-  entrer({joueur,spheres}){
+  entrer({joueur,spheres,equipement}){
    reset();paused=false;view=readPreferredView();controller.reinit();resetMotorPanel(e);Object.assign(e.spheres,{gaby:spheres?.gaby?1:0,cara:spheres?.cara?1:0});
    Object.assign(e.pied,{x:joueur.x,z:joueur.z,y:terrain.solRoulant(joueur.x,joueur.z),yaw:joueur.yaw,vx:0,vz:0});lookPitch=0;active=true;hud.racine.hidden=false;hud.maj(e,view);pause.setVisible(true);
+   e.pied.externe=true;pied.lier({kind:'shaheen',terrain:raw,libre:(x,z)=>librePieton(e,{x,z},terrain),engin:()=>e,abrite:()=>hote.abrite(e.pied),personne:()=>person,escorte:()=>true,pause:()=>action('pause')});pied.partir(equipement);descendre();
    e.ouvrants.rampe=e.cibles.rampe=1;controller.action();
    if(!feel)void import('./shaheen-feel.js?v=5-allumage-moteurs').then(({createShaheenFeel})=>{feel??=createShaheenFeel(T,{scene,craft,ground:solTerrain,renderer,compact,enabled:true});feel.reset(e);if(!active||paused)feel.pause();else feel.unlock();}).catch(err=>console.warn('SHAHEEN / effets optionnels ignorés',err));else{feel.reset(e);feel.resume();}
   },
-  sortir(){if(pause.isOpen)pause.hide();active=false;paused=false;reset();feel?.pause();hud.racine.hidden=true;pause.setVisible(false);$('shaheen-dit').hidden=true;const c=document.getElementById('shaheen-cockpit');if(c)c.hidden=true;return {spheres:{gaby:!!e.spheres.gaby,cara:!!e.spheres.cara},joueur:{x:e.pied.x,z:e.pied.z,yaw:e.pied.yaw},aPied:e.mode==='pied'};},
+  sortir(){if(pause.isOpen)pause.hide();monter();active=false;paused=false;reset();feel?.pause();hud.racine.hidden=true;pause.setVisible(false);$('shaheen-dit').hidden=true;const c=document.getElementById('shaheen-cockpit');if(c)c.hidden=true;return {spheres:{gaby:!!e.spheres.gaby,cara:!!e.spheres.cara},joueur:{x:e.pied.x,z:e.pied.z,yaw:e.pied.yaw},aPied:e.mode==='pied'};},
   image(dt){
    const gps=navigator.getGamepads?.()||[],c=pad.read(dt,keys,gps,{focused:!document.hidden});if(c.pause&&!prevPause)action('pause');prevPause=!!c.pause;if(paused||document.hidden)return false;
-   temps+=dt;const before={...e},pied=e.mode==='pied';hote.porte.step(dt,e,pied?e.pied:null);if(hangarReady()){hote.sortir();return false;}
-   if(c.interact)action('interact');if(c.companion)action(partner);if(c.next)action('vue');
-   const g=[...gps].find(q=>q?.connected);inp=readInput(c,g,dt);
-   controller.avancer(dt,inp);if(e.mode==='pied'&&e.phase==='sol'&&motorCount(e)>0)resetMotorPanel(e);e.proche=e.mode!=='pied'||controller.proche();if(hote.limiter(before,e,terrain))dire('Trop haut pour la porte · descends sous le linteau.');feel?.before(e,dt);craft.poser(e,dt,inp,view);placerCamera();feel?.after(e,view,camera,dt);flushMotorAudio();hud.maj(e,view,hote.abrite(e.mode==='pied'?e.pied:e)?'Hangar AEGIS':lieuMassif(e.mode==='pied'?e.pied.x:e.x,e.mode==='pied'?e.pied.z:e.z)||'Vallée AEGIS · vol libre');
+   temps+=dt;const before={...e};hote.porte.step(dt,e,e.mode==='pied'?e.pied:null);if(hangarReady()){hote.sortir();return false;}
+   if(e.mode==='pied'){   // le jeu habituel : HUD, course, saut, couvert, armes (sortie-pied.js)
+    if(!pied.actif)descendre();
+    const pres=controller.proche(),q=e.pied,veut=pied.image(dt,c,{contexte:pres&&!e.assistance&&q.grounded!==false?'Monter à bord':'',lieuNom:hote.abrite(q)?'HANGAR AEGIS':(lieuMassif(q.x,q.z)||'VALLÉE AEGIS').toUpperCase(),guide});
+    if(e.mode==='pied'&&!e.assistance){const s=pied.etat();Object.assign(q,{x:s.x,z:s.z,y:s.y,yaw:s.yaw,vx:s.vx,vz:s.vz,grounded:s.grounded,crouched:s.crouched});if(veut&&!pied.game.player.mantle)controller.action();}
+    if(e.mode!=='pied')monter();inp={};
+   }else{
+    if(c.interact)action('interact');if(c.companion)action(partner);if(c.next)action('vue');
+    const g=[...gps].find(q=>q?.connected);inp=readInput(c,g,dt);controller.avancer(dt,inp);if(e.mode==='pied')descendre();
+   }
+   if(e.mode==='pied'&&e.phase==='sol'&&motorCount(e)>0)resetMotorPanel(e);e.proche=e.mode!=='pied'||controller.proche();if(hote.limiter(before,e,terrain))dire('Trop haut pour la porte · descends sous le linteau.');feel?.before(e,dt);craft.poser(e,dt,inp,view);if(!pied.actif)placerCamera();feel?.after(e,view,pied.actif?pied.camera:camera,dt);flushMotorAudio();if(!pied.actif)hud.maj(e,view,hote.abrite(e.mode==='pied'?e.pied:e)?'Hangar AEGIS':lieuMassif(e.mode==='pied'?e.pied.x:e.x,e.mode==='pied'?e.pied.z:e.z)||'Vallée AEGIS · vol libre');
    if(massif()&&e.mode==='pilote'&&!dansCarte(e.x,e.z,MARGE+6)&&temps>noticeAge)dire('Limite du massif · fais demi-tour.');
    if(e.message&&e.message!==lastNotice)dire(e.message);if(temps>noticeAge)$('shaheen-dit').hidden=true;return true;
   },

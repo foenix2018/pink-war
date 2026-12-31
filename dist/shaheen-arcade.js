@@ -150,6 +150,7 @@ export function creerShaheenArcade(terrain,start=SHAHEEN_START){
   if(guider(dt,input))return e;
   const x=clamp(input.x||0,-1,1),z=clamp(input.z||0,-1,1),turn=clamp(input.turn||0,-1,1),climb=clamp(input.climb||0,-1,1);
   if(e.mode==='pied'){
+   if(input.externe)return e;                                                      // la marche est celle du jeu (sortie-pied.js)
    const p=e.pied;p.yaw+=Number.isFinite(input.lookYaw)?input.lookYaw:turn*dt*1.6;
    stepShaheenWalk(p,dt,{...input,x,z},terrain,q=>librePieton(e,q,terrain));
   }else if(e.mode==='soute'){

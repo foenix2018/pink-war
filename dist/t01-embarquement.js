@@ -29,7 +29,7 @@ export function choisirApproche(veh,p,poste,terrain,{distance=7.8}={}){
  }return null;
 }
 // Trajectoire locale réelle : de la position de travail au seuil/plateau, puis au sol. La courbe inversée sert à monter.
-export function trajetAcces(seat,foot,edge){const sortie={...foot},m=edge==='rear'?{x:clamp(seat.x,-.4,.4),y:Math.max(seat.y,foot.y+.58),z:2.68}:{x:edge==='left'?-1.08:1.08,y:Math.max(seat.y,foot.y+.52),z:clamp(foot.z,-2.36,2.38)};const points=[{...seat},m,sortie],l=[0];for(let i=1;i<points.length;i++){const a=points[i-1],b=points[i];l.push(l.at(-1)+Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z));}return {points,l,duration:clamp(l.at(-1)/2.0,.8,1.45)};}
+export function trajetAcces(seat,foot,edge){const sortie={...foot},m=edge==='rear'?{x:clamp(seat.x,-.4,.4),y:Math.max(seat.y,foot.y+.58),z:2.68}:{x:edge==='left'?-1.08:1.08,y:Math.max(seat.y,foot.y+.52),z:clamp(foot.z,-2.36,2.38)};const points=[{...seat},m,sortie],l=[0];for(let i=1;i<points.length;i++){const a=points[i-1],b=points[i];l.push(l.at(-1)+Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z));}return {points,l,duration:clamp(l.at(-1)/2.6,.7,1.15)};}
 export function positionAcces(trajet,t,entrer=false){const v=ease(clamp(entrer?1-t:t,0,1))*trajet.l.at(-1),i=v<=trajet.l[1]?0:1,a=trajet.points[i],b=trajet.points[i+1],f=clamp((v-trajet.l[i])/(trajet.l[i+1]-trajet.l[i]||1),0,1);return {x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f+.045*Math.sin(f*Math.PI),z:a.z+(b.z-a.z)*f};}
 // Déplacement piéton local au véhicule, sol et collisions exacts. Intégration par petits pas, pas de traversée ni saut dans le vide.
 export function creerPieton(terrain,veh){

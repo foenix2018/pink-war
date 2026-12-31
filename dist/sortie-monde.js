@@ -1,14 +1,17 @@
 // Sortie libre en véhicule depuis la zone B : le vrai hangar du refuge et la vallée dans une seule scène, dessinée par le moteur de la planque.
 // Rien n'est rechargé : la vallée et les engins se préparent pendant que l'on marche dans le hangar, puis la boucle du refuge passe la main.
 import {createM18Rendu} from './m18-rendu.js?v=montagne-2';
+import {createLightBudget} from './light-budget.js';
 import {readBlenderAsset} from './goeland.js?v=1';
 import {chargerEntree} from './hangar-drive-world.js?v=grand-hall-1';
 import {chargerMontagne} from './montagne-terrain.js?v=2';
 import {creerDecorMontagne,matifier} from './montagne-decor.js?v=2';
 import {rdPoint,RD_ORIGIN} from './aegis-rd-layout.js?v=rd6-grand-hall';
-import {creerPorte,creerTerrainSortie,limiterShaheen,dansHangar,rentreAuRefuge,gare,versHangar,versVallee,DECALAGE,PORTE,PLACE} from './sortie-terrain.js?v=montagne-1';
+import {creerPorte,creerTerrainSortie,limiterShaheen,dansHangar,rentreAuRefuge,gare,versHangar,versVallee,DECALAGE,PORTE,PLACE} from './sortie-terrain.js?v=hud-compact-1-pied-1';
 const SOLEIL=[-.43,.23,.88].map(v=>v/Math.hypot(.43,.23,.88));
 const RELIEF=new URL('./assets/vallee/vallee-coeur.glb.gz?v=1',import.meta.url);
+// Le code des engins et de la marche se télécharge pendant que le décor se charge.
+const JEUX={t01:()=>import('./t01-essai-play.js?v=hud-compact-1-pied-1'),shaheen:()=>import('./shaheen-essai-play.js?v=hud-compact-1-pied-1'),pied:()=>import('./sortie-pied.js?v=1')};
 const image=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
 /** Repère du refuge vers celui de la sortie : même hangar, posé derrière la porte creusée dans la falaise. */
 export function repereRefuge(T){
@@ -32,7 +35,9 @@ export function creerSortie(T,o){
  const interface_=document.createElement('div');interface_.className='sortie-ui';interface_.id='sortie-ui';interface_.innerHTML='<div id="t01-dit" class="t01-verre" role="status" hidden></div><div id="shaheen-dit" class="t01-verre" role="status" hidden></div>';
  const voile=document.createElement('div');voile.className='sortie-voile';voile.setAttribute('aria-hidden','true');
  const neant=document.createElement('div'),element=id=>id==='t01-dit'||id==='shaheen-dit'?interface_.querySelector('#'+id):neant;
- for(const f of ['t01-essai.css?v=6-hud-compact-icones-1','shaheen-essai.css?v=6-moteurs-icones-1'])if(!document.querySelector('link[href*="'+f.split('?')[0]+'"]')){const l=document.createElement('link');l.rel='stylesheet';l.href=new URL('./'+f,import.meta.url).href;document.head.append(l);}
+ for(const f of ['t01-essai.css?v=6-hud-compact-pied-1','shaheen-essai.css?v=6-moteurs-icones-1'])if(!document.querySelector('link[href*="'+f.split('?')[0]+'"]')){const l=document.createElement('link');l.rel='stylesheet';l.href=new URL('./'+f,import.meta.url).href;document.head.append(l);}
+ // Nombre de lampes constant : une lampe qui apparaît (arme, soute, éclair) ferait recompiler toutes les matières.
+ const lampes=createLightBudget(T,scene,{point:o.compact?8:10,spot:1,ignorer:[vallee]});let pied=null;
  const jeux={},attentes={};let rendu=null,decor=null,montagne=null,relief=null,entree=null,prepare=null,actif=null,adopte=null,ombres=null,t=0,echec=null;
  // ---- décor
  async function charger(){
@@ -59,41 +64,55 @@ export function creerSortie(T,o){
  function ombrer(oui){const s=renderer.shadowMap;if(!s)return;if(oui){if(ombres)return;ombres={enabled:s.enabled,autoUpdate:s.autoUpdate,type:s.type};s.enabled=true;s.autoUpdate=true;}else if(ombres){Object.assign(s,ombres);s.needsUpdate=true;ombres=null;}}
  // ---- véhicules
  async function monter(genre){
+  await chargerMontagne();
   const groupe=new T.Group();groupe.name='Sortie · '+genre;let altitude=()=>0;const porte=creerPorte(genre),terrain=creerTerrainSortie(genre,porte,()=>altitude());let ui=[];
   const hote={params:new URLSearchParams(o.params()),renderer,canvas:o.canvas,profile:o.profil(),compact:o.compact,mobile:o.mobile,groupe,terrain,porte,element,souffle:image,
    abrite:q=>dansHangar(q.x,q.z,q.elevation??q.y??0),rentrer:(p,e)=>rentreAuRefuge(genre,p,e,porte),sortir:()=>sortir(),altitude:f=>{altitude=f;},limiter:limiterShaheen,
    adopterInterface(racine,pause,...autres){ui=[racine,pause.actions,pause.dialog,...autres].filter(Boolean);for(const n of ui){n.classList.add('sortie-ui');n.remove();}}};
   const corps=document.body,avant=corps.className,hero=corps.dataset.pwHero,depart=actif;
-  const jeu=genre==='t01'?await (await import('./t01-essai-play.js?v=icones-1-hud-compact-1')).monterJeuT01(hote):await (await import('./shaheen-essai-play.js?v=icones-1-allumage-1-moteurs-1-hud-compact-1-marche')).monterJeuShaheen(hote);
+  // À pied, le jeu habituel : un seul moteur et un seul HUD pour les deux engins.
+  if(!pied){const {creerPiedSortie}=await JEUX.pied();let reglages={};try{reglages=JSON.parse(localStorage.getItem('rosee-settings')||'{}')||{};}catch{}
+   pied=creerPiedSortie(T,{hero:hote.params.get('character')==='lylu'?'lylu':'ghju',renderer,canvas:o.canvas,scene,compact:o.compact,reglages,audio:()=>o.audio?.()});}
+  hote.pied=pied;const suit=hote.params.get('suit');await pied.preparer(/^[1-7]$/.test(suit||'')?Number(suit):'civil').catch(e=>console.warn('Sortie / armes',e));
+  const jeu=genre==='t01'?await (await JEUX.t01()).monterJeuT01(hote):await (await JEUX.shaheen()).monterJeuShaheen(hote);
   // Le montage habille la page pour son propre écran. On rend ce qui était là, ou l'habillage de l'engin parti entre-temps.
   if(actif)habillerPage(actif);else if(!depart){corps.className=avant;if(hero===undefined)delete corps.dataset.pwHero;else corps.dataset.pwHero=hero;}
   return {genre,jeu,groupe,porte,hote,ui:()=>ui,chaud:false,reflets:jeu.materiaux().map(m=>[m,m.envMapIntensity])};
  }
+ const envoyes=new WeakSet();let presse=false;const mesures={};
+ function poidsEnvoi(m){
+  let n=0;const g=m.geometry;if(g&&!envoyes.has(g)){envoyes.add(g);for(const a of [...Object.values(g.attributes),g.index])n+=a?.array?.byteLength||a?.data?.array?.byteLength||0;}
+  for(const x of [m.material].flat())if(x&&!envoyes.has(x)){envoyes.add(x);for(const t of Object.values(x))if(t?.isTexture&&!envoyes.has(t)){envoyes.add(t);const im=t.image||{};n+=t.isCompressedTexture?(t.mipmaps||[]).reduce((s,q)=>s+(q.data?.byteLength||0),0):(im.width||0)*(im.height||0)*5.3;}}
+  return n;
+ }
  /** Compile et envoie à la carte graphique par petits lots, entre deux images du refuge. */
  async function chauffer(j){
   if(!renderer.isWebGLRenderer||o.sansChauffe)return;const cam=j.jeu.camera(),coin=new T.Vector4(),vue=new T.Vector4();
-  const cadre=f=>{const coupe=renderer.getScissorTest();renderer.getViewport(vue);renderer.getScissor(coin);renderer.setScissorTest(true);renderer.setScissor(0,0,2,2);renderer.setViewport(0,0,2,2);scene.add(j.groupe);adopter(j.genre);ombrer(true);j.jeu.montrerTout(true);try{f();}finally{j.jeu.montrerTout(false);ombrer(false);rendre();j.groupe.removeFromParent();renderer.setViewport(vue);renderer.setScissor(coin);renderer.setScissorTest(coupe);}};
+  const cadre=f=>{const coupe=renderer.getScissorTest();renderer.getViewport(vue);renderer.getScissor(coin);renderer.setScissorTest(true);renderer.setScissor(0,0,2,2);renderer.setViewport(0,0,2,2);scene.add(j.groupe);adopter(j.genre);ombrer(true);j.jeu.montrerTout(true);pied.montrerTout(true);lampes.tenir();try{f();}finally{j.jeu.montrerTout(false);pied.montrerTout(false);ombrer(false);rendre();j.groupe.removeFromParent();renderer.setViewport(vue);renderer.setScissor(coin);renderer.setScissorTest(coupe);}};
   suivreSoleil(PLACE[j.genre]);{const v=cam.clone();v.position.set(0,6,70);v.lookAt(0,8,-20);v.updateMatrixWorld(true);montagne.suivre(v,0,true);}let fini=null;
-  cadre(()=>{scene.updateMatrixWorld(true);if(renderer.compileAsync)fini=Promise.race([renderer.compileAsync(scene,cam).catch(()=>{}),new Promise(r=>setTimeout(r,9000))]);});await fini;await image();
+  cadre(()=>{scene.updateMatrixWorld(true);if(renderer.compileAsync)fini=Promise.race([renderer.compileAsync(scene,cam).catch(()=>{}),new Promise(r=>setTimeout(r,9000))]);});const debut=performance.now();await fini;await image();chauffer.compile=Math.round(performance.now()-debut);chauffer.lots=0;
   const mailles=[];for(const g of decor&&!chauffer.decor?[vallee,j.groupe]:[j.groupe])g.traverse(m=>{if(m.isMesh)mailles.push(m);});
-  const taille=o.compact?5:12;for(let i=0;i<mailles.length;i+=taille){if(actif)return;const lot=new Set(mailles.slice(i,i+taille)),etat=mailles.map(m=>[m,m.layers.mask,m.frustumCulled]);
+  // Un lot = un poids d'envoi à la carte graphique : ce qui partage une matière ou une forme déjà envoyée ne coûte plus rien.
+  for(let i=0;i<mailles.length;){if(actif)return;chauffer.lots++;const lot=new Set(),plein=(o.compact?9e6:26e6)*(presse?5:1),tas=o.compact?90:160;let poids=0;
+   while(i<mailles.length&&lot.size<tas&&(!lot.size||poids<plein)){poids+=poidsEnvoi(mailles[i]);lot.add(mailles[i++]);}
+   const etat=mailles.map(m=>[m,m.layers.mask,m.frustumCulled]);
    cadre(()=>{for(const m of mailles){if(lot.has(m))m.frustumCulled=false;else m.layers.mask=0;}refuge.visible=false;soleil.castShadow=false;try{renderer.render(scene,cam);}finally{refuge.visible=true;soleil.castShadow=true;for(const [m,l,f]of etat){m.layers.mask=l;m.frustumCulled=f;}}});await image();}
   chauffer.decor=true;j.chaud=true;
  }
- function preparer(genre){return attentes[genre]??=(async()=>{await decorPret();const j=await monter(genre);await chauffer(j);jeux[genre]=j;return j;})().catch(e=>{echec=e;delete attentes[genre];console.warn('Sortie du hangar / préparation '+genre,e);return null;});}
+ function preparer(genre){return attentes[genre]??=(async()=>{const d=[performance.now()],top=()=>d.push(performance.now());const avance=o.compact?null:monter(genre);avance?.catch(()=>{});await decorPret();top();const j=await(avance||monter(genre));top();await chauffer(j);top();mesures[genre]=[...d.slice(1).map((v,i)=>Math.round(v-d[i])),chauffer.compile,chauffer.lots];jeux[genre]=j;return j;})().catch(e=>{echec=e;delete attentes[genre];console.warn('Sortie du hangar / préparation '+genre,e);return null;});}
  function suivreSoleil(p){soleil.target.position.set(Math.round(p.x*2)/2,p.y||0,Math.round(p.z*2)/2);soleil.position.set(...SOLEIL).multiplyScalar(46).add(soleil.target.position);soleil.target.updateMatrixWorld();}
  // ---- entrée, image, retour
  function habillerPage(j){document.body.classList.add('sortie','pw-immersion-hud','t01');document.body.classList.toggle('shaheen',j.genre==='shaheen');document.body.dataset.pwHero=j.hote.params.get('character');}
  /** Prend la main tout de suite si l'engin est prêt. `joueur` est dans le repère de la sortie. */
- function entrer(genre,{joueur,spheres,tenue,poste='pilote'}){
+ function entrer(genre,{joueur,spheres,tenue,poste='pilote',equipement={}}){
   const j=jeux[genre];if(!j||actif)return false;
   const vantail=rdArt.root.getObjectByName('RD_Hangar_Outer');if(!vantail)return false;if(!j.attache){j.attache=true;j.porte.attacher(vantail);}
   actif=j;adopter(genre);ombrer(true);scene.add(j.groupe);j.porte.remettre();document.body.append(interface_,...j.ui());habillerPage(j);
-  void j.jeu.habiller(tenue);j.jeu.entrer({joueur,spheres,poste});return true;
+  void j.jeu.habiller(tenue);void pied.preparer(tenue).catch(e=>console.warn('Sortie / armes',e));j.jeu.entrer({joueur,spheres,poste,equipement:{...equipement,tenue}});return true;
  }
  function sortir(){
   if(!actif)return;const j=actif,p=j.jeu.sujet(),e=j.jeu.etat(),fondu=!dansHangar(p.x,p.z,p.y)||dansHangar(e.x,e.z,e.y||0)&&!gare(j.genre,{...e,phase:e.phase||'sol'});
-  const fin=()=>{const r=j.jeu.sortir();actif=null;j.porte.remettre();j.groupe.removeFromParent();rendre();ombrer(false);for(const n of [interface_,...j.ui()])n.remove();document.body.classList.remove('sortie','pw-immersion-hud','t01','shaheen');
+  const fin=()=>{const r=j.jeu.sortir();actif=null;j.porte.remettre();j.groupe.removeFromParent();rendre();ombrer(false);for(const n of [interface_,...j.ui()])n.remove();document.body.classList.remove('sortie','pw-immersion-hud','pw-unified-hud','a-pied','t01','shaheen');
    o.apresRetour({genre:j.genre,spheres:r.spheres,joueur:r.aPied&&dansHangar(r.joueur.x,r.joueur.z)?joueurVersRefuge(r.joueur):null,range:!gare(j.genre,{...j.jeu.etat(),phase:j.jeu.etat().phase||'sol'})});};
   if(!fondu||sortir.voile)return fin();
   sortir.voile=true;document.body.append(voile);voile.offsetWidth;voile.classList.add('noir');setTimeout(()=>{fin();requestAnimationFrame(()=>requestAnimationFrame(()=>voile.classList.remove('noir')));setTimeout(()=>{voile.remove();sortir.voile=false;},420);},260);
@@ -112,12 +131,16 @@ export function creerSortie(T,o){
   // Vue de la vallée, porte close : le refuge est masqué, mais son vantail reste dans la baie.
   if(!refuge.visible&&!volet){const v=rdArt.root.getObjectByName('RD_Hangar_Outer');v.updateWorldMatrix(true,true);volet=v.clone(true);volet.matrixAutoUpdate=false;volet.matrix.copy(v.matrixWorld);volet.visible=true;scene.add(volet);}
   if(volet)volet.visible=!refuge.visible;
-  renderer.render(scene,c);
+  lampes.tenir();renderer.render(scene,c);
  }
  return {
   preparer,entrer,sortir,scene,PLACE,
+  /** Le décor seul, dès l'entrée dans la zone B. */
+  approcher:()=>{for(const f of Object.values(JEUX))void f().catch(()=>{});return decorPret().catch(()=>null);},
+  /** On attend devant l'engin : la préparation passe avant la fluidité du refuge. */
+  presser(oui){presse=!!oui;},
   pret:genre=>!!jeux[genre],erreur:()=>echec,get actif(){return actif?.genre||null;},
   image(dt){if(!actif)return;t+=dt;const j=actif;if(j.jeu.image(dt)&&actif===j)dessiner(j,dt);},
-  etat:()=>({actif:actif?.genre||null,prets:Object.keys(jeux),decor:!!decor,...(actif?{jeu:actif.jeu.etat(),porte:actif.porte.snapshot()}:{})}),jeu:()=>actif?.jeu,
+  etat:()=>({actif:actif?.genre||null,prets:Object.keys(jeux),decor:!!decor,mesures,...(actif?{jeu:actif.jeu.etat(),porte:actif.porte.snapshot()}:{})}),jeu:()=>actif?.jeu,pied:()=>pied,
  };
 }

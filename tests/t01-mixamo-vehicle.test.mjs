@@ -27,7 +27,7 @@ test('cinq sources Adobe originales, trois squelettes natifs, neuf variantes de 
   const {m,b}=fixture(target);assert.equal(m.ready.length,9, name);
   assert(m.sampleDriving(0));const a=b.map(b=>b.quaternion.toArray());assert(m.sampleDriving(1.7));const d=b.map(b=>b.quaternion.toArray());assert.notDeepEqual(a,d);
   for(const poste of ['pilote','tireur'])for(const entre of [true,false]){
-   assert(m.accessDuration(poste,entre)>=1.7);assert(m.sample({poste,entre,progress:.4,edge:'left'}));
+   assert(m.accessDuration(poste,entre)>=1.1);assert(m.sample({poste,entre,progress:.4,edge:'left'}));
    const left=b.map(b=>b.quaternion.toArray());assert(m.sample({poste,entre,progress:.4,edge:'right'}));
    const right=b.map(b=>b.quaternion.toArray());assert.notDeepEqual(left,right);
    assert(m.sample({poste,entre,progress:1,edge:'rear'}));

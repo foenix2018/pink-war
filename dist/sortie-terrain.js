@@ -2,8 +2,8 @@
 // La porte extérieure est creusée dans la falaise (tools/blender/porte-hangar) : on la franchit en roulant ou en volant, sans changer de scène.
 import {RD_HANGAR,RD_HALL} from './aegis-rd-layout.js?v=rd6-grand-hall';
 import {createHangarTerrain,measureAt,PARK} from './hangar-drive-physics.js?v=grand-hall-1';
-import * as V from './t01-vallee-terrain.js?v=montagne-1';
-import {valleySurface} from './shaheen-arcade.js?v=montagne-1';
+import * as V from './t01-vallee-terrain.js?v=hud-compact-1-pied-1';
+import {valleySurface} from './shaheen-arcade.js?v=hud-compact-1-pied-1';
 import {massif} from './montagne-terrain.js?v=2';
 const borne=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const PORTE=Object.freeze({x:17.2,z:-1,largeur:RD_HANGAR.width,hauteur:RD_HANGAR.height,profondeur:RD_HANGAR.depth,course:RD_HANGAR.travel});

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
-import * as T from '../dist/t01-vallee-terrain.js?v=montagne-1';
+import * as T from '../dist/t01-vallee-terrain.js?v=hud-compact-1-pied-1';
 import {CIBLES,PLOTS,impact} from '../dist/t01-vallee-plan.js?v=bord-1';
 import {praticable as ancien} from '../dist/vallee-solides.js';
 import {creerConduite,braquageMax} from '../dist/t01-conduite.js';

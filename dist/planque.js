@@ -1459,26 +1459,28 @@ function enterRange(){
 let sortie=null,sortieEnCours=null,sortieImpossible=false,sortieVoulue=null;
 const sortieLibre=()=>!sortieImpossible&&!safeRefuge&&!vr?.active&&!!renderer?.isWebGLRenderer&&!!rdArt?.sas;
 function ouvrirSortie(){
- return sortieEnCours??=Promise.all([import('./sortie-monde.js?v=icones-1-allumage-1-moteurs-1-hud-compact-1'),import('./sortie-terrain.js?v=montagne-1')]).then(([m,regle])=>{ouvrirSortie.regle=regle;
+ return sortieEnCours??=Promise.all([import('./sortie-monde.js?v=hud-compact-1-pied-1'),import('./sortie-terrain.js?v=hud-compact-1-pied-1')]).then(([m,regle])=>{ouvrirSortie.regle=regle;
   const profil=()=>({...graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu},savedQuality,true),preferWebGL:true}),g=profil();
   sortie=m.creerSortie(T,{renderer,canvas,rdArt,profil,sansChauffe:params.has('debug')&&params.has('sanschauffe'),mobile:!!(g.phone||g.tablet),compact:!!(g.phone||g.tablet)||['low','performance'].includes(g.artQuality)||g.economy===true,
    params:()=>({character:characterId,suit:civilMode?'civil':String(armorLevel),quality:savedQuality||'auto'}),environnement:()=>scene.environment,intensite:()=>scene.environmentIntensity??1,
-   suivre:p=>{rdArt.update(p,false,clock);rdArt.research.update(p,profile,(cycleOn()?nextCycleTarget()?.level:null)||nextHideoutChapter(profile),characterId);},apresRetour:retourSortie});
+   suivre:p=>{rdArt.update(p,false,clock);rdArt.research.update(p,profile,(cycleOn()?nextCycleTarget()?.level:null)||nextHideoutChapter(profile),characterId);},audio:()=>refugeAudio?refugeContext:null,apresRetour:retourSortie});
   sortie.versSortie=(p,yaw)=>m.joueurVersSortie(p,yaw,rdLocal);if(params.has('debug'))window.__PINK_SORTIE=sortie;return sortie;
  }).catch(error=>{console.warn('Sortie du hangar / monde commun indisponible',error);sortieImpossible=true;return null;});
 }
 /** Dans la zone B, l'engin le plus proche est préparé d'abord. Sur téléphone, seulement celui dont on s'approche. */
 function preparerSortie(){
  if(!firstFrameDone||paused||opened||leaving||!sortieLibre()||Math.abs((game.player.elevation||0)-RD_ORIGIN.y)>1.5)return;
- const l=rdLocal(game.player.x,game.player.z);if(l.z<(mobileRefuge?33:18)||l.z>82||Math.abs(l.x)>25)return;
+ const l=rdLocal(game.player.x,game.player.z);if(l.z<(mobileRefuge?22:10)||l.z>82||Math.abs(l.x)>25)return;
+ sortie?.presser(!!sortieVoulue||!!sortirAPied.dit);
+ if(mobileRefuge&&!preparerSortie.decor){preparerSortie.decor=true;void ouvrirSortie().then(s=>s?.approcher());}
  const ordre=[...HANGAR_ACCESS.filter(s=>s.hangarVehicle==='t01'?rdArt.t01:rdArt.goeland).map(s=>[s.hangarVehicle,s]),...(rdArt.t01?[['t01',HANGAR_FOOT]]:[])].map(([k,s])=>[k,Math.hypot(game.player.x-s.x,game.player.z-s.z)]).sort((a,b)=>a[1]-b[1]);
- if(preparerSortie.occupe||!ordre.length)return;const suivant=ordre.find(([k,d])=>!sortie?.pret(k)&&(!mobileRefuge||d<13))?.[0];if(!suivant)return;
+ if(preparerSortie.occupe||!ordre.length)return;const suivant=ordre.find(([k,d])=>!sortie?.pret(k)&&(!mobileRefuge||d<17))?.[0];if(!suivant)return;
  preparerSortie.occupe=true;void ouvrirSortie().then(s=>s?.preparer(suivant)).then(j=>{if(!j)sortieImpossible=true;}).finally(()=>{preparerSortie.occupe=false;if(sortieVoulue?.kind===suivant)enterHangar(suivant,sortieVoulue.poste,sortieVoulue.dePupitre);else if(sortieVoulue)preparerSortie();});
 }
 function lancerSortie(kind,poste='pilote'){
  const spheres=kind==='t01'?rdArt.t01.snapshot():hangarSpheres(sessionStorage,characterId,kind),joueur=sortie.versSortie(game.player,cameraYaw);
  if(opened)closePanel();saveCurrent();clearMotion();refugeVoice?.stop();heroAudio.stop();$('notice').hidden=true;
- leaving=true;paused=true;if(!sortie.entrer(kind,{joueur,spheres,poste,tenue:civilMode?'civil':armorLevel})){leaving=paused=false;return false;}
+ leaving=true;paused=true;if(!sortie.entrer(kind,{joueur,spheres,poste,tenue:civilMode?'civil':armorLevel,equipement:{sante:game.player.hp,bouclier:game.player.shield,niveau:Math.max(1,nextHideoutChapter(profile)||1),armes:[...game.hideoutLoadout],arme:game.weaponIndex}})){leaving=paused=false;return false;}
  refugeFlares?.hide();return true;
 }
 function retourSortie({genre,spheres,joueur,range}){
