@@ -2,7 +2,7 @@
 // Rien n'est rechargé : la vallée et les engins se préparent pendant que l'on marche dans le hangar, puis la boucle du refuge passe la main.
 import {createM18Rendu} from './m18-rendu.js?v=montagne-2';
 import {createLightBudget} from './light-budget.js';
-import {libererGPU,mettreAuRepos} from './sortie-memoire.js?v=2';
+import {libererGPU,mettreAuRepos} from './sortie-memoire.js?v=3';
 import {readBlenderAsset} from './goeland.js?v=1';
 import {chargerEntree} from './hangar-drive-world.js?v=grand-hall-1';
 import {chargerMontagne} from './montagne-terrain.js?v=2';

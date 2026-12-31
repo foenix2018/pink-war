@@ -37,3 +37,23 @@ test('en vol, le refuge est mis au repos : programmes gardés, textures rendues 
  const m=lire('sortie-monde.js'),p=lire('planque.js');
  assert.match(m,/if\(!o\.mobile\)return/,'ordinateur inchangé');assert.match(m,/reposer\(p,dt\)/);assert.match(p,/reposer:reposerRefuge/);assert.match(p,/if\(reposerRefuge\.retour\)reprendreTextures\(\)/);
 });
+test('embarquement : le refuge rend sa mémoire avant que la vallée et l’engin ne se chargent, et la reprend vers le sas',()=>{
+ const p=lire('planque.js'),corps=p.slice(p.indexOf('function preparerSortie(){'),p.indexOf('function quitterZoneB('));
+ assert.ok(corps.indexOf('mettreAuRepos(')>0&&corps.indexOf('mettreAuRepos(')<corps.indexOf('ouvrirSortie()'),'le repos vient avant le chargement');
+ assert.match(p,/function refugeRevient\(\)\{return !!refugeAuRepos&&\(!refugeCache\|\|/);
+ // Deux repos de suite (hangar puis sortie) : ce que le premier devait renvoyer n’est pas oublié.
+ const t=()=>new T.DataTexture(new Uint8Array(4),1,1),a=t(),b=t(),la=new Set([a,b]),objet=x=>{x.addEventListener('dispose',()=>la.delete(x));return new T.Mesh(new T.BoxGeometry(),new T.MeshStandardMaterial({map:x}));};
+ const venues=[],renderer={properties:{get:x=>({__webglTexture:la.has(x)&&{}})},initTexture:x=>venues.push(x)},A=objet(a),B=objet(b);
+ const un=mettreAuRepos([A,null],renderer),deux=mettreAuRepos([A,B],renderer,un);deux.reprendre(renderer,9);
+ assert.equal(venues.length,2);assert.ok(venues.includes(a)&&venues.includes(b));
+});
+test('un décor chargé ne garde qu’un exemplaire de ses formes ; le vent n’est décodé qu’une fois',async()=>{
+ const m=lire('m18-rendu.js'),zone=m.slice(m.indexOf(' async function zone('));
+ assert.doesNotMatch(zone,/onUpload\(function/,'une fonction créée dans `zone` retient toute la zone décodée');
+ assert.match(m,/for\(const g of fondus\)\{delete g\.arrays;delete g\.morceaux;\}/);
+ const {createNatureAudio,NATURE_FILES,sonPartage}=await import('../dist/nature-audio.js'),{createRecordedZoneAudio}=await import('../dist/recorded-zone-audio.js');
+ let decodes=0;const noeud=()=>({gain:{value:0,setTargetAtTime(){}},connect(){},disconnect(){}}),tampon=n=>({duration:30,sampleRate:100,length:n,numberOfChannels:1,getChannelData:()=>new Float32Array(n)});
+ const ctx={state:'running',currentTime:0,destination:{},createGain:noeud,createBuffer:(c,n)=>tampon(n),decodeAudioData:async()=>{decodes++;return tampon(3000);}},fetchFile=async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(8)});
+ await createNatureAudio(ctx,{fetchFile}).ready;const z=createRecordedZoneAudio(ctx,{mix:()=>({sources:[]}),sourceCount:0,files:{wind:NATURE_FILES.wind},fetchFile});await z.ready;
+ assert.equal(decodes,1);assert.equal(z.stats().files,1);assert.equal(sonPartage(ctx,'./autre.ogg',fetchFile),null);
+});

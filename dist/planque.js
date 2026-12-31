@@ -44,7 +44,7 @@ import {createRefugeHeroTextureLoader} from './refuge-hero-textures.js?v=compact
 import {createSoftShadowCoverage} from './soft-shadow-coverage.js';
 import {shadowsEnabled,watchShadowMode,shadowAppearance,SHADOW_MODE_ORDER,getShadowMode,setShadowMode} from './shadow-options.js';
 import {refugeStartupPolicy,canLoadRefugeExterior,refugeRecoveryURL,beginRefugeMobileBoot,noterCoupure,lireReprise} from './refuge-startup.js?v=visible-first-25-reprise-1';
-import {mettreAuRepos} from './sortie-memoire.js?v=2';
+import {mettreAuRepos} from './sortie-memoire.js?v=3';
 import {readMissionQuality} from './mission-quality.js';
 import {FORUM_WELCOME,FORUM_DESTINATIONS} from './aegis-forum-welcome.js?v=rd2';
 import {canteenMenu,CANTEEN_SERVICE_ID} from './aegis-canteen-service.js';
@@ -1461,7 +1461,7 @@ function enterRange(){
 let sortie=null,sortieEnCours=null,sortieImpossible=false,sortieVoulue=null;
 const sortieLibre=()=>!sortieImpossible&&!safeRefuge&&!vr?.active&&!!renderer?.isWebGLRenderer&&!!rdArt?.sas;
 function ouvrirSortie(){
- return sortieEnCours??=Promise.all([import('./sortie-monde.js?v=hud-compact-1-pied-1-memoire-2'),import('./sortie-terrain.js?v=hud-compact-1-pied-1')]).then(([m,regle])=>{ouvrirSortie.regle=regle;
+ return sortieEnCours??=Promise.all([import('./sortie-monde.js?v=hud-compact-1-pied-1-memoire-3'),import('./sortie-terrain.js?v=hud-compact-1-pied-1')]).then(([m,regle])=>{ouvrirSortie.regle=regle;
   const profil=()=>({...graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu},savedQuality,true),preferWebGL:true}),g=profil();
   sortie=m.creerSortie(T,{renderer,canvas,rdArt,profil,sansChauffe:params.has('debug')&&params.has('sanschauffe'),mobile:!!(g.phone||g.tablet),compact:!!(g.phone||g.tablet)||['low','performance'].includes(g.artQuality)||g.economy===true,
    params:()=>({character:characterId,suit:civilMode?'civil':String(armorLevel),quality:savedQuality||'auto'}),environnement:()=>scene.environment,intensite:()=>scene.environmentIntensity??1,
@@ -1476,6 +1476,7 @@ function preparerSortie(){
  const l=rdLocal(game.player.x,game.player.z);if(l.z<(mobileRefuge?22:10)||l.z>82||Math.abs(l.x)>25){quitterZoneB(l.z<14||l.z>90||Math.abs(l.x)>32);return;}
  quitterZoneB.depuis=0;
  sortie?.presser(!!sortieVoulue||!!sortirAPied.dit);
+ if(mobileRefuge&&refugeCache&&rdMainOcclusion&&(!refugeAuRepos||reposerRefuge.retour)){reposerRefuge.retour=false;refugeAuRepos=mettreAuRepos([decor?.root,...rdMainOcclusion.noeuds],renderer,refugeAuRepos);}
  if(mobileRefuge&&!preparerSortie.decor){preparerSortie.decor=true;void ouvrirSortie().then(s=>s?.approcher());}
  const ordre=[...HANGAR_ACCESS.filter(s=>s.hangarVehicle==='t01'?rdArt.t01:rdArt.goeland).map(s=>[s.hangarVehicle,s]),...(rdArt.t01?[['t01',HANGAR_FOOT]]:[])].map(([k,s])=>[k,Math.hypot(game.player.x-s.x,game.player.z-s.z)]).sort((a,b)=>a[1]-b[1]);
  if(preparerSortie.occupe||!ordre.length)return;const suivant=ordre.find(([k,d],i)=>!sortie?.pret(k)&&(!mobileRefuge||d<17&&(i===0&&!(ordre.find(([q])=>q!==k&&sortie?.pret(q))?.[1]<d+4)||sortieVoulue?.kind===k||k==='t01'&&sortirAPied.dit)))?.[0];if(!suivant)return;
@@ -1486,9 +1487,12 @@ function quitterZoneB(loin){
  if(!mobileRefuge||!sortie||!loin||preparerSortie.occupe){quitterZoneB.depuis=0;return;}
  const t=performance.now();quitterZoneB.depuis||=t;if(t-quitterZoneB.depuis>6000){quitterZoneB.depuis=0;sortie.liberer();}
 }
-/** Téléphone, pendant une sortie : le salon et les galeries rendent leurs géométries et leurs textures ; au retour, elles reviennent une par image. */
-let refugeAuRepos=null;
-function reposerRefuge(oui){if(oui)refugeAuRepos=mettreAuRepos(scene,renderer);else reposerRefuge.retour=!!refugeAuRepos;}
+/** Téléphone : dès la zone B, sas fermé, le salon et les galeries (que rien ne montre) rendent leurs géométries et leurs textures AVANT que la vallée
+ *  et l'engin ne se chargent. Sans cela les deux mondes tenaient ensemble en mémoire et iOS fermait la page à l'embarquement.
+ *  Elles reviennent une par image quand on repart vers le sas. */
+let refugeAuRepos=null,refugeCache=false;
+function reposerRefuge(oui){if(oui)refugeAuRepos=mettreAuRepos(scene,renderer,refugeAuRepos);}
+function refugeRevient(){return !!refugeAuRepos&&(!refugeCache||rdLocal(game.player.x,game.player.z).z<18);}
 function reprendreTextures(){if(reposerRefuge.retour&&!refugeAuRepos.reprendre(renderer,1)){refugeAuRepos=null;reposerRefuge.retour=false;}}
 function lancerSortie(kind,poste='pilote'){
  const spheres=kind==='t01'?rdArt.t01.snapshot():hangarSpheres(sessionStorage,characterId,kind),joueur=sortie.versSortie(game.player,cameraYaw);
@@ -2019,7 +2023,7 @@ async function renderRefuge(){
  if(decor){const p=view==='drone'?{x:camera.position.x,y:camera.position.y-1.6,z:camera.position.z}:{x:game.player.x,y:game.player.elevation||0,z:game.player.z},portes=art.doors();decor.suivre({...p,vue:view==='overview'?'plan':view==='drone'?'drone':'sol',camera,rdIsolated,ouverte:id=>(portes.find(d=>d.id===id)?.open||0)>.004});}
  refreshRefugeShadowMaps();refugeLampes?.tenir();
  if(rdIsolated&&!rdMainOcclusion)rdMainOcclusion=createRDMainOcclusion(T,art.root,[rdArt.root,rdArt.research.root,rdArt.cPortal,zoneC?.root,zoneC?.peopleRoot]);
- const restore=rdMainOcclusion?.hide(rdIsolated);
+ refugeCache=rdIsolated&&!zoneC?.isolated(game.player,camera.position,false);const restore=rdMainOcclusion?.hide(rdIsolated);
  try{if(renderer.renderAsync)await renderer.renderAsync(scene,camera);else renderer.render(scene,camera);}finally{restore?.();}
  if(decor&&!safeRefuge&&!refugeFlaresFailed){
   try{
@@ -2057,7 +2061,7 @@ function frame(now){
  if(fractureTV?.active)refugeFlares?.hide();
  if(pending||!game||renderStopped||fractureTV?.active)return;
  if(sortie?.actif){const dt=frameDelta(previous?(now-previous)/1000:.016);previous=now;clock+=dt;try{sortie.image(dt);frame.sortie=0;}catch(error){frame.sortie=(frame.sortie||0)+1;if(frame.sortie===1)console.error('Sortie du hangar / image',error);if(frame.sortie===240){message('La sortie s’est interrompue : retour au refuge.',6);sortie.sortir();}}return;}
- if(reposerRefuge.retour)reprendreTextures();
+ if(!reposerRefuge.retour&&refugeRevient())reposerRefuge.retour=true;if(reposerRefuge.retour)reprendreTextures();
  preparerSortie();
  pending=true;
  (async()=>{

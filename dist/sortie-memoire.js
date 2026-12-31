@@ -14,12 +14,14 @@ export function textureRevient(t){
 export function libererGPU(racine){const vus=inventaire(racine,true);for(const x of vus)x.dispose?.();return vus.size;}
 /**
  * Met un décor au repos le temps d'une sortie : géométries et textures rendues, programmes gardés (aucune recompilation au retour).
+ * @param racine un objet ou une liste d'objets
+ * @param avant repos déjà en cours : ce qu'il devait encore renvoyer est repris
  * @returns {taille, reprendre(renderer,n)} : renvoie n textures par appel, puis le nombre qui reste.
  */
-export function mettreAuRepos(racine,renderer){
- const vus=inventaire(racine,false),la=t=>!renderer?.properties?.get||!!renderer.properties.get(t).__webglTexture,file=[...vus].filter(x=>x.isTexture&&la(x));   // jamais une texture qui n'avait pas encore servi
+export function mettreAuRepos(racine,renderer,avant=null){
+ const vus=new Set([racine].flat().filter(Boolean).flatMap(r=>[...inventaire(r,false)])),la=t=>!renderer?.properties?.get||!!renderer.properties.get(t).__webglTexture,file=[...new Set([...avant?.file||[],...[...vus].filter(x=>x.isTexture&&la(x))])];   // jamais une texture qui n'avait pas encore servi
  for(const x of vus)x.dispose?.();
- return {taille:vus.size,reprendre(renderer,n=1){while(n-->0&&file.length)renderer.initTexture?.(file.pop());return file.length;}};
+ return {taille:vus.size,file,reprendre(renderer,n=1){while(n-->0&&file.length)renderer.initTexture?.(file.pop());return file.length;}};
 }
 function inventaire(racine,matieres){
  const vus=new Set();

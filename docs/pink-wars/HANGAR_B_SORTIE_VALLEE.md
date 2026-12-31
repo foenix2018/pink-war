@@ -65,3 +65,11 @@ Demandes : sortir du hangar B avec le T-01 et le Shaheen sans écran de chargeme
 
 - « Sortie libre de la planque » (vallée de l'histoire), le casque VR, le mode de secours et un navigateur sans WebGL.
 - Si l'on monte avant la fin de la préparation de l'engin, un message demande de patienter près de lui.
+
+### Arrêt brutal à l'embarquement (31 décembre 2026)
+
+- Diagnostic : « le lancement précédent (planque.html) s'est arrêté brutalement · étape : Refuge prêt », au moment de monter dans le Shaheen. Aucune erreur, pas de coupure de l'affichage : iOS a fermé la page. Cause probable : mémoire **du processeur** ; non reproduite sur un vrai iPhone.
+- `m18-rendu.js`, **tous les niveaux refaits sous Blender** : après la fusion des matières, les formes d'origine restaient retenues par une fonction créée dans `zone`. Elles sont rendues (≈ 70 Mo rien qu'au refuge). Ne pas remettre de fonction fléchée ou anonyme dans `onUpload` à l'intérieur de `zone`.
+- `planque.js` : sur téléphone, dès la zone B et sas fermé, le refuge rend sa mémoire graphique **avant** le chargement de la vallée. Il la reprend, une texture par image, quand on repart vers le sas.
+- `nature-audio.js` : le vent (13 Mo décodé) était décodé deux fois ; `sonPartage` n'en garde qu'un exemplaire pour l'ambiance, les machines et le casque.
+- Mesures, iPhone émulé (graphique + tableaux + son, en Mo) : refuge prêt 382 → 313, pic à l'embarquement 680 → ≈ 580. Outil : `emb.mjs` (atelier). Quantités comparées sur le même banc, pas celles d'un iPhone réel.

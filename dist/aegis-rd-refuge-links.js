@@ -55,5 +55,5 @@ export function createRDMainOcclusion(T,root,protectedRoots=[]){
   const visible=nodes.filter(o=>o.visible&&o.parent);hidden=visible.length;frames++;
   visible.forEach(o=>o.visible=false);
   return ()=>visible.forEach(o=>o.visible=true);
- },stats:()=>({active,hidden,candidates:nodes.length,frames})};
+ },noeuds:nodes,stats:()=>({active,hidden,candidates:nodes.length,frames})};
 }

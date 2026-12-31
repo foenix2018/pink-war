@@ -174,6 +174,8 @@ export function decorAssetURL(name,root){
  if(new URL(root).pathname.endsWith('/assets/montagne/'))url.searchParams.set('v','2');   // relief, rivière et chaînes : images changées ensemble
  return url;
 }
+// Déclarée ici et non dans `zone` : une fonction créée là-bas retiendrait toute la zone décodée (60 Mo rien qu'au refuge) aussi longtemps que ses sommets.
+function rendreCopie(){this.array=null;}
 async function binary(name,root){
  const response=await fetch(decorAssetURL(name,root));if(!response.ok)throw Error('Décor absent : '+name);
  const bytes=new Uint8Array(await response.arrayBuffer());
@@ -233,13 +235,13 @@ export function createM18Rendu(T,root,{compact=false,dossier='m18',renderer=null
    for(const lot of fusionner(fondus,h.pw,fiche,{niveaux})){
     const plan=lot.t==='plan',material=fondue(baked(new T.MeshStandardMaterial({roughness:1,metalness:1,envMap:env,envMapIntensity:h.KE,lightMap:plan?lm:white,lightMapIntensity:Math.PI*h.K,side:dossier==='planque'&&plan?T.DoubleSide:T.FrontSide}),plan?grain:null,0,seul),{pw:h.pw,fiches:lot.fiches,maps});
     for(const {attributs:A,index,legers} of lot.morceaux){
-     const attributs={};for(const [k,v] of Object.entries(A)){const a=attributs[k]=new T.BufferAttribute(v,k==='uv1'?2:4,true);if(k!=='position')a.onUpload(function(){this.array=null;});}
+     const attributs={};for(const [k,v] of Object.entries(A)){const a=attributs[k]=new T.BufferAttribute(v,k==='uv1'?2:4,true);if(k!=='position')a.onUpload(rendreCopie);}
      const mesh=new T.Mesh(morceau(T,attributs,index,h.pw),material);mesh.name=`${name} / ${lot.t} fondu`;mesh.receiveShadow=true;mesh.castShadow=false;mesh.userData.noWorldShadow=true;
      if(legers){if(legers[0].length<index.length*.8)mesh.geometry.userData.entier=mesh.geometry.index;mesh.userData.niveaux=[mesh.geometry.index,...legers.map(a=>new T.BufferAttribute(a,1))];}
      impactsRapides(T,mesh);piece(lot.part).add(mesh);triangles+=index.length/3;
     }
    }
-   h.groups=h.groups.filter(g=>!fondus.includes(g));
+   h.groups=h.groups.filter(g=>!fondus.includes(g));for(const g of fondus){delete g.arrays;delete g.morceaux;}fondus.length=0;
   }
   for(const g of h.groups){
    // Téléphone : les sommets distants de moins de 5 mm n'en font qu'un, un quart de mémoire en moins sans différence à l'œil.
@@ -268,7 +270,7 @@ export function createM18Rendu(T,root,{compact=false,dossier='m18',renderer=null
    for(const [k,v] of Object.entries(g.arrays)){
     if(k==='normal'&&material.isMeshBasicMaterial||k==='uv1'&&g.t!=='plan'||k==='uv'&&!material.map)continue;
     const a=attributs[k]=new T.BufferAttribute(v,k.startsWith('uv')?2:4,k!=='uv');
-    if(k!=='position')a.onUpload(function(){this.array=null;});      // seules les positions servent encore au processeur
+    if(k!=='position')a.onUpload(rendreCopie);      // seules les positions servent encore au processeur
    }
    const legers=niveaux&&(g.t==='detail'||g.t==='verre')?[allege(g.arrays.position,g.arrays.normal,h.pw,{maille:.035}),allege(g.arrays.position,g.arrays.normal,h.pw,{maille:.08,fil:.015,barre:.024})]:null;
    for(const index of g.morceaux){

@@ -1,4 +1,5 @@
 import {setHelmetRemoved} from './helmet-state.js';
+import {sonPartage} from './nature-audio.js';
 // Casque vu de l'intérieur (vue à la première personne) : mettre, porter, retirer.
 // Uniquement visuel et sonore : aucune règle de jeu ici, ni points de vie, ni bouclier, ni information cachée au joueur.
 // La surcouche ne contient que des dégradés déplacés par `transform` / `opacity` : ni flou d'arrière-plan plein écran, ni passe de rendu 3D.
@@ -69,6 +70,7 @@ export function createHelmetSounds({context=()=>null,destination=()=>null,fetchF
   function preload(){
     const ctx=context();if(!ctx||!fetchFile)return null;
     return loading??=Promise.allSettled(Object.entries(FILES).map(async([name,url])=>{
+      const commun=sonPartage(ctx,url,fetchFile);if(commun){const b=await commun;if(b)buffers.set(name,b);return;}
       const r=await fetchFile(new URL(url,import.meta.url));
       if(r.ok)buffers.set(name,await ctx.decodeAudioData(await r.arrayBuffer()));
     }));

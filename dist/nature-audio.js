@@ -12,6 +12,9 @@ export function smoothLoop(ctx,buffer,seconds=.65){
  }
  return out;
 }
+/** Un seul décodage par contexte, partagé par l'ambiance, les machines et le casque : le vent seul prend 13 Mo une fois décodé. */
+const GENRE=Object.fromEntries(Object.entries(NATURE_FILES).map(([k,f])=>[f,k]));
+export const sonPartage=(ctx,fichier,fetchFile=globalThis.fetch)=>GENRE[fichier]?load(ctx,GENRE[fichier],fetchFile):null;
 function load(ctx,kind,fetchFile){
  if(!ctx?.decodeAudioData||!fetchFile)return Promise.resolve(null);
  let bank=cache.get(ctx);if(!bank){bank=new Map();cache.set(ctx,bank);}

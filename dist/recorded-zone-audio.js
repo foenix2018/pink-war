@@ -1,5 +1,5 @@
 import {enemyListener} from './enemy-audio-profiles.js';
-import {smoothLoop} from './nature-audio.js';
+import {smoothLoop,sonPartage} from './nature-audio.js';
 export function zoneMix(p,yaw=0,{done=[],obstacles=[],trace=null}={},sources,locate,roof){
  if(!p)return {shelter:0,sources:[]};
  const room=locate(p.x,p.z),ear=enemyListener(p).y,flags=new Set(done),shelter=roof(room)?.91:0;
@@ -13,7 +13,7 @@ export function zoneMix(p,yaw=0,{done=[],obstacles=[],trace=null}={},sources,loc
 export function createRecordedZoneAudio(ctx,{mix,sourceCount,files={generator:'./audio/cc0-machinery/generator.ogg',vent:'./audio/cc0-machinery/air-vent.mp3'},fetchFile=globalThis.fetch,destination=ctx.destination}={}){
  const master=ctx.createGain();master.gain.value=0;master.connect(destination);
  const bank=new Map(),voices=new Map(),retiring=new Set();let disposed=false,scan=0,masterTarget=0;
- const ready=Promise.all(Object.entries(files).map(async([k,file])=>{try{const r=await fetchFile(new URL(file,import.meta.url));if(!r.ok)return;const b=await ctx.decodeAudioData(await r.arrayBuffer());if(!disposed&&(k!=='vent'||b.duration>=9.25))bank.set(k,k==='vent'?b:smoothLoop(ctx,b,k==='water'?.65:.2));}catch{}}));
+ const ready=Promise.all(Object.entries(files).map(async([k,file])=>{try{const commun=sonPartage(ctx,file,fetchFile);if(commun){const b=await commun;if(b&&!disposed)bank.set(k,b);return;}const r=await fetchFile(new URL(file,import.meta.url));if(!r.ok)return;const b=await ctx.decodeAudioData(await r.arrayBuffer());if(!disposed&&(k!=='vent'||b.duration>=9.25))bank.set(k,k==='vent'?b:smoothLoop(ctx,b,k==='water'?.65:.2));}catch{}}));
  function release(v){if(v.released)return;v.released=true;retiring.delete(v);v.src.onended=null;try{v.src.stop();}catch{}v.src.disconnect();v.g.disconnect();v.f.disconnect();v.pan?.disconnect();}
  function fade(v){if(retiring.size>=2)release(retiring.values().next().value);retiring.add(v);const t=ctx.currentTime;v.g.gain.setTargetAtTime(0,t,.045);v.src.onended=()=>release(v);try{v.src.stop(t+.18);}catch{release(v);}}
  function targetMaster(value,tau){
