@@ -21,7 +21,7 @@ const RELIEF={sol:.16,beton:.85,platre:.6,metal:.35,asphalte:1.1,herbe:1,coffrag
 const CHAPITRE1=new Set(['brique','brique2','parpaing','pierre','rouille','tole','pave','planche','mousse','tissu']);
 const CREUSET=new Set(['roche','refract','larmee']),JANUS=new Set(['hangar','voile','bac','rivet','dallec','laquep','volet']);
 const MOUILLES=new Set(['asphalte','gravier','pave','sol','beton','hangar']);
-const DOSSIER={m18:new URL('./assets/m18/',import.meta.url),m01:new URL('./assets/m01/',import.meta.url),creuset:new URL('./assets/creuset/',import.meta.url),m02:new URL('./assets/m02/',import.meta.url),planque:new URL('./assets/planque/',import.meta.url),stand:new URL('./assets/stand/',import.meta.url),epilogue:new URL('./assets/epilogue/',import.meta.url),m03:new URL('./assets/m03-nuit/',import.meta.url),vallee:new URL('./assets/vallee/',import.meta.url),'m19-ile':new URL('./assets/m19-ile/',import.meta.url),'m19-citadelle':new URL('./assets/m19-citadelle/',import.meta.url),m08:new URL('./assets/m08-janus/',import.meta.url)};
+const DOSSIER={montagne:new URL('./assets/montagne/',import.meta.url),m18:new URL('./assets/m18/',import.meta.url),m01:new URL('./assets/m01/',import.meta.url),creuset:new URL('./assets/creuset/',import.meta.url),m02:new URL('./assets/m02/',import.meta.url),planque:new URL('./assets/planque/',import.meta.url),stand:new URL('./assets/stand/',import.meta.url),epilogue:new URL('./assets/epilogue/',import.meta.url),m03:new URL('./assets/m03-nuit/',import.meta.url),vallee:new URL('./assets/vallee/',import.meta.url),'m19-ile':new URL('./assets/m19-ile/',import.meta.url),'m19-citadelle':new URL('./assets/m19-citadelle/',import.meta.url),m08:new URL('./assets/m08-janus/',import.meta.url)};
 const dossierDe=role=>JANUS.has(role)?DOSSIER.m08:CREUSET.has(role)?DOSSIER.creuset:CHAPITRE1.has(role)?DOSSIER.m01:DOSSIER.m18;
 const linear=v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4;
 const matiere=g=>g.role==='peint'?'metal':g.role;
@@ -181,7 +181,7 @@ async function binary(name,root){
 }
 // Texture ASTC (tools/blender/commun/textures_iphone.py) : envoyée telle quelle à la carte graphique, huit fois plus petite qu'une image décodée.
 // `saut` : niveaux de détail laissés de côté, quand l'appareil a déjà manqué de mémoire.
-async function compressee(T,name,root,saut=0){
+export async function compressee(T,name,root,saut=0){
  const o=new Uint8Array(await binary(name+'.pwt.gz',root)),d=new DataView(o.buffer,o.byteOffset);if(d.getUint32(0,false)!==0x50575431)throw Error('Texture illisible : '+name);
  const w=d.getUint16(4,true),h=d.getUint16(6,true),b=o[8],n=o[9],mips=[];
  for(let i=0,p=12;i<n;i++){const width=Math.max(1,w>>i),height=Math.max(1,h>>i),t=Math.ceil(width/b)*Math.ceil(height/b)*16;mips.push({data:o.subarray(p,p+t),width,height});p+=t;}
