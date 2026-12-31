@@ -19,9 +19,11 @@ import {createJetpackFX} from './jetpack-fx.js?v=ajustement-229';
 
 let cached,binaryRig=null,legacyGzip=null;
 const binaryRigURL=new URL('./assets/heroes/rlh-firefighter-rig.pwgz',import.meta.url);
-if(binaryRigURL.protocol==='http:'||binaryRigURL.protocol==='https:'){
+// Dans sa propre fonction : attendu au niveau du module, le fichier (17 Mo) restait en mémoire toute la partie.
+async function lireRig(){
  try{binaryRig=await fetchPinkBinary(binaryRigURL.href,{expectedBytes:16806454,valid:b=>b[0]===123});}catch{ /* Older deployments and offline clients retain the original bundle. */ }
 }
+if(binaryRigURL.protocol==='http:'||binaryRigURL.protocol==='https:')await lireRig();
 if(!binaryRig)legacyGzip=(await import('./rlh-firefighter-data.js')).RLH_FIREFIGHTER_GZIP;
 const kits=new WeakMap(),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 function bytes(text){return Uint8Array.from(atob(text),c=>c.charCodeAt(0));}

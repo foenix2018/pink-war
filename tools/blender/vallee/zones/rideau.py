@@ -1,6 +1,17 @@
 # Interlude III : le rideau d'acier de la grotte et le treuil qui le ferme, posé dehors. Le rideau (rideau) et le volant (volant) sont des pièces mobiles.
 from zones.vallee import *
 import zones.vallee as V
+def _coeur():
+    """hauteur du sol affiché dans l'interlude (dist/i3-coeur.js) : la vallée d'origine a un autre relief"""
+    import re,base64
+    from pathlib import Path
+    t=next(q for q in(Path('/home/user/pink-war/dist/i3-coeur.js'),Path(__file__).resolve().parents[3]/'dist/i3-coeur.js') if q.exists()).read_text()
+    m=re.search(r"H=new Int16Array\(lire\('([^']+)'\)\.buffer\),X0=(-?\d+),Z0=(-?\d+),HN=(\d+),HM=(\d+)",t);H=np.frombuffer(base64.b64decode(m[1]),'<i2').reshape(int(m[5]),int(m[4]))/100;x0,z0=int(m[2]),int(m[3])
+    def f(x,z):
+        u=np.clip((np.asarray(x,'f8')-x0)*2,0,H.shape[1]-1.001);v=np.clip((np.asarray(z,'f8')-z0)*2,0,H.shape[0]-1.001);i,j=u.astype(int),v.astype(int);a,b=u-i,v-j
+        return (H[j,i]*(1-a)+H[j,i+1]*a)*(1-b)+(H[j+1,i]*(1-a)+H[j+1,i+1]*a)*b
+    return f
+sol=_coeur()
 ZR=-9.05;XC=1.2;HR=3.55;TR=(-6.2,6.3)                                          # plan du rideau, axe, hauteur, treuil
 PLAN=(.35,1.0);CENTRE=(-2.,1.6,-2.);DMAX=40;SALE=.8;MOUILLE=.0;EXPO=2.5;COUPE=1.0;POSE=0;KVU=2
 def loin(c): return np.zeros(len(c),bool)

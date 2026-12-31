@@ -48,7 +48,7 @@ export async function creerActeurs(T,scene,{usine,assaut,ruines,compact=false,on
      const g=s.a.root;g.position.set(e.x,e.y,e.z);g.rotation.y=e.yaw+Math.PI;s.dt+=dt;
      // Loin de la caméra, le squelette est recalculé une image sur deux : le mouvement reste continu à cette distance.
      if(Math.hypot(e.x-camera.position.x,e.z-camera.position.z)>38&&(image+e.id)%2)continue;
-     const vx=(e.x-s.x)/s.dt,vz=(e.z-s.z)/s.dt;s.x=e.x;s.z=e.z;const v=Math.hypot(vx,vz)||1,k=Math.min(1,5/v);if(e.rendu){s.mains=Math.min(1,(s.mains||0)+s.dt*2.2);arme(s.a,s.mains<.12);s.a.setIntent({vx:vx*k,vz:vz*k,aiming:false,armed:false,sit:!!e.assis,sitDrop:.72,aimPitch:0});s.a.update(Math.min(.1,s.dt));if(e.assis)s.pose=Math.min(1,(s.pose||0)+s.dt*.5);gestes.rendre(s.a,s.mains*(1-(s.pose||0)),temps);s.dt=0;continue;}
+     const vx=(e.x-s.x)/s.dt,vz=(e.z-s.z)/s.dt;s.x=e.x;s.z=e.z;const v=Math.hypot(vx,vz)||1,k=Math.min(1,5/v);if(e.rendu){s.mains=Math.min(1,(s.mains||0)+s.dt*2.2);arme(s.a,s.mains<.12);s.a.setIntent({vx:vx*k,vz:vz*k,aiming:false,armed:false,sit:!!e.assis,sitDrop:.42,aimPitch:0});s.a.update(Math.min(.1,s.dt));if(e.assis)s.pose=Math.min(1,(s.pose||0)+s.dt*.5);gestes.rendre(s.a,s.mains*(1-(s.pose||0)),temps);s.dt=0;continue;}
      s.a.setIntent({vx:vx*k,vz:vz*k,aiming:!e.marche,armed:true,aimPitch:0});s.a.update(Math.min(.1,s.dt));s.dt=0;continue;
     }
     let r=robots.get(e.id);if(!r){r={o:pris(e.forme),etat:{id:e.id,form:e.forme,awareness:'engaged',grounded:!e.T.vole,ranged:e.forme==='stalker'||e.forme==='synth',motionX:0,motionZ:0},x:e.x,z:e.z};ombre(r.o,!compact);robots.set(e.id,r);}

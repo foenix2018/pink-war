@@ -62,6 +62,7 @@ import {SOLIDES_COEUR,volumeMassif,degagerSommet} from './i3-terrain.js';
 import {preparerNuit,creerLumiere,ETAPES} from './i3-lumiere.js';
 import {chargerMontagne,massif} from './montagne-terrain.js?v=2';
 import {creerDecorMontagne,matifier} from './montagne-decor.js?v=2';
+import {rendreCopies} from './copies-gpu.js';
 import {readBlenderAsset} from './goeland.js?v=1';
 import {chargerEntree} from './hangar-drive-world.js?v=grand-hall-1';
 import {ADMT,creerADMT,borneVisee} from './i3-admt.js';
@@ -78,7 +79,7 @@ const $=id=>document.getElementById(id),params=new URLSearchParams(location.sear
 const hero=params.get('character')==='lylu'?'lylu':'ghju',bleu=hero==='lylu',quality=normalizeMissionQuality(params.get('quality'))||'auto';
 const settings=(()=>{try{return JSON.parse(localStorage.getItem('rosee-settings')||'{}')||{};}catch{return{};}})(),sens=Number(settings.sensitivity)||1;
 const scene=new T.Scene(),keys=new Set(),SOLEIL=new T.Vector3(-.43,.20,.88).normalize(),accent=bleu?0x80baff:0xef91b4,REPIT=16;
-let montagne=null,lumiere=null;
+let montagne=null,allege=0,lumiere=null;
 let renderer,camera,game,rendu,sons,fx,armes,armor,hud,touch,pause,companion,acteurs,ruines,weapon,bras,rig=null,view=readPreferredView();
 const admt=creerADMT(),fire=createFireBuffer(),cover=createPlayerCover(),pad=createPinkWarsInput(),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 let assaut,etat='arrivee',yaw=0,pitch=0,zoom=0,zoomFondu=1,auPoste=false,recul=0,secousse=0,rouge=0,touche=0,attente=0,running=false,paused=false,fini=false,audio=null,pas=null,sousTitre=0,alerte=0,temps=0,visuel=0,visee=0,tir=0,sirene=0,viseAvant=false,tactileAvant=false,conseil=0;
@@ -409,13 +410,14 @@ async function boot(){
  for(const o of scene.children)if(o!==racine&&o!==camera&&o.name!=='Interlude III / effets')deboucher(o,o===rig?.model.root?2.8:2.1);
  // Robots, soldats et effets sont compilés avant le départ : aucun à-coup à l'arrivée d'une vague.
  poserTourelle(0);camera.position.set(1.2,34,-12);camera.lookAt(1,2,30);const caches=[];scene.traverse(o=>{if(!o.visible&&!racine.getObjectById(o.id)){caches.push(o);o.visible=true;}});lampes.tenir();
+ if(compact)allege=rendreCopies(scene.children.filter(o=>/^(Humain|GHJU|LYLU|Articulated weapon|BR-11)/.test(o.name)));
  montagne.suivre(camera,0,true);await rendu.prechauffer({renderer,scene,camera});await fluide.prewarm(scene,camera).catch(()=>{});renderer.render(scene,camera);for(const o of caches)o.visible=false;
  const dessiner=()=>{ambiance(game.player);montagne.suivre(camera,1/60);if(compact)rendu.eloigner(camera.position,{pres:14,loin:auPoste?90:44});lampes.tenir();updateCampaignOptics(T,renderer,scene,camera,{enabled:running&&!paused&&!fini,walls:game?.obstacles||[],floor:game?.player?.elevation,mobile:profile.phone||profile.economy});renderer.render(scene,camera);};
  const frame=now=>{requestAnimationFrame(frame);try{const dt=fluide.tick(now)||1/60;if(document.hidden||frame.fige||!running||paused){suitLock.clear();return;}tick(dt,fluide);dessiner();}catch(e){if(!frame.vu){frame.vu=true;console.error(e);}}};
  const s=lireI3(hero),d=params.get('resume')==='0'?0:s.vague;charger(1,'Prêt');$('partir').hidden=false;if(d)writeText($('partir'),'Reprendre à la vague '+(d+1));
  $('partir').onclick=()=>{son();$('load').hidden=true;document.body.classList.add('en-jeu');commencer(d);};$('admt').onclick=()=>{if(running&&!paused&&auPoste)admt.recharger();};$('reprendre').onclick=()=>{son();commencer();};
  if(params.get('autostart')==='1')$('partir').click();else $('partir').focus({preventScroll:true});requestAnimationFrame(frame);
- if(params.has('debug'))window.__I3={get scenes(){return scenes;},descendre,get geste(){return geste;},lumiere,montagne,get game(){return game;},assaut,admt,acteurs,scene,rendu,get camera(){return camera;},get rig(){return rig;},etat:()=>({running,paused,etat,auPoste,attente,zoom,yaw,pitch,view,fini,x:game.player.x,z:game.player.z,y:game.player.elevation,hp:game.player.hp,mur:assaut.mur,vague:assaut.vague,reste:assaut.reste,abattus:assaut.abattus,chaleur:admt.chaleur,arme:admt.etat,info:{...renderer.info.render}}),
+ if(params.has('debug'))window.__I3={get scenes(){return scenes;},descendre,get geste(){return geste;},lumiere,montagne,get allege(){return allege;},get game(){return game;},assaut,admt,acteurs,scene,rendu,get camera(){return camera;},get rig(){return rig;},etat:()=>({running,paused,etat,auPoste,attente,zoom,yaw,pitch,view,fini,x:game.player.x,z:game.player.z,y:game.player.elevation,hp:game.player.hp,mur:assaut.mur,vague:assaut.vague,reste:assaut.reste,abattus:assaut.abattus,chaleur:admt.chaleur,arme:admt.etat,info:{...renderer.info.render}}),
   figer(v=true){frame.fige=v;},avancer(n=1,dt=1/30){for(let i=0;i<n;i++)if(running)tick(dt,fluide);},dessiner,tp(x,z,a=yaw,b=0){Object.assign(game.player,{x,z,elevation:Y0});yaw=a;pitch=b;},vise(a,b){yaw=a;pitch=b;},feu(v){held=v;},reglerZoom,agir,vue:choisirVue,commencer,sauter(){attente=.01;},vague(i){attente=0;etat="vague";assaut.lancer(i);},gagner(){etat="fin";gagner();},passer(){file.length=0;sousTitre=0;},
   voir(o,v,f=60){hud.setVisible(false);weapon.visible=false;camera.fov=f;camera.position.set(...o);camera.lookAt(...v);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);dessiner();}};
 }

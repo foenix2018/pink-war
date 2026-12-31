@@ -12,7 +12,7 @@ export function creerGestes(T){
     // repère du personnage : +x à sa gauche, -z devant lui selon le modèle ; on ne se sert que du côté et du haut
     dirLocal(u,f,s,cx,sx);orienter(u,f,n.set(cote.x*.86,.30+o,cote.z*.86),k);orienter(f,m,n.set(cote.x*.16,.98,cote.z*.16),k);}},
   /** Deux mains sur une poignée qui tourne : le coude se place tout seul, à l'extérieur. */
-  saisir(actor,x,y,z,k=1){const G=bras(actor);actor.root.updateMatrixWorld(true);for(const c of ['L','R']){const [u,f]=G[c],m=suite(f,/Hand/i);if(!u||!f||!m)continue;u.getWorldPosition(ep);f.getWorldPosition(coude);m.getWorldPosition(but);const l1=ep.distanceTo(coude),l2=coude.distanceTo(but);
+  saisir(actor,x,y,z,k=1,cotes=['L','R']){const G=bras(actor);actor.root.updateMatrixWorld(true);for(const c of cotes){const [u,f]=G[c],m=suite(f,/Hand/i);if(!u||!f||!m)continue;u.getWorldPosition(ep);f.getWorldPosition(coude);m.getWorldPosition(but);const l1=ep.distanceTo(coude),l2=coude.distanceTo(but);
     but.set(x,y,z);const D=Math.min(ep.distanceTo(but),(l1+l2)*.985),ux=n.copy(but).sub(ep).normalize(),g=Math.acos(Math.max(-1,Math.min(1,(l1*l1+D*D-l2*l2)/(2*l1*D))));const bas=new T.Vector3(0,-1,0).addScaledVector(ux,ux.y).normalize(),dir=ux.clone().multiplyScalar(Math.cos(g)).addScaledVector(bas,Math.sin(g));orienter(u,f,dir,k);f.getWorldPosition(coude);orienter(f,m,n.copy(but).sub(coude),k);}},
  };
  function dirLocal(u,f,s,cx,sx){u.getWorldPosition(a);u.parent.getWorldPosition(b);cote.copy(a).sub(b);cote.y=0;if(cote.lengthSq()<1e-8)cote.set(s*cx,0,-s*sx);cote.normalize();}

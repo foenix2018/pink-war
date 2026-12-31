@@ -136,3 +136,16 @@ test('Voix : l’appel finit sur un silence, Mara coupe le canal, Tony ne comman
  const L=[...VOIX.RELEVE,...VOIX.REPIT.flat(),...VOIX.REDDITION,...VOIX.APPEL,...VOIX.TABLE.mara(3)];assert.ok(L.every(([q,t,d])=>typeof q==='string'&&t&&d>=1.5));assert.ok(!L.some(([q])=>/Tony/i.test(q)));
  for(const h of ['ghju','lylu'])for(const o of [{},{tasse:true,rendus:3}])assert.ok(contreAttaqueFil(h,o).every(m=>m.text&&!/[{}]/.test(m.text)));
 });
+
+test('Le sol suivi par les personnages est celui qui est affiché',async()=>{
+ const {hauteurCoeur,libreCoeur,COEUR_SOLIDES}=await import('../dist/i3-coeur.js');
+ for(const [x,z,y] of [[-3.07,2.83,.096],[-3,5.75,.105],[4.3,7.4,-.032],[-5,6.3,.019],[7.6,.7,-.008],[0,12,-.012],[5,20,-.041],[-3,30,.24]])assert.ok(Math.abs(hauteurCoeur(x,z)-y)<.05,[x,z,hauteurCoeur(x,z)].join(' '));
+ assert.ok(COEUR_SOLIDES.length>200);assert.ok(libreCoeur(1.2,2)&&!libreCoeur(-9,-6));
+ for(const d of DEFENSEURS)if(d.z>-7)assert.ok(Math.abs(hauteurAssaut(d.x,d.z)-hauteurCoeur(d.x,d.z))<1e-9);
+});
+test('Téléphone : la copie des normales n’est rendue qu’après l’envoi, jamais les positions ni les os',async()=>{
+ const {rendreCopies}=await import('../dist/copies-gpu.js');const at=(n,k)=>({array:new Float32Array(n*k),usage:35044,version:0,count:n,onUpload(f){this.f=f;}});
+ const g={attributes:{position:at(900,3),normal:at(900,3),skinIndex:at(900,4),color:{...at(900,3),version:2}}},o={geometry:g,traverse(f){f(o);}};
+ assert.equal(rendreCopies([o]),900*12);assert.equal(g.attributes.normal.array.length,2700);g.attributes.normal.f();assert.equal(g.attributes.normal.array.length,0);assert.equal(g.attributes.normal.count,900);
+ for(const k of ['position','skinIndex','color'])assert.equal(g.attributes[k].f,undefined);
+});

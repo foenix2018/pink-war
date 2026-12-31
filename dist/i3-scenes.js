@@ -1,11 +1,12 @@
 // Interlude III : ce qui se joue autour de l'assaut. Roche au sommet, le treuil, puis la table de garde et Mara, en bas.
+import {creerGestes} from './i3-gestes.js';
 import {fetchPinkBinary} from './pink-binary-payload.js';
 import {hauteurAssaut,itineraire,passable,TREUIL} from './i3-assaut.js';
 import {SOLIDES_COEUR} from './i3-terrain.js';
 import {Y0,TRAPPE} from './i3-plan.js';
 /** Cotes de tools/blender/vallee/zones/rideau.py. */
 export const RIDEAU=Object.freeze({z:-9.05,x:1.2,haut:3.55}),TABLE_GARDE=Object.freeze({x:-4.35,z:4.55,portee:1.9});
-const VOLANT=Object.freeze({x:TREUIL.x-.59,z:TREUIL.z,h:.62,r:.27}),MARA={x:-3.1,z:2.9};
+const VOLANT=Object.freeze({x:TREUIL.x-.59,z:TREUIL.z,h:.62,r:.27}),MARA={x:-3.2,z:4.72},BOUTON={x:-3.88,h:.60,z:4.67};
 export const ARRIVEE_BAS=Object.freeze({x:-1.4,z:10.2,yaw:.42});
 /** Volumes de la vallée pour le joueur, avec les pièces ajoutées pour cet interlude. */
 export function volumesBas(){
@@ -15,6 +16,7 @@ export function volumesBas(){
 }
 export const marcheBas=(x,z)=>x>-10.5&&x<12.5&&z>-7.4&&z<13.5&&passable(x,z);
 export function creerScenes(T,{scene,rendu,acteurs,assaut,sons,fx}){
+ const gestes=creerGestes(T);
  const pieces=rendu.zones.get('rideau').pieces,rideau=pieces.get('rideau'),volant=pieces.get('volant'),tasse=pieces.get('tasse'),voyant=pieces.get('voyant'),sol=hauteurAssaut(-6.2,6.3);
  // Le rideau descend de son caisson : ce qui dépasse au-dessus du linteau est coupé.
  const coupe=new T.Plane(new T.Vector3(0,-1,0),RIDEAU.haut+.02);rideau.traverse(o=>{if(o.isMesh){const m=o.material;o.material=Object.assign(m.clone(),{onBeforeCompile:m.onBeforeCompile,customProgramCacheKey:m.customProgramCacheKey,clippingPlanes:[coupe]});o.castShadow=true;}});
@@ -46,15 +48,15 @@ export function creerScenes(T,{scene,rendu,acteurs,assaut,sons,fx}){
    poserRideau(0);api.finReleve();for(const f of acteurs.defense)f.tenu=null;
    const fige=(f,x,z,vise,plus={})=>{f.d.bas=0;f.tenu=(q,dt)=>{const p=f.a.root.position;p.set(x,hauteurAssaut(x,z),z);f.cap=tourne(f.cap,Math.atan2(-(vise().x-x),-(vise().z-z)),Math.min(1,dt*2.4));f.a.root.rotation.y=f.cap;f.a.root.visible=true;f.a.setIntent({vx:0,vz:0,armed:true,aiming:false,crouch:false,look:regard.set(vise().x,hauteurAssaut(x,z)+(vise().h??.6),vise().z),...plus});f.a.update(dt);};};
    const par=id=>acteurs.defense.find(f=>f.d.id===id),T_={x:TABLE_GARDE.x,z:TABLE_GARDE.z,h:.5};
-   fige(bastien,-3.0,5.75,()=>T_);fige(par('sol'),7.6,.7,()=>({x:9.4,z:2.1,h:.9}));fige(par('ines'),1.9,-4.4,()=>({x:1.2,z:30,h:1.5}));fige(par('marek'),4.3,7.4,()=>({x:4,z:40,h:1.5}));roche.tenu=f=>{f.a.root.visible=false;};
+   fige(bastien,-2.35,6.15,()=>T_);fige(par('sol'),7.6,.7,()=>({x:9.4,z:2.1,h:.9}));fige(par('ines'),1.9,-4.4,()=>({x:1.2,z:30,h:1.5}));fige(par('marek'),4.3,7.4,()=>({x:4,z:40,h:1.5}));roche.tenu=f=>{f.a.root.visible=false;};
    if(!mara)await api.chargerMara();
   },
   async chargerMara(){
    const [{GLTFLoader},b]=await Promise.all([import('./vendor/s19-gltf-loader.js'),fetchPinkBinary(new URL('./assets/aegis-cast/mara-voss.glb.gz',import.meta.url),{expectedBytes:1143752,valid:u=>u[0]===103&&u[1]===108&&u[2]===84&&u[3]===70})]);
    const g=await new GLTFLoader().parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),''),pivot=new T.Group();pivot.name='Mara Voss';const boite=new T.Box3().setFromObject(g.scene);g.scene.position.y-=boite.min.y;pivot.add(g.scene);pivot.visible=false;
    g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false;for(const m of [].concat(o.material))if(m.isMeshStandardMaterial){m.envMap=scene.environment;m.envMapIntensity=scene.environmentIntensity*2.1;}}});
-   const mixer=new T.AnimationMixer(g.scene);mixer.clipAction(g.animations.find(a=>a.name==='Idle')).play();const os={};for(const n of ['LeftUpLeg','RightUpLeg','LeftLeg','RightLeg','LeftFoot','RightFoot','LeftArm','RightArm','Head','Neck','Spine1','RightForeArm'])os[n]=g.scene.getObjectByName(n);
-   scene.add(pivot);mara={pivot,mixer,os,pose:{},pas:0,allure:0,cap:0,chemin:[],x:0,z:0,geste:0,veut:0};return mara;
+   const mixer=new T.AnimationMixer(g.scene);mixer.clipAction(g.animations.find(a=>a.name==='Idle')).play();const os={};for(const n of ['LeftUpLeg','RightUpLeg','LeftLeg','RightLeg','LeftFoot','RightFoot','LeftArm','RightArm','Head','Neck','Spine','Spine1','RightForeArm'])os[n]=g.scene.getObjectByName(n);
+   scene.add(pivot);mara={pivot,bras:{root:pivot,bones:{upperL:os.LeftArm,upperR:os.RightArm}},mixer,os,pose:{},pas:0,allure:0,cap:0,chemin:[],x:0,z:0,geste:0,veut:0};return mara;
   },
   /** Mara sort de la galerie et vient jusqu'à la table. */
   entrerMara(){const m=mara;Object.assign(m,{x:1.2,z:-6.9,cap:0,chemin:itineraire({x:1.2,z:-6.4},MARA)});m.pivot.visible=true;},
@@ -66,12 +68,12 @@ export function creerScenes(T,{scene,rendu,acteurs,assaut,sons,fx}){
    if(fumee>0){fumee-=dt;fumeeT-=dt;if(fumeeT<=0){fumeeT=.16;fx.bouffee(-5.8+Math.random()*1.4,sol+.4,6.2+Math.random()*1.2,{n:2,taille:1.5,couleur:0x4a4340,vy:2.1,duree:3.2,etale:1.5});}}
    const m=mara;if(m?.pivot.visible){
     const c=m.chemin[0];let v=0;if(c){const dx=c.x-m.x,dz=c.z-m.z,n=Math.hypot(dx,dz);if(n<.08)m.chemin.shift();else{v=1.25;const s=Math.min(n,v*dt);m.x+=dx/n*s;m.z+=dz/n*s;m.cap=tourne(m.cap,Math.atan2(dx,dz),Math.min(1,dt*6));}}
-    else{const vers=m.veut?{x:TABLE_GARDE.x+.42,z:TABLE_GARDE.z}:joueur;m.cap=tourne(m.cap,Math.atan2(vers.x-m.x,vers.z-m.z),Math.min(1,dt*2.6));}
+    else{const vers=m.veut?BOUTON:joueur;m.cap=tourne(m.cap,Math.atan2(vers.x-m.x,vers.z-m.z),Math.min(1,dt*2.6));}
     m.allure+=((v?1:0)-m.allure)*Math.min(1,dt*6);m.pas+=dt*v*Math.PI*2/1.38;for(const n in m.pose)m.os[n].quaternion.copy(m.pose[n]);m.mixer.update(dt);for(const n in m.os)(m.pose[n]??=new T.Quaternion()).copy(m.os[n].quaternion);m.pivot.position.set(m.x,hauteurAssaut(m.x,m.z)+Math.abs(Math.cos(m.pas))*.022*m.allure,m.z);m.pivot.rotation.y=m.cap;
     // démarche : la bibliothèque de ce modèle n'a qu'une attente
     const O=m.os,a=m.allure,s=Math.sin(m.pas),plie=x=>Math.max(0,x);O.LeftUpLeg.rotateX(-s*.42*a);O.RightUpLeg.rotateX(s*.42*a);O.LeftLeg.rotateX(plie(Math.cos(m.pas))*.85*a);O.RightLeg.rotateX(plie(-Math.cos(m.pas))*.85*a);O.LeftArm.rotateX(s*.20*a);O.RightArm.rotateX(-s*.20*a);
     if(m.veut===1){m.geste=Math.min(1,m.geste+dt*.8);if(m.geste>=1){m.veut=2;voyant.visible=false;sons.coup('levier',.5,1.5);}}else if(m.veut===2){m.geste=Math.max(0,m.geste-dt*.55);if(m.geste<=0)m.veut=0;}
-    if(m.geste>0){const g=m.geste*m.geste*(3-2*m.geste);O.Spine1.rotateX(.34*g);O.RightArm.rotateX(-.75*g);O.RightForeArm.rotateX(-.35*g);O.Head.rotateX(.18*g);}
+    if(m.geste>0){const g=m.geste*m.geste*(3-2*m.geste);O.Spine.rotateX(.42*g);O.Spine1.rotateX(.42*g);O.Head.rotateX(-.10*g);gestes.saisir(m.bras,BOUTON.x,hauteurAssaut(TABLE_GARDE.x,TABLE_GARDE.z)+BOUTON.h,BOUTON.z,g,['R']);}
    }
   },
   remettre(){fumee=0;tour=0;poserRideau(0);poserVolant();tasse.visible=voyant.visible=true;if(mara)mara.pivot.visible=false;for(const f of acteurs.defense)f.tenu=null;api.descendre=null;},

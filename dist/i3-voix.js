@@ -16,7 +16,7 @@ export const REPIT=Object.freeze([
 /** Fin de la troisième vague : ce que l'on a fait des trois qui se rendaient. */
 export const REDDITION=Object.freeze([[B,'Trois, au col ! Mains en l’air ! Ne tirez pas !',4.2],[R,'Laissez-les passer. Sol, tu les reçois.',3.4]]);
 export const APRES_REDDITION=rendus=>rendus>0
- ?[[B,rendus>1?'Ils sont assis contre les sacs. Il y en a un qui demande s’il peut enlever son casque.':'Il est assis contre les sacs. Il demande s’il peut enlever son casque.',5.2],[R,'Dis-lui oui.',2.4]]
+ ?[[B,rendus>1?'Ils sont assis devant le hangar. Il y en a un qui demande s’il peut enlever son casque.':'Il est assis devant le hangar. Il demande s’il peut enlever son casque.',5.2],[R,'Dis-lui oui.',2.4]]
  :[[B,'Ils avaient les mains levées.',3.4],[R,'… On en parlera. Plus tard. Regarde devant toi.',3.8]];
 export const TUES=Object.freeze([[B,'Il se rendait ! Il se rendait, arrête !',3.6]]);
 export const RIDEAU=Object.freeze({
@@ -40,7 +40,7 @@ export const TABLE=Object.freeze({
  mara:(rendus)=>[
   [M,'Ce canal, je l’avais gardé ouvert. Pour mon fils. Au cas où il répondrait.',5.4],
   [M,'Elle m’a fouillée deux fois, le premier jour. Et ce soir, elle a dit non pour moi.',5.4],
-  ...(rendus?[[M,'Ces '+(rendus>1?'trois':'gens')+'-là, contre les sacs, c’est moi qui leur parlerai. Je sais ce qu’on leur a promis.',5.4]]:[[M,'Il y en avait qui se rendaient. Je leur aurais parlé. Je sais ce qu’on leur avait promis.',5.4]]),
+  ...(rendus?[[M,'Ces '+(rendus>1?'trois':'gens')+'-là, devant le hangar, c’est moi qui leur parlerai. Je sais ce qu’on leur a promis.',5.4]]:[[M,'Il y en avait qui se rendaient. Je leur aurais parlé. Je sais ce qu’on leur avait promis.',5.4]]),
   [M,'Voilà.',2.4,'couper'],
   [M,'Plus personne ne nous trouvera par là. Et plus personne ne m’appellera.',4.8],
   [M,'Elle sait où nous sommes. Alors on ne l’attend plus.',4.6],

@@ -15,5 +15,9 @@ Direction et récit : `INTERLUDE_3_DIRECTION_2026-12-31.md`. Canon : bible V4.
 - La tasse gardée ou laissée est notée dans `pink-wars-tasse-roche-v1-<héros>`.
 - Tony ne commande plus à ce stade ; Mara tient les échanges.
 
+## Sol et mémoire
+- Le cœur de la vallée affiché n'a pas le relief de la vallée à pied (`vallee-solides.js`) : jusqu'à 90 cm d'écart, bottes enterrées. `dist/i3-coeur.js` est mesuré sur le décor affiché ; le refaire avec `tools/blender/vallee/sol_coeur.py` si `vallee-coeur.*` change, puis recuire `rideau`.
+- Téléphone : `dist/copies-gpu.js` rend la copie processeur des normales et des couleurs une fois envoyées à la carte graphique (20 Mo), et le fichier du soldat (17 Mo) n'est plus gardé après lecture, pour tous les niveaux.
+
 ## Reconstruire
 `zone.py` puis `emballe.py` pour `sommet` (2048) et `rideau` (1024), puis `tools/blender/commun/textures_iphone.py dist/assets/vallee`.
