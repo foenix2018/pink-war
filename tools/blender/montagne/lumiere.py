@@ -20,7 +20,7 @@ BOUTS=[q[:2] for p in M['pistes'] for q in (p[0],p[-1]) if abs(float(q[1]))>100]
 roc=S_(pente+bruit(.05,3,31)*.35+bruit(.23,2,33)*.16,.66,.98);neige=S_(h+bruit(.02,4,41)*46+22*nn[...,2]*-1,196,236)*S_(1.55-pente,0,.55)
 grav=np.maximum.reduce([1-S_(eP+bruit(.3,2,9)*1.3,3.1,4.6),(1-S_(rive,.25,.95))*(q<1.5),1-S_(eR,2.,5.)*1.,.75*(1-S_(aire+bruit(.2,2,3)*2,-4,1)),.55*S_(pente,.48,.62)*S_(bruit(.09,3,15),.02,.4)]);grav=grav*(1-roc*.8*(eP>5))
 # ---- forêt : densité par versant ; ni sur la piste, ni sur l'eau, ni au-dessus de 190 m
-den=S_(bruit(.0075,4,55)+.32,.05,.42)*(1-S_(pente,.62,.92))*(1-S_(h+bruit(.013,3,19)*40,150,196))*S_(eP,5.2,11)*S_(eR,3.5,8)*S_(aire,1,9)*S_(carrefour,14,21)*S_(q,1.12,1.5)*S_(dc,3,16)
+den=S_(bruit(.0075,4,55)+.32,.05,.42)*(1-S_(pente,.62,.92))*(1-S_(h+bruit(.013,3,19)*40,150,196))*S_(eP,5.2,11)*S_(eR,3.5,8)*S_(aire,1,9)*S_(carrefour,14,21)*S_(q,1.12,1.5)*np.where((Z<12)&((Z<-14)|(np.abs(X)>44)),S_(dc,1.5,6),S_(dc,3,16))
 den*=np.where(Z>470,1-.6*S_(Z,470,560),1);rng=np.random.default_rng(12);A=[]
 R=2.35;case={};essais=int(2.6e5);px=rng.uniform(-634,634,essais);pz=rng.uniform(-714,556,essais);d_=map_coordinates(den,[(pz+720)/pas-.5,(px+640)/pas-.5],order=1,mode='nearest');lis=map_coordinates(bruit(.03,3,81),[(pz+720)/pas-.5,(px+640)/pas-.5],order=1,mode='nearest')
 for x,z,d,l in zip(px,pz,d_,lis):

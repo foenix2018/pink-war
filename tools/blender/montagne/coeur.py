@@ -16,6 +16,20 @@ def garde(V,I):
     grand=(np.maximum(hi[:,0]-lo[:,0],hi[:,2]-lo[:,2])>9);return np.where(grand[inv],dans(t),dans((lo+hi)/2)[inv])
 # ---- décor cuit
 raw=gzip.decompress((D/'t01-vallee-libre-base.bin.gz').read_bytes());n=struct.unpack('<I',raw[4:8])[0];J=json.loads(raw[8:8+n]);base=8+n;lo,ext=np.array(J['lo']),np.array(J['ext']);out=bytearray();G=[];TA={'p':('<u2',3),'n':('i1',3),'a':('u1',1),'c':('u1',3),'c2':('u1',3),'l':('<u2',2),'u':('<f4',2)};av=ap=0
+def rendue(g,V,I,n,c,c2):
+    """faces de la falaise écartées de la vallée parce que cachées depuis le sol : vues d'avion, elles manquent. Même roche, lumière reprise aux faces cuites voisines."""
+    import bpy;from mathutils.bvhtree import BVHTree;from scipy.spatial import cKDTree
+    F=np.load(Path(__file__).with_name('falaise.npz'));p,nn,al,T=F['p'].astype('f8'),F['n'].astype('f8'),F['c'].astype('f8'),F['i'].astype(int)
+    B=BVHTree.FromPolygons(V.tolist(),I.tolist());q=p[T].mean(1);d=np.array([B.find_nearest(x)[3] for x in q.tolist()]);T=T[d>.008]
+    P,N_,A_=p[T],nn[T],al[T]
+    for _ in range(2):                                                       # affiné près des percements, coupés ensuite
+        q=P.mean(1);pres=(q[:,0]>2)&(q[:,1]<20)&(np.linalg.norm(P-np.roll(P,1,1),axis=2).max(1)>.35);f=lambda x:np.concatenate([x[~pres]]+[np.stack(t,1) for t in (lambda a,b,c:((a,(a+b)/2,(a+c)/2),((a+b)/2,b,(b+c)/2),((a+c)/2,(b+c)/2,c),((a+b)/2,(b+c)/2,(a+c)/2)))(x[pres,0],x[pres,1],x[pres,2])]);P,N_,A_=f(P),f(N_),f(A_)
+    q=P.mean(1);k=np.ones(len(P),bool)
+    for x0,x1,y0,y1,z0,z1 in((7.95,26.45,-2.,7.55,-14.,-.45),(7.6,47.3,-2.,7.42,-19.,-1.35),(3.6,47.3,-2.,7.7,-19.,-12.9)):k&=~((q>[x0,y0,z0])&(q<[x1,y1,z1])).all(1)      # entrée et grand hall
+    P,N_,A_=P[k],N_[k],A_[k];lin=lambda v:np.where(v<=.04045,v/12.92,((v+.055)/1.055)**2.4);enc=lambda v:np.where(v<=.0031308,v*12.92,1.055*np.maximum(v,1e-9)**(1/2.4)-.055)
+    e,o=cKDTree(p).query(V);e=e<.003;V,n=V[e],n[e];L=lin(c[e]/255.)/np.maximum(al[o[e]],.02);M=n/np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-9);X=P.reshape(-1,3);Y=N_.reshape(-1,3);Y=Y/np.maximum(np.linalg.norm(Y,axis=1,keepdims=True),1e-9);w,j=cKDTree(V).query(X,k=24);w=np.maximum((M[j]*Y[:,None]).sum(2),.03)**2/(w**2+.2);l=(L[j]*w[...,None]).sum(1)/w.sum(1)[:,None]*(1+.45*np.maximum(Y[:,1:2],0))
+    a=A_.reshape(-1,3);r=np.concatenate([X,Y*127,enc(np.clip(a*l,0,1))*255,np.zeros_like(a)],1);u,inv=np.unique(np.round(r,3),axis=0,return_inverse=True);print('falaise : faces rendues',len(P));f=np.cross(P[:,1]-P[:,0],P[:,2]-P[:,0]);ax=np.zeros(len(u),'u1');ax[inv.reshape(-1)]=np.abs(f).argmax(1).repeat(3)
+    return u,ax,inv.reshape(-1,3)
 def met(a):
     out.extend(b'\0'*(-len(out)%4));i=len(out);out.extend(np.ascontiguousarray(a).tobytes());return i
 for g in J['groups']:
@@ -23,8 +37,11 @@ for g in J['groups']:
     k=garde(V,I);I=I[k];ap+=len(I)
     if not len(I):continue
     u,inv=np.unique(I,return_inverse=True);h={**g,'nv':len(u),'ni':I.size}
-    for c in TA:
-        if c in g and g[c] is not None:h[c]=met(L(c)[u])
+    D_={c:L(c)[u] for c in TA if c in g and g[c] is not None}
+    if g['t']=='detail' and g.get('role')=='roche':
+        R,ax,T=rendue(g,V[u],inv.reshape(-1,3),*[D_[c].astype('f8') for c in('n','c','c2')]);ap+=len(T);inv=np.concatenate([inv.reshape(-1,3),T+len(u)]);h['nv']+=len(R);h['ni']=inv.size
+        N_=dict(p=np.round((R[:,:3]-lo)/ext*65535).clip(0,65535).astype('<u2'),n=np.round(R[:,3:6]).astype('i1'),a=ax[:,None],c=np.round(R[:,6:9]).astype('u1'),c2=np.round(R[:,9:]).astype('u1'));assert set(N_)==set(D_);D_={c:np.concatenate([D_[c].reshape(len(u),-1),N_[c]]) for c in D_}
+    for c in D_:h[c]=met(D_[c])
     h['i']=met(inv.astype('<u4'));G.append(h)
 J['groups']=G;t=json.dumps(J,separators=(',',':')).encode();t+=b' '*(-(8+len(t))%4);(D/'vallee-coeur.bin.gz').write_bytes(gzip.compress(raw[:4]+struct.pack('<I',len(t))+t+bytes(out),9,mtime=0));print('décor',av,'→',ap,'triangles')
 # ---- sol

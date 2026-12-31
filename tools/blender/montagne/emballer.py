@@ -81,7 +81,9 @@ for k in R.files:
     nom,role,ch=k.split('|')
     if ch=='p':T['pieces'].setdefault(nom,{})[role]=geo(R[k],R[f'{nom}|{role}|n'],R[f'{nom}|{role}|i'],col=R[f'{nom}|{role}|c'])
 # ---- dessus de la falaise au cœur, au nord de la grille de conduite (1 m, z −14…−5)
-rel=np.load(W/'rel.npz');top=np.maximum(rel['d'],rel['g'])[-14-int(rel['Z0']):-4-int(rel['Z0']),-44-int(rel['X0']):45-int(rel['X0'])];bon=top>-50;_,ix=edt(~bon,return_indices=True);top=top[ix[0],ix[1]];top=np.maximum(top,cv2.erode(cv2.dilate(top,np.ones((3,3))),np.ones((3,3))));T['toit']={'x0':-44,'z0':-14,'w':top.shape[1],'h':top.shape[0],'p':mets(np.round(top*100).astype('i2'))};print('dessus de la falaise',top.min().round(1),top.max().round(1))
+from crete import dessus as _dessus
+_d,_x,_z,_p=_dessus();top=np.array([[(lambda q:q.max() if q.max()>-900 else -60.)(_d[int((z-_z)/_p):int((z+1-_z)/_p)+1,int((x-_x)/_p):int((x+1-_x)/_p)+1]) for x in range(-44,45)] for z in range(-14,15)])
+T['toit']={'x0':-44,'z0':-14,'w':top.shape[1],'h':top.shape[0],'p':mets(np.round(top*100).astype('i2'))};print('dessus de la falaise',top.min().round(1),top.max().round(1))
 # ---- eau : lac et ruisseau (ruban), pistes simplifiées pour la carte
 T['lac']=[LX,LZ,round(LY,3)];r,yr=M['r'],M['yr'];s=np.arange(0,len(r),4);p=r[s];tg=np.gradient(p,axis=0);tg/=np.linalg.norm(tg,axis=1)[:,None];N_=np.stack([-tg[:,1],tg[:,0]],1);ye=np.minimum.accumulate(np.array([H(*q_) for q_ in p])+.42);T['ruisseau']={'nb':len(p),'p':mets(np.c_[p,ye,N_*3.6].astype('f4'))}
 T['pistes']=[np.round(np.r_[p[::12,:2],p[-1:,:2]],1).tolist() for p in PI]

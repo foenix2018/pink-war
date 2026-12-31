@@ -12,7 +12,8 @@ const support=[[-1.712,-4.448],[1.712,-4.448],[-1.712,3.488],[1.712,3.488]];
 // Footprint uses major visual parts, not a rectangular wall in the sky.
 const footprint=[[0,-6.5],[0,6.45],[-1.9,-4.8],[1.9,-4.8],[-1.9,5.1],[1.9,5.1],[0,0],[-4.3,-3.66],[4.3,-3.66],[-4.3,4.59],[4.3,4.59],[-3.1,-3.66],[3.1,-3.66],[-3.1,4.59],[3.1,4.59]];
 function gridIndex(x,z){const i=Math.floor((x-GRID.x0)/GRID.step),j=Math.floor((z-GRID.z0)/GRID.step);return i<0||j<0||i>=GRID.w||j>=GRID.h?-1:j*GRID.w+i;}
-export function valleySurface(x,z,sol){if(auMassif(x,z))return surfaceMassif(x,z);if(massif()&&z<GRID.z0+.12)return dessusFalaise(x,z)+.6;const k=gridIndex(x,z);return k<0?Infinity:sol(x,z)+Math.max(high[k]*.1,low[k]*.01);}
+export function valleySurface(x,z,sol){if(auMassif(x,z))return surfaceMassif(x,z);if(massif()&&z<14)return z<GRID.z0+.12?dessusFalaise(x,z)+.6:Math.max(dessusFalaise(x,z)+.6,sousFalaise(x,z,sol));return sousFalaise(x,z,sol);}
+function sousFalaise(x,z,sol){const k=gridIndex(x,z);return k<0?Infinity:sol(x,z)+Math.max(high[k]*.1,low[k]*.01);}
 export function monde(e,p){const c=Math.cos(e.yaw),s=Math.sin(e.yaw);return {x:e.x+p.x*c+p.z*s,z:e.z-p.x*s+p.z*c};}
 export function local(e,p){const c=Math.cos(e.yaw),s=Math.sin(e.yaw),dx=p.x-e.x,dz=p.z-e.z;return {x:dx*c-dz*s,z:dx*s+dz*c};}
 export function supportSol(e,terrain){const pts=support.map(([x,z])=>monde(e,{x,z})),ys=pts.map(p=>terrain.solRoulant(p.x,p.z));return {ok:ys.every(Number.isFinite)&&!pts.some(p=>terrain.bloque(p.x,p.z))&&Math.max(...ys)-Math.min(...ys)<.48,y:Math.max(...ys),range:Math.max(...ys)-Math.min(...ys)};}

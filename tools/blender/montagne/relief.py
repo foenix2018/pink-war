@@ -154,6 +154,12 @@ chaussees(5.,AIRES)
 rac=1-S_(dc,0,7);h=h*(1-rac)+np.where((Z>-4)&(Z<67.5),ancien(np.clip(X,-47.8,47.8),np.clip(Z,-4.8,67.7)),h)*rac*((Z>=z0+9)|(dc>0))+h*rac*0 if False else h
 prox=(dc<9)&~((np.abs(X-10)<30)&(Z>z1+2)&(eP<8))&(Z>=-4)&(Z<67)&(np.abs(X)<47.8);w=(1-S_(dc,1.5,9))*prox;h=h*(1-w)+ancien(X,Z)*w
 haut_=(Z<=z0+.1)&(np.abs(X)<=60);w=(1-S_(dn,0,10))*haut_*(1-S_(np.abs(X),44,60));h=h*(1-w)+(crete(np.clip(X,-52,52))-.4)*w
+# derrière et sur les côtés de la falaise : la montagne prend exactement la hauteur de la nappe rocheuse, passe dessous puis la recouvre
+from crete import dessus
+from scipy.ndimage import minimum_filter,maximum_filter
+D_,DX,DZ,DP=dessus();bon=D_>-900;iz,ix=edt(~bon,return_indices=True)[1];F_=G(D_[iz,ix],2);lire=lambda A,x,z:map_coordinates(A,[(z-DZ)/DP,(x-DX)/DP],order=1,mode='nearest')
+xc,zc=np.clip(X,-46.5,46.5),np.clip(Z,-18.5,15.5);la=lire(bon.astype(float),xc,zc)>.6;bas_,haut_=lire(minimum_filter(F_,7)-.15,xc,zc),lire(maximum_filter(F_,7)+.15,xc,zc);dans_=(X>x0)&(X<x1)&(Z>z0)&(Z<z1)
+cible=bas_+(haut_-bas_)*S_(dc,1.5,4.4);w=(1-S_(dc,4.,15))*la*(Z<15.5)*(eP>8);h=np.where(dans_,np.where(la&(Z<15.5),lire(F_,xc,zc),ancien(xc,np.clip(Z,-4.8,67.7))),h*(1-w)+cible*w)
 log('aberrants',int((h<-80).sum()),np.argwhere(h<-80)[:4].tolist())
 interieur=(X>x0)&(X<x1)&(Z>z0)&(Z<z1);log('sommet',np.round(SOMMET,1),'min',h.min().round(1),'max',h.max().round(1))
 s=np.hypot(*np.gradient(h,PAS));log('pentes : <20°',(s<.36).mean().round(2),'<33°',(s<.65).mean().round(2),'>45°',(s>1).mean().round(2))
