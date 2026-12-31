@@ -148,8 +148,8 @@ export function creerShaheenArcade(terrain,start=SHAHEEN_START){
    }
    // Simple arcade motion/visual interpolation only, with the same map units
    // and scene bounds as the ground simulator. No real-world drone model.
-   const yaw=e.yaw+turn*dt*1.28,n=Math.max(1,Math.hypot(x,z)),a_=aisance(),f=(8+27*(e.allure+=(a_-e.allure)*(1-Math.exp(-dt*(a_>e.allure?.75:3.2)))))/n,vx=(x*Math.cos(yaw)-z*Math.sin(yaw))*f,vz=(-x*Math.sin(yaw)-z*Math.cos(yaw))*f,vy=climb*(3.8+7.5*e.allure);
-   const k=1-Math.exp(-dt*(7-4.6*e.allure));e.vx=lerp(e.vx,vx,k);e.vz=lerp(e.vz,vz,k);e.vy=lerp(e.vy,vy,k);
+   const yaw=e.yaw+turn*dt*(1.28-.50*e.allure),n=Math.max(1,Math.hypot(x,z)),a_=aisance(),f=(8+56*(e.allure+=(a_-e.allure)*(1-Math.exp(-dt*(a_>e.allure?.95:3.2)))))/n,vx=(x*Math.cos(yaw)-z*Math.sin(yaw))*f,vz=(-x*Math.sin(yaw)-z*Math.cos(yaw))*f,vy=climb*(3.8+11.2*e.allure);
+   const k=1-Math.exp(-dt*(7-5.75*e.allure));e.vx=lerp(e.vx,vx,k);e.vz=lerp(e.vz,vz,k);e.vy=lerp(e.vy,vy,k);
    const target={...e,yaw,x:e.x+e.vx*dt,z:e.z+e.vz*dt,y:clamp(e.y+e.vy*dt,terrain.vaste?.(e.x,e.z)?-90:-10,terrain.vaste?.(e.x,e.z)?PLAFOND:SHAHEEN_DIM.altMax)};
    const supportNext=supportSol(target,terrain),floor=gardeSol(target,terrain);
    // Le versant monte devant : l'appareil l'épouse. Un arbre ou une paroi l'arrête toujours.

@@ -5,7 +5,7 @@ import * as V from '../dist/t01-vallee-terrain.js?v=bord-1';
 import {creerPorte,creerTerrainSortie,limiterShaheen,dansHangar,PLACE} from '../dist/sortie-terrain.js';
 import {creerConduite,braquageMax} from '../dist/t01-conduite.js';
 import {creerPieton} from '../dist/t01-embarquement.js';
-import {creerShaheenArcade} from '../dist/shaheen-arcade.js?v=bord-1';
+import {creerShaheenArcade,valleySurface} from '../dist/shaheen-arcade.js?v=bord-1';
 const lire=f=>readFileSync(new URL('../dist/'+f,import.meta.url));
 const avant=[V.bloque(-46,20),V.solTerrain(10,60)];
 await M.chargerMontagne(gunzipSync(lire('assets/montagne/massif.bin.gz')));const m=M.massif(),T=m.T,aire=n=>T.aires.find(a=>a[0]===n);
@@ -55,6 +55,15 @@ test('T-01 : du hangar au lac par la piste de l’ouest, sans quitter le volant'
 test('T-01 : tour de guet, belvédère et vallée du sud',()=>{
  for(const [nom,liste]of [['guet',[4,7]],['belvedere',[2,6]],['sud',[1]]]){const c=conduite(V),p=liste.flatMap((i,k)=>k&&liste[k-1]===2?[...demiTour,...T.pistes[i].slice(1)]:T.pistes[i]).filter(q=>q[1]<510);c.poser(p[0][0],p[0][1],Math.atan2(-(p[2][0]-p[0][0]),-(p[2][1]-p[0][1])));const r=suivre(c,null,p,{duree:900});assert.ok(r.arrive&&r.reculs<=4,nom+' '+JSON.stringify(r));process.env.VOIR&&console.log(nom,r);}
 });
+test('falaise du refuge : pleine vue d’avion, et rien ne la traverse',()=>{
+ // Au-dessus de la roche (crête, flancs), l'appareil est toujours tenu au-dessus d'elle, y compris là où la vallée d'origine n'avait rien.
+ for(let x=-43;x<=43;x+=2)for(let z=-13.5;z<=-11;z+=.5)assert.ok(valleySurface(x,z,V.solTerrain)>14,`${x} ${z}`);
+ for(const s of [-1,1])for(let z=-13;z<=5;z+=1)assert.ok(valleySurface(s*42,z,V.solTerrain)>20,`flanc ${s*42} ${z}`);
+ // Raccord : la montagne est à la hauteur de la crête, sans fossé derrière.
+ for(let x=-42;x<=42;x+=2)assert.ok(Math.abs(M.solMassif(x,-15.8)-M.dessusFalaise(x,-13.8))<4.5,'crête '+x);
+ for(const s of [-1,1])for(let z=-12;z<=3;z+=1)assert.ok(M.solMassif(s*46,z)>20,`flanc ${s*46} ${z} ${M.solMassif(s*46,z)}`);
+ assert.ok(statSync(new URL('../dist/assets/vallee/vallee-coeur.bin.gz',import.meta.url)).size<3e6);
+});
 test('bord de carte : tout s’arrête avant le vide',()=>{
  for(const [x,z]of [[-625,0],[625,0],[0,-705],[0,545]]){assert.ok(V.bloque(x,z));}assert.equal(M.surfaceMassif(-632,0),Infinity);
 });
@@ -72,6 +81,7 @@ test('Shaheen : jamais sous le relief ni dans un arbre, même manche au sol à p
  const t={...V,surface:(x,z)=>M.auMassif(x,z)?M.surfaceMassif(x,z):Infinity,vaste:()=>true},[,x,z,y]=aire('col-ouest'),c=creerShaheenArcade(t,{x,z,yaw:2.6}),e=c.e;Object.assign(e,{mode:'pilote',phase:'vol',y:y+60});
  for(let i=0;i<60*60;i++){c.avancer(1/60,{z:1,turn:Math.sin(i/170)*.5,climb:i%900<500?-.5:.4});assert.ok(e.y>=M.solMassif(e.x,e.z)-.05,`sous terre ${e.x} ${e.y} ${e.z}`);if(e.phase==='sol')e.phase='vol';}
 });
+test('la page du Shaheen transmet le grand espace au pilotage (sinon : plafond de 30 m)',()=>{assert.match(lire('shaheen-essai-play.js').toString(),/const terrain=\{[^;]*vaste:raw\.vaste\|\|/);assert.equal(creerTerrainSortie('shaheen',creerPorte('shaheen'),()=>50).vaste(0,60),true);});
 test('à pied : on marche sur la montagne, au-dessus du hangar compris',()=>{
  const [,x,z]=aire('lac'),p=creerPieton({sol:V.solRoulant,bloque:V.bloque},{x:x+8,z,yaw:0});p.poser({x,z:z+6},0);for(let i=0;i<60*4;i++)p.avancer(1/60,{z:1});assert.ok(Math.hypot(p.etat.x-x,p.etat.z-z-6)>5);
  assert.ok(!dansHangar(20,-30,30)&&dansHangar(20,-30,0));

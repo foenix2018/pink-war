@@ -20,8 +20,9 @@ def rendue(g,V,I,n,c,c2):
     """faces de la falaise écartées de la vallée parce que cachées depuis le sol : vues d'avion, elles manquent. Même roche, lumière reprise aux faces cuites voisines."""
     import bpy;from mathutils.bvhtree import BVHTree;from scipy.spatial import cKDTree
     F=np.load(Path(__file__).with_name('falaise.npz'));p,nn,al,T=F['p'].astype('f8'),F['n'].astype('f8'),F['c'].astype('f8'),F['i'].astype(int)
-    B=BVHTree.FromPolygons(V.tolist(),I.tolist());q=p[T].mean(1);d=np.array([B.find_nearest(x)[3] for x in q.tolist()]);T=T[d>.008]
-    P,N_,A_=p[T],nn[T],al[T]
+    B=BVHTree.FromPolygons(V.tolist(),I.tolist());quatre=lambda x:np.stack([np.stack(t,1) for t in (lambda a,b,c:((a,(a+b)/2,(a+c)/2),((a+b)/2,b,(b+c)/2),((a+c)/2,(b+c)/2,c),((a+b)/2,(b+c)/2,(a+c)/2)))(x[:,0],x[:,1],x[:,2])],1)
+    P,N_,A_=p[T],nn[T],al[T];P4=quatre(P);d=np.array([B.find_nearest(x)[3] for x in P4.mean(2).reshape(-1,3).tolist()]).reshape(-1,4)>.008;tout=d.all(1);mi=d.any(1)&~tout;d=d[mi]      # face entière, ou seulement les quarts qui manquent
+    P,N_,A_=[np.concatenate([x[tout],quatre(x[mi])[d]]) for x in(P,N_,A_)]
     for _ in range(2):                                                       # affiné près des percements, coupés ensuite
         q=P.mean(1);pres=(q[:,0]>2)&(q[:,1]<20)&(np.linalg.norm(P-np.roll(P,1,1),axis=2).max(1)>.35);f=lambda x:np.concatenate([x[~pres]]+[np.stack(t,1) for t in (lambda a,b,c:((a,(a+b)/2,(a+c)/2),((a+b)/2,b,(b+c)/2),((a+c)/2,(b+c)/2,c),((a+b)/2,(b+c)/2,(a+c)/2)))(x[pres,0],x[pres,1],x[pres,2])]);P,N_,A_=f(P),f(N_),f(A_)
     q=P.mean(1);k=np.ones(len(P),bool)
@@ -74,6 +75,8 @@ for mi,me in enumerate(J['meshes']):
         if mi==0:
             for ax,v,s in((0,X0,1),(0,X1,-1),(2,Z1,-1),(2,-12.,1)):P,I=couper(P,I,ax,v,s)
         else:I=I[garde(P[0],I)]
+        if mi==0:                                                               # talus raides : teinte de la roche voisine (texture comprise), et non terre orangée étirée
+            C_=P[nom.index('COLOR_0')];t_=np.clip((.88-P[nom.index('NORMAL')][:,1])/.30,0,1);t_=(t_*t_*(3-2*t_))[:,None]*.92;l_=C_[:,:3].mean(1,keepdims=True)/(.21*65535);C_[:,:3]=C_[:,:3]*(1-t_)+t_*np.array([.222,.216,.262])*65535*np.clip(l_,.6,1.5)
         u,inv=np.unique(I,return_inverse=True);print('sol',mi,a0,'→',len(I))
         for a,s_,q in zip(nom,src,P):
             d=np.dtype(CT[s_['componentType']]);q=q[u];q=(np.round(q) if d.kind in'iu' else q).astype(d);b=q

@@ -181,7 +181,7 @@ def panneau(L):
     for i,(t,yaw) in enumerate(L):
         y=2.2+.36*(len(L)-1-i);l=.42+.135*len(t);c,s=math.cos(yaw),-math.sin(yaw);q=lambda x,o:(x*c-o*math.sin(yaw)*-1*0+o*math.sin(yaw),y,x*s+o*math.cos(yaw))
         k.boite('planche',VIEUX,q(l/2-.12,.09),(l,.28,.045),yaw,b=.012);k.boite('planche',VIEUX,q(l-.12,.09),(.2,.2,.044),yaw,rz=math.pi/4,b=.01)
-        k.texte('metal',(.035,.03,.028),t,q(l/2-.12,.122),.19,yaw,.006);k.texte('metal',(.035,.03,.028),t,q(l/2-.12,.058),.19,yaw+math.pi,.006)
+        k.texte('metal',(.78,.76,.70),t,q(l/2-.12,.122),.19,yaw,.006);k.texte('metal',(.78,.76,.70),t,q(l/2-.12,.058),.19,yaw+math.pi,.006)
     return k
 def barrage():
     k=Kit()

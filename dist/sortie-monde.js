@@ -4,7 +4,7 @@ import {createM18Rendu} from './m18-rendu.js?v=t01-vallee-libre-2';
 import {readBlenderAsset} from './goeland.js?v=1';
 import {chargerEntree} from './hangar-drive-world.js?v=grand-hall-1';
 import {chargerMontagne} from './montagne-terrain.js?v=1';
-import {creerDecorMontagne} from './montagne-decor.js?v=1';
+import {creerDecorMontagne,matifier} from './montagne-decor.js?v=1';
 import {rdPoint,RD_ORIGIN} from './aegis-rd-layout.js?v=rd6-grand-hall';
 import {creerPorte,creerTerrainSortie,limiterShaheen,dansHangar,rentreAuRefuge,gare,versHangar,versVallee,DECALAGE,PORTE,PLACE} from './sortie-terrain.js?v=grand-hall-1';
 const SOLEIL=[-.43,.23,.88].map(v=>v/Math.hypot(.43,.23,.88));
@@ -37,7 +37,7 @@ export function creerSortie(T,o){
  // ---- décor
  async function charger(){
   rendu=createM18Rendu(T,vallee,{compact:o.compact,dossier:'vallee',renderer,niveaux:true,geometryFiles:{vallee:'vallee-coeur.bin.gz?v=1'}});rendu.reste.setRGB(.44,.40,.50);
-  const etapes=[()=>rendu.zone('vallee'),()=>rendu.zone('antre'),async()=>{await chargerMontagne();montagne=await creerDecorMontagne(T,vallee,{renderer,compact:o.compact,rendu});},async()=>{relief=(await readBlenderAsset(RELIEF)).root;relief.traverse(m=>{if(m.isMesh){m.castShadow=!/Sol naturel/i.test(m.name);m.receiveShadow=true;}});vallee.add(relief);},async()=>{entree=await chargerEntree();vallee.add(entree);}];
+  const etapes=[()=>rendu.zone('vallee'),()=>rendu.zone('antre'),async()=>{await chargerMontagne();montagne=await creerDecorMontagne(T,vallee,{renderer,compact:o.compact,rendu});},async()=>{relief=matifier((await readBlenderAsset(RELIEF)).root);relief.traverse(m=>{if(m.isMesh){m.castShadow=!/Sol naturel/i.test(m.name);m.receiveShadow=true;}});vallee.add(relief);},async()=>{entree=await chargerEntree();vallee.add(entree);}];
   if(o.compact)for(const f of etapes){await f();await image();}else await Promise.all(etapes.map(f=>f()));
   const z=rendu.zones.get('vallee');scene.environment=z.env;scene.environmentIntensity=z.KE;decor=true;
  }

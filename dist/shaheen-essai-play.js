@@ -26,7 +26,7 @@ export async function monterJeuShaheen(hote=null){
 const p=hote?.params??new URLSearchParams(location.search),hero=p.get('character')==='lylu'?'lylu':'ghju',quality=normalizeMissionQuality(p.get('quality'))||'auto',suit0=t01Outfit(p.get('suit'));let suit=suit0;
 const safeBoot=p.get('shaheenSafe')==='1',launch=hote?null:window.__SHAHEEN_LAUNCH,hangarTrip=hote?null:readHangarTrip(sessionStorage,p,hero,'shaheen');let hangarLeaving=false,hangarWorld=null,montagne=null;const hangarMode=hangarTrip?.segment==='hangar'&&p.get('terrain')==='hangar',lock=hangarTrip?createHangarInterlock('shaheen',{interior:!!hangarMode,entry:hangarMode?(hangarTrip.direction==='in'?'return':'park'):'outbound'}):null;const hangarReveal=hangarLoading(hangarTrip?.motion?hangarTrip:null,document.getElementById('load'));
 const $=id=>hote?hote.element(id):document.getElementById(id),keys=new Set(),clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),angle=n=>Math.atan2(Math.sin(n),Math.cos(n)),scene=hote?hote.groupe:new T.Scene(),v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
-let haut=()=>0;const raw=hote?hote.terrain:hangarMode?createHangarTerrain('shaheen',lock):lock?valleeAvecSas(valleyTerrain,lock,(x,z)=>valleySurface(x,z,valleyTerrain.solTerrain),()=>haut()):valleyTerrain;const {solTerrain,solRoulant,impactSol,impactVolume}=raw;const bloque=raw.bloque;const terrain={solTerrain,solRoulant,bloque,surface:raw.surface||((x,z)=>valleySurface(x,z,solTerrain))};const m=hangarTrip?.motion,start=hote?raw.DEPART:hangarMode?m?{x:m.x,z:m.z,yaw:m.yaw}:PARK.shaheen:m?{x:m.x,z:m.z,yaw:m.yaw}:SHAHEEN_START,controller=creerShaheenArcade(terrain,start),e=controller.e;haut=()=>e.y;
+let haut=()=>0;const raw=hote?hote.terrain:hangarMode?createHangarTerrain('shaheen',lock):lock?valleeAvecSas(valleyTerrain,lock,(x,z)=>valleySurface(x,z,valleyTerrain.solTerrain),()=>haut()):valleyTerrain;const {solTerrain,solRoulant,impactSol,impactVolume}=raw;const bloque=raw.bloque;const terrain={solTerrain,solRoulant,bloque,surface:raw.surface||((x,z)=>valleySurface(x,z,solTerrain)),vaste:raw.vaste||(()=>!hangarMode&&!!massif())};const m=hangarTrip?.motion,start=hote?raw.DEPART:hangarMode?m?{x:m.x,z:m.z,yaw:m.yaw}:PARK.shaheen:m?{x:m.x,z:m.z,yaw:m.yaw}:SHAHEEN_START,controller=creerShaheenArcade(terrain,start),e=controller.e;haut=()=>e.y;
 const partner=hero==='ghju'?'gaby':'cara';
 const retour=()=>hangarTrip?hangarReturnURL(hangarTrip):shaheenRefugeReturnURL({characterId:hero,suit,quality,renderer:p.get('renderer')});
 let rendu,renderer,camera,craft,person,hud,pause,profile,fluide,feel,active=false,paused=false,view=readPreferredView(),temps=0,lastNotice='',noticeAge=0,lookPitch=0,dx=0,dy=0,pointer=null;
@@ -58,11 +58,12 @@ function placerCamera(){
   if(view==='fps'){
    // Poste pilote : affichage optique vivant du monde, encadré par le véritable
    // cockpit rendu dans Blender. La coque originale n'a pas de verrière.
-   const from=frame.localToWorld(v(0,1.95,-6.84)),towards=frame.localToWorld(v(0,1.95+lookPitch*10,-22));
-   camera.position.copy(from);camera.lookAt(towards);camera.fov=portrait?82:72;
+   // Dehors, l'optique est solidaire de l'appareil : l'horizon penche dans les virages.
+   const o=craft.visual;o.updateWorldMatrix(true,false);const from=o.localToWorld(v(0,1.95,-6.84)),towards=o.localToWorld(v(0,1.95+lookPitch*10,-22));
+   camera.up.set(0,1,0).transformDirection(o.matrixWorld);camera.position.copy(from);camera.lookAt(towards);camera.up.set(0,1,0);camera.fov=(portrait?82:72)+8*(e.allure||0);
   }else{
-   const focus=frame.localToWorld(v(0,1.30,0)),dist=portrait?16:13;
-   const dest=frame.localToWorld(v(0,5.9+lookPitch*3.0,dist));if(hote?hote.abrite(e):hangarMode)dest.y=Math.min(dest.y,4.55);cameraGround(focus,dest);camera.position.copy(dest);camera.lookAt(focus);camera.fov=(portrait?63:68)+9*(e.allure||0);
+   const r=craft.visual.rotation,m=e.allure||0,focus=frame.localToWorld(v(0,1.30,0)),dist=(portrait?16:13)+2.2*m;   // il s'écarte dans le virage et la vue penche un peu avec lui
+   const dest=frame.localToWorld(v(r.z*m*5,5.9-1.1*m+lookPitch*3.0,dist));if(hote?hote.abrite(e):hangarMode)dest.y=Math.min(dest.y,4.55);cameraGround(focus,dest);camera.position.copy(dest);camera.lookAt(focus);camera.rotateZ(r.z*m*.28);camera.fov=(portrait?63:68)+15*m;
   }
  }else if(e.mode==='soute'){
   const q=e.cabine,d=view==='fps'?0:.80,from=v(q.x+Math.sin(q.yaw)*d,view==='fps'?2.07:2.08,q.z+Math.cos(q.yaw)*d),to=v(q.x-Math.sin(q.yaw)*1.6,1.96+lookPitch*.36,q.z-Math.cos(q.yaw)*1.6);
@@ -150,7 +151,7 @@ rendu=createM18Rendu(T,rel,{compact,dossier:'vallee',renderer,economie:safeBoot,
  // Le décor, le modèle et la tenue sélectionnée restent tous les mêmes.
  etape(.12,'Vallée AEGIS · terrain et matières…');
  const reliefURL=new URL('./assets/vallee/vallee-coeur.glb.gz?v=1',import.meta.url);
- let _relief;const paysage=async()=>{await chargerMontagne();montagne=await (await import('./montagne-decor.js?v=1')).creerDecorMontagne(T,scene,{renderer,compact,rendu});};
+ let _relief;const paysage=async()=>{await chargerMontagne();const d=await import('./montagne-decor.js?v=1');montagne=await d.creerDecorMontagne(T,scene,{renderer,compact,rendu});paysage.mat=d.matifier;};
  if(compact){
   await rendu.zone('vallee');verifierContexte();await souffle();
   etape(.25,'Vallée AEGIS · relief et ciel…');
@@ -160,7 +161,7 @@ rendu=createM18Rendu(T,rel,{compact,dossier:'vallee',renderer,economie:safeBoot,
  }else{
   [,,,_relief,craft]=await Promise.all([rendu.zone('vallee'),rendu.zone('antre'),paysage(),readBlenderAsset(reliefURL),monterShaheen(T,scene)]);
  }
- verifierContexte();scene.add(_relief.root);_relief.root.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}});
+ verifierContexte();scene.add(_relief.root);paysage.mat(_relief.root);_relief.root.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}});
  const zone=rendu.zones.get('vallee');scene.environment=zone.env;scene.environmentIntensity=zone.KE;
 await makeExteriorGate(scene,lock);
  }

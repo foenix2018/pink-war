@@ -272,8 +272,8 @@ async function boot(){
  if(hangarMode){
   hangarWorld=await makeHangarWorld(T,scene,'t01',lock,{low:compact});{const vue=hangarWorld.prepareOutside().then(ok=>{if(ok)lock.autoriser();});if(hangarTrip.direction==='in')await vue;}route=await lireGLB(T01_ROUTE);
  }else if(vallee){
-  const [,,,relief,v,m]=await Promise.all([rendu.zone('vallee').then(()=>etape(.34,'Terrain naturel et refuge…')),rendu.zone('antre'),chargerMontagne().then(()=>import('./montagne-decor.js?v=1')).then(m=>m.creerDecorMontagne(T,scene,{renderer,compact,rendu})).then(m=>montagne=m),lireGLB(RELIEF),lireGLB(T01_ROUTE),lireGLB(T01_ESSAI)]);
-  relief.name='Vallée libre — terrain Blender';relief.traverse(o=>{if(o.isMesh){o.castShadow=!/Sol naturel/i.test(o.name);o.receiveShadow=true;}});
+  const [,,,relief,v,m]=await Promise.all([rendu.zone('vallee').then(()=>etape(.34,'Terrain naturel et refuge…')),rendu.zone('antre'),chargerMontagne().then(()=>import('./montagne-decor.js?v=1')).then(async m=>{montagne=await m.creerDecorMontagne(T,scene,{renderer,compact,rendu});montagne.matifier=m.matifier;}),lireGLB(RELIEF),lireGLB(T01_ROUTE),lireGLB(T01_ESSAI)]);
+  relief.name='Vallée libre — terrain Blender';montagne.matifier(relief);relief.traverse(o=>{if(o.isMesh){o.castShadow=!/Sol naturel/i.test(o.name);o.receiveShadow=true;}});
   scene.add(relief);route=v;materiel=m;
  }else{
   const {creerMer}=await import('./ile-mer.js');const [,,,,v,m]=await Promise.all([rendu.zone('ile').then(()=>etape(.34,'Côte et ciel…')),rendu.zone('cote'),rendu.poserCiel(scene,{fichier:'ciel',intensite:1}),creerMer(T,scene,{compact}).then(m=>mer=m),lireGLB(T01_ROUTE),lireGLB(T01_ESSAI)]);route=v;materiel=m;

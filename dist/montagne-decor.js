@@ -25,6 +25,8 @@ if(f.x>=f.y){float b=texelFetch(uHaut,i+ivec2(1,0),0).r;return a+(b-a)*f.x+(c-b)
 /**
  * @param o renderer, compact (téléphone et profils légers), rendu (createM18Rendu : formats de textures disponibles)
  */
+/** Terre et roche mates : sans cela, le soleil rasant fait briller le sol d'origine de la vallée comme de l'eau. */
+export function matifier(racine){racine.traverse(m=>{for(const x of [m.material].flat())if(x?.isMeshStandardMaterial&&!x.userData.mat){x.userData.mat=true;const avant=x.onBeforeCompile;x.onBeforeCompile=(s,r)=>{avant?.call(x,s,r);s.fragmentShader=s.fragmentShader.replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.specularColor*=.2;material.specularF90*=.12;');};x.customProgramCacheKey=()=>'terre-mate-1';x.needsUpdate=true;}});return racine;}
 export async function creerDecorMontagne(T,parent,{renderer,compact=false,rendu=null,ciel=true}={}){
  const M=await chargerMontagne(),D=M.T,groupe=new T.Group();groupe.name='Massif du refuge';
  const astc=!!rendu?.astc,loader=new T.TextureLoader(),bloc=(i,n)=>D.f4(i,n);
@@ -96,7 +98,7 @@ float s=position.y*position.y*iA.w*.0065;p.xz+=vec2(sin(uTemps*.9+iA.x*.31+posit
 vM=p+iA.xyz;vU=uv;vL=vec4(iB.y,iB.z,aAO,iB.w);vD=distance(iA.xyz,cameraPosition);gl_Position=projectionMatrix*viewMatrix*vec4(vM,1.0);}`,
   fragmentShader:'uniform sampler2D uMap;uniform vec4 uZ;varying vec3 vM,vN;varying vec4 vL;varying vec2 vU;varying float vD;\n'+VOILE+BRUIT+ECLAIRE+`void main(){float t=pmTrame();if(t<smoothstep(uZ.z,uZ.w,vD)||t>=smoothstep(uZ.x,uZ.y,vD))discard;vec3 a;vec3 n=normalize(vN);float tr=0.0;
 if(vU.x<0.0){float f=sin(vU.y*9.0+sin(vU.x*21.0)*2.0)*.5+.5;a=vec3(.105,.078,.060)*(.62+.6*f*fract(sin(floor(vU.x*26.0)*12.9)*437.5));}
-else{vec4 c=texture2D(uMap,vU);if(c.a<.36)discard;a=c.rgb/${D.gainFeuille.toFixed(1)}*mix(vec3(1.18,1.0,.72),vec3(.80,.98,1.05),vL.w)*1.15;tr=.34;if(!gl_FrontFacing)a*=.86;}
+else{if(t>=smoothstep(1.4,5.0,distance(vM,cameraPosition)))discard;vec4 c=texture2D(uMap,vU);if(c.a<.36)discard;a=c.rgb/${D.gainFeuille.toFixed(1)}*mix(vec3(1.18,1.0,.72),vec3(.80,.98,1.05),vL.w)*1.15;tr=.34;if(!gl_FrontFacing)a*=.86;}
 float ao=vL.z,w=max(dot(n,S)*.72+.28,0.0),k=pow(max(dot(normalize(vM-cameraPosition),S),0.0),6.0)*tr*2.2;
 vec3 l=CS*vL.x*(w+k)*ao*ao*.95+CC*vL.y*ao*(.92+.46*n.y);gl_FragColor=vec4(a*l,1.0);`+FIN+'}'});
  const mA=[matArbre(true),matArbre(false)],MAX=compact?[160,900]:[700,3200],arbres=D.modeles.map(g=>serie(geometrie(g),mA[g.niv],'Massif · arbre '+g.e+'/'+g.niv,g.e===3?300:MAX[g.niv]));
@@ -145,7 +147,8 @@ float bas=smoothstep(-.05,.45,vP.y);vec3 c=a*pmLumiere(n,vL.x,vL.y*mix(.45,1.0,b
   const m=poser(new T.Mesh(g,nuance('sous-bois',{side:T.DoubleSide,uniforms:{uMap:{value:herbes},uL:{value:L},...prendre('uHaut','uSol','uPoids','uK','uTemps','uOeil')},
    vertexShader:'attribute vec4 iA;uniform sampler2D uSol,uPoids;uniform float uL,uK,uTemps;uniform vec3 uOeil;varying vec3 vM,vC;varying vec2 vU;\n'+HAUTEUR+`void main(){vec2 p=iA.xy+uL*floor((uOeil.xz-iA.xy)/uL+.5);float d=distance(p,uOeil.xz)/(uL*.5);gl_Position=vec4(2.0,2.0,2.0,1.0);if(d>1.0||p.x>${COEUR.x0}.0-.4&&p.x<${COEUR.x1}.0+.4&&p.y>${COEUR.z0}.0-.4&&p.y<${COEUR.z1}.0+.4||abs(p.x)>636.0)return;
 vec2 u=(p-vec2(${X0}.0,${Z0}.0))/1280.0;u.y=1.0-u.y;vec3 w=textureLod(uPoids,u,0.0).rgb;float t=iA.z,q=fract(t*97.0),force=1.0-smoothstep(.12,.42,w.r)-smoothstep(.03,.22,w.g)*1.1-w.b*1.5;if(force<=iA.w*.85)return;
-float h=pmH(p),e=q<.66?0.0:q<.80?1.0:q<.93?2.0:3.0,k=(e<.5?mix(.42,.92,t):e<1.5?mix(.5,.95,t):e<2.5?mix(.35,.6,t):mix(.45,.75,t))*(1.0-smoothstep(.72,1.0,d))*min(1.0,force*1.6);if(abs(h-uOeil.y)>uL*.9)return;
+float h=pmH(p),e=q<.66?0.0:q<.80?1.0:q<.93?2.0:3.0,k=(e<.5?mix(.42,.92,t):e<1.5?mix(.5,.95,t):e<2.5?mix(.35,.6,t):mix(.45,.75,t))*(1.0-smoothstep(.72,1.0,d))*min(1.0,force*1.6);if(abs(h-uOeil.y)>uL*.9)return;k*=mix(smoothstep(.7,2.2,d*uL*.5),1.0,smoothstep(1.3,2.6,uOeil.y-h));   // rien devant l'œil quand il est au ras du sol
+
 float c=cos(t*43.0),s=sin(t*43.0);vec3 v=position*k*vec3(1.25,1.0,1.25);v.xz=mat2(c,-s,s,c)*v.xz;float b=position.y*position.y*k;v.xz+=vec2(sin(uTemps*1.7+p.x*.6+p.y*.3),cos(uTemps*1.3+p.y*.5))*b*.07;vM=vec3(p.x,h-.03,p.y)+v;
 vec3 sol=textureLod(uSol,u,0.0).rgb*uK;vC=sol/vec3(.083,.073,.037);vC=mix(vec3(dot(vC,vec3(.3,.55,.15))),vC,.7)*mix(.45,1.12,position.y);vU=vec2((e+uv.x*.98+.01)*.25,uv.y);gl_Position=projectionMatrix*viewMatrix*vec4(vM,1.0);}`,
    fragmentShader:'uniform sampler2D uMap;varying vec3 vM,vC;varying vec2 vU;\n'+VOILE+`void main(){vec4 c=texture2D(uMap,vU);if(c.a<.34)discard;gl_FragColor=vec4(c.rgb/${D.gainHerbe.toFixed(1)}*min(vC,vec3(3.2)),1.0);`+FIN+'}'})),'Massif · sous-bois');m.frustumCulled=false;

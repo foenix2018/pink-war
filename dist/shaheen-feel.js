@@ -12,19 +12,29 @@ export const FEEL_FILES=Object.freeze({
  lightOpen:'./assets/audio/doors/medical-open.wav',lightClose:'./assets/audio/doors/medical-close.wav',
  lock:'./audio/cc0-mechanical/contact-ferme-a.wav',stop:'./audio/cc0-mechanical/rotor-coupure.wav'
 });
+/** Assiette visible. Près du sol et dans le hangar : balancement discret. Dès qu'il a de l'espace (e.allure), l'appareil se penche comme
+ * un engin à rotors : nez bas pour s'élancer, cabré pour freiner, bascule dans le virage selon l'accélération réellement subie. */
 export function visualTilt(e,previous={pitch:0,roll:0},dt=0,enabled=true){
- // Decorative pose in the existing game coordinates, no force/physics modelling.
  if(!enabled||e.phase!=='vol')return {pitch:0,roll:0};
- const c=Math.cos(e.yaw||0),s=Math.sin(e.yaw||0),vx=e.vx||0,vz=e.vz||0;
- const forward=-s*vx-c*vz,side=c*vx-s*vz,k=1-Math.exp(-clamp(dt,0,.1)*4.8);
- const pitch=clamp(-forward*.0105,-.085,.085),roll=clamp(-side*.012,-.096,.096);
- return{pitch:mix(previous.pitch||0,pitch,k),roll:mix(previous.roll||0,roll,k)};
+ const c=Math.cos(e.yaw||0),s=Math.sin(e.yaw||0),vx=e.vx||0,vz=e.vz||0,h=clamp(dt,0,.1);
+ const avant=(x,z)=>-s*x-c*z,cote=(x,z)=>c*x-s*z,forward=avant(vx,vz),side=cote(vx,vz);
+ let pitch=clamp(-forward*.0105,-.085,.085),roll=clamp(-side*.012,-.096,.096);
+ const m=clamp((e.allure||0)*1.6,0,1);let gx=previous.gx||0,gz=previous.gz||0;
+ if(h>0&&previous.vx!==undefined){const q=1-Math.exp(-h*7);gx=mix(gx,clamp((vx-previous.vx)/h,-45,45),q);gz=mix(gz,clamp((vz-previous.vz)/h,-45,45),q);}
+ if(m>0){
+  const p=clamp(-Math.atan(avant(gx,gz)*.052)*Math.cos(previous.roll||0)**3-forward*.0030+(e.vy||0)*.008,-.60,.46),r=clamp(-Math.atan(cote(gx,gz)*.060)-side*.0045,-.82,.82);
+  pitch=mix(pitch,p,m);roll=mix(roll,r,m);
+ }
+ const k=1-Math.exp(-h*(4.8-.9*m));
+ return{pitch:mix(previous.pitch||0,pitch,k),roll:mix(previous.roll||0,roll,k),vx,vz,gx,gz};
 }
+const PIVOT=1.5;                                                                                     // il bascule autour de son centre, pas de ses patins
+function incliner(visual,{pitch,roll}){visual.rotation.x=pitch;visual.rotation.z=roll;const a=Math.cos(pitch),b=Math.cos(roll);visual.position.set(PIVOT*Math.sin(roll),PIVOT*(1-a*b),-PIVOT*Math.sin(pitch)*b);}
 export function rotorMix(e,view,cameraDistance=0){
  if(e.phase!=='vol')return{gain:0,rate:.94};
  const motion=clamp(Math.hypot(e.vx||0,e.vz||0)/8,0,1),vertical=clamp(Math.abs(e.vy||0)/3.8,0,1),inside=e.mode==='pilote'&&view==='fps';
  const d=clamp(Math.max(0,cameraDistance-2)/24,0,.7),gain=(.14+.07*motion+.035*vertical)*(inside?.55:1)*(1-d*.65);
- return {gain,rate:.91+.14*motion+.06*vertical,cutoff:inside?1350:4800};
+ return {gain,rate:.91+.14*motion+.06*vertical+.12*(e.allure||0),cutoff:inside?1350:4800};
 }
 function readSettings(){try{return JSON.parse(localStorage.getItem('rosee-settings')||'{}')||{};}catch{return{};}}
 const keys=['rampe','cabine','latG','latD','trappeG','trappeD'];
@@ -108,9 +118,9 @@ export function createShaheenDust(T,scene,ground,{compact=false,enabled=true,ran
 }
 export function createShaheenFeel(T,{scene,craft,ground,renderer,compact=false,settings=readSettings,enabled=true}={}){
  const dust=createShaheenDust(T,scene,ground,{compact,enabled}),sound=createShaheenSound({settings});const world={rotor:new T.Vector3(),rampe:new T.Vector3(),cabine:new T.Vector3(),latG:new T.Vector3(),latD:new T.Vector3(),trappeG:new T.Vector3(),trappeD:new T.Vector3()};let tilt={pitch:0,roll:0},opts=settings(),clock=0,next=0,audioElapsed=.1;
- function before(e,dt){clock+=dt;if(clock>=next){next=clock+.3;opts=settings();}tilt=visualTilt(e,tilt,dt,enabled&&opts.reduceMotion!==true);craft.visual.rotation.x=tilt.pitch;craft.visual.rotation.z=tilt.roll;}
+ function before(e,dt){clock+=dt;if(clock>=next){next=clock+.3;opts=settings();}tilt=visualTilt(e,tilt,dt,enabled&&opts.reduceMotion!==true);incliner(craft.visual,tilt);}
  function after(e,view,camera,dt){dust.step(e,dt,camera,renderer,enabled&&opts.reduceMotion!==true);audioElapsed+=dt;if(audioElapsed<1/15)return;const audioDt=audioElapsed;audioElapsed=0;craft.frame.updateWorldMatrix(true,false);craft.frame.getWorldPosition(world.rotor);world.rotor.y+=1.3;
   // Hinge locations are from the existing Blender model, only needed for audio.
   craft.rig.ramp.getWorldPosition(world.rampe);craft.anchors.seuil.getWorldPosition(world.cabine);for(const k of ['latG','latD','trappeG','trappeD'])craft.leaves[k][0].getWorldPosition(world[k]);sound.update(e,view,camera,world,audioDt);}
- return {before,after,prewarm(v){dust.object.visible=!!v&&enabled;},unlock:sound.unlock,pause(){sound.pause();dust.clear();},resume(){sound.resume();audioElapsed=.1;},reset(e){audioElapsed=.1;tilt={pitch:0,roll:0};craft.visual.rotation.x=craft.visual.rotation.z=0;dust.sync(e);sound.sync(e);},dispose(){dust.dispose();sound.dispose();},stats(){return {tilt:{...tilt},dust:dust.stats(),audio:sound.stats(),enabled:enabled&&opts.reduceMotion!==true};}};
+ return {before,after,prewarm(v){dust.object.visible=!!v&&enabled;},unlock:sound.unlock,pause(){sound.pause();dust.clear();},resume(){sound.resume();audioElapsed=.1;},reset(e){audioElapsed=.1;tilt={pitch:0,roll:0};incliner(craft.visual,tilt);dust.sync(e);sound.sync(e);},dispose(){dust.dispose();sound.dispose();},stats(){return {tilt:{pitch:tilt.pitch,roll:tilt.roll},dust:dust.stats(),audio:sound.stats(),enabled:enabled&&opts.reduceMotion!==true};}};
 }
