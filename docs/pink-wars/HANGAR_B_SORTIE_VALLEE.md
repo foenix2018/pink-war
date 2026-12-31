@@ -45,6 +45,14 @@ Demandes : sortir du hangar B avec le T-01 et le Shaheen sans écran de chargeme
 
 - Décor, code et engin se chargent en parallèle, dès l'approche de la zone B. `chauffer` envoie des lots pesés en octets, plus gros quand le joueur attend déjà devant l'engin (`presser`).
 
+## Mémoire graphique sur iPhone
+
+- Diagnostic reçu le 31 décembre 2026 : contexte WebGL coupé par l'appareil au bout de 186 s dans le refuge, sans erreur. Cause probable : mémoire graphique ; non reproduite sur un vrai iPhone.
+- `sortie-memoire.js` (`libererGPU`) rend géométries, textures et programmes sans perdre la copie du processeur. Ce qui n'a plus de copie est laissé.
+- Téléphone : un seul engin préparé à la fois. À plus de 6 s hors de la zone B, `liberer()` rend tout ; l'engin est renvoyé sans téléchargement au retour.
+- `chauffer` garde le même nombre de lampes et la même ombre qu'en jeu. Les changer fait compiler chaque matière deux fois.
+- `reprendreRefuge` (`planque.js`) : si l'appareil coupe quand même, la page repart seule au même endroit ; à la deuxième coupure en cinq minutes, en mode léger (sans sortie directe).
+
 ## Règles
 
 - Le relief creusé vient de `tools/blender/porte-hangar/` (`percer.py`, `percer.py --vallee`, `portail.py`, `ouvrir_hall.py`, `grand_hall.py`, `escamoter_cibles.py`). Ne pas retoucher les fichiers compressés à la main.

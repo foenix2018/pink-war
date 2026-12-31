@@ -43,7 +43,7 @@ import {playWorldControl} from './world-controls-audio.js';
 import {createRefugeHeroTextureLoader} from './refuge-hero-textures.js?v=compact-1';
 import {createSoftShadowCoverage} from './soft-shadow-coverage.js';
 import {shadowsEnabled,watchShadowMode,shadowAppearance,SHADOW_MODE_ORDER,getShadowMode,setShadowMode} from './shadow-options.js';
-import {refugeStartupPolicy,canLoadRefugeExterior,refugeRecoveryURL,beginRefugeMobileBoot} from './refuge-startup.js?v=visible-first-25';
+import {refugeStartupPolicy,canLoadRefugeExterior,refugeRecoveryURL,beginRefugeMobileBoot,noterCoupure,lireReprise} from './refuge-startup.js?v=visible-first-25-reprise-1';
 import {readMissionQuality} from './mission-quality.js';
 import {FORUM_WELCOME,FORUM_DESTINATIONS} from './aegis-forum-welcome.js?v=rd2';
 import {canteenMenu,CANTEEN_SERVICE_ID} from './aegis-canteen-service.js';
@@ -532,13 +532,14 @@ async function boot(){
   }
   const hangarArrived=!!(hangarRetour&&rdArt?.sas&&!fromMission);
   const hangarSpot=hangarArrived?hangarArrival(hangarRetour):null;
-  const spawn=hangarSpot&&navigation.free(hangarSpot.x,hangarSpot.z,hangarSpot.elevation??hangarSpot.y)?hangarSpot:hangarArrived?hangarArrival({...hangarRetour,returned:false}):isShaheenReturn(params)&&rdArt?.shaheenStation&&!fromMission?SHAHEEN_ARRIVEE:params.get('entrance')==='rd'&&rdArt?.t01&&!fromMission?T01_ARRIVEE:fromMission?REFUGE_MISSION_ARRIVAL:fromRange?REFUGE_ARRIVAL:art.layout.spawn;cameraYaw=spawn.yaw||0;Object.assign(game.player,{x:spawn.x,z:spawn.z,yaw:cameraYaw,elevation:spawn.elevation||0,hp:profile.health,shield:Math.min(game.shieldCapacity,profile.shield)});game.charges=profile.charges;
+  const reprise=lireReprise(sessionStorage,characterId),repriseLibre=reprise&&navigation.free(reprise.x,reprise.z,reprise.elevation)?reprise:null;
+  const spawn=repriseLibre??(hangarSpot&&navigation.free(hangarSpot.x,hangarSpot.z,hangarSpot.elevation??hangarSpot.y)?hangarSpot:hangarArrived?hangarArrival({...hangarRetour,returned:false}):isShaheenReturn(params)&&rdArt?.shaheenStation&&!fromMission?SHAHEEN_ARRIVEE:params.get('entrance')==='rd'&&rdArt?.t01&&!fromMission?T01_ARRIVEE:fromMission?REFUGE_MISSION_ARRIVAL:fromRange?REFUGE_ARRIVAL:art.layout.spawn);cameraYaw=spawn.yaw||0;Object.assign(game.player,{x:spawn.x,z:spawn.z,yaw:cameraYaw,elevation:spawn.elevation||0,hp:profile.health,shield:Math.min(game.shieldCapacity,profile.shield)});game.charges=profile.charges;
   nanoFx=createNanoForgeFX(T,{scene,camera:overview,getWeapon:()=>rig?.model.gun});
   resize(graphics);bindWorld();alerteLampes=lampes;lancerAlerte();
   if(!alerte){condamnerEchelle(T,scene);if(posteEchelle)Object.assign(posteEchelle,{name:'Accès au toit',action:'Accès condamné'});}
   const t01Return=params.get('entrance')==='rd'&&params.has('suit'),t01SameSuit=params.get('suit')===String(armorLevel);
   const shaheenWorn=shaheenReturnWorn(params,armorLevel,cycleOn(),cycleState);
-  const wornAtEntry=hangarArrived?hangarWorn(hangarRetour,armorLevel,cycleOn(),cycleState):shaheenWorn??(cycleOn()?cycleState?.suit!=null:fromMission||(t01Return&&t01SameSuit));
+  const wornAtEntry=reprise?!reprise.civil:hangarArrived?hangarWorn(hangarRetour,armorLevel,cycleOn(),cycleState):shaheenWorn??(cycleOn()?cycleState?.suit!=null:fromMission||(t01Return&&t01SameSuit));
   if(!compactAppleRefuge){
    progress(.9,'Chargement de '+characterId.toUpperCase());
    await loadHero();
@@ -1459,7 +1460,7 @@ function enterRange(){
 let sortie=null,sortieEnCours=null,sortieImpossible=false,sortieVoulue=null;
 const sortieLibre=()=>!sortieImpossible&&!safeRefuge&&!vr?.active&&!!renderer?.isWebGLRenderer&&!!rdArt?.sas;
 function ouvrirSortie(){
- return sortieEnCours??=Promise.all([import('./sortie-monde.js?v=hud-compact-1-pied-1'),import('./sortie-terrain.js?v=hud-compact-1-pied-1')]).then(([m,regle])=>{ouvrirSortie.regle=regle;
+ return sortieEnCours??=Promise.all([import('./sortie-monde.js?v=hud-compact-1-pied-1-memoire-1'),import('./sortie-terrain.js?v=hud-compact-1-pied-1')]).then(([m,regle])=>{ouvrirSortie.regle=regle;
   const profil=()=>({...graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu},savedQuality,true),preferWebGL:true}),g=profil();
   sortie=m.creerSortie(T,{renderer,canvas,rdArt,profil,sansChauffe:params.has('debug')&&params.has('sanschauffe'),mobile:!!(g.phone||g.tablet),compact:!!(g.phone||g.tablet)||['low','performance'].includes(g.artQuality)||g.economy===true,
    params:()=>({character:characterId,suit:civilMode?'civil':String(armorLevel),quality:savedQuality||'auto'}),environnement:()=>scene.environment,intensite:()=>scene.environmentIntensity??1,
@@ -1469,13 +1470,20 @@ function ouvrirSortie(){
 }
 /** Dans la zone B, l'engin le plus proche est préparé d'abord. Sur téléphone, seulement celui dont on s'approche. */
 function preparerSortie(){
- if(!firstFrameDone||paused||opened||leaving||!sortieLibre()||Math.abs((game.player.elevation||0)-RD_ORIGIN.y)>1.5)return;
- const l=rdLocal(game.player.x,game.player.z);if(l.z<(mobileRefuge?22:10)||l.z>82||Math.abs(l.x)>25)return;
+ if(!firstFrameDone||paused||opened||leaving||!sortieLibre())return;
+ if(Math.abs((game.player.elevation||0)-RD_ORIGIN.y)>1.5){quitterZoneB(true);return;}
+ const l=rdLocal(game.player.x,game.player.z);if(l.z<(mobileRefuge?22:10)||l.z>82||Math.abs(l.x)>25){quitterZoneB(l.z<14||l.z>90||Math.abs(l.x)>32);return;}
+ quitterZoneB.depuis=0;
  sortie?.presser(!!sortieVoulue||!!sortirAPied.dit);
  if(mobileRefuge&&!preparerSortie.decor){preparerSortie.decor=true;void ouvrirSortie().then(s=>s?.approcher());}
  const ordre=[...HANGAR_ACCESS.filter(s=>s.hangarVehicle==='t01'?rdArt.t01:rdArt.goeland).map(s=>[s.hangarVehicle,s]),...(rdArt.t01?[['t01',HANGAR_FOOT]]:[])].map(([k,s])=>[k,Math.hypot(game.player.x-s.x,game.player.z-s.z)]).sort((a,b)=>a[1]-b[1]);
- if(preparerSortie.occupe||!ordre.length)return;const suivant=ordre.find(([k,d])=>!sortie?.pret(k)&&(!mobileRefuge||d<17))?.[0];if(!suivant)return;
+ if(preparerSortie.occupe||!ordre.length)return;const suivant=ordre.find(([k,d],i)=>!sortie?.pret(k)&&(!mobileRefuge||d<17&&(i===0&&!(ordre.find(([q])=>q!==k&&sortie?.pret(q))?.[1]<d+4)||sortieVoulue?.kind===k||k==='t01'&&sortirAPied.dit)))?.[0];if(!suivant)return;
  preparerSortie.occupe=true;void ouvrirSortie().then(s=>s?.preparer(suivant)).then(j=>{if(!j)sortieImpossible=true;}).finally(()=>{preparerSortie.occupe=false;if(sortieVoulue?.kind===suivant)enterHangar(suivant,sortieVoulue.poste,sortieVoulue.dePupitre);else if(sortieVoulue)preparerSortie();});
+}
+/** Sur téléphone, la mémoire de la sortie est rendue quand on s'éloigne pour de bon (6 s). */
+function quitterZoneB(loin){
+ if(!mobileRefuge||!sortie||!loin||preparerSortie.occupe){quitterZoneB.depuis=0;return;}
+ const t=performance.now();quitterZoneB.depuis||=t;if(t-quitterZoneB.depuis>6000){quitterZoneB.depuis=0;sortie.liberer();}
 }
 function lancerSortie(kind,poste='pilote'){
  const spheres=kind==='t01'?rdArt.t01.snapshot():hangarSpheres(sessionStorage,characterId,kind),joueur=sortie.versSortie(game.player,cameraYaw);
@@ -2019,11 +2027,24 @@ function exposeRefugeRecovery(){
  const retry=$('retry');retry.hidden=false;retry.textContent=safeRefuge?'RÉESSAYER EN MODE LÉGER':'ROUVRIR EN MODE LÉGER';
  retry.onclick=()=>location.assign(refugeRecoveryURL(location.href));
 }
+/** Affichage coupé par l'appareil en pleine partie : on repart au même endroit, sans rien demander. */
+function reprendreRefuge(){
+ if(!firstFrameDone||autoRecoveryStarted||leaving&&!sortie?.actif||!game?.player||!mobileRefuge)return false;
+ let storage;try{storage=window.sessionStorage;}catch{return false;}
+ const p=game.player,r=noterCoupure(storage,characterId,{x:p.x,z:p.z,elevation:p.elevation||0,yaw:cameraYaw||0,civil:!!civilMode});
+ if(r.leger&&safeRefuge)return false;
+ autoRecoveryStarted=true;mobileBoot?.clear();
+ $('loading').hidden=false;progress(0,r.leger?'L’appareil a coupé l’affichage 3D · reprise en mode léger…':'L’appareil a coupé l’affichage 3D · reprise au même endroit…');
+ const partir=()=>r.leger?location.replace(refugeRecoveryURL(location.href)):location.reload();
+ // En arrière-plan, l'appareil couperait de nouveau : on attend le retour à l'écran.
+ const quand=()=>{if(document.hidden)return;document.removeEventListener('visibilitychange',quand);setTimeout(partir,900);};
+ document.addEventListener('visibilitychange',quand);quand();return true;
+}
 function stopRefugeRender(reason){
  if(renderStopped)return;
  renderStopped=true;refugeFlares?.hide();ready=false;renderer?.setAnimationLoop(null);
  if(firstFrameDone)try{saveCurrent();}catch{}
- if(autoRefugeRecovery())return;
+ if(autoRefugeRecovery()||reprendreRefuge())return;
  $('loading').hidden=false;progress(0,reason);
  mobileBoot?.clear();exposeRefugeRecovery();
 }

@@ -25,6 +25,23 @@ export function refugeRecoveryURL(href){
  const url=new URL(href);url.searchParams.set('safe','1');url.searchParams.set('renderer','webgl');return url.href;
 }
 
+// L'iPhone peut couper l'affichage 3D en pleine partie. La page repart au même endroit ; à la deuxième coupure en cinq minutes, en mode léger.
+const cleReprise=hero=>'pink-wars-refuge-reprise:'+hero,DELAI_REPRISE=300000;
+export function noterCoupure(storage,hero,pose,now=Date.now()){
+ let fois=[];try{fois=JSON.parse(storage?.getItem(cleReprise(hero))||'{}').fois||[];}catch{}
+ fois=[...fois.filter(t=>now>=t&&now-t<DELAI_REPRISE),now];
+ try{storage?.setItem(cleReprise(hero),JSON.stringify({pose,t:now,fois}));}catch{return {leger:true,fois:fois.length};}
+ return {leger:fois.length>1,fois:fois.length};
+}
+/** Lue une seule fois ; le compte des coupures récentes reste. */
+export function lireReprise(storage,hero,now=Date.now()){
+ try{
+  const r=JSON.parse(storage?.getItem(cleReprise(hero))||'null');if(!r?.pose)return null;
+  storage.setItem(cleReprise(hero),JSON.stringify({fois:r.fois||[]}));
+  const p=r.pose;return now>=r.t&&now-r.t<120000&&[p.x,p.z,p.elevation,p.yaw].every(Number.isFinite)?p:null;
+ }catch{return null;}
+}
+
 // A failed mobile startup can be followed by a WebKit process reload before
 // any JavaScript error handler runs. The flag is transient and excludes saves.
 export function beginRefugeMobileBoot(storage,hero,{safe=false,now=Date.now()}={}){

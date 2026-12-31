@@ -2,6 +2,7 @@
 // Rien n'est rechargé : la vallée et les engins se préparent pendant que l'on marche dans le hangar, puis la boucle du refuge passe la main.
 import {createM18Rendu} from './m18-rendu.js?v=montagne-2';
 import {createLightBudget} from './light-budget.js';
+import {libererGPU} from './sortie-memoire.js?v=1';
 import {readBlenderAsset} from './goeland.js?v=1';
 import {chargerEntree} from './hangar-drive-world.js?v=grand-hall-1';
 import {chargerMontagne} from './montagne-terrain.js?v=2';
@@ -85,6 +86,7 @@ export function creerSortie(T,o){
   for(const x of [m.material].flat())if(x&&!envoyes.has(x)){envoyes.add(x);for(const t of Object.values(x))if(t?.isTexture&&!envoyes.has(t)){envoyes.add(t);const im=t.image||{};n+=t.isCompressedTexture?(t.mipmaps||[]).reduce((s,q)=>s+(q.data?.byteLength||0),0):(im.width||0)*(im.height||0)*5.3;}}
   return n;
  }
+ const tiedes={};
  /** Compile et envoie à la carte graphique par petits lots, entre deux images du refuge. */
  async function chauffer(j){
   if(!renderer.isWebGLRenderer||o.sansChauffe)return;const cam=j.jeu.camera(),coin=new T.Vector4(),vue=new T.Vector4();
@@ -96,10 +98,13 @@ export function creerSortie(T,o){
   for(let i=0;i<mailles.length;){if(actif)return;chauffer.lots++;const lot=new Set(),plein=(o.compact?9e6:26e6)*(presse?5:1),tas=o.compact?90:160;let poids=0;
    while(i<mailles.length&&lot.size<tas&&(!lot.size||poids<plein)){poids+=poidsEnvoi(mailles[i]);lot.add(mailles[i++]);}
    const etat=mailles.map(m=>[m,m.layers.mask,m.frustumCulled]);
-   cadre(()=>{for(const m of mailles){if(lot.has(m))m.frustumCulled=false;else m.layers.mask=0;}refuge.visible=false;soleil.castShadow=false;try{renderer.render(scene,cam);}finally{refuge.visible=true;soleil.castShadow=true;for(const [m,l,f]of etat){m.layers.mask=l;m.frustumCulled=f;}}});await image();}
+   cadre(()=>{for(const m of mailles){if(lot.has(m))m.frustumCulled=false;else m.layers.mask=0;}refuge.visible=false;lampes.tenir();const ombre=renderer.shadowMap,auto=ombre?.autoUpdate;if(ombre){ombre.autoUpdate=false;ombre.needsUpdate=false;}try{renderer.render(scene,cam);}finally{refuge.visible=true;if(ombre)ombre.autoUpdate=auto;for(const [m,l,f]of etat){m.layers.mask=l;m.frustumCulled=f;}}});await image();}
   chauffer.decor=true;j.chaud=true;
  }
- function preparer(genre){return attentes[genre]??=(async()=>{const d=[performance.now()],top=()=>d.push(performance.now());const avance=o.compact?null:monter(genre);avance?.catch(()=>{});await decorPret();top();const j=await(avance||monter(genre));top();await chauffer(j);top();mesures[genre]=[...d.slice(1).map((v,i)=>Math.round(v-d[i])),chauffer.compile,chauffer.lots];jeux[genre]=j;return j;})().catch(e=>{echec=e;delete attentes[genre];console.warn('Sortie du hangar / préparation '+genre,e);return null;});}
+ /** L'engin que l'on n'utilise plus rend sa mémoire graphique ; il est renvoyé, sans téléchargement, si l'on revient vers lui. */
+ function refroidir(genre){const j=jeux[genre];if(!j||actif===j)return false;delete jeux[genre];delete attentes[genre];tiedes[genre]=j;j.chaud=false;libererGPU(j.groupe);return true;}
+ async function rechauffer(genre){const j=tiedes[genre];try{await decorPret();await chauffer(j);delete tiedes[genre];return jeux[genre]=j;}catch(e){echec=e;delete attentes[genre];console.warn('Sortie du hangar / remise en route '+genre,e);return null;}}
+ function preparer(genre){if(o.mobile)for(const g of Object.keys(jeux))if(g!==genre)refroidir(g);return attentes[genre]??=tiedes[genre]?rechauffer(genre):(async()=>{const d=[performance.now()],top=()=>d.push(performance.now());const avance=o.compact?null:monter(genre);avance?.catch(()=>{});await decorPret();top();const j=await(avance||monter(genre));top();await chauffer(j);top();mesures[genre]=[...d.slice(1).map((v,i)=>Math.round(v-d[i])),chauffer.compile,chauffer.lots];jeux[genre]=j;return j;})().catch(e=>{echec=e;delete attentes[genre];console.warn('Sortie du hangar / préparation '+genre,e);return null;});}
  function suivreSoleil(p){soleil.target.position.set(Math.round(p.x*2)/2,p.y||0,Math.round(p.z*2)/2);soleil.position.set(...SOLEIL).multiplyScalar(46).add(soleil.target.position);soleil.target.updateMatrixWorld();}
  // ---- entrée, image, retour
  function habillerPage(j){document.body.classList.add('sortie','pw-immersion-hud','t01');document.body.classList.toggle('shaheen',j.genre==='shaheen');document.body.dataset.pwHero=j.hote.params.get('character');}
@@ -137,6 +142,11 @@ export function creerSortie(T,o){
   preparer,entrer,sortir,scene,PLACE,
   /** Le décor seul, dès l'entrée dans la zone B. */
   approcher:()=>{for(const f of Object.values(JEUX))void f().catch(()=>{});return decorPret().catch(()=>null);},
+ /** Loin de la zone B, sur téléphone : les engins et le relief rendent leur mémoire graphique. */
+  liberer(){
+   if(actif)return 0;let n=0;for(const g of Object.keys(jeux))if(refroidir(g))n++;if(!n)return 0;
+   libererGPU(scene);chauffer.decor=false;if(soleil.shadow.map){soleil.shadow.map.dispose();soleil.shadow.map=null;}renderer.renderLists?.dispose?.();return n;
+  },
   /** On attend devant l'engin : la préparation passe avant la fluidité du refuge. */
   presser(oui){presse=!!oui;},
   pret:genre=>!!jeux[genre],erreur:()=>echec,get actif(){return actif?.genre||null;},

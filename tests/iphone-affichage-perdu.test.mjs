@@ -1,0 +1,30 @@
+// iPhone : l'appareil coupe l'affichage 3D quand la mémoire graphique manque. Moins de mémoire tenue, et reprise au même endroit.
+import {test} from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
+import * as T from '../dist/vendor/three.core.min.js';
+import {libererGPU,geometrieRevient,textureRevient} from '../dist/sortie-memoire.js';
+import {noterCoupure,lireReprise} from '../dist/refuge-startup.js';
+const lire=f=>readFileSync(new URL('../dist/'+f,import.meta.url),'utf8');
+const memoire=()=>{const m=new Map([['progression','intacte']]);return {m,getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};};
+test('seul ce qui peut revenir est rendu à l’appareil',()=>{
+ const g=new T.BoxGeometry(),vide=new T.BoxGeometry(),carte=new T.DataTexture(new Uint8Array(4),1,1),partie=new T.CompressedTexture([],4,4),mat=new T.MeshStandardMaterial({map:carte,normalMap:partie});
+ vide.attributes.normal.array=null;assert.ok(geometrieRevient(g)&&!geometrieRevient(vide));assert.ok(textureRevient(carte)&&!textureRevient(partie));
+ const rendus=[];for(const [n,x]of Object.entries({g,vide,carte,partie,mat}))x.addEventListener('dispose',()=>rendus.push(n));
+ const r=new T.Group();r.add(new T.Mesh(g,mat),new T.Mesh(vide,mat));libererGPU(r);
+ assert.deepEqual(rendus.sort(),['carte','g','mat']);assert.ok(g.attributes.position.array.length&&carte.image.data.length,'la copie du processeur reste');
+});
+test('première coupure : même endroit ; deuxième en cinq minutes : mode léger ; la sauvegarde n’est pas touchée',()=>{
+ const s=memoire(),pose={x:66,z:36,elevation:-4.6,yaw:1,civil:true};
+ assert.equal(noterCoupure(s,'ghju',pose,1000).leger,false);
+ assert.deepEqual(lireReprise(s,'ghju',5000),pose);assert.equal(lireReprise(s,'ghju',5100),null,'lue une seule fois');assert.equal(lireReprise(s,'lylu',5100),null);
+ assert.equal(noterCoupure(s,'ghju',pose,200000).leger,true);assert.equal(noterCoupure(s,'ghju',pose,900000).leger,false,'les anciennes coupures sont oubliées');
+ assert.equal(lireReprise(s,'ghju',1100000),null,'une vieille position ne sert plus');
+ noterCoupure(s,'ghju',{...pose,x:NaN},1200000);assert.equal(lireReprise(s,'ghju',1200100),null);assert.equal(s.m.get('progression'),'intacte');
+ assert.equal(noterCoupure({getItem(){throw 0;},setItem(){throw 0;}},'ghju',pose).leger,true);
+});
+test('téléphone : un seul engin en mémoire, tout est rendu loin de la zone B, rien n’est compilé deux fois',()=>{
+ const m=lire('sortie-monde.js'),p=lire('planque.js');
+ assert.match(m,/if\(o\.mobile\)for\(const g of Object\.keys\(jeux\)\)if\(g!==genre\)refroidir\(g\)/);
+ assert.doesNotMatch(m,/soleil\.castShadow=false/,'l’ombre coupée pendant la préparation fait compiler chaque matière une seconde fois');
+ assert.match(m,/refuge\.visible=false;lampes\.tenir\(\)/);
+ assert.match(p,/sortie\.liberer\(\)/);assert.match(p,/autoRefugeRecovery\(\)\|\|reprendreRefuge\(\)/);
+});
