@@ -77,6 +77,8 @@ Le fichier destiné au jeu est `/tmp/atelier/aegis-t01.glb.gz`. Le vérifier dan
 
 ## Essai routier : conduite et poste de tir
 
+Depuis le refuge, la sortie vers la vallée se fait sans changement de page : voir [Zone B](HANGAR_B_SORTIE_VALLEE.md).
+
 Accès : pupitre du T-01 (deuxième grotte, zone R&D), boutons **Prendre le volant** ou **Poste de tir**. La page `t01-essai.html` rejoue le relief de l’île du chapitre 19 comme un simulateur : aucun ennemi, aucune conséquence sur la campagne, les tenues ou les sauvegardes. « Retour à la planque » dans la pause ramène devant l’engin.
 
 - **Conduite** (`t01-conduite.js`) : moteur électrique, roues arrière motrices, un seul rapport, récupération d’énergie au lever de pied, antipatinage débrayable, frein à main sur l’essieu arrière, adhérence selon le sol. Valeurs mesurées en test : 0 à 80 km/h en 6 s environ, 119 km/h au maximum, arrêt depuis 50 km/h en 14 m environ. Ce sont des réglages de jeu, pas une fiche technique.

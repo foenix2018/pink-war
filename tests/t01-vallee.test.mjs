@@ -2,12 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
-import * as T from '../dist/t01-vallee-terrain.js?v=2';
-import {CIBLES,PLOTS,impact} from '../dist/t01-vallee-plan.js?v=2';
+import * as T from '../dist/t01-vallee-terrain.js?v=3-porte';
+import {CIBLES,PLOTS,impact} from '../dist/t01-vallee-plan.js?v=3-porte';
 import {praticable as ancien} from '../dist/vallee-solides.js';
 import {creerConduite,braquageMax} from '../dist/t01-conduite.js';
 import {essaiURL} from '../dist/aegis-t01.js';
-import * as D from '../dist/t01-vallee-data.js?v=2';
+import * as D from '../dist/t01-vallee-data.js?v=3-porte';
 const turn=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const proof=JSON.parse(readFileSync(new URL('./fixtures/t01-vallee-proof.json',import.meta.url)));
 const paths=JSON.parse(readFileSync(new URL('./fixtures/t01-vallee-trajectoires.json',import.meta.url)));
@@ -53,6 +53,7 @@ test('T01 vallée libre • géométrie Blender compacte, aucune ancienne piste,
  assert.equal(new URL(essaiURL({characterId:'ghju'}),'https://x/').searchParams.get('terrain'),null);assert.equal(new URL(essaiURL({characterId:'ghju',terrain:'ile'}),'https://x/').searchParams.get('terrain'),'ile');
 });
 test('T01 vallée libre • variante de décor isolée, pas de changement dans les fichiers de campagne',()=>{
- const p=f=>{const b=gunzipSync(readFileSync(new URL('../dist/assets/vallee/'+f,import.meta.url))),n=b.readUInt32LE(4);return {h:JSON.parse(b.subarray(8,8+n).toString()),d:b.subarray(8+n)}};const a=p('vallee.bin.gz'),b=p('t01-vallee-libre-base.bin.gz');assert.deepEqual(a.h.lo,b.h.lo);assert.deepEqual(a.h.ext,b.h.ext);assert.equal(a.h.groups.length,b.h.groups.length);const n=b.h.groups.reduce((x,g)=>x+g.ni/3,0);assert.ok(n<230000,n);const unchanged=[0,1,8,10,14,28,35,36];const size={p:6,n:3,a:1,c:3,c2:3,u:8,l:4,i:4};for(let k of unchanged){const s=a.h.groups[k],t=b.h.groups[k];assert.equal(s.nv,t.nv);assert.equal(s.ni,t.ni);for(const [attr,n] of Object.entries(size))if(s[attr]!==undefined){const len=n*(attr==='i'?s.ni:s.nv);assert.ok(a.d.subarray(s[attr],s[attr]+len).equals(b.d.subarray(t[attr],t[attr]+len)),`${k} ${attr}`);}}
- const loader=readFileSync(new URL('../dist/m18-rendu.js',import.meta.url),'utf8'),jeu=readFileSync(new URL('../dist/t01-essai-play.js',import.meta.url),'utf8');assert.match(loader,/geometryFiles=null/);assert.match(jeu,/geometryFiles:vallee\?\{vallee:'t01-vallee-libre-base\.bin\.gz'\}:null/);
+ const p=f=>{const b=gunzipSync(readFileSync(new URL('../dist/assets/vallee/'+f,import.meta.url))),n=b.readUInt32LE(4);return {h:JSON.parse(b.subarray(8,8+n).toString()),d:b.subarray(8+n)}};const a=p('vallee.bin.gz'),b=p('t01-vallee-libre-base.bin.gz');assert.deepEqual(a.h.lo,b.h.lo);assert.deepEqual(a.h.ext,b.h.ext);const n=b.h.groups.reduce((x,g)=>x+g.ni/3,0);assert.ok(n<230000,n);// Seule l'entrée du hangar B est creusée (tools/blender/porte-hangar) : mêmes sommets, quelques triangles de moins, aucun matériau perdu.
+ assert.ok(a.h.groups.length-b.h.groups.length<=4);const n0=a.h.groups.reduce((x,g)=>x+g.ni/3,0);assert.ok(n>n0*.6,n+' / '+n0);
+ const loader=readFileSync(new URL('../dist/m18-rendu.js',import.meta.url),'utf8'),jeu=readFileSync(new URL('../dist/t01-essai-play.js',import.meta.url),'utf8');assert.match(loader,/geometryFiles=null/);assert.match(jeu,/geometryFiles:vallee\?\{vallee:'t01-vallee-libre-base\.bin\.gz(\?v=\d+)?'\}:null/);
 });

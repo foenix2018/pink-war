@@ -43,12 +43,12 @@ export function installHangarGoeland(wing,craft,apron){
   if(shadow)shadow.material.depthWrite=false;
   wing.add(apron);
  }
- return {
+ return {root,sorti:false,
   install(layout){layout.colliders=layout.colliders.filter(c=>c.id!=='rd-hangar-cradle').concat(hangarColliders());},
   update(local,wide){
    const distance=Math.hypot(local.x-x,local.z-z);
-   root.visible=wide||distance<28;
-   if(apron)apron.visible=root.visible;
+   root.visible=!this.sorti&&(wide||distance<28);
+   if(apron)apron.visible=wide||distance<28;
    craft.hold.visible=wide||(local.z>z+3.8&&distance<16);
   },
   snapshot:()=>({visible:root.visible,hold:craft.hold.visible,rotors:craft.rotors.length,ramp:'open'})

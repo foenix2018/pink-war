@@ -21,6 +21,10 @@ La planche fournie par le créateur sert de référence aux cinq vues. Les dimen
 
 Le transport complet pèse 743 929 octets compressés et comporte 88 976 triangles répartis en 45 lots. Le chargement de vol avec la soute cachée et le harnais d’origine donne 69 985 triangles avant duplication des harnais. Le fronton et les ombres ajoutent 51 200 octets au refuge.
 
+## Sortie dans la vallée
+
+Le Shaheen sort du hangar en vol, sans changement de page : voir [Zone B](HANGAR_B_SORTIE_VALLEE.md).
+
 ## Reproduction
 
 Utiliser Blender 4.3.2 depuis la racine du dépôt.

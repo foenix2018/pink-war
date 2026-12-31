@@ -26,10 +26,10 @@ export function monterHudShaheen({hero,action}){
  function reset(){for(const f of releasers)f();st.x=st.z=st.up=st.down=0;knob.style.transform='';for(const b of r.querySelectorAll('.tenu'))b.classList.remove('tenu');}
  for(const n of ['blur','pagehide','orientationchange'])addEventListener(n,reset);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)reset();});
- return {racine:r,st,reset,toggle(){d.hidden=!d.hidden;},hideDrawer(){d.hidden=true;},maj(e,view){
+ return {racine:r,st,reset,toggle(){d.hidden=!d.hidden;},hideDrawer(){d.hidden=true;},maj(e,view,lieu='Vallée AEGIS · essai indépendant'){
   const phase=e.phase==='vol',inside=e.mode==='soute',pilot=e.mode==='pilote';
   writeText(h.etat,phase?'VOL LIBRE':pilot?'POSTE PILOTE':inside?'SOUTE · ACCROUPI':e.mode==='transition'?'ACCÈS EN COURS':'À PIED');
-  writeText(h.zone,'Vallée AEGIS · essai indépendant');writeText(h.alt,Math.round(Math.max(0,e.y-e.sol)));writeText(h.vol,phase?'VOL':'SOL');writeText(h.speed,Math.round(Math.hypot(e.vx,e.vz)*3.6));writeText(h.lock,phase?'OUVRANTS VERROUILLÉS':Object.values(e.ouvrants).some(v=>v>.01)?'OUVRANTS OUVERTS':'OUVRANTS FERMÉS');writeText(h.mode,pilot?'PILOTE':inside?'SOUTE':'');
+  writeText(h.zone,lieu);writeText(h.alt,Math.round(Math.max(0,e.y-e.sol)));writeText(h.vol,phase?'VOL':'SOL');writeText(h.speed,Math.round(Math.hypot(e.vx,e.vz)*3.6));writeText(h.lock,phase?'OUVRANTS VERROUILLÉS':Object.values(e.ouvrants).some(v=>v>.01)?'OUVRANTS OUVERTS':'OUVRANTS FERMÉS');writeText(h.mode,pilot?'PILOTE':inside?'SOUTE':'');
   writeText(h.action,e.mode==='transition'||e.assistance?'EN COURS…':pilot?(phase?'POSER AVANT SORTIE':'QUITTER PILOTE'):inside?'POSTE PILOTE':'MONTER');writeHidden(h.sortie,!inside);writeText(h.sortie,e.assistance==='sortir'?'SORTIE EN COURS…':'DESCENDRE');const cockpitVisible=pilot&&view==='fps';writeHidden(cockpit,!cockpitVisible);writeText(cockpit.querySelector('[data-c="etat"]'),phase?'VOL · ACTIF':'VEILLE · SOL');writeText(h.vue,pilot?(view==='fps'?'COCKPIT':'EXTÉRIEUR'):(view==='fps'?'VUE FPS':'VUE 3P'));
   writeAttr(r.querySelector('[data-a=interact]'),'aria-label',inside?'Aller au poste pilote':pilot?'Quitter le poste au sol':'Monter par la rampe');writeText(h.gaby,e.spheres.gaby?'À bord':'En attente');writeText(h.cara,e.spheres.cara?'À bord':'En attente');
   for(const id of ['gaby','cara'])writeAttr(r.querySelector('[data-a="'+id+'"]'),'aria-pressed',String(!!e.spheres[id]));

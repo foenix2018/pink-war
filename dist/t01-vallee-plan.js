@@ -1,6 +1,6 @@
 // Matériel T-01 dans la vallée réelle ; rien n'est ajouté au refuge ni à la campagne.
-import {solTerrain,impactSol,impactVolume,ajouterObstacle,bloque} from './t01-vallee-terrain.js?v=2';
-import {CIBLES_LIBRES} from './t01-vallee-data.js?v=2';
+import {solTerrain,impactSol,impactVolume,ajouterObstacle,bloque} from './t01-vallee-terrain.js?v=3-porte';
+import {CIBLES_LIBRES} from './t01-vallee-data.js?v=3-porte';
 export const CIBLES=Object.freeze(CIBLES_LIBRES.filter(c=>!bloque(c.x,c.z)).map(Object.freeze));
 // Aucun plot de slalom, aucun jalon, et aucune direction obligatoire dans la vallée libre.
 export const PLOTS=Object.freeze([]);

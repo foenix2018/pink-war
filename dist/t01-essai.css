@@ -18,7 +18,7 @@ body[data-pw-hero=lylu] #t01-hud{--a:#6fbcff}
 .t01-vitesse{display:flex;align-items:baseline;justify-content:center;gap:7px}.t01-vitesse b{font-size:36px;line-height:.92;min-width:1.7em;text-align:right}.t01-vitesse small{opacity:.8;letter-spacing:0}.t01-vitesse i{font:900 21px var(--pw-digital-font,system-ui);color:var(--a);margin-left:6px;min-width:1em}
 .t01-puissance{position:relative;height:5px;margin:5px 0 4px;border-radius:4px;background:#ffffff24;overflow:hidden}.t01-puissance i{position:absolute;top:0;bottom:0;transform:scaleX(0)}.t01-puissance .kw{left:28%;right:0;background:linear-gradient(90deg,var(--a),#fff);transform-origin:left}.t01-puissance .regen{left:0;right:72%;background:#7ff0b4;transform-origin:right}
 .t01-ligne{display:flex;justify-content:space-between;gap:10px;font-size:11px}.t01-etats{margin-top:4px;opacity:.92}.t01-etats span{font-size:9.5px!important}
-[data-tactile]{display:none!important}.tactile [data-tactile]{display:flex!important}
+:where(.t01) [data-tactile]{display:none!important}:where(.t01) .tactile [data-tactile]{display:flex!important}
 .t01-stick{position:absolute;left:0;bottom:0;width:36vw;max-width:300px;height:min(46vh,260px);align-items:flex-end;padding:0 0 calc(var(--b) + 8px) calc(var(--g) + 20px);pointer-events:auto;touch-action:none}.t01-stick>div{width:124px;height:124px;border-radius:50%;position:relative}.t01-stick i{position:absolute;inset:34px;border-radius:50%;background:radial-gradient(ellipse at 24% 14%,#f3fcff83,transparent 70%),linear-gradient(155deg,#adcaff2a,#17274646);border:1px solid #eff9ffd1;box-shadow:var(--pw-glass-lip)}
 .t01-pedales{position:absolute;right:var(--d);bottom:var(--b);gap:10px;align-items:flex-end}.t01-pedale{width:78px;border-radius:18px;padding:0 0 12px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:12px!important}.t01-pedale small{font-size:9px;font-weight:500;letter-spacing:0;opacity:.8}.t01-pedale.gaz{height:138px;border-color:color-mix(in srgb,var(--a) 70%,#fff)}.t01-pedale.frein{height:98px}
 #t01-hud .tenu{background:color-mix(in srgb,var(--a) 42%,#13203455);transform:translateY(1px)}
@@ -30,7 +30,7 @@ body[data-pw-hero=lylu] #t01-hud{--a:#6fbcff}
 [data-canon=surchauffe] .t01-mire span{color:#ff9c8b}
 #t01-dit{position:fixed;z-index:7;left:50%;top:max(74px,calc(env(safe-area-inset-top) + 66px));transform:translateX(-50%);max-width:min(460px,46vw);padding:8px 15px;border-radius:14px;text-align:center;font:600 13px/1.35 system-ui;color:#f6f4fb;pointer-events:none}#t01-dit[hidden]{display:none}
 #t01-aide{position:fixed;z-index:4;left:max(14px,env(safe-area-inset-left));bottom:14px;max-width:calc(50vw - 125px);font:500 11.5px/1.6 system-ui;color:#e9edf6;opacity:.86;text-align:left;pointer-events:none;text-shadow:0 1px 3px #000}.tactile~#t01-aide,#t01-aide[hidden]{display:none}#t01-aide kbd{font:700 10.5px system-ui;padding:1px 5px;border-radius:5px;border:1px solid #ffffff4a;background:#0d142266}
-.fracture-session-actions{display:none!important}
+.t01 .fracture-session-actions{display:none!important}
 @media(orientation:portrait){.t01-cadran{bottom:calc(var(--b) + 172px);width:196px}.t01-haut{max-width:calc(100vw - 110px)}#t01-dit{top:calc(var(--h) + 172px);max-width:84vw}.t01-stick{width:46vw}.t01-stick>div{width:118px;height:118px}.t01-pedale{width:66px}#t01-aide{display:none}}
 @media(max-height:430px){.t01-carte{min-height:37px;padding:4px 10px 4px 8px;font-size:10px!important}.t01-colonne{top:calc(var(--h) + 56px);gap:5px}.t01-spheres{gap:5px;top:calc(var(--h) + 58px)}.t01-pedale.gaz{height:120px}.t01-pedale.frein{height:88px}.t01-vitesse b{font-size:36px}.t01-cadran{padding:7px 16px 8px}}
 @media(prefers-reduced-motion:reduce){.t01-cadran{transition:none}}
@@ -42,3 +42,7 @@ body[data-pw-hero=lylu] #t01-hud{--a:#6fbcff}
 [data-poste=pied] [data-a=poste],[data-poste=pilote] [data-a=poste],[data-poste=tireur] [data-a=poste]{border-color:var(--a)}
 [data-poste=pied] .t01-pieton .t01-rond{width:60px;height:60px}
 @media(max-height:430px){[data-poste=pied] .t01-colonne{gap:4px}[data-poste=pied] .t01-acces{min-height:42px}}
+/* Sortie en véhicule depuis le refuge : seule l'interface de l'engin reste à l'écran. */
+.sortie>:not(canvas):not(.sortie-ui):not(.sortie-voile):not(script):not(style):not(link){display:none!important}
+.sortie-voile{position:fixed;inset:0;z-index:70;background:#000;opacity:0;pointer-events:none;transition:opacity .24s}.sortie-voile.noir{opacity:1}
+#sortie-ui{position:fixed;inset:0;z-index:7;pointer-events:none}

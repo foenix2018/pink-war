@@ -4,10 +4,10 @@ import {RD_C_DOOR} from './aegis-rd-refuge-links.js?v=1';
 import {loadT01} from './aegis-t01.js?v=2';
 import {createRDResearch} from './aegis-rd-research.js?v=rd-astra-7';
 import {createRDAirlock} from './aegis-rd-airlock.js';
-import {createRDHangar} from './aegis-rd-hangar.js?v=hangar-passage-2';
+import {createRDHangar} from './aegis-rd-hangar.js?v=hangar-passage-3';
 import {RD_ORIGIN,rdPoint,rdLabPoint,rdLocal} from './aegis-rd-layout.js?v=rd5-z2-zones-abc-rd-work-hangar2';
 import {fetchGoeland,readBlenderAsset as readRDAsset} from './goeland.js?v=1';
-import {installHangarGoeland} from './goeland-hangar.js?v=drive-park-1';
+import {installHangarGoeland} from './goeland-hangar.js?v=drive-park-2';
 export async function loadAegisRD(T,{low=false}={}){
  const url=new URL('./assets/aegis-rd/aile-rd.glb.gz?v=rd-cavern-z2-nox',import.meta.url);
  // Installation atomique du banc et de ses collisions. Une panne de son GLB
@@ -19,7 +19,7 @@ export async function loadAegisRD(T,{low=false}={}){
   fetchGoeland(),
   readRDAsset(new URL('./assets/aegis-rd/hangar-02.glb.gz?v=1',import.meta.url)).catch(error=>{console.warn('Fronton d’origine conservé',error);return null;}),
   readRDAsset(new URL('./assets/aegis-rd/pupitre-shaheen.glb.gz?v=1',import.meta.url)).catch(error=>{console.warn('Pupitre SHAHEEN indisponible',error);return null;}),
-  readRDAsset(new URL('./assets/aegis-rd/hangar-sas.glb.gz?v=1',import.meta.url)).catch(error=>{console.warn('Double sas indisponible · sortie conservée fermée',error);return null;})
+  readRDAsset(new URL('./assets/aegis-rd/hangar-sas.glb.gz?v=2',import.meta.url)).catch(error=>{console.warn('Double sas indisponible · sortie conservée fermée',error);return null;})
  ]);
  const sas=sasAsset?.root??null;for(const a of [root,sas])a?.traverse(o=>{if(typeof o.userData?.name==='string')o.name=o.userData.name;});let sasOK=false;
  if(sas){const names=['02 | Schiste / 02','02 | Schiste / 00','10 | Graphite | acier thermolaqué','10 | Joints EPDM'];if(sas.getObjectByName('RD_Hangar_Outer')&&names.every((n,i)=>root.getObjectByName(n)&&sas.getObjectByName('SAS_REPLACE_'+i))){for(const [i,n] of names.entries()){const old=root.getObjectByName(n),replacement=sas.getObjectByName('SAS_REPLACE_'+i);old.removeFromParent();old.geometry?.dispose();replacement.name=n;}sas.name='AEGIS / Double sas extérieur Blender';sas.userData.toujoursVu=true;root.add(sas);sasOK=true;}}

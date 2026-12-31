@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {creerConduite,T01} from '../dist/t01-conduite.js';
 import {creerPieton,choisirSortie,choisirMontee,choisirPosteProche,trajetAcces,positionAcces,monde,local,dansVehicule} from '../dist/t01-embarquement.js';
-import * as T from '../dist/t01-vallee-terrain.js?v=2';
+import * as T from '../dist/t01-vallee-terrain.js?v=3-porte';
 const terrain={sol:T.solRoulant,bloque:T.bloque};
 const proof=JSON.parse(readFileSync(new URL('./fixtures/t01-vallee-proof.json',import.meta.url)));
 const motor=()=>creerConduite({...terrain,adherence:T.adherence,transmission4x4:true,rouesTerrain:true});
@@ -40,7 +40,8 @@ test('T01 : franchissement réel des rochers bas Blender, contact pneu et déver
   }
   if(best)résultats.push(best);
  }
- console.info('Pierres franchies par les roues',JSON.stringify(résultats));assert.ok(résultats.length>=11,résultats);
+ console.info('Pierres franchies par les roues',JSON.stringify(résultats));// Une pierre a laissé la place au débouché du hangar B (x 20, z 15).
+ assert.ok(résultats.length>=10,résultats);
  assert.ok(résultats.some(r=>r.rollDeg>10),résultats);assert.ok(résultats.some(r=>r.hauteur>.4&&r.maxContact>.20),résultats);
  const v=motor();assert.ok(v.contact(0,65.8,0));assert.ok(v.contact(48.1,10,0));
 });

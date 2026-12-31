@@ -1,5 +1,5 @@
 // T-01 : exploration libre dans la vraie vallée AEGIS. Collision issue des maillages Blender évalués.
-import {GRID,HEIGHTS,SUPPORT,VALID,HIGH,DRY,DEPART} from './t01-vallee-data.js?v=2';
+import {GRID,HEIGHTS,SUPPORT,VALID,HIGH,DRY,DEPART} from './t01-vallee-data.js?v=3-porte';
 export {DEPART};
 const {x0,z0,w,h,step}=GRID;
 export const LIMITES=Object.freeze({x0,z0,x1:x0+w*step,z1:z0+h*step});

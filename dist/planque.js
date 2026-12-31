@@ -1,13 +1,13 @@
-import {HANGAR_ACCESS,HANGAR_OUTER_ACCESS,hangarClear,hangarSealed,nearHangarAccess,crossedHangar,createHangarTrip,readHangarReturn,hangarArrival,hangarWorn,consumeHangarTrip,hangarSpheres,hangarLoading} from './aegis-hangar-passage.js?v=drive-1';
+import {HANGAR_ACCESS,HANGAR_OUTER_ACCESS,hangarClear,hangarSealed,nearHangarAccess,crossedHangar,createHangarTrip,readHangarReturn,hangarArrival,hangarWorn,consumeHangarTrip,hangarSpheres,saveHangarSpheres,hangarLoading} from './aegis-hangar-passage.js?v=drive-2';
 import {astraPicker} from './astra-picker.js';
 import {ASTRA_FINISHES,astraFinish,setAstraFinish} from './astra-colors.js';
 import {installRefugeSpatialBudget} from './refuge-spatial-budget.js?v=79';
 import {createCampaignVoicePlayer} from './campaign-voice.js?v=1';
 import {radioReports,radioCurrent,radioSession,radioNear,RADIO_ROOM,RADIO_NEAR_POINT} from './refuge-radio-life.js?v=26';
 import {SHAHEEN_STATION,SHAHEEN_ARRIVEE,shaheenEssaiURL,isShaheenReturn,shaheenReturnWorn,nearShaheenStation,shaheenStationModel} from './shaheen-refuge-station.js?v=1';
-import {loadAegisRD} from './aegis-rd-art.js?v=rd9-t01-c2-2-shaheen1-zones-abc-pupitre-hangar-drive1';
+import {loadAegisRD} from './aegis-rd-art.js?v=rd9-t01-c2-2-shaheen1-zones-abc-pupitre-hangar-drive3';
 import {installT01,T01_STATION,T01_ARRIVEE,essaiURL} from './aegis-t01.js?v=3-tenues';
-import {RD_STATIONS,RD_AIRLOCK_STATIONS,RD_HANGAR_STATIONS,isRDPortalObstacle,rdLocal,rdPoint} from './aegis-rd-layout.js?v=rd5-z2-zones-abc-rd-work-hangar2';
+import {RD_STATIONS,RD_AIRLOCK_STATIONS,RD_HANGAR_STATIONS,isRDPortalObstacle,rdLocal,rdPoint,RD_ORIGIN} from './aegis-rd-layout.js?v=rd5-z2-zones-abc-rd-work-hangar2';
 import {createZoneC} from './aegis-zone-c.js?v=3';
 import {installZoneCLayout,wrapZoneCNavigation} from './aegis-zone-c-layout.js?v=3';
 import {RD_C_OPENING,RD_C_SOLID,isRDCourFurnitureObstacle,rdRefugeIsolated,createRDMainOcclusion} from './aegis-rd-refuge-links.js?v=1';
@@ -1455,8 +1455,46 @@ function enterRange(){
  if(leaving)return;
  saveCurrent();return travel('aegis-range',hideoutRangeURL({characterId,renderer:params.get('renderer'),quality:savedQuality}),'Ouverture du stand de tir…');
 }
+// ---- Sortie libre en véhicule : hangar et vallée dans le même monde, préparés pendant que l'on marche vers les engins (sortie-monde.js).
+let sortie=null,sortieEnCours=null,sortieImpossible=false,sortieVoulue=null;
+const sortieLibre=()=>!sortieImpossible&&!safeRefuge&&!vr?.active&&!!renderer?.isWebGLRenderer&&!!rdArt?.sas;
+function ouvrirSortie(){
+ return sortieEnCours??=import('./sortie-monde.js?v=4').then(m=>{
+  const profil=()=>({...graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu},savedQuality,true),preferWebGL:true}),g=profil();
+  sortie=m.creerSortie(T,{renderer,canvas,rdArt,profil,sansChauffe:params.has('debug')&&params.has('sanschauffe'),mobile:!!(g.phone||g.tablet),compact:!!(g.phone||g.tablet)||['low','performance'].includes(g.artQuality)||g.economy===true,
+   params:()=>({character:characterId,suit:civilMode?'civil':String(armorLevel),quality:savedQuality||'auto'}),environnement:()=>scene.environment,intensite:()=>scene.environmentIntensity??1,
+   suivre:p=>{rdArt.update(p,false,clock);rdArt.research.update(p,profile,(cycleOn()?nextCycleTarget()?.level:null)||nextHideoutChapter(profile),characterId);},apresRetour:retourSortie});
+  sortie.versSortie=(p,yaw)=>m.joueurVersSortie(p,yaw,rdLocal);if(params.has('debug'))window.__PINK_SORTIE=sortie;return sortie;
+ }).catch(error=>{console.warn('Sortie du hangar / monde commun indisponible',error);sortieImpossible=true;return null;});
+}
+/** Dans la zone B, l'engin le plus proche est préparé d'abord. Sur téléphone, seulement celui dont on s'approche. */
+function preparerSortie(){
+ if(!firstFrameDone||paused||opened||leaving||!sortieLibre()||Math.abs((game.player.elevation||0)-RD_ORIGIN.y)>1.5)return;
+ const l=rdLocal(game.player.x,game.player.z);if(l.z<(mobileRefuge?33:18)||l.z>82||Math.abs(l.x)>24)return;
+ const ordre=HANGAR_ACCESS.filter(s=>s.hangarVehicle==='t01'?rdArt.t01:rdArt.goeland).map(s=>[s.hangarVehicle,Math.hypot(game.player.x-s.x,game.player.z-s.z)]).sort((a,b)=>a[1]-b[1]);
+ if(preparerSortie.occupe||!ordre.length)return;const suivant=ordre.find(([k,d])=>!sortie?.pret(k)&&(!mobileRefuge||d<13))?.[0];if(!suivant)return;
+ preparerSortie.occupe=true;void ouvrirSortie().then(s=>s?.preparer(suivant)).then(j=>{if(!j)sortieImpossible=true;}).finally(()=>{preparerSortie.occupe=false;if(sortieVoulue===suivant)enterHangar(suivant);else if(sortieVoulue)preparerSortie();});
+}
+function lancerSortie(kind){
+ const porte=rdArt.hangar.snapshot().open,spheres=kind==='t01'?rdArt.t01.snapshot():hangarSpheres(sessionStorage,characterId,kind),joueur=sortie.versSortie(game.player,cameraYaw);
+ if(opened)closePanel();saveCurrent();clearMotion();refugeVoice?.stop();heroAudio.stop();$('notice').hidden=true;
+ leaving=true;paused=true;if(!sortie.entrer(kind,{joueur,spheres,porte,tenue:civilMode?'civil':armorLevel})){leaving=paused=false;return false;}
+ refugeFlares?.hide();return true;
+}
+function retourSortie({genre,spheres,joueur,range}){
+ const p=joueur&&navigation.free(joueur.x,joueur.z,joueur.elevation)?joueur:hangarArrival({kind:genre});
+ Object.assign(game.player,{x:p.x,z:p.z,elevation:p.elevation,vx:0,vz:0,crouched:false});cameraYaw=p.yaw||0;cameraPitch=0;rdArt.hangar.poser(0);
+ if(genre==='t01'){for(const id of ['gaby','cara'])if(rdArt.t01.snapshot()[id]!==spheres[id])rdArt.t01.command(id);}saveHangarSpheres(sessionStorage,characterId,genre,spheres);
+ leaving=paused=false;previous=0;clearMotion();syncRefugeShadows();setView(readPreferredView()==='third'?'third':'visit');updatePlayerCamera();
+ message(range?(genre==='t01'?'L’équipe du hangar regare le T-01 à sa place.':'L’équipe du hangar range le Shaheen à sa place.'):'Retour au refuge.',5);
+}
 async function enterHangar(kind,before=null){
  if(leaving||!rdArt?.sas)return;
+ if(kind!=='foot'&&sortieLibre()){
+  if(!(kind==='t01'?rdArt.t01:rdArt.goeland))return;
+  if(sortie?.pret(kind)){const demande=sortieVoulue===kind;sortieVoulue=null;const s=HANGAR_ACCESS.find(a=>a.hangarVehicle===kind);if(demande&&!nearHangarAccess(game.player,s))return;if(opened||paused)return;if(lancerSortie(kind))return;}
+  else{sortieVoulue=kind;message(kind==='t01'?'Mise sous tension du T-01… reste près de la portière.':'Mise en route du Shaheen… reste au pied de la rampe.',12);preparerSortie();return;}
+ }
  const gate=rdArt.hangar.snapshot();
  if(kind==='foot'&&!hangarSealed(gate)){message('Attends la fermeture de la porte intérieure du double sas.',5);return;}
  if(kind==='t01'&&!rdArt.t01||kind==='shaheen'&&!rdArt.goeland)return;
@@ -1714,7 +1752,7 @@ function bindWorld(){
   },0);
  },{passive:true,capture:true});
  canvas.addEventListener('wheel',e=>{if(opened||paused)return;if(view==='drone'){e.preventDefault();droneSpeed=clamp(droneSpeed*Math.exp(-e.deltaY*.002),2,30);$('drone-speed').value=String(droneSpeed);return;}if(view==='overview'){e.preventDefault();overview.zoom=clamp(overview.zoom*Math.exp(-e.deltaY*.001),.7,2.5);overview.updateProjectionMatrix();}},{passive:false});
- window.addEventListener('keydown',e=>{if(fractureTV?.active||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName))return;if(e.code==='Escape'){if(e.defaultPrevented)return;e.preventDefault();if(refugeMenuOpen())setRefugeMenu(false);else if(view==='drone'){clearMotion();setView('overview');}else if(opened)closePanel();else if(paused)resumeHideout();else pauseHideout();return;}if(opened||paused||refugeMenuOpen())return;if(e.code==='KeyV'&&!e.repeat){selectPlayView(lastPlayView==='visit'?'third':'fps');return;}if(e.code==='KeyN'&&!e.repeat){helmetVisor?.toggle();return;}if(e.code==='KeyX'&&!e.repeat){strikeBag();return;}if(['Space','KeyJ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();keys.add(e.code);if(!e.repeat&&view!=='drone'){if(e.code==='Space'||e.code==='KeyJ')refugeJump=true;if(e.code==='KeyC')refugeCrouch=true;}if(e.code==='KeyF'&&!e.repeat&&view!=='drone'){interactRefuge();}});window.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',clearMotion);document.addEventListener('visibilitychange',()=>{if(document.hidden)clearMotion();});
+ window.addEventListener('keydown',e=>{if(sortie?.actif||fractureTV?.active||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName))return;if(e.code==='Escape'){if(e.defaultPrevented)return;e.preventDefault();if(refugeMenuOpen())setRefugeMenu(false);else if(view==='drone'){clearMotion();setView('overview');}else if(opened)closePanel();else if(paused)resumeHideout();else pauseHideout();return;}if(opened||paused||refugeMenuOpen())return;if(e.code==='KeyV'&&!e.repeat){selectPlayView(lastPlayView==='visit'?'third':'fps');return;}if(e.code==='KeyN'&&!e.repeat){helmetVisor?.toggle();return;}if(e.code==='KeyX'&&!e.repeat){strikeBag();return;}if(['Space','KeyJ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();keys.add(e.code);if(!e.repeat&&view!=='drone'){if(e.code==='Space'||e.code==='KeyJ')refugeJump=true;if(e.code==='KeyC')refugeCrouch=true;}if(e.code==='KeyF'&&!e.repeat&&view!=='drone'){interactRefuge();}});window.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',clearMotion);document.addEventListener('visibilitychange',()=>{if(document.hidden)clearMotion();});
  const stick=$('stick'),knob=stick.querySelector('i');let stickPointer=null;
  const steer=e=>{const r=stick.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dz=e.clientY-r.top-r.height/2,max=r.width*.34,n=Math.max(1,Math.hypot(dx,dz)/max);touch.x=dx/(n*max);touch.z=dz/(n*max);knob.style.transform='translate('+touch.x*max+'px,'+touch.z*max+'px)';};
  stick.onpointerdown=e=>{if(opened||paused||refugeMenuOpen())return;stickPointer=e.pointerId;stick.setPointerCapture(e.pointerId);steer(e);};stick.onpointermove=e=>{if(!paused&&!opened&&!refugeMenuOpen()&&e.pointerId===stickPointer)steer(e);};for(const name of ['pointerup','pointercancel','lostpointercapture'])stick.addEventListener(name,e=>{if(e.pointerId===stickPointer){stickPointer=null;touch.x=touch.z=0;knob.style.transform='';}});
@@ -1981,6 +2019,8 @@ function stopRefugeRender(reason){
 function frame(now){
  if(fractureTV?.active)refugeFlares?.hide();
  if(pending||!game||renderStopped||fractureTV?.active)return;
+ if(sortie?.actif){const dt=frameDelta(previous?(now-previous)/1000:.016);previous=now;clock+=dt;try{sortie.image(dt);frame.sortie=0;}catch(error){frame.sortie=(frame.sortie||0)+1;if(frame.sortie===1)console.error('Sortie du hangar / image',error);if(frame.sortie===20)sortie.sortir();}return;}
+ preparerSortie();
  pending=true;
  (async()=>{
   const dt=frameDelta(previous?(now-previous)/1000:.016);previous=now;if(!paused)clock+=dt;

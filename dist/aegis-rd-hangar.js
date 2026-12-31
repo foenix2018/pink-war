@@ -35,5 +35,5 @@ export function createRDHangar(node,outer=null){
   return f>=-.04&&f<=1.04&&Math.abs(p.x+f*(g.x-p.x)-d.x)<=d.width/2? 'hangar':null;
  }
  tick(0,null);
- return{control,tick,seal(){state.requested=0;},resumeOpen(){state.requested=state.open=1;state.outerOpen=0;tick(0,null);},snapshot:()=>({...state,sas:!!outer}),blockingDoor,colliders:exterior?[b,exterior]:[b]};
+ return{control,tick,/** Retour d'une sortie en véhicule : portes dans l'état où l'engin les laisse. */poser(open=0){state.requested=state.open=open>.5?1:0;state.outerOpen=0;tick(0,null);},seal(){state.requested=0;},resumeOpen(){state.requested=state.open=1;state.outerOpen=0;tick(0,null);},snapshot:()=>({...state,sas:!!outer}),blockingDoor,colliders:exterior?[b,exterior]:[b]};
 }

@@ -46,6 +46,8 @@ export const readHangarReturn=(storage,p,hero)=>p.get('entrance')==='rd'?readHan
 export function hangarReturnURL(trip){return makeURL(trip,true);}
 export function finishHangarTrip(storage,trip,spheres,person){let actual=read(storage);if(actual?.id!==trip?.id)return false;try{storage.setItem(KEY,JSON.stringify({...actual,...(spheres?flags(spheres):{}),...(person?{player:person}:{}),returned:true}));return true;}catch{return false;}}
 export function hangarSpheres(storage,hero,kind){try{return flags(JSON.parse(storage.getItem(KEY+'-'+heroOf(hero)+'-'+kind)||'{}'));}catch{return flags();}}
+/** Sphères laissées à bord : retrouvées à la prochaine sortie, sans passer par une autre page. */
+export function saveHangarSpheres(storage,hero,kind,a){try{storage.setItem(KEY+'-'+heroOf(hero)+'-'+kind,JSON.stringify(flags(a)));}catch{}}
 export function consumeHangarTrip(storage,t){if(read(storage)?.id!==t?.id)return;try{if(t.returned&&t.kind!=='foot')storage.setItem(KEY+'-'+t.hero+'-'+t.kind,JSON.stringify(flags(t)));storage.removeItem(KEY);}catch{}}
 export function hangarWorn(t,armor,cycleOn,cycle){return !!t&&t.suit!=='civil'&&Number(t.suit)===Number(armor)&&(!cycleOn||Number(cycle?.suit)===Number(armor));}
 export const RETURN_RADIUS=3.0;
@@ -60,7 +62,7 @@ export function mountHangarReturnButton(container,action){
  const b=document.createElement('button');b.type='button';b.className='t01-verre';b.id='hangar-retour';b.textContent='RENTRER AU HANGAR';b.setAttribute('aria-label','Porte ou accès du hangar AEGIS');b.hidden=true;
  b.style.cssText='position:absolute;top:calc(env(safe-area-inset-top,0px) + 60px);left:50%;transform:translateX(-50%);pointer-events:auto;z-index:18;padding:8px 13px;font-size:12px;font-weight:700;color:white;border:1px solid #ffffff55;white-space:nowrap;touch-action:manipulation';
  // A tactile press fires once, with keyboard/assistive click fallback. Do not overlap the portrait boarding buttons.
- const layout=()=>{b.style.top=innerHeight>innerWidth?'calc(env(safe-area-inset-top,0px) + 220px)':'calc(env(safe-area-inset-top,0px) + 60px)';};layout();addEventListener('resize',layout);let began=false,lastPress=-Infinity;
+ const layout=()=>{b.style.top=innerHeight>innerWidth?'calc(env(safe-area-inset-top,0px) + 268px)':'calc(env(safe-area-inset-top,0px) + 118px)';};layout();addEventListener('resize',layout);let began=false,lastPress=-Infinity;
  b.addEventListener('pointerdown',e=>{if(b.hidden||e.button!==0)return;e.stopPropagation();began=true;try{b.setPointerCapture(e.pointerId);}catch{}});
  b.addEventListener('pointerup',e=>{if(!began||b.hidden)return;began=false;e.stopPropagation();e.preventDefault();lastPress=performance.now();action();});
  b.addEventListener('pointercancel',()=>{began=false;});b.addEventListener('click',e=>{if(performance.now()-lastPress>600)action();});container.append(b);return b;
