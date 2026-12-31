@@ -2,12 +2,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync,statSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
+import {bloqueMassif,chargerMontagne,massif} from '../dist/montagne-terrain.js?v=2';
+import {degagerSommet,hauteurAssaut,libreAssaut} from '../dist/i3-terrain.js';
+import * as VOIX from '../dist/i3-voix.js';
 import {ADMT,creerADMT,borneVisee} from '../dist/i3-admt.js';
-import {creerAssaut,VAGUES,DEFENSEURS,effectif,entrees} from '../dist/i3-assaut.js';
+import {creerAssaut,VAGUES,DEFENSEURS,RENDUS,TREUIL,effectif,entrees,itineraire,passable} from '../dist/i3-assaut.js';
 import {AFFUT,ABRI,DEPART,creerTraversee,dansAbri,degatsObus,exposition,presAffut} from '../dist/i3-plan.js';
 import {lireI3,noterI3,NB_VAGUES} from '../dist/i3-save.js';
 import {alerteActive,alerteURL,contreAttaqueFil,contreAttaqueLiens,contreAttaqueURL} from '../dist/i3-recit.js';
 import {ECHELLE,ECHELLE_SOLIDE,etapeAlerte} from '../dist/planque-alerte.js';
+await chargerMontagne(gunzipSync(readFileSync(new URL('../dist/assets/montagne/massif.bin.gz',import.meta.url))));
 const lire=f=>readFileSync(new URL('../dist/'+f,import.meta.url),'utf8');
 const memoire=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,String(v))};};
 const hasard=g=>()=>(g=(g*16807)%2147483647)/2147483647;
@@ -28,7 +33,7 @@ test('ADMT : la tourelle tourne sur son affût, dans les limites de l’embrasur
  assert.equal(g.pitch,ADMT.site[1]);assert.equal(d.pitch,ADMT.site[0]);
 });
 test('Vagues : quatre assauts, tous entrés par le fond de la vallée, jamais apparus sous les yeux',()=>{
- assert.equal(VAGUES.length,NB_VAGUES);assert.ok(entrees().length>8&&entrees().every(e=>e.z>=95));
+ assert.equal(VAGUES.length,NB_VAGUES);assert.ok(entrees().length>8&&entrees().every(e=>e.z>=175));
  assert.ok(effectif(3)>effectif(0));assert.ok(DEFENSEURS.length>=4,'équipes au sol');
  const a=creerAssaut({random:hasard(7)});a.lancer(0);
  const vus=new Set();for(let i=0;i<30*40&&a.phase==='combat';i++){a.avancer(1/30,{x:1.2,y:30.6,z:-14,expose:0});for(const e of a.ennemis)if(!vus.has(e.id)){vus.add(e.id);assert.ok(e.z>90,'entrée à z '+e.z);}}
@@ -75,7 +80,7 @@ test('Histoire : chapitre 16 → alerte → sommet → chapitre 17, héros et r�
  assert.match(lire('hideout-links.js'),/level===16\?alerteURL/);assert.match(lire('entry.js'),/onCounterattack/);assert.match(lire('planque.js'),/onCounterattack/);
 });
 test('Décor : tout ce que charge le sommet existe, téléphone compris',()=>{
- for(const f of ['sommet.bin.gz','sommet-lm.webp','sommet-env.webp','sommet-lm-m.pwt.gz','sommet-env-m.pwt.gz'])assert.ok(existsSync(new URL('../dist/assets/vallee/'+f,import.meta.url)),f);
+ for(const f of ['rideau.bin.gz','rideau-lm.webp','rideau-env.webp','rideau-lm-m.pwt.gz','rideau-env-m.pwt.gz','sommet.bin.gz','sommet-lm.webp','sommet-env.webp','sommet-lm-m.pwt.gz','sommet-env-m.pwt.gz'])assert.ok(existsSync(new URL('../dist/assets/vallee/'+f,import.meta.url)),f);
  assert.ok(statSync(new URL('../dist/assets/vallee/sommet.bin.gz',import.meta.url)).size<2.5e6);
 });
 
@@ -84,4 +89,50 @@ test('Hors alerte, l’accès au toit est condamné : ni le mode créateur ni la
  assert.match(src,/if\(!alerte\)\{condamnerEchelle\(T,scene\)/);
  assert.match(src,/async function monterAuPoste\(\)\{[\s\S]{0,400}?if\(!alerte\)\{message\('Accès au toit condamné/);
  assert.doesNotMatch(src,/creatorEnabled|lireI3/);
+});
+
+/** Joue une vague avec un tireur régulier ; rend les évènements. */
+function jouerVague(a,i,{puissance=4,epargner=true}={}){
+ const vus=[];a.lancer(i);
+ for(let k=0;k<30*320&&a.phase==='combat';k++){
+  a.avancer(1/30,{x:1.2,y:30.6,z:-14,expose:0});const c=a.ennemis.filter(e=>e.pv>0&&e.z<150&&(!e.rendu||!epargner)&&(!e.rend||!epargner)).sort((x,y)=>x.z-y.z)[0];if(c)a.blesser(c,puissance,'tourelle');
+  vus.push(...a.vider());
+ }
+ return vus;
+}
+test('Décor réel : les assaillants descendent du col de la montagne, sans traverser arbre ni rocher',()=>{
+ for(const e of entrees()){assert.ok(libreAssaut(e.x,e.z));assert.ok(Math.abs(hauteurAssaut(e.x,e.z)-hauteurAssaut(e.x+.5,e.z))<1.2);}
+ const a=creerAssaut({random:hasard(3)});a.lancer(0);let vus=0;
+ for(let k=0;k<30*50;k++){a.avancer(1/30,{x:1.2,y:30.6,z:-14,expose:0});for(const e of a.ennemis)if(!e.T.vole){vus++;assert.ok(e.z<50?libreAssaut(e.x,e.z):!bloqueMassif(e.x,e.z),'dans un obstacle '+[e.x,e.z]);assert.ok(Math.abs(e.y-hauteurAssaut(e.x,e.z))<.05);}a.vider();}
+ assert.ok(vus>200);
+});
+test('Sommet : aucun sapin ni bloc du massif ne traverse la dalle',()=>{
+ const m=massif();degagerSommet(m);for(let i=0;i<m.arbres.nb;i++)if(m.arbres.x[i]>-9.6&&m.arbres.x[i]<12&&m.arbres.z[i]>-23&&m.arbres.z[i]<-7.5)assert.ok(m.arbres.y[i]+m.arbres.h[i]<0);
+ assert.match(lire('i3-play.js'),/chargerMontagne\(\);degagerSommet\(massif\(\)\);montagne=await creerDecorMontagne/);
+});
+test('Troisième vague : trois soldats se rendent ; les épargner ou non ne change que deux répliques',()=>{
+ const a=creerAssaut({random:hasard(9)}),v=jouerVague(a,2);assert.equal(a.phase,'repit');
+ assert.equal(v.filter(e=>e.type==='reddition').length,3);assert.equal(a.rendus.length,3);assert.ok(!v.some(e=>e.type==='rendu-tue'));
+ for(let k=0;k<30*70;k++)a.avancer(1/30,{x:1.2,y:30.6,z:-14,expose:0});assert.ok(a.rendus.every(e=>e.assis),'assis contre les sacs');
+ for(const p of RENDUS)assert.ok(passable(p.x,p.z));
+ const b=creerAssaut({random:hasard(9)});b.lancer(2);let tue=null;for(let k=0;k<30*80&&!tue;k++){b.avancer(1/30,{x:1.2,y:30.6,z:-14,expose:0});const e=b.rendus[0];if(e)b.blesser(e,999,'tourelle');tue=b.vider().find(q=>q.type==='rendu-tue');}
+ assert.equal(tue?.source,'tourelle');assert.notDeepEqual(VOIX.APRES_REDDITION(3),VOIX.APRES_REDDITION(0));
+});
+test('Le rideau : Roche le ferme toujours, vite ou lentement, et n’est jamais reprochée au joueur',()=>{
+ for(const puissance of [3,14]){
+  const a=creerAssaut({random:hasard(21)}),v=jouerVague(a,3,{puissance}).map(e=>e.type);
+  if(a.phase==='perdu')continue; // vague perdue : on la reprend, rien n'est joué
+  assert.deepEqual(v.filter(t=>/^rideau/.test(t)),['rideau-appel','rideau-tourne','rideau-moitie','rideau-ferme','rideau-obus']);
+  assert.ok(v.indexOf('rideau-obus')<v.indexOf('victoire'));assert.equal(a.roche.absent,true);assert.equal(a.rideau.k,1);
+  a.reprendre(3);assert.equal(a.roche.absent,false);assert.equal(a.rideau.k,0);assert.equal(a.roche.x,DEFENSEURS[0].x);
+ }
+ assert.ok(passable(TREUIL.x,TREUIL.z));const c=itineraire(DEFENSEURS[0],TREUIL);assert.deepEqual({x:c.at(-1).x,z:c.at(-1).z},{x:TREUIL.x,z:TREUIL.z});
+ const tout=JSON.stringify([VOIX.RIDEAU,VOIX.APPEL,VOIX.TABLE.bastien,VOIX.TABLE.garder,VOIX.TABLE.laisser,VOIX.TABLE.mara(0),VOIX.TABLE.mara(3)]);
+ assert.doesNotMatch(tout,/ta faute|à cause de toi|tu aurais dû|si tu avais/i);
+});
+test('Voix : l’appel finit sur un silence, Mara coupe le canal, Tony ne commande plus',()=>{
+ assert.ok(VOIX.APPEL.at(-1)[0]===''&&VOIX.APPEL.at(-2)[1].includes('Roche'));
+ for(const n of [0,3])assert.equal(VOIX.TABLE.mara(n).filter(l=>l[3]==='couper').length,1);
+ const L=[...VOIX.RELEVE,...VOIX.REPIT.flat(),...VOIX.REDDITION,...VOIX.APPEL,...VOIX.TABLE.mara(3)];assert.ok(L.every(([q,t,d])=>typeof q==='string'&&t&&d>=1.5));assert.ok(!L.some(([q])=>/Tony/i.test(q)));
+ for(const h of ['ghju','lylu'])for(const o of [{},{tasse:true,rendus:3}])assert.ok(contreAttaqueFil(h,o).every(m=>m.text&&!/[{}]/.test(m.text)));
 });

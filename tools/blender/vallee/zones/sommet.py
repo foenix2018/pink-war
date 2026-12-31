@@ -1,4 +1,4 @@
-# Sommet de la planque (interlude III) : crête refermée, poste de défense, tourelle ADMT, abri, trappe de l'échelle, contreforts vers Vesper.
+# Sommet de la planque (interlude III) : crête refermée, poste de défense, tourelle ADMT, abri, trappe de l'échelle, coin de la sergente Roche. Au-delà, la montagne de 1 280 m (tools/blender/montagne).
 from zones.vallee import *
 import zones.vallee as V
 Y0=30.6;PX0,PX1,PZ0,PZ1=-7.2,9.6,-20.6,-11.2                                  # dalle du poste
@@ -19,24 +19,20 @@ def crete_(k,rg):
     for q in s: z=L-q;rang.append(np.stack([U,crete(U,z)-(.25 if q==0 else 0),z],-1))
     G=np.stack(rang,1);a,b,c,d=G[:-1,:-1],G[1:,:-1],G[1:,1:],G[:-1,1:];T=np.concatenate([np.stack([a,b,c],2).reshape(-1,3,3),np.stack([a,c,d],2).reshape(-1,3,3)]);n=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]);s_=np.sign(np.sum(n[:,1]*2+n[:,2]));T=T if s_>0 else T[:,[0,2,1]]          # sens de la grille : un surplomb garde sa face vers la vallée
     m=T.mean(1);sous=(m[:,0]>PX0+.8)&(m[:,0]<PX1-.8)&(m[:,2]>PZ0+.8)&(m[:,2]<PZ1-.6)&(m[:,1]>Y0-1);T=T[~sous];k.tri('paroi',T,lisse_n(T,34))
-GARDE=('paroi','sousroche')                                                    # jamais éclaircis : la crête se voit d'en bas, le fond se voit d'en haut
-def dessous(k):
-    """sous les blocs de la vallée, dont les dessus n'ont pas été gardés (on ne les voyait que d'en bas) : un fond de roche, un demi-mètre plus bas"""
-    X,Z=np.meshgrid(np.linspace(-46,52,66),np.linspace(-5,92,66),indexing='ij');Y=sol(X,Z)-.45;T,N=grille_(X,Z,Y,k,'');k.tri('sousroche',T,N)
-def contreforts(k,rg):
-    """au-delà du rebord : croupes boisées qui descendent vers la plaine, pylônes couchés"""
-    X=np.linspace(-330,330,74);Z=88+np.linspace(0,1,52)**1.35*430;X,Z=np.meshgrid(X,Z,indexing='ij');t=(Z-88)/430
-    H=lambda x,z:(lambda u:-6.5-9.5*u**.6+(4.5+10*u)*ride(x*.012+5,z*.012,4)-3.*(1-u)-np.where(np.abs(x)<60,0,0)+np.minimum(26,np.maximum(np.abs(x)-60,0)*.16))((np.maximum(z,88)-88)/430)
-    Y=H(X,Z);T,N=grille_(X,Z,Y,k,'');q=T.mean(1);b=fbm(q[:,0]*.03,q[:,2]*.03,3)>-.05;k.tri('therbe',T[~b],N[~b]);k.tri('forett',T[b],N[b])
-    n=0
-    while n<900:
-        x,z=float(rg.uniform(-240,240)),float(88+rg.random()**1.5*330)
-        if float(fbm(np.array(x*.03),np.array(z*.03),3))<-.08: continue
-        y=float(H(np.array(x),np.array(z)))-.5;h=float(rg.uniform(6,12));m='aig0' if rg.random()<.6 else 'aig1'
-        for a,b_,r in((.12,.62,.26),(.40,1.0,.17)): k.cyl(m,(x,y+h*a,z),(x,y+h*b_,z),h*r,.03,n=5,bouts=False)
-        n+=1
-    for i,(x,z,p) in enumerate(((-52,150,.05),(-20,196,.9),(26,240,.02),(70,290,-.05))):
-        y=float(H(np.array(x),np.array(z)));h=24;q=lambda u,v:(x+u+np.sin(p)*v*h,y+np.cos(p)*v*h,z);[k.cyl('rouillev',q(e*2.2,0),q(e*.4,1),.16,.09,n=5) for e in(-1,1)];[k.cyl('rouillev',q(-w,v),q(w,v),.09,n=4) for v,w in((.72,5),(.86,4))];[k.cyl('rouillev',q(-2.2+1.8*v,v),q(2.2-1.8*(v+.2),v+.2),.06,n=4) for v in(0,.2,.4,.6)]
+GARDE=('paroi',)                                                    # jamais éclaircis : la crête se voit d'en bas, le fond se voit d'en haut
+def camouflage(k,x0,x1,z0,z1,y,rg,fl=.34,dens=120):
+    """filet tendu entre quatre mâts : mailles de corde, lanières découpées en feuilles qui pendent, bords festonnés"""
+    def h(x,z): u,v=(x-x0)/(x1-x0),(z-z0)/(z1-z0);return y-fl*(np.sin(np.pi*np.clip(u,0,1))**.7)*(np.sin(np.pi*np.clip(v,0,1))**.7)-.05*np.abs(np.sin(u*np.pi*5))*np.abs(np.sin(v*np.pi*3))
+    X=np.linspace(x0,x1,int((x1-x0)/.32));Z=np.linspace(z0,z1,int((z1-z0)/.32))
+    for x in X: Q=[(float(x),float(h(x,z)),float(z)) for z in np.linspace(z0,z1,9)];[k.cyl('corde',a,b,.0035,n=3,bouts=False) for a,b in zip(Q,Q[1:])]
+    for z in Z: Q=[(float(x),float(h(x,z)),float(z)) for x in np.linspace(x0,x1,13)];[k.cyl('corde',a,b,.0035,n=3,bouts=False) for a,b in zip(Q,Q[1:])]
+    n=int((x1-x0)*(z1-z0)*dens);L={f'camo{q}':[] for q in range(4)};K=list(L);F=np.array([(-1,0),(-.45,-.62),(.1,-.38),(.55,-.72),(1,.05),(.4,.55),(-.1,.32),(-.6,.6)])
+    for i in range(n):
+        bord_=rg.random()<.16;x=float(rg.uniform(x0,x1));z=float(rg.uniform(z0,z1))
+        if bord_: x,z=((x,z0 if rg.random()<.5 else z1) if rg.random()<.6 else (x0 if rg.random()<.5 else x1,z))
+        a=float(rg.uniform(0,6.28));l=float(rg.uniform(.055,.105));w=l*float(rg.uniform(.45,.75));t=float(rg.uniform(.15,.9)) if not bord_ else float(rg.uniform(.8,1.5));c,e=np.cos(a),np.sin(a);y_=float(h(x,z));G=F*(l,w);u=G[:,0]+l;b=np.stack([x+u*np.cos(t)*c-G[:,1]*e,y_-u*np.sin(t)+.02*np.sin(G[:,1]*40),z+u*np.cos(t)*e+G[:,1]*c],-1);m=b.mean(0)
+        for q in range(8): A,B_=b[q],b[(q+1)%8];L[K[int(rg.integers(4))] if q==0 else K[i%4]]+=[[m,A,B_],[m,B_,A]]
+    [k.tri(m_,np.array(t_,float)) for m_,t_ in L.items() if t_]
 def parapet(k,rg):
     b=lambda x0,x1,z0,z1,h,m='betonm':k.boite(m,(x0+x1)/2,Y0+h/2-.05,(z0+z1)/2,x1-x0,h+.1,z1-z0,.03,seg=2)
     # dalle, joints, caillebotis de ronde
@@ -93,10 +89,38 @@ def materiel(k,rg):
     projecteur(k,-6.55,y,-12.6,.35,1.7);projecteur(k,8.95,y,-12.2,-.35,1.7);groupe(k,1.6,y,-19.8,0)
     # mât d'antenne, drapeau, filet sur la moitié arrière
     k.cyl('acierb',(-.6,y,-20.1),(-.6,y+6.6,-20.1),.05,.03,n=12);[k.cyl('acierc',(-.6-w,y+h,-20.1),(-.6+w,y+h,-20.1),.010,n=6) for h,w in((5.2,.9),(5.7,.7),(6.2,.5))];k.boite('grisc',-.6,y+4.4,-20.0,.34,.44,.18,.02,seg=2);k.boite('ledr',-.6,y+6.66,-20.1,.07,.09,.07,.01);[k.cyl('corde',(-.6,y+5.0,-20.1),(a,crete(a,b)+0.,b),.007,n=5,bouts=False) for a,b in((-4.4,-21.6),(3.6,-21.6))]
-    [k.cyl('alub',(x,y,z),(x,y+2.6,z),.035,n=12) for x,z in((-2.9,-20.0),(3.4,-20.0),(-2.9,-16.3),(3.4,-16.3))];filet(k,-3.1,3.6,-20.1,-16.1,y+2.6,rg,.30,30)
+    for x,z in((-2.9,-20.0),(3.4,-20.0),(-2.9,-16.3),(3.4,-16.3)):
+        k.cyl('acierb',(x,y,z),(x,y+.03,z),.13,n=20,ch=.004);k.cyl('kaki',(x,y+.03,z),(x,y+1.4,z),.036,n=14);k.cyl('acierb',(x,y+1.36,z),(x,y+1.46,z),.042,n=14,ch=.004);k.cyl('kaki',(x,y+1.4,z),(x,y+2.66,z),.028,n=14)
+        ex,ez=(-1.1 if x<0 else 1.1),(-.5 if z<-18 else 1.1);k.cyl('corde',(x,y+2.6,z),(x+ex,y+.03,z+ez),.006,n=5,bouts=False);k.cyl('acierb',(x+ex,y,z+ez),(x+ex,y+.10,z+ez),.012,n=6)
+    camouflage(k,-3.1,3.6,-20.1,-16.1,y+2.6,rg)
+    coin_roche(k,rg);carte_tir(k)
     r=R(k,.4,y,-18.3,.25);r.b('planches',0,.70,0,1.3,.04,.70,.010,2);[r.t('acierb',[(e*.5,.01,-.26),(e*.5,.69,.22)],.014,8,.03,3) or r.t('acierb',[(e*.5,.01,.26),(e*.5,.69,-.22)],.014,8,.03,3) for e in(-1,1)];tasse(k,.7,y+.72,-18.2,'emailb',.4);tasse(k,.2,y+.72,-18.5,'emailv',1.4);k.boite('passp',.35,y+.723,-18.15,.44,.003,.32,0);chaise(k,.2,-17.4,3.0,y=y) if 0 else k.cyl('kaki',(.3,y,-17.5),(.3,y+.44,-17.5),.18,n=22,ch=.01)
     drapeau_(k,-6.2,y+1.5,-19.6,1.0,1.5) if 0 else None
-    rochers(k,'bloc',[(x,float(crete(x,z))-.05,z,t) for x,z,t in((-8.6,-12.4,.8),(-9.2,-15.6,1.1),(-8.3,-19.4,.9),(10.9,-13.0,.9),(11.2,-16.4,1.2),(10.4,-20.6,1.0),(-4.8,-22.3,.8),(4.6,-22.2,1.1),(-1.4,-22.6,.6))],rg)
+    rochers(k,'bloc',[(x,float(crete(x,z))-.40*t,z,t) for x,z,t in((-8.6,-12.4,.8),(-9.2,-15.6,1.1),(-8.3,-19.4,.9),(10.9,-13.0,.9),(11.2,-16.4,1.2),(10.4,-20.6,1.0),(-4.8,-22.3,.8),(4.6,-22.2,1.1),(-1.4,-22.6,.6))],rg)
+def coin_roche(k,rg):
+    """là où la sergente veille : pliant, plaid, thermos, registre de garde, jumelles ; aucune tasse, elle est restée en bas"""
+    x,z,y=-2.55,-12.55,Y0
+    for e in(-1,1): k.tuyau('acierb',[(x+e*.24,y+.015,z-.22),(x+e*.24,y+.44,z+.20)],.013,8,.03,3);k.tuyau('acierb',[(x+e*.24,y+.015,z+.22),(x+e*.24,y+.44,z-.18),(x+e*.24,y+.90,z-.32)],.013,8,.05,4)
+    for y_,z_ in((.02,-.22),(.02,.22),(.44,.20)): k.cyl('acierb',(x-.24,y+y_,z+z_),(x+.24,y+y_,z+z_),.012,n=8)
+    U,V_=np.meshgrid(np.linspace(-1,1,9),np.linspace(0,1,7),indexing='ij');T,N=grille_(x+U*.23,z-.17+V_*.36,y+.445-.035*(1-U**2),k,'');k.tri('kaki',T,N);k.tri('kaki',T[:,[0,2,1]]-[0,.008,0],-N[:,[0,2,1]])
+    A=np.stack([x+U*.23,y+.62+V_*.28,z-.225-V_*.095-.03*(1-U**2)],-1);a,b,c,d=A[:-1,:-1],A[1:,:-1],A[1:,1:],A[:-1,1:];T=np.concatenate([np.stack([a,b,c],2).reshape(-1,3,3),np.stack([a,c,d],2).reshape(-1,3,3)]);k.tri('kaki',T);k.tri('kaki',T[:,[0,2,1]]+[0,0,.008])
+    # plaid jeté sur le dossier, plis tombants
+    U,V_=np.meshgrid(np.linspace(-1,1,25),np.linspace(0,1,15),indexing='ij');q=np.abs(V_-.42);A=np.stack([x+.04+U*.20,y+.925-q*.95-.012*np.cos(U*14),z-.325+np.where(V_<.42,-.035,.03)-.02*np.sin(U*9+V_*4)*q*2.2-(q>.02)*np.where(V_<.42,1,-1)*q*.07],-1);a,b,c,d=A[:-1,:-1],A[1:,:-1],A[1:,1:],A[:-1,1:]
+    for i in range(24):
+        T=np.concatenate([np.stack([a[i],b[i],c[i]],1),np.stack([a[i],c[i],d[i]],1)]);m='bordl' if i%6 in(1,2) else 'sable' if i%6==4 else 'vertm';k.tri(m,T);k.tri(m,T[:,[0,2,1]])
+    # caisse retournée en table : thermos, registre ouvert, crayon, jumelles
+    u,w=x+.62,z+.05;malle(k,u,y,w,.12,.56,.40,.40,'sable');h=y+.425
+    k.cyl('acier',(u-.15,h,w-.06),(u-.15,h+.21,w-.06),.040,n=22,ch=.004);k.cyl('kaki',(u-.15,h+.03,w-.06),(u-.15,h+.16,w-.06),.0415,n=22);k.cyl('noir',(u-.15,h+.21,w-.06),(u-.15,h+.265,w-.06),.036,.032,n=22,ch=.004)
+    for e in(-1,1): k.boite('passp',u+.08+e*.075,h+.008,w+.05,.145,.012,.20,.002,ry=.15)
+    k.boite('noir',u+.08,h+.002,w+.05,.31,.004,.215,0,ry=.15);[k.boite('grisc',u+.08+e*.075,h+.0146,w-.02+i*.022,.105,.0008,.003,0,ry=.15) for e in(-1,1) for i in range(7) if e<0 or i<4];k.cyl('jaunep',(u+.12,h+.02,w+.13),(u+.24,h+.02,w+.09),.0038,n=6)
+    for e in(-1,1): k.cyl('noir',(u-.02+e*.032,h+.03,w-.15),(u+.0+e*.036,h+.03,w-.02),.024,.030,n=18,ch=.003)
+    k.boite('noir',u-.01,h+.034,w-.09,.05,.022,.05,.004)
+def carte_tir(k):
+    """carte de tir vissée au parapet : distances apprises par cœur, tracées à la peinture"""
+    x,y,z=-1.62,Y0+.50,PZ1-.525;n=(0,0,-1);k.boite('toler',x,y,z,1.05,.62,.016,.004,seg=2);k.boite('noir',x,y,z-.009,.99,.56,.003,0)
+    lettres(k,'jaunep','CARTE DE TIR',(x,y+.215,z-.012),n,.052,.002)
+    for i,(a,b) in enumerate((('REBORD','65'),('BOIS','110'),('COL','175'))): lettres(k,'passp',a,(x+.22,y+.10-i*.115,z-.012),n,.055,.002);lettres(k,'jaunep',b,(x-.32,y+.10-i*.115,z-.012),n,.072,.002);k.boite('grisc',x,y+.045-i*.115,z-.0115,.92,.003,.001,0)
+    lettres(k,'rougep','LAISSE-LES VENIR',(x,y-.235,z-.012),n,.040,.002);[k.cyl('acierc',(x+a*.49,y+b*.275,z-.022),(x+a*.49,y+b*.275,z-.008),.011,n=6) for a in(-1,1) for b in(-1,1)]
 def volet(k,c,a,x,y,z,e):
     """volet de bouclier : tôle découpée à pans coupés, cadre, nervures soudées, épiscope et poignée côté servant"""
     ca,sa=np.cos(e*.24),np.sin(e*.24);cr,sr=np.cos(-.10),np.sin(-.10)
@@ -132,17 +156,13 @@ def admt(k,rg):
     k.cyl(n,(x,yp+.33,z-.34),(x,yp+.33,z+.22),.050,n=22,ch=.004);k.cyl(n,(x,yp+.33,z+.22),(x,yp+.33,z+.36),.050,.074,n=24);k.cyl(p['v'],(x,yp+.33,z+.352),(x,yp+.33,z+.358),.066,n=24);k.cyl(p['g'],(x,yp+.33,z-.42),(x,yp+.33,z-.34),.062,.052,n=22);[k.boite(a,x,yp+.24,z+w,.06,.13,.05,.006) for w in(-.22,.10)]
     for i in range(12): t=i/11;u,w=x+.27+.26*t,yp+.05-.22*t**2;k.cyl(p['l'],(u,w,z-.14),(u,w,z+.03),.015,n=8);k.cyl(a,(u,w,z+.03),(u,w,z+.085),.012,.003,n=8)
 def matieres_(k):
-    V.matieres_(k);M=k.mat;M('sousroche','4a4038','roche',.95,detail=1);M('forett','2b3428','herbe',.97,detail=1);M('gyro','ff2a1c','lueur',em=30,vif=1);M('alerte_','ff3a26','lueur',em=5,vif=1);M('laiton','b08a45','metal',.35,.9)
+    V.matieres_(k);M=k.mat;M('gyro','ff2a1c','lueur',em=30,vif=1);M('alerte_','ff3a26','lueur',em=5,vif=1);M('laiton','b08a45','metal',.35,.9)
 def geometrie():
-    k=Kit();matieres_(k);rg=np.random.default_rng(311);crete_(k,rg);dessous(k);contreforts(k,rg);parapet(k,rg);abri(k,rg);trappe(k,rg);materiel(k,rg);admt(k,rg);return fin(k)
+    k=Kit();matieres_(k);rg=np.random.default_rng(311);crete_(k,rg);parapet(k,rg);abri(k,rg);trappe(k,rg);materiel(k,rg);admt(k,rg);return fin(k)
 def contexte():
     k=Kit();V.matieres_(k);rg=np.random.default_rng(3);V.falaise(k,rg);X,Z=np.meshgrid(np.linspace(-60,60,81),np.linspace(-6,90,67),indexing='ij');T,N=grille_(X,Z,sol(X,Z),k,'');k.tri('therbe',T,N);return fin(k)
 def observateurs():
     P=[(float(x),Y0+h,float(z)) for h in(.7,1.65,2.9) for x in(-6.4,-3.4,-.4,2.8,5.0,8.6) for z in(-19.4,-17.4,-15.2,-12.2)];return P+[(7.4,Y0+h,-18.4) for h in(.6,1.6)]+[(0,40,-4),(-12,34,-6),(14,34,-6),(1,3,30),(1,2,50),(-8,2,20),(8,2,20)]+[(float(x),float(y),float(z)) for x in(-30,-12,1,14,34) for y,z in((6,24),(22,14),(38,8),(34,34))]
-def peindre(P,N,md,noms,c): 
-    c=V.peindre(P,N,md,noms,c);lin=lambda h:np.array([(lambda v:v/12.92 if v<=.04045 else ((v+.055)/1.055)**2.4)(int(h[i:i+2],16)/255) for i in(0,2,4)]);s=np.isin(md,[i for i,x in enumerate(noms) if x=='forett'])
-    if s.any(): t=np.clip(.5+fbm(P[...,0][s]*.09,P[...,2][s]*.09,3),0,1)[...,None];c[s]=lin('222b22')*(1-t)+lin('3a4430')*t
-    return c
 def lumieres(g):
     g['monde']('vallee.hdr',1.0);soleil((1.,.62,.47),2.6,nom='soleil',vers=tuple(SOLEIL),ang=.02);lampe(g,(7.3,Y0+1.86,-18.45),30,(1,.72,.42),.05)
     for x,z,v in((-6.55,-12.6,(-4,0,14)),(8.95,-12.2,(6,0,16))): g['projecteur']((x,Y0+2.0,z+.3),v,420,(.86,.92,1.),50)

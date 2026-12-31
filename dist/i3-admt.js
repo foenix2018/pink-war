@@ -1,6 +1,6 @@
 // ADMT — Advanced Defensive Manual Turret : affût fixe, tourelle mobile servie à la main, munitions STAHLNEST. Module pur : chauffe, bande, visée.
 export const ADMT=Object.freeze({
- nom:'ADMT',munition:'STAHLNEST',cadence:11,degats:24,eclat:1.15,bande:180,
+ nom:'ADMT',munition:'STAHLNEST',portee:270,cadence:11,degats:24,eclat:1.15,bande:180,
  chaleurParCoup:1/62,attente:.55,froid:.13,refroidissement:9.5,recharge:5.2,alerte:.72,
  site:Object.freeze([-1.12,.42]),azimut:1.15,vitesse:260,zooms:Object.freeze([1,2.5,5])});
 const borne=(v,a,b)=>Math.max(a,Math.min(b,v));

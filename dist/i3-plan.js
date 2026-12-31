@@ -1,11 +1,11 @@
 // Interlude III : poste de défense au sommet de la planque. Cotes reprises de tools/blender/vallee/zones/sommet.py. Module pur.
-import {hauteurAssaut} from './i3-solides.js';
+import {hauteurAssaut} from './i3-terrain.js';
 export const Y0=30.6,PIVOT=Object.freeze({x:1.2,y:Y0+1.42,z:-10.1});
 export const TRAPPE=Object.freeze({x:-4.7,z:-18.4}),DEPART=Object.freeze({x:-4.7,z:-16.9,yaw:Math.PI+.62}),AFFUT=Object.freeze({x:1.2,z:-11.75,portee:1.75});
 export const ABRI=Object.freeze({x0:5.35,x1:9.05,z0:-20.05,z1:-16.7}),BUT_ABRI=Object.freeze({x:6.3,z:-18.3});
 const BORD={minX:-6.95,maxX:9.35,minZ:-20.4,maxZ:-9.2};
 /** Bornes du monde : les balles vont jusqu'au bout de la vallée, la marche est limitée par `canWalk`. */
-export const BORNES=Object.freeze({minX:-90,maxX:95,minZ:-30,maxZ:140,min:-90,max:140});
+export const BORNES=Object.freeze({minX:-160,maxX:170,minZ:-30,maxZ:290,min:-160,max:290});
 const dalle=(x,z,r=0)=>x>BORD.minX+r&&x<BORD.maxX-r&&z>BORD.minZ+r&&z<-11.7-r,balcon=(x,z,r=0)=>x>-.70+r&&x<3.10-r&&z>-12.2&&z<BORD.maxZ-.12-r;
 export const surDalle=(x,z)=>x>-7.2&&x<9.6&&z>-20.6&&z<-11.2||x>-.75&&x<3.15&&z<=-9.2&&z>-12;
 const B=(x0,x1,z0,z1,height,plus={})=>Object.freeze({x:(x0+x1)/2,z:(z0+z1)/2,hx:(x1-x0)/2,hz:(z1-z0)/2,y:Y0,height,kind:'poste',surface:'concrete',mantle:false,...plus});
@@ -19,6 +19,7 @@ const V=[
  B(5.9,8.8,-19.9,-19.46,.47,{surface:'wood'}),B(8.38,8.98,-19.4,-17.7,.84,{surface:'wood'}),
  B(-5.52,-3.88,-19.22,-17.58,.27,{noPlayerCover:true}),B(-3.88,-3.7,-19.05,-17.75,1.48,{surface:'metal'}),
  B(-1.36,-.5,-14.12,-13.68,.40,{surface:'wood',mantle:true}),B(-2.0,-1.45,-15.35,-14.45,.72,{surface:'wood',mantle:true}),B(3.5,4.4,-15.95,-15.45,.40,{surface:'wood',mantle:true}),B(3.35,3.85,-17.65,-16.75,.36,{surface:'wood',mantle:true}),
+ B(-2.85,-2.27,-12.86,-12.26,.46,{surface:'metal'}),B(-2.24,-1.62,-12.74,-12.28,.44,{surface:'wood'}),
  B(-6.65,-6.05,-14.5,-12.1,.68,{surface:'wood'}),B(-6.75,-5.9,-17.5,-16.7,.48,{surface:'metal'}),B(8.45,8.95,-13.4,-12.6,.36,{surface:'metal'}),
  B(-.25,1.05,-18.7,-17.9,.72,{surface:'wood',mantle:true}),B(.12,.48,-17.68,-17.32,.44,{surface:'metal'}),B(1.15,2.05,-20.1,-19.5,.75,{surface:'metal'}),
  ...[[-2.9,-20],[3.4,-20],[-2.9,-16.3],[3.4,-16.3],[-.6,-20.1]].map(([x,z])=>B(x-.05,x+.05,z-.05,z+.05,2.6,{surface:'metal',noPlayerCover:true}))];

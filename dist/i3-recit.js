@@ -16,15 +16,16 @@ export function contreAttaqueLiens(hero,search=''){
  const {quality,renderer}=reglages(search),q=new URLSearchParams({character:heroDe(hero)});if(renderer)q.set('renderer',renderer);
  return {accueil:'./index.html?'+appendMissionQuality(q,quality),suite:chapterURL(17,{characterId:heroDe(hero),renderer,quality}),planque:hideoutURL({characterId:heroDe(hero),level:16,entrance:'mission',renderer,quality})};
 }
-const FIL=[
- ['m','C’est terminé. Les capteurs de la vallée ne voient plus que des carcasses.'],
- ['p','Les remparts tiennent. Pas Roche. La sergente n’est pas redescendue.'],
- ['m','ORDRE a remonté le canal que j’ai ouvert avec toi. C’est mon signal qui les a menés jusqu’à la porte.'],
- ['p','Sans ton alerte, on dormait quand ils sont arrivés. Sa tasse est encore sur la table de garde.'],
- ['m','Ne me cherche pas d’excuses. J’ai coupé l’ancien canal et changé toutes les clés.'],
- ['p','Parmi eux, il y avait des humains. Volontaires. Ils tiraient sur des familles.'],
- ['m','Ils ont choisi leur camp en connaissance de cause. D’autres hésitent encore, à Vesper. Ce sont ceux-là qu’il faut atteindre.'],
- ['p','{autre} est déjà en bas, avec les réparations de la porte.'],
- ['m','Bien. ORDRE sait où nous sommes : on ne peut plus attendre. Rassemble la résistance de Vesper, avant qu’elle ne rassemble une autre armée.'],
+// Le soir même. Tout ce qui s'est joué en bas n'est pas redit : seulement ce qui reste.
+const FIL=({tasse,rendus})=>[
+ ['m','J’ai changé toutes les clés. Deux fois. Le canal n’existe plus.'],
+ ['p','Et toi ?'],
+ ['m','Je compte les lits. Il y en a un de trop. C’est idiot, je n’arrête pas de recompter.'],
+ ['p',tasse?'J’ai gardé la tasse. Je ne sais pas où la mettre.':'Je n’ai pas pu prendre la tasse.'],
+ ['m',tasse?'Alors garde-la à la main. Elle t’aurait dit la même chose, en plus désagréable.':'Bastien l’a laissée où elle est. Personne ne s’assoit de ce côté-là de la table.'],
+ ['p',rendus?'Ceux qui ont levé les mains, ils ont parlé ?':'Certains avaient les mains levées. J’y pense.'],
+ ['m',rendus?'L’un d’eux avait notre adresse dans sa poche. Pas pour la donner. Pour la trouver. D’autres cherchent, à Vesper.':'Moi aussi. Il y en a d’autres, à Vesper. Qui hésitent. Ce sont ceux-là qu’il faut atteindre.'],
+ ['p','{autre} a commencé à réparer la porte. Sans rien dire.'],
+ ['m','ORDRE sait où nous sommes. On ne peut plus attendre : il faut rassembler Vesper avant qu’elle n’en fasse une armée. Demain. Ce soir, reste avec eux.'],
 ];
-export const contreAttaqueFil=hero=>FIL.map(([w,t])=>({from:w==='m'?'mara':'player',text:t.replace('{autre}',heroDe(hero)==='lylu'?'GHJU':'LYLU')}));
+export const contreAttaqueFil=(hero,{tasse=false,rendus=0}={})=>FIL({tasse,rendus}).map(([w,t])=>({from:w==='m'?'mara':'player',text:t.replace('{autre}',heroDe(hero)==='lylu'?'GHJU':'LYLU')}));
