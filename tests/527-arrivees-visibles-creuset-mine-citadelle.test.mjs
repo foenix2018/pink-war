@@ -45,7 +45,7 @@ test('Creuset et mine : règle d’arrivée active, portail présenté, tirs sur
   assert.match(s,/for\(const e of activeCampaignEnemies\(game\)\)\{const h=traceEnemyHit/,f);
   assert.match(s,/preferCampaignPatrol\(game,e\)/,f);
  }
- assert.match(lire('niveau21.js'),/o\.visible=\(!e\.arrivalPending\|\|!!e\.arrivalVisible\)&&/);
+ assert.match(lire('niveau21.js'),/o\.visible=\(!e\.arrivalPending\|\|!!e\.arrivalVisible\);/,'un ennemi déjà entré reste visible, même lampe éteinte');
  assert.match(lire('ligne9-mission.js'),/cerbereDrones\.push\(drone\.id\);queueCampaignArrival\(game,drone\)/);
 });
 

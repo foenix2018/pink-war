@@ -38,7 +38,7 @@ test('real ArenaGame movement and mission timer at low frame cadence use elapsed
 test('N19 fixes the double multiplication of the integrated touch angle; interludes share campaign timing',()=>{
  const n19=src('niveau19.js');assert.match(n19,/dt=frameDelta\(elapsed,xr.active\)/);assert.match(n19,/orbit\*TOUCH_LOOK_HOLD\)\*sens/);assert.doesNotMatch(n19,/orbit\*TOUCH_LOOK_HOLD\*dt/);
  assert.match(src('i2-play.js'),/dt=frameDelta\(Math.max\(\.001,elapsed\)\)/);assert.match(src('i2-play.js'),/orbit=touch.step\(dt\)/);
- assert.match(src('niveau21.js'),/dt=frameDelta\(\(t-last\)\/1000,!!xr\?\.active\)/);
+ assert.match(src('niveau21.js'),/dt=fluide\.tick\(t,!!xr\?\.active\)/);
  assert.match(src('vallee-play.js'),/orbit=touch.step\(dt\)/);
 });
 test('collision and one-shot crouch stay safe on long frames',()=>{
