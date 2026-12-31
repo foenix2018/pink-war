@@ -44,24 +44,27 @@ def sol0(x,z):
 def baisse(x,z):
     g=sol0(x,z);return -poids(x,z)*np.where(g<-5,0,g)
 # ---- décor cuit
+bb=lambda V,I,c:{k:(V[I[c==k]].reshape(-1,3).min(0),V[I[c==k]].reshape(-1,3).max(0)) for k in np.unique(c)}
+def pres(a,b,q,m=0):return a[0]<q[1]+m and b[0]>q[0]-m and a[2]<q[3]+m and b[2]>q[2]-m
 def decorer(entree,sortie,sol=False):
     raw=bytearray(gzip.decompress(entree.read_bytes()));n=struct.unpack('<I',raw[4:8])[0];D=json.loads(raw[8:8+n]);base=8+n;corps=raw[base:]
-    lo,ext=np.array(D['lo']),np.array(D['ext']);Z_=[];troncs=[];retires=0
+    lo,ext=np.array(D['lo']),np.array(D['ext']);Z_=[];troncs=[];restants=[];retires=0
     for g in D['groups']:
         V=np.frombuffer(bytes(corps[g['p']:g['p']+g['nv']*6]),np.uint16).reshape(-1,3)/65535*ext+lo;I=np.frombuffer(bytes(corps[g['i']:g['i']+g['ni']*4]),np.uint32).reshape(-1,3).copy();Z_.append([g,V.copy(),I,morceaux(V,I)])
-    bb=lambda V,I,c:{k:(V[I[c==k]].reshape(-1,3).min(0),V[I[c==k]].reshape(-1,3).max(0)) for k in np.unique(c)}
-    def pres(a,b,q,m=0):return a[0]<q[1]+m and b[0]>q[0]-m and a[2]<q[3]+m and b[2]>q[2]-m
     for g,V,I,c in Z_:
         if g.get('role')=='ecorce':
             for k,(a,b) in bb(V,I,c).items():
-                if b[1]-a[1]>2.5 and pres(a,b,AXE,.6):troncs.append(((a[0]+b[0])/2,(a[2]+b[2])/2))
+                if b[1]-a[1]>2.5:(troncs if pres(a,b,AXE,.6) else restants).append(((a[0]+b[0])/2,(a[2]+b[2])/2))
     print('arbres retirés',[(round(x,1),round(z,1)) for x,z in troncs])
+    # une branche suit le tronc le plus proche : ni feuillage orphelin, ni arbre voisin dégarni
+    def coupe(x,z):
+        d=lambda L:min((np.hypot(x-a,z-b) for a,b in L),default=99);k=d(troncs);return k<4.6 and k<d(restants)
     for q in Z_:
         g,V,I,c=q;garde=np.ones(len(I),bool)
         B=bb(V,I,c)
         for k,(a,b) in B.items():
             d=np.linalg.norm((b-a)[[0,2]]);cx,cz=(a[0]+b[0])/2,(a[2]+b[2])/2;arbre=g.get('role') in('ecorce','feuille') or (g.get('role')=='peint' and g.get('r')==1.0)
-            if (d<7 and a[1]<6 and pres(a,b,DEGAGE)) or (arbre and any(np.hypot(cx-x,cz-z)<3.4 for x,z in troncs)):garde[c==k]=False
+            if (d<7 and a[1]<6 and pres(a,b,DEGAGE)) or (arbre and coupe(cx,cz)):garde[c==k]=False
             elif sol and (d>=9 or g.get('role') in('roche','gravier','herbe')) and pres(a,b,(APLAT[0]-3,APLAT[1]+4.5,-1,APLAT[3]+9)):   # sol et chemin cuits dans le décor : ils suivent le tablier
                 s=np.unique(I[c==k]);e=V[s,1]-sol0(V[s,0],V[s,2]);k_=(V[s,2]>-1.5)&(np.abs(e)<9);s=s[k_];e=np.abs(e[k_]);x_,z_=V[s,0],V[s,2];fin=(g.get('role')!='roche')&(x_>8.2)&(x_<26.2)&(z_<10);q_=poids(x_,z_)*np.where(fin,1,lisse(np.clip((4.5-e)/3.7,0,1)));V[s,1]=V[s,1]*(1-q_)-.05*q_
                 if '-v' in sys.argv:print(g.get('role'),g.get('m',g.get('nom')),a.round(1),b.round(1),len(s))
