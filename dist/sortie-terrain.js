@@ -14,17 +14,20 @@ export const versVallee=p=>({...p,x:p.x+DECALAGE.x,z:p.z+DECALAGE.z});
 export const versHangar=p=>({...p,x:p.x-DECALAGE.x,z:p.z-DECALAGE.z});
 export const PLACE=Object.freeze(Object.fromEntries(Object.entries(PARK).map(([k,p])=>[k,Object.freeze(versVallee(p))])));
 const HALL={x0:RD_HALL.x0+DECALAGE.x,x1:RD_HALL.x1+DECALAGE.x,z0:RD_HALL.z0+DECALAGE.z,z1:RD_HALL.z1+DECALAGE.z};
-/** Vrai sous la falaise : grotte R&D, grand hall, et le mètre de tablier devant la porte. `y` : au-dessus, c'est la montagne. */
-export const dansHangar=(x,z,y=0)=>z<SEUIL&&y<7.6&&(z<HALL.z0?x>7.7&&x<37.5:z<HALL.z1?x>HALL.x0-.1&&x<HALL.x1+.2:Math.abs(x-PORTE.x)<PORTE.largeur/2+.05);
+/** Vrai sous la falaise : grotte R&D, grand hall, et le mètre de tablier devant la porte. `y` : au-dessus, c'est la montagne ; plus bas que le sol du hangar, un trou du relief. */
+export const dansHangar=(x,z,y=0)=>z<SEUIL&&y<7.6&&y>-1.5&&(z<HALL.z0?x>7.7&&x<37.5:z<HALL.z1?x>HALL.x0-.1&&x<HALL.x1+.2:Math.abs(x-PORTE.x)<PORTE.largeur/2+.05);
 /** Porte unique et automatique : elle s'ouvre devant l'engin ou la personne qui s'en approche, des deux côtés, et ne se ferme jamais sur quelqu'un. */
 export function creerPorte(kind){
- const etat={open:0,requested:0};let vantail=null,avant=null,qui=null;
+ const etat={open:0,requested:0};let vantail=null,avant=null,qui=null,marche=null;
  const sujet=(e,p)=>p?{x:p.x,z:p.z,y:0,mx:.3,mz:.3,pied:true}:(m=>({x:e.x,z:e.z,y:e.y||0,mx:m.x,mz:m.z}))(measureAt(kind,e));
  const dessous=(s,marge)=>Math.abs(s.z-PORTE.z)<s.mz+marge&&Math.abs(s.x-PORTE.x)<PORTE.largeur/2+s.mx+.15;
  const lever=()=>{if(vantail)vantail.node.position.y=vantail.origine+PORTE.course*etat.open;};
  return {
   etat,snapshot:()=>({...etat}),
+  /** Depuis que l'on est à pied : point de départ, et vrai si l'on est passé dehors. C'est ce qui distingue rentrer de descendre. */
+  get marche(){return marche;},
   step(dt,e,p=null){
+   if(!p)marche=null;else{marche??={x:p.x,z:p.z,dehors:false};if(!dansHangar(p.x,p.z,p.elevation??p.y??0))marche.dehors=true;}
    dt=borne(dt||0,0,.2);const s=sujet(e,p),v=avant!==null&&qui===!!p&&dt>0?Math.min(30,Math.abs(s.z-avant)/dt):0;avant=s.z;qui=!!p;
    // Plus on arrive vite, plus elle s'ouvre tôt ; au-dessus de l'entrée, le Shaheen ne la commande pas.
    const portee=(s.pied?4.4:7)+v*1.7+(etat.requested?1.6:0);
@@ -32,7 +35,7 @@ export function creerPorte(kind){
    if(!(etat.requested<etat.open&&(dessous(sujet(e),.35)||p&&dessous(s,.25))))etat.open=borne(etat.open+Math.sign(etat.requested-etat.open)*Math.min(Math.abs(etat.requested-etat.open),dt/1.1),0,1);
    lever();
   },
-  remettre(){Object.assign(etat,{open:0,requested:0});avant=qui=null;lever();},
+  remettre(){Object.assign(etat,{open:0,requested:0});avant=qui=marche=null;lever();},
   bloque(x,z,y=0){return Math.abs(x-PORTE.x)<PORTE.largeur/2+.02&&Math.abs(z-PORTE.z)<PORTE.profondeur/2+.06&&(etat.open<.999||y>etat.open*PORTE.course-.03);},
   attacher(node){vantail={node,origine:node.position.y};},
  };
@@ -73,9 +76,15 @@ export const gare=(kind,s)=>{const p=PLACE[kind];return Math.hypot(s.x-p.x,s.z-p
 
 /** À pied devant la porte du hangar : le refuge passe la main au monde commun, et la porte s'ouvre. Repère du hangar. */
 export const devantSortie=l=>l.z>RD_HALL.z0&&RD_HANGAR.z-l.z<4.2&&Math.abs(l.x-RD_HANGAR.x)<RD_HANGAR.width/2+.4;
-/** À pied sous la falaise, la porte refermée derrière soi, le refuge reprend la main sans qu'on le voie. L'engin laissé dehors est regaré. */
+/**
+ * À pied sous la falaise, la porte refermée derrière soi, le refuge reprend la main sans qu'on le voie. L'engin laissé dehors est regaré.
+ * Descendre d'un engin ne suffit jamais : il faut être rentré par la porte, ou s'être éloigné de l'engin en marchant.
+ */
 export function rentreAuRefuge(kind,p,e,porte){
  if(!dansHangar(p.x,p.z,p.elevation??p.y??0)||porte.etat.open>.001)return false;
- if(gare(kind,e))return PORTE.z-p.z>5.4&&Math.hypot(p.x-e.x,p.z-e.z)>(kind==='t01'?3.4:9.6);
- return PORTE.z-p.z>(dansHangar(e.x,e.z,e.y||0)?27:5.4);
+ const m=porte.marche,pas=m?Math.hypot(p.x-m.x,p.z-m.z):Infinity,rentre=!m||m.dehors,loin=Math.hypot(p.x-e.x,p.z-e.z);
+ if(PORTE.z-p.z<=5.4)return false;
+ if(gare(kind,e))return loin>(kind==='t01'?3.4:9.6);
+ if(dansHangar(e.x,e.z,e.y||0))return pas>6&&loin>(kind==='t01'?9:15);
+ return rentre||pas>6;
 }

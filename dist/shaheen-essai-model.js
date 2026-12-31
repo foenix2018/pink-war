@@ -56,7 +56,7 @@ export async function monterShaheen(T,scene){
   actor.root.visible=!(view==='fps'&&m!=='transition');actor.root.updateWorldMatrix(true,true);
  }
  function poser(e,dt,inp,view){
-  t+=dt;frame.position.set(e.x,e.y,e.z);frame.rotation.y=e.yaw;
+  t+=dt;frame.position.set(e.x,e.y,e.z);frame.rotation.set(-Math.atan(e.pente||0),e.yaw,Math.atan(e.devers||0));
   rig.open(ease(e.ouvrants.rampe));soute.visible=e.phase==='sol'||e.mode!=='pilote'||e.ouvrants.rampe>.01;cabine.visible=soute.visible;light.visible=soute.visible;
   for(const [k,[o,axis,theta]]of Object.entries(leaves)){const q=k.startsWith('cabine')?'cabine':k;o.rotation[axis]=theta*ease(e.ouvrants[q]);if(k.startsWith('cabine'))o.visible=soute.visible;}
   const phase=e.phase==='vol';motorVisual.step(e,dt,inp);

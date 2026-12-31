@@ -2028,7 +2028,7 @@ function stopRefugeRender(reason){
 function frame(now){
  if(fractureTV?.active)refugeFlares?.hide();
  if(pending||!game||renderStopped||fractureTV?.active)return;
- if(sortie?.actif){const dt=frameDelta(previous?(now-previous)/1000:.016);previous=now;clock+=dt;try{sortie.image(dt);frame.sortie=0;}catch(error){frame.sortie=(frame.sortie||0)+1;if(frame.sortie===1)console.error('Sortie du hangar / image',error);if(frame.sortie===20)sortie.sortir();}return;}
+ if(sortie?.actif){const dt=frameDelta(previous?(now-previous)/1000:.016);previous=now;clock+=dt;try{sortie.image(dt);frame.sortie=0;}catch(error){frame.sortie=(frame.sortie||0)+1;if(frame.sortie===1)console.error('Sortie du hangar / image',error);if(frame.sortie===240){message('La sortie s’est interrompue : retour au refuge.',6);sortie.sortir();}}return;}
  preparerSortie();
  pending=true;
  (async()=>{

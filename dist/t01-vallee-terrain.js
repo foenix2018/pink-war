@@ -10,6 +10,8 @@ const b64=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
 const g=new Int16Array(b64(HEIGHTS).buffer),support=b64(SUPPORT),valid=b64(VALID),high=b64(HIGH),dry=b64(DRY),objets=new Uint8Array(w*h);
 const bit=(tab,k)=>!!(tab[k>>3]&(1<<(k&7)));
 const idx=(x,z)=>{const i=Math.floor((x-x0)/step),j=Math.floor((z-z0)/step);return i<0||j<0||i>=w||j>=h?-1:j*w+i;};
+/** Sans donnée, le relief vaut −20 m : on ne marche ni ne roule jamais sur un trou. */
+const VIDE=-15;
 const lerp=(a,b,t)=>a+(b-a)*t;
 function interpoler(tab,x,z,scale,masque=false){
  const u=Math.max(0,Math.min(w-1.00001,(x-x0)/step-.5)),v=Math.max(0,Math.min(h-1.00001,(z-z0)/step-.5)),i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j,k=j*w+i;
@@ -18,7 +20,7 @@ function interpoler(tab,x,z,scale,masque=false){
 }
 export const solTerrain=(x,z)=>dehors(x,z)?solMassif(x,z):falaise(x,z)?dessusFalaise(x,z):interpoler(g,x,z,.01);
 export function solRoulant(x,z){if(dehors(x,z))return roulantMassif(x,z);if(falaise(x,z))return dessusFalaise(x,z);const k=idx(x,z);return solTerrain(x,z)+(k<0||!bit(valid,k)||objets[k]?0:interpoler(support,x,z,.01,true));}
-export function bloque(x,z){if(dehors(x,z))return bloqueMassif(x,z);if(falaise(x,z))return Math.hypot(dessusFalaise(x+1,z)-dessusFalaise(x-1,z),dessusFalaise(x,z+1)-dessusFalaise(x,z-1))>2;const k=idx(x,z);return k<0||!bit(valid,k)||!!objets[k];}
+export function bloque(x,z){if(dehors(x,z))return bloqueMassif(x,z);if(falaise(x,z))return dessusFalaise(x,z)<VIDE||Math.hypot(dessusFalaise(x+1,z)-dessusFalaise(x-1,z),dessusFalaise(x,z+1)-dessusFalaise(x,z-1))>2;const k=idx(x,z);return k<0||!bit(valid,k)||!!objets[k]||solTerrain(x,z)<VIDE;}
 export function matiere(x,z){if(dehors(x,z))return matiereMassif(x,z);const k=idx(x,z);return k>=0&&bit(dry,k)?'gravel':'grass';}
 export const adherence=(x,z)=>dehors(x,z)?adherenceMassif(x,z):matiere(x,z)==='gravel'?.82:.74;
 // Les cibles d'essai (et seulement elles) s'ajoutent à la collision géométrique.
