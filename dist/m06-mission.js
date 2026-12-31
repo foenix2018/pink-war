@@ -1,3 +1,4 @@
+import {m06Storage,normalizeM06Checkpoint,readM06Checkpoint,writeM06Checkpoint,clearM06Checkpoint} from './m06-checkpoint.js?v=1';
 import {groupDefenceWaves} from './campaign-wave-rhythm.js';
 import {assignAuthoredRound} from './authored-patrol.js';
 // CHAPITRE 06 — mission flow, independent from rendering so that the whole mission runs in tests (same scheme as the
@@ -13,13 +14,14 @@ export const PORTAL_CHARGE = 3.2, PRESSURE_EVERY = 2, ADAPT_EVERY = 9, ADAPT_RAD
 const S = L.STAGE_INDEX, BREAKERS = ['disj-1', 'disj-2', 'disj-3'], noop = () => {};
 const OPERATIONS=Object.freeze({'disj-1':['BRAS NORD · ALIMENTATION ISOLÉE','BRAS NORD · AU REPOS'],'disj-2':['CONVOYEUR · FREINAGE EN COURS','CONVOYEUR · IMMOBILISÉ'],'disj-3':['BRAS SUD · RETRAIT DE SÉCURITÉ','BRAS SUD · AU REPOS']});
 const ACTIVE = Object.freeze({ ferraille: ['ferraille'], portail: ['voie', 'portail1', 'portail2'], coulee: ['coulee'], chaine: ['chaine', 'ligne1', 'ligne2', 'ligne3'], pont: ['pont'], coeur: ['escorte', 'renfort'], sortie: ['sortie1', 'sortie2'] });
-const RESTORE = Object.freeze({ ferraille: ['ferraille'], coulee: ['coulee'], chaine: ['chaine'], pont: ['pont'], coeur: ['n08', 'escorte'] });
+const RESTORE = Object.freeze({ voie:['voie'], ferraille: ['ferraille'], coulee: ['coulee'], chaine: ['chaine'], pont: ['pont'], coeur: ['n08', 'escorte'] });
 
-export function createM06Mission({ game, characterId = 'ghju', hooks = {}, baseCollisions = L.buildCollisions() }) {
+export function createM06Mission({ game, characterId = 'ghju', hooks = {}, baseCollisions = L.buildCollisions(), storage=m06Storage(),campaign=true }) {
   const h = { setObstacles: noop, setDoor: noop, openPortal: noop, cue: noop, notice: noop, say: noop, stage: noop, finish: noop, clear: noop, setLine: noop, adapt: noop, read: noop, ...hooks };
   const groups = new Map(), pending = [], done = new Set(), said = new Set(), reads = new Set(), opened = new Set();
   let stage = 0, hold = null, completed = false, serial = 0, pressureAt = 0, adapt = null, nextAdapt = Infinity, reinforced = false, adaptations = 0;
-  let collisions=baseCollisions;
+  let collisions=baseCollisions,saveEnabled=true;
+  const save=()=>saveEnabled&&(completed?clearM06Checkpoint(characterId,storage,campaign):writeM06Checkpoint(characterId,api.exportGpuCheckpoint(),storage,campaign));
 
   const id = () => L.STAGES[stage].id;
   const alive = name => (groups.get(name) || []).filter(e => game.enemies.some(x => x.id === e)).length;
@@ -29,7 +31,7 @@ export function createM06Mission({ game, characterId = 'ghju', hooks = {}, baseC
     if((stage===S.varenne||stage===S.chaine)&&!groups.has('rondesAssemblage'))deploy('rondesAssemblage');
     if(stage>=S.pont&&groups.has('rondesAssemblage')){
       const ids=new Set(groups.get('rondesAssemblage'));game.enemies=game.enemies.filter(e=>!ids.has(e.id));groups.delete('rondesAssemblage');
-    } game.checkpointPosition={...L.STAGES[stage].checkpoint,id:L.STAGES[stage].id,label:L.STAGES[stage].label}; h.stage(stage, L.STAGES[stage]); };
+    } game.checkpointPosition={...L.STAGES[stage].checkpoint,id:L.STAGES[stage].id,label:L.STAGES[stage].label}; h.stage(stage, L.STAGES[stage]); save(); };
   const areaOfPlayer = () => L.areaAt(game.player.x, game.player.z);
   function rebuild(){
     collisions=opened.size?baseCollisions.filter(b=>!b.door||!opened.has(b.door)):baseCollisions;
@@ -92,31 +94,33 @@ export function createM06Mission({ game, characterId = 'ghju', hooks = {}, baseC
     get n08() { const n = n08(); return n ? { hp: n.hp, maxHp: n.maxHp || n.hp, shield: n.damageScale ?? 1, name: n.boss, learnt: adapt && { ...adapt }, adaptations } : null; },
     groups() { return Object.fromEntries([...groups].map(([k, v]) => [k, { deployed: v.length, alive: alive(k) }])); },
     alive,
-    start() {
+    start({resume=false,deferSave=false}={}) {
+      saveEnabled=!deferSave;
+      if(resume){const snapshot=readM06Checkpoint(characterId,storage,campaign);if(snapshot&&api.restoreGpuCheckpoint(snapshot,{deferSave}))return;}
       opened.clear(); done.clear(); said.clear(); reads.clear(); completed = false; adaptations = 0;
-      freshGame(L.START); setStage(S.voie); setWorld(); deploy('voie'); say('intro');
+      freshGame(L.START); setStage(S.voie); setWorld(); deploy('voie'); say('intro'); save();
     },
+    activateCheckpoint(){saveEnabled=true;save();},
     exportGpuCheckpoint() {
       return {version:1,characterId,stage,done:[...done],opened:[...opened],said:[...said],reads:[...reads],adaptations};
     },
-    restoreGpuCheckpoint(snapshot) {
-      // One-use GPU reload handoff. The ordinary checkpoint rules still reset
-      // incomplete objectives, combat and supplies exactly as before.
-      const arrays=['done','opened','said','reads'];
-      if(snapshot?.version!==1||snapshot.characterId!==characterId||!Number.isInteger(snapshot.stage)||snapshot.stage<0||snapshot.stage>S.sortie||arrays.some(k=>!Array.isArray(snapshot[k])||snapshot[k].length>128||snapshot[k].some(v=>typeof v!=='string'||v.length>100)))return false;
-      stage=snapshot.stage;completed=false;adaptations=Math.max(0,Number(snapshot.adaptations)||0);
-      for(const [set,key] of [[done,'done'],[opened,'opened'],[said,'said'],[reads,'reads']]){set.clear();for(const id of snapshot[key])if(key!=='opened'||L.DOORS.some(d=>d.id===id))set.add(id);}
-      api.restoreCheckpoint();return true;
+    restoreGpuCheckpoint(snapshot,{deferSave=false}={}) {
+      const valid=normalizeM06Checkpoint(snapshot,characterId);if(!valid)return false;
+      saveEnabled=!deferSave;stage=valid.stage;completed=false;adaptations=valid.adaptations;
+      for(const [set,key] of [[done,'done'],[opened,'opened'],[said,'said'],[reads,'reads']]){set.clear();for(const id of valid[key])set.add(id);}
+      // An interrupted session keeps completed individual operations. A partial hold is never saved.
+      api.restoreCheckpoint({keepCompletedOperations:true});return true;
     },
-    restoreCheckpoint() {
+    restoreCheckpoint({keepCompletedOperations=false}={}) {
       const at = Math.min(stage, S.sortie), sid = L.STAGES[at].id;
       // Partial progress of the current stage starts over; what earlier stages achieved stays.
-      if (sid === 'chaine') for (const b of BREAKERS) done.delete(b);
+      if (sid === 'chaine'&&!keepCompletedOperations) for (const b of BREAKERS) done.delete(b);
+      if(sid==='chaine'&&!keepCompletedOperations)for(let i=1;i<=3;i++)said.delete('disj'+i);
       freshGame(L.STAGES[at].checkpoint); setStage(at);
       for (const name of RESTORE[sid] || []) deploy(name);
       if (sid === 'coeur') nextAdapt = game.time + ADAPT_EVERY;
       setWorld(); game.state = 'playing';
-      h.notice('POINT DE CONTRÔLE · ' + L.STAGES[at].label);
+      h.notice('POINT DE CONTRÔLE · ' + L.STAGES[at].label); save();
     },
     nearInteraction() {
       const p = game.player;
@@ -151,7 +155,7 @@ export function createM06Mission({ game, characterId = 'ghju', hooks = {}, baseC
         reads.add(it.log); h.cue('read'); h.read(it.log);
         if (it.id === 'noyau') { done.add('noyau'); say('noyau'); openDoor('quai'); setStage(S.sortie); }
         if (it.log === 'requisition') say('requisition');
-        return it;
+        save();return it;
       }
       const key = it.id;
       if (key === 'veille') { h.cue('console'); return it; }
@@ -162,7 +166,7 @@ export function createM06Mission({ game, characterId = 'ghju', hooks = {}, baseC
       else if (key === 'nox') { done.add(key); say('nox'); h.cue('console'); h.notice('NOX-1 · PIÈCES RECUEILLIES · RETOUR À L’ATELIER APRÈS L’ÉVACUATION'); }
       else if (key === 'kim') { done.add(key); say('kim'); openDoor('coeur'); setStage(S.coeur); h.cue('stage'); game.grantCharges(1); }
       else return null;
-      return it;
+      save();return it;
     },
     update(dt = 1 / 60) {
       if (completed || game.state !== 'playing') return;
@@ -179,6 +183,7 @@ export function createM06Mission({ game, characterId = 'ghju', hooks = {}, baseC
             if (n === 3) { h.setLine(false); say('chaineOk'); setStage(S.pont); deploy('pont', { alert: true }); say('pont'); }
           }
           if (name === 'evac') { completed = true; say('fin'); setStage(S.fin); h.finish(); return; }
+          save();
         }
       }
       // Places and events.

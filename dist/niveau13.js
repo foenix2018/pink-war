@@ -1,9 +1,23 @@
 import {makeGardenNavigationRaster as makeHeightfieldNavigationRaster} from './m09-terrain-navigation.js';
 import {menuPadRegister} from './menu-pad-navigation.js';
-import {beginPrisonCapture,prisonCampaignURL} from './prison-campaign-route.js';
+import {beginPrisonCapture,prisonCampaignURL,prisonCampaignReplay,readPrisonRescue} from './prison-campaign-route.js';
 import {mountOrdreAnimatic} from './m19-ordre-animatic.js?v=prison-1';
 import {campaignVoiceSeconds} from './campaign-voice.js?v=1';
 import {requireMissionCycleEntry} from './refuge-mission-entry.js';
+// The capture is persisted by beginPrisonCapture only after actual N13
+// completion. Resume that interrupted operation before the refuge checklist
+// or the heavy level boot. Do not hijack fresh runs, previews, active N13
+// checkpoints, completed rescues or a sibling's separate capture.
+function resumeN13Capture(){
+ try{
+  const q=new URLSearchParams(location.search),hero=q.get('character')==='lylu'?'lylu':'ghju';
+  if(q.get('resume')==='0'||prisonCampaignReplay(location.search,localStorage)||localStorage.getItem('pink-wars-m13-checkpoint-v3-'+hero))return false;
+  const pending=readPrisonRescue(hero,localStorage);
+  if(pending?.started!==true||pending.completed===true||pending.returnCharacter!==hero)return false;
+  location.replace(prisonCampaignURL(hero,location.search,{storage:localStorage,replay:false}));return true;
+ }catch{return false;}
+}
+if(resumeN13Capture())await new Promise(()=>{});
 await requireMissionCycleEntry(13);
 import {resetShoulderBoom,smoothShoulderBoom,shoulderClearance} from './shoulder-camera-boom.js';
 import {updateCampaignOptics} from './campaign-optics.js?v=1';
@@ -212,7 +226,7 @@ function enemyMaterials(){
 function setupPlayer(){
  collisions=[...L.buildCollisions(),...m13Doors.colliders];
  game=new ArenaGame(collisions,Math.random,traversal,characterId);game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:13});game.campaignArrivalPolicy=true;game.enableArmorShield();game.enableProjectedShields();
- mission=createM13Mission({game,characterId,campaign:!params.has('aerial'),hooks:{
+ mission=createM13Mission({game,characterId,campaign:!prisonCampaignReplay(location.search,localStorage),hooks:{
   extendObstacles:list=>[...list,...m13Doors.colliders],setObstacles:list=>{collisions=list;},openPortal:(x,y,z,o)=>{lastPortalSource={x,y,z};},setDoor:(id,open)=>art.setDoor(id,open),setLine:on=>art.setLine(on),adapt:spot=>art.adapt(spot),
   cue,notice:text=>notice(text,4),say,stage:showStage,finish:finishMission,clear:clearVisuals,resonance:on=>art.setResonance(on)}});
  game.campaignPropTarget=(start,end,max,b)=>!b.hostile&&!b.partner&&!b.companion?rec03?.hitbox(start,end,max):null;
@@ -242,9 +256,9 @@ function setupPlayer(){
 function lookFrom(cp){yaw=cp.yaw||0;pitch=-.04;}
 
 // ---------- Mission presentation (rules in m13-mission.js) ----------
-function startMission(){playerCover.show(false);
+function startMission({fresh=false}={}){playerCover.show(false);
  subtitles.length=0;subtitle=null;comms.clear();for(const it of L.INTERACTIONS)art.markDone(it.id,false);
- mission.start({resume:params.get('resume')!=='0'});art.partner?.sync?.(game,mission.stage);lookFrom(L.STAGES[mission.stage].checkpoint);missionTime=0;shotsFired=0;hits=0;
+ mission.start({resume:!fresh&&params.get('resume')!=='0'});art.partner?.sync?.(game,mission.stage);lookFrom(L.STAGES[mission.stage].checkpoint);syncDevices();lastDevices='';missionTime=0;shotsFired=0;hits=0;
 }
 function clearVisuals(){
  arrivalPresentation?.reset();rec03?.reset(mission?.rec03Health);
@@ -284,7 +298,12 @@ function finishMission(){
  cityBed?.mute();running=false;ambience?.pause?.();heroAudio.stop();setScreenMusic('paused',13);document.exitPointerLock?.();
  if(params.has('aerial'))return;
  const result=beginPrisonCapture(characterId,{game,search:location.search,storage:localStorage});
- const captureParams=new URLSearchParams(location.search);const selectedSuit=game?.nano?.profile?.equippedSuit??game?.suitStage;if(Number.isInteger(selectedSuit)&&selectedSuit>0)captureParams.set('suit',String(selectedSuit));
+ const captureParams=new URLSearchParams(location.search);const selectedSuit=game?.nano?.profile?.equippedSuit??game?.suitStage;
+ if(Number.isInteger(selectedSuit)&&selectedSuit>0){
+  captureParams.set('suit',String(selectedSuit));
+  // Retain the actual captured outfit if the player reloads during the film.
+  try{const u=new URL(location.href);u.searchParams.set('suit',String(selectedSuit));history.replaceState(history.state,'',u.href);params.set('suit',String(selectedSuit));}catch{}
+ }
  captureRoute=prisonCampaignURL(characterId,captureParams,{replay:result.replay});
  comms.clear();subtitles.length=0;subtitle=null;combatHud?.setVisible(false);pauseMenu.setVisible(false);
  touchControls?.reset();touchControls?.root?.setAttribute('hidden','');hud.hidden=true;shade.style.display='none';
@@ -523,13 +542,15 @@ const HOLD_LABEL={'gen-a':'GÉNÉRATEUR A','gen-b':'GÉNÉRATEUR B','gen-c':'GÉ
 function updateHUD(){
  (combatHud ||= mountCombatHud({aimView:()=>({camera,view,active:running&&!paused&&!reading&&!xr?.active}),characterId,onAction:armorTouch})).update(game);
  const it=reading?null:mission.nearInteraction(),stageInfo=L.STAGES[mission.stage];combatHud.setContext(it?.label);
- const area=L.AREAS.find(a=>a.id===L.areaAt(game.player.x,game.player.z));
- combatHud.setObjective({guided:true,guidance:levelArrow([{...L.INTERACTIONS[mission.stage],...L.guideTarget(mission.stage,game.player)}].filter(i=>i.id),{done:[],available:()=>true},game.player,yaw),label:'CHAPITRE 13 · '+(area?.label||'Complexe ORDRE'),detail:stageInfo?.label||''});
+ const stase=mission.staseStatus,purge=mission.hold?.name==='quarantine',area=L.AREAS.find(a=>a.id===L.areaAt(game.player.x,game.player.z)),guided=!purge&&stase?.phase!=='stable';
+ const detail=stase?.phase==='suspended'?'LIAISON INTERROMPUE · Reviens au pupitre':stase?.phase==='stable'?'STASE STABILISÉE · Neutralise les machines restantes':stase?'STASE · Reste près du pupitre pendant la stabilisation':purge?(mission.hold.remaining>0?'PURGE EN COURS · La ventilation continue si tu t’éloignes':'PURGE TERMINÉE · Neutralise les renforts'):stageInfo?.label||'';
+ combatHud.setObjective({guided,guidance:guided?levelArrow([{...L.INTERACTIONS[mission.stage],...L.guideTarget(mission.stage,game.player)}].filter(i=>i.id),{done:[],available:()=>true},game.player,yaw):null,label:'CHAPITRE 13 · '+(area?.label||'Complexe ORDRE'),detail});
+ const hint=stase||purge?detail:stageInfo?.hint||'',hintNode=$('hint');if(hintNode.textContent!==hint)hintNode.textContent=hint;
  $('prompt').style.display=it?'block':'none';if(it)$('prompt').textContent='F / R1 · '+it.label;
  if(clock>noticeUntil)$('notice').style.display='none';
  $('crosshair').style.filter=clock<hitUntil?'drop-shadow(0 0 7px #ffffff) brightness(3)':'';
  const hold=mission.hold,timer=$('timer');
- missionCountdown(timer,hold?{key:hold.name,title:(hold.name==='quarantine'?'PURGE · CONTAMINATION '+Math.ceil(100*hold.remaining/hold.total)+' %':HOLD_LABEL[hold.name]||L.INTERACTIONS.find(i=>i.id===hold.name)?.label||'OBJECTIF'),remaining:hold.remaining}:null,{now:game.time,complete:key=>mission.done.includes(key)});
+ missionCountdown(timer,hold?{key:hold.name,title:(hold.name==='quarantine'?'PURGE · CONTAMINATION '+Math.ceil(100*hold.remaining/hold.total)+' %':stase?stase.phase==='suspended'?'STASE · LIAISON INTERROMPUE':stase.phase==='stable'?'STASE · STABILISÉE':'STASE · STABILISATION':HOLD_LABEL[hold.name]||L.INTERACTIONS.find(i=>i.id===hold.name)?.label||'OBJECTIF'),remaining:hold.remaining}:null,{now:game.time,complete:key=>mission.done.includes(key)});
  // The N-08: health, and how much it has learnt the player's position.
  const g=mission.n08,bar=$('van');
  bar.hidden=!g||completed();
@@ -640,22 +661,25 @@ async function boot(){
  }
 }
 function begin(){
+ // The fresh launch is consumed only when actual gameplay starts.
+ // Quality/renderer changes must resume the newly established run.
+ if(params.get('resume')==='0')try{const u=new URL(location.href);u.searchParams.set('resume','1');history.replaceState(history.state,'',u.href);params.set('resume','1');}catch{}
  running=true;paused=false;shade.style.display='none';shade.classList.remove('ended','lost');document.body.classList.remove('pw-shaded');startButton.disabled=false;
  fireInput.reset();heldFire=mouseAim=jumpQueued=crouchQueued=firePressQueued=meleeQueued=chargeQueued=false;aimBlend=0;keys.clear();pinkControls.reset();touchControls?.reset();weaponFeel.reset();
  audioReady();
  if(!touchControls?.root)canvas.requestPointerLock?.().catch?.(()=>{});
 }
-function retryMissionCheckpoint(){playerCover.show(false);shade.classList.remove('lost');subtitles.length=0;subtitle=null;comms.clear();mission.restoreCheckpoint();lookFrom(L.STAGES[mission.stage].checkpoint);lastDevices='';begin();}
+function retryMissionCheckpoint(){playerCover.show(false);shade.classList.remove('lost');subtitles.length=0;subtitle=null;comms.clear();mission.restoreCheckpoint();art.partner?.sync?.(game,mission.stage);lookFrom(L.STAGES[mission.stage].checkpoint);syncDevices();lastDevices='';begin();}
 startButton.addEventListener('click',()=>{
  if(captureFallback){openRescue();return;}if(captureRoute)return;
  audioReady();
  if(!started){startButton.disabled=true;boot();return;}
  if(shade.classList.contains('lost')){retryMissionCheckpoint();return;}
- if(completed()){startMission();}
+ if(completed()){startMission({fresh:true});}
  begin();
 });
 $('doc-close').addEventListener('click',()=>closeDocument());
-quality.addEventListener('change',()=>{if(!started)return;const next=rememberMissionQuality(quality.value);if(next)location.assign(missionQualityURL(location.href,next));});
+quality.addEventListener('change',()=>{if(!started)return;const next=rememberMissionQuality(quality.value);if(!next)return;if(captureRoute){captureRoute=missionQualityURL(new URL(captureRoute,location.href).href,next);try{const u=missionQualityURL(location.href,next);history.replaceState(history.state,'',u);params.set('quality',next);}catch{}return;}location.assign(missionQualityURL(location.href,next));});
 window.addEventListener('resize',resize);
 window.addEventListener('keydown',e=>{
  if(['INPUT','SELECT','TEXTAREA'].includes(e.target?.tagName))return;

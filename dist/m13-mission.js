@@ -24,8 +24,8 @@ export function createM13Mission({game,characterId='ghju',hooks={},storage=globa
  }
  function setStage(i){stage=i;checkpointRec03Health=rec03Health;const s=L.STAGES[i];syncChapterRound(13,s.id,game,groups,deploy);game.checkpointPosition={...s.checkpoint,id:s.id,label:s.label};h.stage(i,s);zones.reset();setResonance(false);save();}
  function advance(){const id=L.STAGES[stage].id;done.add(id);if(!L.HOLDS[id])h.say(id);world();if(stage===L.INTERACTIONS.length-1){completed=true;setStage(L.INTERACTIONS.length);try{storage?.removeItem(key);}catch{}h.say('fin');h.finish();}else setStage(stage+1);}
- function begin(it){if(L.HOLDS[it.id]){const total=stageCycleSeconds(13,it.id,L.HOLDS[it.id]);hold={id:it.id,total,until:game.time+total,reinforced:false,last:game.time};if(it.id==="quarantine")h.notice("EXTRACTION EN COURS · Garde la porte fermée pendant la purge.");if(it.id==="stase-power")h.notice("STASE · Garde la sphère près du pupitre pour stabiliser les capsules.");h.say(it.id);h.cue('hold');if(it.id==='verite')setResonance(true);}else advance();}
- const api={get stage(){return stage;},get stageId(){return L.STAGES[stage].id;},get completed(){return completed;},get rec03Health(){return rec03Health;},recordRec03Impact(remaining){if(validRec03Health(remaining))rec03Health=Math.min(rec03Health,remaining);return rec03Health;},get done(){return[...done];},get reads(){return[];},get opened(){return[];},get pending(){return[];},get n08(){return null;},get resonance(){return resonance;},get hold(){return hold&&hold.total>0?{name:hold.id,remaining:Math.max(0,hold.until-game.time),total:hold.total}:null;},groups:()=>Object.fromEntries([...groups].map(([id,units])=>[id,{deployed:units.length,alive:alive(id)}])),alive,
+ function begin(it){if(L.HOLDS[it.id]){const total=stageCycleSeconds(13,it.id,L.HOLDS[it.id]);hold={id:it.id,total,until:game.time+total,reinforced:false,last:game.time};if(it.id==="quarantine")h.notice("EXTRACTION EN COURS · La purge continue si tu t’éloignes. Neutralise les renforts.");if(it.id==="stase-power")h.notice("STASE · Reste près du pupitre pendant que la sphère stabilise les capsules.");h.say(it.id);h.cue('hold');if(it.id==='verite')setResonance(true);}else advance();}
+ const api={get stage(){return stage;},get stageId(){return L.STAGES[stage].id;},get completed(){return completed;},get rec03Health(){return rec03Health;},recordRec03Impact(remaining){if(validRec03Health(remaining))rec03Health=Math.min(rec03Health,remaining);return rec03Health;},get done(){return[...done];},get reads(){return[];},get opened(){return[];},get pending(){return[];},get n08(){return null;},get resonance(){return resonance;},get hold(){return hold&&hold.total>0?{name:hold.id,remaining:Math.max(0,hold.until-game.time),total:hold.total}:null;},get staseStatus(){return hold?.id==='stase-power'?{phase:hold.stabilized?'stable':hold.contact===false?'suspended':'linked',guards:alive(hold.id)}:null;},groups:()=>Object.fromEntries([...groups].map(([id,units])=>[id,{deployed:units.length,alive:alive(id)}])),alive,
  start({resume=false}={}){done.clear();stage=0;completed=false;rec03Health=checkpointRec03Health=2;if(resume)try{const p=JSON.parse(storage?.getItem(key)||'null');if(p?.version===1&&Number.isInteger(p.stage)&&p.stage>0&&p.stage<L.INTERACTIONS.length&&p.done?.length===p.stage&&p.done.every((id,i)=>id===L.INTERACTIONS[i].id)){stage=p.stage;for(const id of p.done)done.add(id);if(validRec03Health(p.rec03Health))rec03Health=checkpointRec03Health=p.rec03Health;}}catch{}fresh(L.STAGES[stage].checkpoint);setStage(stage);if(stage===0)h.say('intro');},
  restoreCheckpoint(){completed=false;rec03Health=checkpointRec03Health;fresh(L.STAGES[Math.min(stage,L.INTERACTIONS.length-1)].checkpoint);setStage(Math.min(stage,L.INTERACTIONS.length-1));h.notice('POINT DE CONTRÔLE · '+L.STAGES[stage].label);},
  available(id){return !completed&&!hold&&(!L.ENCOUNTERS[id]?.length||zones.active())&&id===L.STAGES[stage].id&&!done.has(id)&&alive(id)===0;},
@@ -46,16 +46,18 @@ export function createM13Mission({game,characterId='ghju',hooks={},storage=globa
 
   if(resonance){game.companionAmplifyUntil=Math.max(game.companionAmplifyUntil||0,game.time+.35);if(!game.companionWard||game.companionWard.remaining<=0||game.companionWard.until<game.time+.12){game.companionWard={until:game.time+1.0,remaining:8,resonance:true};}}
   if(hold){
-   if(hold.id==='stase-power'){
+   if(hold.id==='stase-power'&&!hold.stabilized){
     const o=L.INTERACTIONS[stage],p=game.player,contact=Math.abs(p.elevation-o.y)<1.65&&Math.hypot(p.x-o.x,p.z-o.z)<3.25;
     if(!contact)hold.until+=Math.max(0,game.time-hold.last);
     if(!contact&&hold.contact!==false)h.notice('STASE · Liaison interrompue ; reviens au pupitre.');
+    if(contact&&hold.contact===false)h.notice('STASE · LIAISON RÉTABLIE · Stabilisation en cours.');
     hold.last=game.time;hold.contact=contact;
+    if(contact&&game.time>=hold.until){hold.stabilized=true;if(alive(hold.id)>0)h.notice('STASE STABILISÉE · Neutralise les machines restantes.');}
    }
    const battle=!!L.REINFORCEMENTS[hold.id];
    if(battle&&!hold.reinforced&&game.time>=hold.until-hold.total*.60){hold.reinforced=true;deploy(hold.id,L.REINFORCEMENTS[hold.id],true);h.notice('RENFORTS ORDRE EN APPROCHE');}
    // La commande reste active en déplacement. Le délai et les renforts restent requis.
-   if(game.time>=hold.until&&alive(hold.id)===0&&(!battle||hold.reinforced)){hold=null;advance();}
+   if(game.time>=hold.until&&(hold.id!=='stase-power'||hold.stabilized)&&alive(hold.id)===0&&(!battle||hold.reinforced)){hold=null;advance();}
   }
   if(game.player.elevation<-48){game.damage(18,null,{kind:'fall'});place(L.STAGES[stage].checkpoint);h.notice('RETOUR AU POINT DE CONTRÔLE');}
   for(const e of [...game.enemies])if(e.m13Group&&e.elevation<-40)game.enemies=game.enemies.filter(v=>v.id!==e.id);

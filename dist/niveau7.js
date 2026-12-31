@@ -80,7 +80,8 @@ import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m07-layout.js?v=m07-nord-breche-1-arcades-est-1-pweis1-sources-7';
 const forestStep=p=>{const k=m07FootKind(p.x,p.z,p.elevation||0);return forestGroundSurface(L.areaAt(p.x,p.z),k.kind,k);};
 import {createM07Art} from './m07-art.js?v=architecture-blender-5-pweis1-blackout-v74-v89-sources-7';
-import {createM07Mission} from './m07-mission.js?v=veille-ferme-rive-est-capteurs-1-fluidite-1-pweis1-canon-v54';
+import {createM07Mission} from './m07-mission.js?v=veille-ferme-rive-est-capteurs-1-fluidite-1-pweis1-canon-v54-checkpoint-forest-1';
+import {isM07Campaign} from './m07-checkpoint.js?v=1';
 import {SOURCE_TRACES,createTraceReader,createTraceFX} from './m07-pweis-traces.js';
 const traceReader=createTraceReader();let traceFX=null;
 import {rasterizeCampaignGround,createArrivalModelWarmup,createArrivalShaderWarmup,primeCampaignEnemyTemplates} from './campaign-encounter-performance.js';
@@ -89,6 +90,7 @@ import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m07-story.js?v=veille-l
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
 const characterId=params.get('character')==='lylu'?'lylu':'ghju';
+const campaignRun=isM07Campaign(location.search);
 document.documentElement.dataset.universe=characterId==='lylu'?'blue':'pink';
 const shade=$('shade'),startButton=$('start'),status=$('status'),quality=$('quality'),hud=$('hud');
 const activeQuality=prepareMissionQuality(quality,params);
@@ -221,7 +223,7 @@ function setupPlayer(baseCollisions){
  collisions=baseCollisions;
  game=new ArenaGame(collisions,Math.random,traversal,characterId);game.playerCeiling=createSceneCeilingProbe(T,scene);game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:7});game.campaignArrivalPolicy=true;game.enableArmorShield();game.enableProjectedShields();
  supportBudget?.dispose();supportBudget=installM07SupportBudget(game,{dynamic:art.world.centre.clinicDoor.boxes});
- mission=createM07Mission({game,characterId,baseCollisions,extraObstacles:art.world.centre.clinicDoor.boxes,hooks:{
+ mission=createM07Mission({game,characterId,campaign:campaignRun,baseCollisions,extraObstacles:art.world.centre.clinicDoor.boxes,hooks:{
   entrySensor:id=>art.setEntrySensor(id),setMillFlow:on=>art.setMillFlow(on),
   veillePowered:()=>veilleDock()?.letterReady()===true,
   veilleDoorState:(open,animate)=>art.world.grotte?.controlBarrier?.set(open,animate),
@@ -254,9 +256,9 @@ function lookFrom(cp){yaw=cp.yaw||0;pitch=-.04;}
 
 // ---------- Mission presentation (rules in m07-mission.js) ----------
 const veilleDock=()=>art?.world.grotte?.controlDock;
-function startMission(){playerCover.show(false);veilleDock()?.reset();
+function startMission({fresh=false}={}){playerCover.show(false);veilleDock()?.reset();
  subtitles.length=0;subtitle=null;comms.clear();art.resetControls();for(const it of L.INTERACTIONS)art.markDone(it.id,false);
- mission.start();art.sources.watch.reset();art.restoreMemory(mission.reads);lookFrom(L.START);missionTime=0;shotsFired=0;hits=0;
+ mission.start({resume:!fresh&&params.get('resume')!=='0'});art.sources.watch.reset();art.restoreMemory(mission.reads);veilleDock()?.letterRead(mission.reads.includes(VEILLE_LETTER_ID));lookFrom(L.STAGES[mission.stage].checkpoint);syncDevices();lastDevices='';missionTime=0;shotsFired=0;hits=0;
 }
 function clearVisuals(){
  traceReader.stop();traceFX?.update(null);veilleStrike=null;
@@ -306,7 +308,7 @@ function interact(scanned=false){
  const escort=veilleDock()?.begin(game.player,companion,characterId);
  if(escort){audioReady();notice(escort+' SE CONNECTE AU SOCLE VEILLE',2);return;}
 
- const it=mission.interact();if(!it)return;art.playControl(it.id);audioReady();if(enableAudio&&audioCtx)playWorldControl(audioCtx,it,{layout:L,player:game.player,yaw,blocked:(a,b)=>game.blocked(a,b)});art.markDone(it.id);
+ const it=mission.interact();if(!it)return;art.playControl(it.id);audioReady();if(enableAudio&&audioCtx)playWorldControl(audioCtx,it,{layout:L,player:game.player,yaw,blocked:(a,b)=>game.blocked(a,b)});if(it.log?mission.reads.includes(it.log):mission.done.includes(it.id))art.markDone(it.id);
  // Documents, and the two proofs and the relay log, open as readable pages.
  if(it.log===VEILLE_LETTER_ID)veilleDock()?.letterRead(true);
  if(it.log)openDocument(it.log);
@@ -317,14 +319,15 @@ function syncDevices(){
 }
 function finishMission(){playerCover.show(false);
  running=false;ambience?.pause?.();cityBed?.mute();riverBedAudio?.mute();document.exitPointerLock?.();
- try{const current=Number(localStorage.getItem('pink-wars-last-cleared'))||0;localStorage.setItem('pink-wars-last-cleared',String(Math.max(current,7)));}catch{}
+ if(campaignRun)try{const current=Number(localStorage.getItem('pink-wars-last-cleared'))||0;localStorage.setItem('pink-wars-last-cleared',String(Math.max(current,7)));}catch{}
  const minutes=Math.floor(missionTime/60),seconds=String(Math.floor(missionTime%60)).padStart(2,'0');
  $('panel-title').innerHTML='Mémoires <em>locales</em>';
  $('panel-text').textContent=ENDING.text[characterId];
  const docs=Object.keys(LOGS).filter(id=>mission.reads.includes(id)).length;
  $('panel-small').textContent=`Temps ${minutes}:${seconds} · Machines neutralisées ${game.kills} · Précision ${shotsFired?Math.round(hits/shotsFired*100):0} % · Documents ${docs}/${Object.keys(LOGS).length} · ${ENDING.next}`;
  startButton.textContent='REJOUER LE CHAPITRE 07 →';startButton.disabled=false;status.textContent='';shade.style.display='grid';shade.classList.add('ended');document.body.classList.add('pw-shaded');
- $('home').hidden=false;addHideoutDebrief($('panel-text').parentElement,{level:7,characterId,game});
+ $('home').hidden=false;const debrief=addHideoutDebrief($('panel-text').parentElement,{level:7,characterId,game:campaignRun?game:null,record:campaignRun});
+ if(!campaignRun&&debrief){const q=new URLSearchParams({screen:'chapters',character:characterId,quality:activeQuality});if(params.get('renderer')==='webgl')q.set('renderer','webgl');debrief.href='./index.html?'+q;debrief.textContent='Retour aux chapitres';}
 }
 function missionLost(){playerCover.show(false);
  if(!running)return;running=false;document.exitPointerLock?.();closeDocument();
@@ -558,14 +561,15 @@ function updateMissionEscort(dt){
 }
 function updateHUD(){
  (combatHud ||= mountCombatHud({aimView:()=>({camera,view,active:running&&!paused&&!reading&&!xr?.active}),characterId,onAction:armorTouch})).update(game);
- const it=reading?null:mission.nearInteraction(),stageInfo=L.STAGES[mission.stage];const dock=veilleDock();
- const action=!reading&&dock?.near(game.player,companion)?'CONNECTER '+companion.name.toUpperCase()+' AU SOCLE':it?.label;
- combatHud.setContext(action||(veilleTouchStrike()?(game.player.crouched?'COUP DE POING':'COUP DE PIED'):undefined));
+ const scan=traceReader.state(),it=reading||scan?null:mission.nearInteraction(),stageInfo=L.STAGES[mission.stage];const dock=veilleDock();
+ const action=!reading&&!scan&&dock?.near(game.player,companion)?'CONNECTER '+companion.name.toUpperCase()+' AU SOCLE':it?.label;
+ combatHud.setContext(scan?undefined:action||(veilleTouchStrike()?(game.player.crouched?'COUP DE POING':'COUP DE PIED'):undefined));
  const area=L.AREAS.find(a=>a.id===L.areaAt(game.player.x,game.player.z));
- combatHud.setObjective({guided:true,guidance:levelArrow(L.INTERACTIONS,mission,game.player,yaw),label:'CHAPITRE 07 · '+(area?.label||'Mémoires locales'),detail:stageInfo?.label||''});
+ const awaitingGuards=mission.stageId==='centre'&&mission.reads.includes('journal')&&mission.reads.includes('dossier'),guide=!scan&&!awaitingGuards,detail=scan?'ANALYSE DES TRACES · Reste près du repère':awaitingGuards?'PREUVES LUES · Neutralise les machines restantes':stageInfo?.label||'';
+ combatHud.setObjective({guided:guide,guidance:guide?levelArrow(L.INTERACTIONS,mission,game.player,yaw):null,label:'CHAPITRE 07 · '+(area?.label||'Mémoires locales'),detail});
  const panel=veillePanel(),p=game.player;
  const doorHint=!reading&&panel&&Math.abs(p.elevation-panel.y)<1.2&&Math.abs(p.x-panel.x)<2.7&&Math.abs(p.z-panel.z)<2.6?(touchControls?.root||xr?.active?'PORTE CONDAMNÉE · MÊLÉE OU EXPLOSION':'PORTE CONDAMNÉE · X : MÊLÉE / EXPLOSION'):'';
- $('prompt').style.display=action||doorHint?'block':'none';if(action||doorHint)writeText($('prompt'),action?'F / R1 · '+action:doorHint);
+ $('prompt').style.display=scan||action||doorHint?'block':'none';if(scan||action||doorHint)writeText($('prompt'),scan?'ANALYSE · RESTE À PORTÉE':action?'F / R1 · '+action:doorHint);
  if(clock>noticeUntil)$('notice').style.display='none';
  $('crosshair').style.filter=clock<hitUntil?'drop-shadow(0 0 7px #ffffff) brightness(3)':'';
  const hold=mission.hold,timer=$('timer');
@@ -688,17 +692,19 @@ async function boot(){
  }
 }
 function begin(){
+ // Consume the explicit fresh launch only once gameplay actually begins.
+ if(params.get('resume')==='0')try{const u=new URL(location.href);u.searchParams.set('resume','1');history.replaceState(history.state,'',u.href);params.set('resume','1');}catch{}
  running=true;paused=false;shade.style.display='none';shade.classList.remove('ended','lost');document.body.classList.remove('pw-shaded');startButton.disabled=false;
  fireInput.reset();heldFire=mouseAim=jumpQueued=crouchQueued=firePressQueued=meleeQueued=chargeQueued=false;aimBlend=0;keys.clear();pinkControls.reset();touchControls?.reset();weaponFeel.reset();
  audioReady();
  if(!touchControls?.root)canvas.requestPointerLock?.().catch?.(()=>{});
 }
-function retryMissionCheckpoint(){playerCover.show(false);shade.classList.remove('lost');subtitles.length=0;subtitle=null;comms.clear();mission.restoreCheckpoint();art.sources.watch.reset();art.restoreMemory(mission.reads);lookFrom(L.STAGES[mission.stage].checkpoint);lastDevices='';begin();}
+function retryMissionCheckpoint(){playerCover.show(false);shade.classList.remove('lost');subtitles.length=0;subtitle=null;comms.clear();veilleDock()?.reset();mission.restoreCheckpoint();art.sources.watch.reset();art.restoreMemory(mission.reads);veilleDock()?.letterRead(mission.reads.includes(VEILLE_LETTER_ID));lookFrom(L.STAGES[mission.stage].checkpoint);syncDevices();lastDevices='';begin();}
 startButton.addEventListener('click',()=>{
  audioReady();
  if(!started){startButton.disabled=true;boot();return;}
  if(shade.classList.contains('lost')){retryMissionCheckpoint();return;}
- if(completed()){startMission();}
+ if(completed()){startMission({fresh:true});}
  begin();
 });
 $('doc-close').addEventListener('click',()=>closeDocument());

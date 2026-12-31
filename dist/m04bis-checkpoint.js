@@ -1,6 +1,12 @@
 import {LOGS} from './m04-story.js';
 import {m02bisKit} from './m02bis-kit-data.js';
 export const JANUS_CHECKPOINT='pink-wars-edition-4bis-v1-';
+export const JANUS_PREVIEW_CHECKPOINT='pink-wars-preview-edition-4bis-v1-';
+export const janusCheckpointKey=(hero,campaign=true)=>(campaign?JANUS_CHECKPOINT:JANUS_PREVIEW_CHECKPOINT)+hero;
+export function isJanusCampaign(search='',storage=null){
+ const q=new URLSearchParams(search);let replay=false;try{replay=storage?.getItem('pink-wars-story-mode-v1')==='replay';}catch{}
+ return !replay&&q.get('source')!=='replay'&&q.get('source')!=='exploration'&&q.get('replay')!=='1'&&q.get('official')!=='0'&&!['creator','debug','aerial','preview','rehearsal'].some(k=>q.has(k));
+}
 // Save metadata stays render-free so the chapter card can read it before a scene loads.
 export const JANUS_STAGE_IDS=Object.freeze(['quai','sas','cour','relais','maintenance','stabilisateurs','gardien','journal','fin']);
 const STAGE_INDEX=Object.freeze(Object.fromEntries(JANUS_STAGE_IDS.map((id,i)=>[id,i])));
@@ -24,10 +30,11 @@ export function validJanusCheckpoint(s,hero){
  if(n>=STAGE_INDEX.gardien&&!stabs.every(v=>done.includes(v)))return null;
  return {version:1,hero,stage:JANUS_STAGE_IDS[n],opened,done,reads,...(repaired.length?{repaired}:{}),kit:m02bisKit(s.kit,hero)};
 }
-export function readJanusCheckpoint(storage,hero){
- try{return validJanusCheckpoint(JSON.parse(storage?.getItem(JANUS_CHECKPOINT+hero)??'null'),hero);}catch{return null;}
+export function readJanusCheckpoint(storage,hero,campaign=true){
+ try{return validJanusCheckpoint(JSON.parse(storage?.getItem(janusCheckpointKey(hero,campaign))??'null'),hero);}catch{return null;}
 }
-export function writeJanusCheckpoint(storage,hero,s){
+export function writeJanusCheckpoint(storage,hero,s,campaign=true){
  const v=validJanusCheckpoint(s,hero);if(!storage||!v)return false;
- try{storage.setItem(JANUS_CHECKPOINT+hero,JSON.stringify(v));return true;}catch{return false;}
+ try{storage.setItem(janusCheckpointKey(hero,campaign),JSON.stringify(v));return true;}catch{return false;}
 }
+export function clearJanusCheckpoint(storage,hero,campaign=true){try{if(heroOK(hero))storage?.removeItem(janusCheckpointKey(hero,campaign));}catch{}}

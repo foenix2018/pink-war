@@ -72,7 +72,7 @@ import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as originalLayout from './m18-layout.js';
 import {convergenceChoiceAt} from './m18-prise-de-decision.js';
-import {createM18Mission} from './m18-mission.js?v=pweis-isolement-local-1-nav-v77';
+import {createM18Mission} from './m18-mission.js?v=pweis-isolement-local-1-nav-v77-checkpoint-module-1';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m18-story.js?v=nox-radio-1-v3';
 
 const $=id=>document.getElementById(id);
@@ -259,9 +259,9 @@ function setupPlayer(){
 function lookFrom(cp){yaw=cp.yaw||0;pitch=-.04;}
 
 // ---------- Mission presentation (rules in m18-mission.js) ----------
-function startMission(){playerCover.show(false);
+function startMission({fresh=false}={}){playerCover.show(false);
  art.reset?.();subtitles.length=0;subtitle=null;comms.clear();for(const it of [...L.INTERACTIONS,...L.EXPLORATION_LOGS])art.markDone(it.id,false);
- defenses?.reset();mission.start({resume:params.get('resume')!=='0'});if(useBis&&mission.done.includes('s8-0')){art.restoreDoor?.();traversal.setCoreOpen?.(true);}art.partner?.sync?.(game,mission.stage);lookFrom(L.STAGES[mission.stage].checkpoint);missionTime=0;shotsFired=0;hits=0;
+ defenses?.reset();if(fresh)mission.start({resume:false});else mission.start({resume:params.get('resume')!=='0'});if(useBis&&mission.done.includes('s8-0')){art.restoreDoor?.();traversal.setCoreOpen?.(true);}art.partner?.sync?.(game,mission.stage);lookFrom(L.STAGES[mission.stage].checkpoint);syncDevices();lastDevices='';missionTime=0;shotsFired=0;hits=0;
 }
 function clearVisuals(){
  arrivalPresentation?.reset();
@@ -511,14 +511,14 @@ const HOLD_LABEL={'gen-a':'GÉNÉRATEUR A','gen-b':'GÉNÉRATEUR B','gen-c':'GÉ
 function updateHUD(){
  (combatHud ||= mountCombatHud({aimView:()=>({camera,view,active:running&&!paused&&!reading&&!xr?.active}),characterId,onAction:armorTouch})).update(game);
  const it=reading?null:mission.nearInteraction(),stageInfo=L.STAGES[mission.stage],local=mission.localIsolation;combatHud.setContext(it?.label);
- const localHint=local?.enabled&&mission.stageId==='s5-1'&&local.state==='ready'?'Récupérez le module de sécurité au pupitre':local?.enabled&&mission.stageId==='wave-b'?(local.state==='inserting'?'Isolement local '+local.cascade+'/3 · CIVIL MAINTENU':local.state==='inserted'?'3/3 relais isolés · civil maintenu':'Insérez le module de sécurité au pupitre local'):null;if(localHint)$('hint').textContent=localHint;
+ const localHint=local?.enabled&&mission.stageId==='s5-1'&&local.state==='ready'?'CALIBRATION VALIDÉE · RÉCUPÉREZ LE MODULE AU PUPITRE':local?.enabled&&mission.stageId==='wave-b'?(local.state==='inserting'?'RESTEZ AU PUPITRE · ISOLEMENT '+local.cascade+'/3 · CIVIL MAINTENU':local.state==='inserted'?'3/3 relais isolés · civil maintenu':'INSÉREZ LE MODULE · RESTEZ 4,5 S AU PUPITRE LOCAL'):null;if(localHint)$('hint').textContent=localHint;
  const area=L.AREAS.find(a=>a.id===L.areaAt(game.player.x,game.player.z));
  combatHud.setObjective({guided:true,guidance:levelArrow([{...L.INTERACTIONS[mission.stage],...(local?.enabled&&mission.stageId==='s5-1'&&local.state==='ready'?local.guide:L.guideTarget(mission.stage,game.player))}].filter(i=>i.id),{done:[],available:()=>true},game.player,yaw),label:'CHAPITRE 18 · '+(area?.label||'Complexe ORDRE'),detail:localHint||stageInfo?.label||''});
  $('prompt').style.display=it?'block':'none';if(it)$('prompt').textContent='F / R1 · '+it.label;
  if(clock>noticeUntil)$('notice').style.display='none';
  $('crosshair').style.filter=clock<hitUntil?'drop-shadow(0 0 7px #ffffff) brightness(3)':'';
  const hold=mission.hold,timer=$('timer');
- missionCountdown(timer,hold?{key:hold.name,title:(HOLD_LABEL[hold.name]||L.INTERACTIONS.find(i=>i.id===hold.name)?.label||'OBJECTIF'),remaining:hold.remaining}:null,{now:game.time,complete:key=>mission.done.includes(key)});
+ missionCountdown(timer,hold?{key:hold.name,title:(local?.enabled&&hold.name==='wave-b'?'ISOLEMENT LOCAL DES DÉFENSES':HOLD_LABEL[hold.name]||L.INTERACTIONS.find(i=>i.id===hold.name)?.label||'OBJECTIF'),remaining:hold.remaining}:null,{now:game.time,complete:key=>mission.done.includes(key)});
  // The N-08: health, and how much it has learnt the player's position.
  const g=mission.n08,bar=$('van');
  bar.hidden=!g||completed();
@@ -649,19 +649,23 @@ async function boot(){
  }finally{bootBusy=false;}
 }
 function begin(){
+ // Consume a fresh launch only when real gameplay begins, after the safe
+ // boot first-render checks. The recovery URL and quality change then keep
+ // the new run instead of replaying resume=0 and discarding progress.
+ if(params.get('resume')==='0')try{const url=new URL(location.href);url.searchParams.set('resume','1');history.replaceState(history.state,'',url.href);params.set('resume','1');}catch{}
  running=true;paused=false;shade.style.display='none';shade.classList.remove('ended','lost');document.body.classList.remove('pw-shaded');startButton.disabled=false;
  fireInput.reset();heldFire=mouseAim=jumpQueued=crouchQueued=firePressQueued=meleeQueued=chargeQueued=false;aimBlend=0;keys.clear();pinkControls.reset();touchControls?.reset();weaponFeel.reset();
  audioReady();
  if(!touchControls?.root)canvas.requestPointerLock?.().catch?.(()=>{});
 }
-function retryMissionCheckpoint(){playerCover.show(false);shade.classList.remove('lost');subtitles.length=0;subtitle=null;comms.clear();defenses?.reset();mission.restoreCheckpoint();if(useBis&&mission.done.includes('s8-0')){art.restoreDoor?.();traversal.setCoreOpen?.(true);}lookFrom(L.STAGES[mission.stage].checkpoint);lastDevices='';begin();}
+function retryMissionCheckpoint(){playerCover.show(false);shade.classList.remove('lost');subtitles.length=0;subtitle=null;comms.clear();defenses?.reset();mission.restoreCheckpoint();if(useBis&&mission.done.includes('s8-0')){art.restoreDoor?.();traversal.setCoreOpen?.(true);}art.partner?.sync?.(game,mission.stage);lookFrom(L.STAGES[mission.stage].checkpoint);syncDevices();lastDevices='';begin();}
 startButton.addEventListener('click',()=>{
  if(recovering||bootFailed){location.assign(m18RecoveryURL(location.href));return;}
  if(bootBusy)return;
  audioReady();
  if(!started){startButton.disabled=true;boot();return;}
  if(shade.classList.contains('lost')){retryMissionCheckpoint();return;}
- if(completed()){startMission();}
+ if(completed()){startMission({fresh:true});}
  begin();
 });
 $('doc-close').addEventListener('click',()=>closeDocument());

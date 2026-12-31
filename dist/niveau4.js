@@ -26,11 +26,11 @@ import {prepareMissionQuality,rememberMissionQuality,usesLightMissionArt,mission
 import {createCampaignArrivalPresentation} from './campaign-arrival-presentation.js';
 import {activeCampaignEnemies,visibleCampaignEnemies} from './campaign-arrivals.js';
 let arrivalPresentation=null;
-import {addHideoutDebrief} from './hideout-links.js';
+import {addHideoutDebrief,clearHideoutDebrief} from './hideout-links.js';
 import {finishM04Campaign,m04NextChapterURL} from './m04-campaign.js';
 import {nanoSnapshot} from './nano-forge.js';
 import {m02bisShadowStorage} from './m02bis-handoff.js';
-import {readJanusCheckpoint,writeJanusCheckpoint} from './m04bis-checkpoint.js?v=janus4-rearm-1';
+import {readJanusCheckpoint,writeJanusCheckpoint,clearJanusCheckpoint,isJanusCampaign} from './m04bis-checkpoint.js?v=janus4-rearm-1-continuity-1';
 import {isolateM02bisSelection} from './m02bis-kit.js';
 import {readPreferredView,savePreferredView,normalizeView} from './view-options.js';
 import {heroFlightFlags,createHeroCapabilityAudio} from './hero-capabilities.js';
@@ -92,11 +92,14 @@ const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
 const characterId=params.get('character')==='lylu'?'lylu':'ghju';
 const durable=(()=>{try{return localStorage;}catch{return null;}})();
-const rehearsal=params.has('debug'),sessionOnly=rehearsal?m02bisShadowStorage(durable):null;
-const writeCheckpoint=()=>!rehearsal&&writeJanusCheckpoint(durable,characterId,mission?.exportCheckpoint());
-let safeToken='';
+const rehearsal=!isJanusCampaign(location.search,durable),sessionOnly=rehearsal?m02bisShadowStorage(durable):null;
+// Debug stays shadow-only. A replay/creator play can resume its own preview
+// save across a reload, without reading or overwriting the official route.
+const checkpointStorage=params.has('debug')?sessionOnly:durable;
+let checkpointActive=false,safeToken='';
+const writeCheckpoint=()=>checkpointActive&&writeJanusCheckpoint(checkpointStorage,characterId,mission?.exportCheckpoint(),!rehearsal);
 function checkpointChanged(){
- if(!mission||params.has('debug')||mission.completed||mission.hold||mission.pending.length)return;
+ if(!checkpointActive||!mission||mission.completed||mission.hold||mission.pending.length)return;
  const token=JSON.stringify([mission.stageId,mission.opened,mission.done,mission.reads,mission.repaired]);
  if(safeToken!==token&&writeCheckpoint())safeToken=token;
 }
@@ -278,12 +281,12 @@ function setupPlayer(){
 function lookFrom(cp){yaw=cp.yaw||0;pitch=-.04;}
 
 // ---------- Mission presentation (rules in m04bis-mission.js) ----------
-function startMission({resume=true}={}){playerCover.show(false);
+function startMission({resume=true}={}){playerCover.show(false);checkpointActive=false;
  subtitles.length=0;subtitle=null;comms.clear();for(const it of L.INTERACTIONS)art.markDone(it.id,false);
- safeToken='';const saved=resume&&params.get('resume')!=='0'?readJanusCheckpoint(durable,characterId):null;
- if(saved&&mission.restoreCheckpoint(saved)){lookFrom(L.STAGES[mission.stage].checkpoint);syncDevices();}
+ safeToken='';const saved=resume&&params.get('resume')!=='0'?readJanusCheckpoint(checkpointStorage,characterId,!rehearsal):null;
+ if(saved&&mission.restoreCheckpoint(saved)){lookFrom(L.STAGES[mission.stage].checkpoint);}
  else{mission.start();lookFrom(L.START);}
- checkpointChanged();missionTime=0;shotsFired=0;hits=0;
+ syncDevices();lastDevices='';clearHideoutDebrief($('panel-text').parentElement);$('home').hidden=true;missionTime=0;shotsFired=0;hits=0;
 }
 function clearVisuals(){
  arrivalPresentation?.reset();arrivalWarmup?.reset();janusSecurity?.reset();
@@ -292,11 +295,11 @@ function clearVisuals(){
  combatEffects?.reset();companion?.reset?.();
 }
 function interact(){
- if(!running)return;if(reading){closeDocument();return;}
+ if(reading){closeDocument();return;}if(!running)return;
 
  const it=mission.interact();if(!it)return;audioReady();if(enableAudio&&audioCtx)playWorldControl(audioCtx,it,{layout:L,player:game.player,yaw,blocked:(a,b)=>game.blocked(a,b)});art.markDone(it.id,mission.done.includes(it.id)||!!it.log);
  // Documents, and the two proofs and the relay log, open as readable pages.
- if(it.log)openDocument(it.log);
+ if(it.log)openDocument(it.log);checkpointChanged();
 }
 function syncDevices(){
  const done=new Set(mission.done),reads=new Set(mission.reads);
@@ -304,16 +307,17 @@ function syncDevices(){
 }
 function finishMission(){playerCover.show(false);
  running=false;ambience?.pause?.();cityBed?.mute();document.exitPointerLock?.();
- if(!rehearsal&&mission.completed)finishM04Campaign(durable,characterId,game);
+ if(mission.completed){checkpointActive=false;if(!rehearsal)finishM04Campaign(durable,characterId,game);else clearJanusCheckpoint(checkpointStorage,characterId,false);}
  const minutes=Math.floor(missionTime/60),seconds=String(Math.floor(missionTime%60)).padStart(2,'0');
  $('panel-title').innerHTML='Le Protocole <em>Interdit</em>';
  $('panel-text').textContent=ENDING.text[characterId];
  const docs=Object.keys(LOGS).filter(id=>mission.reads.includes(id)).length;
  $('panel-small').textContent=`Temps ${minutes}:${seconds} · Machines neutralisées ${game.kills} · Précision ${shotsFired?Math.round(hits/shotsFired*100):0} % · Documents ${docs}/${Object.keys(LOGS).length} · ${ENDING.next}`;
  const showPanel=()=>{startButton.textContent='REJOUER LE NIVEAU 4 →';startButton.disabled=false;status.textContent='';shade.style.display='grid';shade.classList.add('ended');document.body.classList.add('pw-shaded');
-  $('home').hidden=false;
+  $('home').hidden=rehearsal;
   const host=$('panel-text').parentElement;
-  addHideoutDebrief(host,{level:4,characterId,game,record:false});
+  const debrief=addHideoutDebrief(host,{level:4,characterId,game:rehearsal?null:game,record:false});
+  if(rehearsal){if(debrief){const q=new URLSearchParams({screen:'chapters',character:characterId,quality:activeQuality});if(params.get('renderer')==='webgl')q.set('renderer','webgl');debrief.href='./index.html?'+q;debrief.textContent='Retour aux chapitres';}return;}
   const sheet=host.querySelector('.pw-debrief-sheet'),copy=sheet?.querySelector('section:last-of-type p');
   if(!missionReturnURL(characterId,{level:4,suit:game.nano?.profile?.equippedSuit,weapon:game.weaponIndex})&&copy&&!copy.querySelector('[data-m04-next]')){
    const next=document.createElement('a');next.href=m04NextChapterURL(location.href,characterId);
@@ -549,7 +553,7 @@ function gameTick(dt){
  if(weapon.userData.index!==game.weaponIndex)weapon.userData.setVariant(game.weaponIndex);
  updateHUD();
 }
-const armorTouch=(kind,value)=>{if(kind==='sprint'){touchSprinting=!!value;return;}if(!running||paused)return;audioReady();if(kind==='melee')meleeQueued=true;else if(kind==='charge')chargeQueued=true;else if(kind==='reload')game.reload();else if(kind==='next')game.cycleWeapon();else if(kind==='interact')interact();else if(kind==='crouch')crouchQueued=true;};
+const armorTouch=(kind,value)=>{if(kind==='interact'&&reading){closeDocument();return;}if(kind==='sprint'){touchSprinting=!!value;return;}if(!running||paused)return;audioReady();if(kind==='melee')meleeQueued=true;else if(kind==='charge')chargeQueued=true;else if(kind==='reload')game.reload();else if(kind==='next')game.cycleWeapon();else if(kind==='interact')interact();else if(kind==='crouch')crouchQueued=true;};
 let lastDevices='';
 const HOLD_LABEL={'relais-ouest':'RÉPARATION NANO DU RELAIS OUEST','relais-est':'RÉPARATION NANO DU RELAIS EST','stab-1':'NEUTRALISATION DU STABILISATEUR 1','stab-2':'NEUTRALISATION DU STABILISATEUR 2','stab-3':'NEUTRALISATION DU STABILISATEUR 3'};
 function updateHUD(){
@@ -579,7 +583,7 @@ function animation(t,frame){
  if(!renderer||!scene)return;
  if(xr?.active)xr.input(frame,dt);
  skillMenu?.setVisible(started&&running&&!reading);clock+=dt;
- if(running)try{gameTick(dt);}catch(error){
+ if(running||reading)try{gameTick(dt);}catch(error){
   console.error('M04 / simulation',error);running=false;shade.style.display='grid';status.textContent='Erreur : '+(error?.message||String(error));
   startButton.disabled=false;startButton.textContent='RECOMMENCER →';
  }
@@ -683,12 +687,13 @@ async function boot(){
  }
 }
 function begin(){
+ checkpointActive=true;checkpointChanged();if(params.get('resume')!=='1'){params.set('resume','1');try{const url=new URL(location.href);url.searchParams.set('resume','1');history.replaceState(history.state,'',url.href);}catch{}}
  running=true;paused=false;shade.style.display='none';shade.classList.remove('ended','lost');document.body.classList.remove('pw-shaded');startButton.disabled=false;
  fireInput.reset();heldFire=mouseAim=jumpQueued=crouchQueued=firePressQueued=meleeQueued=chargeQueued=false;aimBlend=0;keys.clear();pinkControls.reset();touchControls?.reset();weaponFeel.reset();
  audioReady();
  if(!touchControls?.root)canvas.requestPointerLock?.().catch?.(()=>{});
 }
-function retryMissionCheckpoint(){playerCover.show(false);shade.classList.remove('lost');subtitles.length=0;subtitle=null;comms.clear();mission.restoreCheckpoint(readJanusCheckpoint(durable,characterId),{recover:true});lookFrom(L.STAGES[mission.stage].checkpoint);lastDevices='';begin();}
+function retryMissionCheckpoint(){playerCover.show(false);shade.classList.remove('lost');subtitles.length=0;subtitle=null;comms.clear();mission.restoreCheckpoint(readJanusCheckpoint(checkpointStorage,characterId,!rehearsal),{recover:true});lookFrom(L.STAGES[mission.stage].checkpoint);syncDevices();lastDevices=safeToken='';begin();}
 startButton.addEventListener('click',()=>{
  audioReady();
  if(!started){startButton.disabled=true;boot();return;}

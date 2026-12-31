@@ -264,9 +264,9 @@ function setupPlayer(){
 function lookFrom(cp){yaw=cp.yaw||0;pitch=-.04;}
 
 // ---------- Mission presentation (rules in m10-mission.js) ----------
-function startMission(){playerCover.show(false);
+function startMission({fresh=false}={}){playerCover.show(false);
  subtitles.length=0;subtitle=null;comms.clear();for(const it of L.INTERACTIONS)art.markDone(it.id,false);
- art.resetKessler();helixVigie.reset();mission.start({resume:params.get('resume')!=='0'});art.partner?.sync(game,mission.stage);lookFrom(game.checkpointPosition||L.STAGES[mission.stage].checkpoint);missionTime=0;shotsFired=0;hits=0;
+ art.resetKessler();helixVigie.reset();mission.start({resume:!fresh&&params.get('resume')!=='0'});art.partner?.sync(game,mission.stage);lookFrom(game.checkpointPosition||L.STAGES[mission.stage].checkpoint);syncDevices();lastDevices='';missionTime=0;shotsFired=0;hits=0;
 }
 function clearVisuals(){pilotDisplay(null);
  arrivalPresentation?.reset();arrivalWarmup?.reset();
@@ -277,10 +277,10 @@ function clearVisuals(){pilotDisplay(null);
 }
 function interact(){
  if(!running||paused)return;
- if(mission?.pilot){mission.recall();pilotDisplay(null);return;}if(reading){closeDocument();return;}
+ if(mission?.pilot){mission.recall();pilotDisplay(null);updateHUD();return;}if(reading){closeDocument();return;}
 
  lastClues=[];const it=mission.interact();if(!it)return;
- if(it.kind==='pilot'){pilotDisplay(mission.pilot);audioReady();return;}
+ if(it.kind==='pilot'){pilotDisplay(mission.pilot);audioReady();updateHUD();return;}
  if(it.kind==='veille'){audioReady();openPost();return;}
  if(it.kind==='reading'){audioReady();openDocument(it.log,clueNote(lastClues));return;}
  audioReady();if(enableAudio&&audioCtx)playWorldControl(audioCtx,it,{layout:L,player:game.player,yaw,blocked:(a,b)=>game.blocked(a,b)});art.markDone(it.id);
@@ -308,7 +308,7 @@ function finishMission(){playerCover.show(false);
  running=false;ambience?.pause?.();cityBed?.mute();document.exitPointerLock?.();
  try{const current=Number(localStorage.getItem('pink-wars-last-cleared'))||0;localStorage.setItem('pink-wars-last-cleared',String(Math.max(current,10)));}catch{}
  const minutes=Math.floor(missionTime/60),seconds=String(Math.floor(missionTime%60)).padStart(2,'0');
- $('panel-title').innerHTML='Les Jardins <em>suspendus</em>';
+ $('panel-title').innerHTML='La Couronne <em>HELIX</em>';
  $('panel-text').textContent=ENDING.text[characterId];
  const docs=Object.keys(LOGS).filter(id=>mission.reads.includes(id)).length;
  $('panel-small').textContent=`Temps ${minutes}:${seconds} · Machines neutralisées ${game.kills} · Précision ${shotsFired?Math.round(hits/shotsFired*100):0} % · Archives sauvegardées · ${ENDING.next}`;
@@ -475,7 +475,7 @@ function gameTick(dt){
  if(combatHud?.isOpen){playerCover.show(false);heldFire=false;firePressQueued=false;keys.clear();fireInput.reset();touchControls?.reset();combatHud.update(game);return;}
  const touch=touchControls?.state||{x:0,z:0,lookX:0,lookY:0,fire:false,aim:false};
  if(mission.pilot){
-  if(controls.pause){pauseMission();pilotDisplay(null);return;}
+  if(controls.pause){pauseMission();return;}
   if(controls.interact){interact();return;}
   mission.steer((controls.moveX||0)+(touch.x||0),(controls.moveZ||0)+(touch.z||0),dt);
   pilotDisplay(mission.pilot);updateHUD();return;
@@ -492,7 +492,7 @@ function gameTick(dt){
  if(controls.next)game.cycleWeapon();
  if(controls.reload)game.reload();
  if(controls.interact)interact();
- if(reading)return;
+ if(reading||mission.pilot){updateHUD();return;}
  const crouchToggle=controls.crouchToggle||crouchQueued;crouchQueued=false;
  const jumpPressed=jumpQueued||controls.jumpPressed;
  const jump=controls.jump||touch.jump||jumpQueued;jumpQueued=false;
@@ -561,10 +561,12 @@ let lastDevices='';
 const HOLD_LABEL={archives:'COPIE DES ARCHIVES',confinement:'DÉSACTIVATION DU CONFINEMENT',extraction:'LIAISON AEGIS'};
 function updateHUD(){
  (combatHud ||= mountCombatHud({aimView:()=>({camera,view,active:running&&!paused&&!reading&&!xr?.active}),characterId,onAction:armorTouch})).update(game);
- const it=reading?null:mission.nearInteraction(),stageInfo=L.STAGES[mission.stage];combatHud.setContext(mission.pilot?'Rappeler la sphère':it?.label);
- const area=L.AREAS.find(a=>a.id===L.areaAt(game.player.x,game.player.z)),activeBastion=mission.bastion;
- combatHud.setObjective({guided:!activeBastion,guidance:activeBastion?null:levelArrow([{...L.INTERACTIONS[mission.stage],...L.guideTarget(mission.stage,game.player,{bossDefeated:mission.bossDefeated})}].filter(i=>i.id),{done:[],available:()=>true},game.player,yaw),label:'CHAPITRE 10 · '+(area?.label||'Les Couronne HELIX'),detail:stageInfo?.label||''});
- $('prompt').style.display=it?'block':'none';if(it)$('prompt').textContent='F / R1 · '+it.label;
+ const pilot=mission.pilot,transfer=mission.hold?.name==='archives';
+ const it=reading||pilot?null:mission.nearInteraction(),stageInfo=L.STAGES[mission.stage],action=pilot?'Rappeler la sphère':it?.label;
+ combatHud.setContext(action);
+ const area=L.AREAS.find(a=>a.id===L.areaAt(game.player.x,game.player.z)),activeBastion=mission.bastion,guided=!activeBastion&&!pilot&&!transfer;
+ combatHud.setObjective({guided,guidance:guided?levelArrow([{...L.INTERACTIONS[mission.stage],...L.guideTarget(mission.stage,game.player,{bossDefeated:mission.bossDefeated})}].filter(i=>i.id),{done:[],available:()=>true},game.player,yaw):null,label:'CHAPITRE 10 · '+(area?.label||'La Couronne HELIX'),detail:pilot?'PILOTAGE · Droite puis haut dans le conduit':transfer?'COPIE EN COURS · La liaison continue si tu t’éloignes':stageInfo?.label||''});
+ $('prompt').style.display=action?'block':'none';if(action)$('prompt').textContent='F / R1 · '+action;
  if(clock>noticeUntil)$('notice').style.display='none';
  $('crosshair').style.filter=clock<hitUntil?'drop-shadow(0 0 7px #ffffff) brightness(3)':'';
  const hold=mission.hold,timer=$('timer');
@@ -619,11 +621,11 @@ function resize(){
 }
 function pauseMission(){playerCover.show(false);heroAudio.stop();
  combatHud?.reset();touchSprinting=false;
- if(!running||paused)return;paused=true;running=false;ambience?.pause?.();cityBed?.mute();heldFire=false;mouseAim=false;firePressQueued=false;fireInput.reset();
+ if(!running||paused)return;paused=true;running=false;pilotDisplay(null);ambience?.pause?.();cityBed?.mute();heldFire=false;mouseAim=false;firePressQueued=false;fireInput.reset();
  touchControls?.reset();pinkControls.reset();keys.clear();jumpQueued=crouchQueued=meleeQueued=chargeQueued=false;resetFPSCameraMotion(camera);resetShoulderBoom(camera);resetCampaignHeroMotion(game);document.exitPointerLock?.();pauseMenu.show();
 }
 function unpauseMission(){
- if(!paused)return;keys.clear();jumpQueued=crouchQueued=meleeQueued=chargeQueued=false;resetFPSCameraMotion(camera);resetShoulderBoom(camera);resetCampaignHeroMotion(game);touchControls?.reset();pinkControls.reset();paused=false;running=true;shade.style.display='none';pauseMenu.hide(false);
+ if(!paused)return;keys.clear();jumpQueued=crouchQueued=meleeQueued=chargeQueued=false;resetFPSCameraMotion(camera);resetShoulderBoom(camera);resetCampaignHeroMotion(game);touchControls?.reset();pinkControls.reset();paused=false;running=true;shade.style.display='none';pauseMenu.hide(false);pilotDisplay(mission?.pilot);
  audioReady();
  if(!touchControls?.root&&!xr?.active)canvas.requestPointerLock?.().catch?.(()=>{});
 }
@@ -639,7 +641,7 @@ async function boot(){
   canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();onRenderFailure(new Error('Contexte WebGL perdu'));});
   renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
   renderer.shadowMap.enabled=false;
-  bootStep='décor';status.textContent='Chargement des Couronne HELIX de Blender…';
+  bootStep='décor';status.textContent='Chargement de la Couronne HELIX de Blender…';
   traversal=L.createTraversal();
   traversal.navigation.rasterizeSolid=makeHeightfieldNavigationRaster(traversal.navigation.surface);
   scene=new T.Scene();camera=new T.PerspectiveCamera(70,innerWidth/innerHeight,.06,3600);scene.add(camera);if(creatorMode(params)!=='control')enemyDestructionFX=createEnemyDestructionFX(T,scene,{camera,low:low()||profile.phone||profile.headset,maxDeaths:7,onSound:(kind,source)=>robotShutdownAudio.play(kind,source)});
@@ -681,17 +683,21 @@ async function boot(){
  }
 }
 function begin(){
+ // A campaign's explicit fresh launch is consumed only when actual play
+ // begins, not before first-render/template preparation has succeeded.
+ // Subsequent quality or renderer reloads restore that same run.
+ if(params.get('resume')==='0')try{const url=new URL(location.href);url.searchParams.set('resume','1');history.replaceState(history.state,'',url.href);params.set('resume','1');}catch{}
  running=true;paused=false;shade.style.display='none';shade.classList.remove('ended','lost');document.body.classList.remove('pw-shaded');startButton.disabled=false;
  fireInput.reset();heldFire=mouseAim=jumpQueued=crouchQueued=firePressQueued=meleeQueued=chargeQueued=false;aimBlend=0;keys.clear();pinkControls.reset();touchControls?.reset();weaponFeel.reset();
  audioReady();
  if(!touchControls?.root)canvas.requestPointerLock?.().catch?.(()=>{});
 }
-function retryMissionCheckpoint(){playerCover.show(false);shade.classList.remove('lost');subtitles.length=0;subtitle=null;comms.clear();mission.restoreCheckpoint();helixVigie.reset();art.resetKessler();lookFrom(game.checkpointPosition||L.STAGES[mission.stage].checkpoint);lastDevices='';begin();}
+function retryMissionCheckpoint(){playerCover.show(false);shade.classList.remove('lost');subtitles.length=0;subtitle=null;comms.clear();mission.restoreCheckpoint();helixVigie.reset();art.resetKessler();art.partner?.sync(game,mission.stage);lookFrom(game.checkpointPosition||L.STAGES[mission.stage].checkpoint);syncDevices();lastDevices='';begin();}
 startButton.addEventListener('click',()=>{
  audioReady();
  if(!started){startButton.disabled=true;boot();return;}
  if(shade.classList.contains('lost')){retryMissionCheckpoint();return;}
- if(completed()){startMission();}
+ if(completed()){startMission({fresh:true});}
  begin();
 });
 $('doc-close').addEventListener('click',()=>closeDocument());

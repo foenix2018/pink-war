@@ -77,7 +77,7 @@ import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m12-layout.js?v=centrale238';
 import {createResonanceMemoryAudio} from './m12-resonance-audio.js';
 import {createM12Art} from './m12-art.js?v=blender-aegis-residual-2';
-import {createM12Mission} from './m12-mission.js?v=pweis-reparation-1';
+import {createM12Mission} from './m12-mission.js?v=pweis-reparation-1-checkpoint-repair-1';
 import {makeGardenNavigationRaster as makeHeightfieldNavigationRaster} from './m09-terrain-navigation.js';
 import {createArrivalModelWarmup,createArrivalShaderWarmup,primeCampaignEnemyTemplates} from './campaign-encounter-performance.js';
 let arrivalWarmup=null;
@@ -247,9 +247,9 @@ function setupPlayer(){
 function lookFrom(cp){yaw=cp.yaw||0;pitch=-.04;}
 
 // ---------- Mission presentation (rules in m12-mission.js) ----------
-function startMission(){playerCover.show(false);
+function startMission({fresh=false}={}){playerCover.show(false);
  subtitles.length=0;subtitle=null;comms.clear();for(const it of L.INTERACTIONS)art.markDone(it.id,false);
- mission.start({resume:params.get('resume')!=='0'});art.partner?.sync(game,mission.stage);lookFrom(L.STAGES[mission.stage].checkpoint);missionTime=0;shotsFired=0;hits=0;
+ mission.start({resume:!fresh&&params.get('resume')!=='0'});art.partner?.sync(game,mission.stage);lookFrom(L.STAGES[mission.stage].checkpoint);syncDevices();lastDevices='';missionTime=0;shotsFired=0;hits=0;
 }
 const neutralizedAirModels=new Map();
 function clearVisuals(){
@@ -531,13 +531,15 @@ const HOLD_LABEL={'gen-a':'GÉNÉRATEUR A','gen-b':'GÉNÉRATEUR B','gen-c':'GÉ
 function updateHUD(){
  (combatHud ||= mountCombatHud({aimView:()=>({camera,view,active:running&&!paused&&!reading&&!xr?.active}),characterId,onAction:armorTouch})).update(game);
  const it=reading?null:mission.nearInteraction(),stageInfo=L.STAGES[mission.stage];const technical=!reading&&!it?art.technical252.context(game.player):null;combatHud.setContext(it?.label||technical);
- const area=L.AREAS.find(a=>a.id===L.areaAt(game.player.x,game.player.z));
- combatHud.setObjective({guided:true,guidance:levelArrow([{...L.INTERACTIONS[mission.stage],...L.guideTarget(mission.stage,game.player)}].filter(i=>i.id),{done:[],available:()=>true},game.player,yaw),label:'CHAPITRE 12 · '+(area?.label||'Repli AEGIS'),detail:stageInfo?.label||''});
+ const repair=mission.repairStatus,area=L.AREAS.find(a=>a.id===L.areaAt(game.player.x,game.player.z)),guided=repair?.phase!=='repaired';
+ const detail=repair?.phase==='suspended'?'LIAISON SUSPENDUE · Reviens près du coffret':repair?.phase==='repaired'?HOLD_LABEL[repair.id]+' RÉPARÉ · Neutralise les machines restantes ('+repair.guards+')':repair?HOLD_LABEL[repair.id]+' · Reste près du coffret, tu peux te défendre':stageInfo?.label||'';
+ combatHud.setObjective({guided,guidance:guided?levelArrow([{...L.INTERACTIONS[mission.stage],...L.guideTarget(mission.stage,game.player)}].filter(i=>i.id),{done:[],available:()=>true},game.player,yaw):null,label:'CHAPITRE 12 · '+(area?.label||'Repli AEGIS'),detail});
+ const hint=repair?detail:stageInfo?.hint||'',hintNode=$('hint');if(hintNode.textContent!==hint)hintNode.textContent=hint;
  $('prompt').style.display=it||technical?'block':'none';if(it||technical)$('prompt').textContent='F / R1 · '+(it?.label||technical);
  if(clock>noticeUntil)$('notice').style.display='none';
  $('crosshair').style.filter=clock<hitUntil?'drop-shadow(0 0 7px #ffffff) brightness(3)':'';
  const hold=mission.hold,timer=$('timer');
- missionCountdown(timer,hold?{key:hold.name,title:HOLD_LABEL[hold.name],remaining:hold.remaining}:null,{now:game.time,complete:key=>mission.done.includes(key)});
+ missionCountdown(timer,hold?{key:hold.name,title:HOLD_LABEL[hold.name]+(repair?repair.phase==='suspended'?' · LIAISON SUSPENDUE':repair.phase==='repaired'?' · RÉPARÉ':' · RÉPARATION':''),remaining:hold.remaining}:null,{now:game.time,complete:key=>mission.done.includes(key)});
  // The N-08: health, and how much it has learnt the player's position.
  const g=mission.n08,bar=$('van');
  bar.hidden=!g||completed();
@@ -649,17 +651,20 @@ async function boot(){
  }
 }
 function begin(){
+ // Consume the explicit new-campaign request only when gameplay begins.
+ // Subsequent quality / renderer reloads restore that same checkpoint.
+ if(params.get('resume')==='0')try{const url=new URL(location.href);url.searchParams.set('resume','1');history.replaceState(history.state,'',url.href);params.set('resume','1');}catch{}
  running=true;paused=false;shade.style.display='none';shade.classList.remove('ended','lost');document.body.classList.remove('pw-shaded');startButton.disabled=false;
  fireInput.reset();heldFire=mouseAim=jumpQueued=crouchQueued=firePressQueued=meleeQueued=chargeQueued=false;aimBlend=0;keys.clear();pinkControls.reset();touchControls?.reset();weaponFeel.reset();
  audioReady();
  if(!touchControls?.root)canvas.requestPointerLock?.().catch?.(()=>{});
 }
-function retryMissionCheckpoint(){playerCover.show(false);shade.classList.remove('lost');subtitles.length=0;subtitle=null;comms.clear();mission.restoreCheckpoint();lookFrom(L.STAGES[mission.stage].checkpoint);lastDevices='';begin();}
+function retryMissionCheckpoint(){playerCover.show(false);shade.classList.remove('lost');subtitles.length=0;subtitle=null;comms.clear();mission.restoreCheckpoint();art.partner?.sync(game,mission.stage);lookFrom(L.STAGES[mission.stage].checkpoint);syncDevices();lastDevices='';begin();}
 startButton.addEventListener('click',()=>{
  audioReady();
  if(!started){startButton.disabled=true;boot();return;}
  if(shade.classList.contains('lost')){retryMissionCheckpoint();return;}
- if(completed()){startMission();}
+ if(completed()){startMission({fresh:true});}
  begin();
 });
 $('doc-close').addEventListener('click',()=>closeDocument());

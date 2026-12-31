@@ -31,7 +31,8 @@ import {createAcoustics,mix as acousticMix} from './m06-acoustics.js?v=hf-v1';
 import {createCampaignArrivalPresentation} from './campaign-arrival-presentation.js';
 import {activeCampaignEnemies,visibleCampaignEnemies} from './campaign-arrivals.js';
 let arrivalPresentation=null;
-import {addHideoutDebrief} from './hideout-links.js';
+import {isM06Campaign,m06GpuCheckpointKey} from './m06-checkpoint.js?v=1';
+import {addHideoutDebrief,clearHideoutDebrief} from './hideout-links.js';
 import {nanoSnapshot} from './nano-forge.js';
 import {readPreferredView,savePreferredView,normalizeView} from './view-options.js';
 import {heroFlightFlags,createHeroCapabilityAudio} from './hero-capabilities.js';
@@ -79,7 +80,7 @@ import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m06-layout.js?v=foundry-sols-v5-veille-1-pweis1-braise-1';
 import {createM06Art} from './m06-art.js?v=crane-trolley-124-optique-1-hf-v1-dry-ballast-obj-lot1-narrative-lot2-industrial-lot4-pweis1-lod-v47-braise-mobile-2-queue-v87';
-import {createM06Mission} from './m06-mission.js?v=device-mask-112-veille-1-fluidite-1-pweis1-canon-v54-braise-mobile-2';
+import {createM06Mission} from './m06-mission.js?v=device-mask-112-veille-1-fluidite-1-pweis1-canon-v54-braise-mobile-2-checkpoint-1';
 import {rasterizeCampaignGround,createArrivalModelWarmup,createArrivalShaderWarmup,primeCampaignEnemyTemplates} from './campaign-encounter-performance.js';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m06-story.js?v=rebut-1-canon-v54-braise-1';
 import {createInvestigation} from './investigation-engine.js';
@@ -90,7 +91,8 @@ import {buildMaintenancePost} from './veille-props.js';
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
 const characterId=params.get('character')==='lylu'?'lylu':'ghju';
-const gpuCheckpointKey='pinkwars:n6:gpu-recovery:'+characterId;
+const campaignRun=isM06Campaign(location.search);
+const gpuCheckpointKey=m06GpuCheckpointKey(characterId,campaignRun);
 document.documentElement.dataset.universe=characterId==='lylu'?'blue':'pink';
 const shade=$('shade'),startButton=$('start'),status=$('status'),quality=$('quality'),hud=$('hud');
 const activeQuality=prepareMissionQuality(quality,params);
@@ -240,7 +242,7 @@ function setupPlayer(baseCollisions){
  game.onCampaignPropImpact=()=>foundryVigie.impact(game);
  art.ember.watch?.bind(game,scene,notice);
  game.foundryTarget=game.campaignPropTarget;
- mission=createM06Mission({game,characterId,baseCollisions,hooks:{
+ mission=createM06Mission({game,characterId,baseCollisions,campaign:campaignRun,hooks:{
   setObstacles:list=>{collisions=list;},openPortal:(x,y,z,o)=>{lastPortalSource={x,y,z};},setDoor:(id,open)=>art.setDoor(id,open),setLine:on=>art.setLine(on),setCircuit:ids=>art.setCircuit(ids),setCraneParked:on=>art.setCraneParked(on),adapt:spot=>art.adapt(spot),
   cue,notice:text=>notice(text,4),say,stage:showStage,finish:finishMission,clear:clearVisuals,read:id=>{lastClues=enquete.read(id);}}});
  const lylu=characterId==='lylu',mat=(c,r=.5,m=.5)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m}),glow=c=>new T.MeshBasicMaterial({color:c,toneMapped:false});
@@ -272,16 +274,18 @@ function setupPlayer(baseCollisions){
 function lookFrom(cp){yaw=cp.yaw||0;pitch=-.04;}
 
 // ---------- Mission presentation (rules in m06-mission.js) ----------
-function startMission(){playerCover.show(false);
+function startMission({fresh=false}={}){playerCover.show(false);
  subtitles.length=0;subtitle=null;comms.clear();for(const it of L.INTERACTIONS)art.markDone(it.id,false);
  foundryVigie.reset();art.ember.watch?.reset();
  let recovered=false;
+ const allowResume=!fresh&&params.get('resume')!=='0';
  if(params.get('resume-gpu')==='1'){
-  try{const saved=JSON.parse(sessionStorage.getItem(gpuCheckpointKey)||'null');sessionStorage.removeItem(gpuCheckpointKey);recovered=mission.restoreGpuCheckpoint(saved);}catch{}
+  try{const saved=JSON.parse(sessionStorage.getItem(gpuCheckpointKey)||'null');sessionStorage.removeItem(gpuCheckpointKey);if(allowResume)recovered=mission.restoreGpuCheckpoint(saved,{deferSave:true});}catch{}
   params.delete('resume-gpu');try{const url=new URL(location.href);url.searchParams.delete('resume-gpu');history.replaceState(history.state,'',url.href);}catch{}
  }
  if(recovered){lookFrom(L.STAGES[mission.stage].checkpoint);syncDevices();}
- else{mission.start();lookFrom(L.START);}missionTime=0;shotsFired=0;hits=0;
+ else{mission.start({resume:allowResume,deferSave:true});lookFrom(L.STAGES[mission.stage].checkpoint);syncDevices();}missionTime=0;shotsFired=0;hits=0;
+ lastDevices=lastDone=lastRead=lastStage=-1;clearHideoutDebrief($('panel-text').parentElement);$('home').hidden=true;
 }
 function clearVisuals(){
  arrivalPresentation?.reset();arrivalWarmup?.reset();
@@ -317,14 +321,15 @@ function syncDevices(){
 }
 function finishMission(){playerCover.show(false);
  running=false;ambience?.pause?.();cityBed?.mute();document.exitPointerLock?.();
- try{const current=Number(localStorage.getItem('pink-wars-last-cleared'))||0;localStorage.setItem('pink-wars-last-cleared',String(Math.max(current,6)));}catch{}
+ if(campaignRun)try{const current=Number(localStorage.getItem('pink-wars-last-cleared'))||0;localStorage.setItem('pink-wars-last-cleared',String(Math.max(current,6)));}catch{}
  const minutes=Math.floor(missionTime/60),seconds=String(Math.floor(missionTime%60)).padStart(2,'0');
  $('panel-title').innerHTML='Le Cœur <em>d’Acier</em>';
  $('panel-text').textContent=ENDING.text[characterId]+(mission.done.includes('nox')?' Dans le camion, une caisse de pièces noires jure en boucle : NOX-1 rentre à la planque.':'');
  const docs=Object.keys(LOGS).filter(id=>mission.reads.includes(id)).length;
  $('panel-small').textContent=`Temps ${minutes}:${seconds} · Machines neutralisées ${game.kills} · Précision ${shotsFired?Math.round(hits/shotsFired*100):0} % · Documents ${docs}/${Object.keys(LOGS).length} · ${ENDING.next}`;
  startButton.textContent='REJOUER LE NIVEAU 6 →';startButton.disabled=false;status.textContent='';shade.style.display='grid';shade.classList.add('ended');document.body.classList.add('pw-shaded');
- $('home').hidden=false;addHideoutDebrief($('panel-text').parentElement,{level:6,characterId,game,noxFound:mission.done.includes('nox')});
+ $('home').hidden=true;const debrief=addHideoutDebrief($('panel-text').parentElement,{level:6,characterId,game:campaignRun?game:null,record:campaignRun,noxFound:mission.done.includes('nox')});
+ if(!campaignRun&&debrief){const q=new URLSearchParams({screen:'chapters',character:characterId,quality:activeQuality});if(params.get('renderer')==='webgl')q.set('renderer','webgl');debrief.href='./index.html?'+q;debrief.textContent='Retour aux chapitres';}
 }
 function missionLost(){playerCover.show(false);
  if(!running)return;running=false;document.exitPointerLock?.();closeDocument();
@@ -541,7 +546,7 @@ function gameTick(dt){
 }
 const armorTouch=(kind,value)=>{if(kind==='sprint'){touchSprinting=!!value;return;}if(!running||paused)return;audioReady();if(kind==='melee')meleeQueued=true;else if(kind==='charge')chargeQueued=true;else if(kind==='reload')game.reload();else if(kind==='next')game.cycleWeapon();else if(kind==='interact')interact();else if(kind==='crouch')crouchQueued=true;};
 let lastDevices=-1,lastDone=-1,lastRead=-1,lastStage=-1;
-const HOLD_LABEL={commande:'OUVERTURE FORCÉE DE LA GRILLE','disj-1':'COUPURE DU DISJONCTEUR NORD','disj-2':'COUPURE DU DISJONCTEUR EST','disj-3':'COUPURE DU DISJONCTEUR SUD',evac:'ÉVACUATION DES TECHNICIENS'};
+const HOLD_LABEL={commande:'OUVERTURE FORCÉE DE LA GRILLE','disj-1':'ISOLATION DES BRAS NORD','disj-2':'FREINAGE DU CONVOYEUR','disj-3':'RETRAIT DE SÉCURITÉ DES BRAS SUD',evac:'ÉVACUATION DES TECHNICIENS'};
 function updateHUD(){
  (combatHud ||= mountCombatHud({aimView:()=>({camera,view,active:running&&!paused&&!reading&&!xr?.active}),characterId,onAction:armorTouch})).update(game);
  const it=reading?null:mission.nearInteraction(),stageInfo=L.STAGES[mission.stage];combatHud.setContext(it?.label);
@@ -700,6 +705,7 @@ async function boot(){
  }
 }
 function begin(){
+ mission.activateCheckpoint();if(params.get('resume')!=='1'){params.set('resume','1');try{const url=new URL(location.href);url.searchParams.set('resume','1');history.replaceState(history.state,'',url.href);}catch{}}
  running=true;paused=false;shade.style.display='none';shade.classList.remove('ended','lost');document.body.classList.remove('pw-shaded');startButton.disabled=false;
  fireInput.reset();heldFire=mouseAim=jumpQueued=crouchQueued=firePressQueued=meleeQueued=chargeQueued=false;aimBlend=0;keys.clear();pinkControls.reset();touchControls?.reset();weaponFeel.reset();
  audioReady();
@@ -711,7 +717,7 @@ startButton.addEventListener('click',()=>{
  audioReady();
  if(!started){startButton.disabled=true;boot();return;}
  if(shade.classList.contains('lost')){retryMissionCheckpoint();return;}
- if(completed()){startMission();}
+ if(completed()){startMission({fresh:true});}
  begin();
 });
 $('doc-close').addEventListener('click',()=>closeDocument());

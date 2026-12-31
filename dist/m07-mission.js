@@ -1,3 +1,4 @@
+import {m07Storage,readM07Checkpoint,writeM07Checkpoint,clearM07Checkpoint} from './m07-checkpoint.js?v=1';
 import {entrySensorAt,M07_SENSOR_DELAY,M07_SENSOR_DONE} from './m07-entry-sensor-plan.js?v=1';
 import {VEILLE_PANEL_ID,veilleCanBreak} from './m07-veille-barrier-plan.js?v=1';
 import {VEILLE_LETTER_ID} from './m07-veille-letter.js?v=1';
@@ -19,7 +20,7 @@ const S = L.STAGE_INDEX, noop = () => {};
 const ACTIVE = Object.freeze({ sousbois: ['sousbois'], gue: ['gue', 'gue1', 'gue2'], ruines: ['ruines', 'ruines2'], cascade: ['cascade'], grotte: ['grotte', 'rampants1', 'rampants2'], centre: ['centre'], cour: ['cour1', 'cour2', 'cour3', 'cour4', 'n08'], sortie: ['sortie', 'sortie2'] });
 const RESTORE = Object.freeze({ gue: ['gue'], ruines: ['ruines'], cascade: ['cascade'], grotte: ['grotte'], centre: ['centre'], sortie: ['sortie'] });
 
-export function createM07Mission({ game, characterId = 'ghju', hooks = {}, extraObstacles = [], baseCollisions = L.buildCollisions() }) {
+export function createM07Mission({ game, characterId = 'ghju', hooks = {}, extraObstacles = [], baseCollisions = L.buildCollisions(), storage=m07Storage(), campaign=true }) {
   const h = { entrySensor:noop, setObstacles: noop, setDoor: noop, openPortal: noop, cue: noop, notice: noop, say: noop, stage: noop, finish: noop, clear: noop, adapt: noop, n08: noop, veillePowered:()=>false,veilleDoorState:noop, ...hooks };
   const groups = new Map(), pending = [], done = new Set(), said = new Set(), reads = new Set();
   let stage = 0, hold = null, completed = false, serial = 0, pressureAt = 0, adapt = null, nextAdapt = Infinity, adaptations = 0, n08Deployed = false;
@@ -28,6 +29,7 @@ export function createM07Mission({ game, characterId = 'ghju', hooks = {}, extra
   const activeCollisions=()=>done.has(VEILLE_PANEL_ID)?withoutVeille:collisions;
   function syncVeilleDoor(animate=false){const list=activeCollisions();game.replaceObstacles(list);h.setObstacles(list);h.veilleDoorState(done.has(VEILLE_PANEL_ID),animate);}
 
+  const save=()=>{if(!completed)writeM07Checkpoint(characterId,{version:1,stage,done:[...done],reads:[...reads]},storage,campaign);};
   const id = () => L.STAGES[stage].id;
   const alive = name => (groups.get(name) || []).filter(e => game.enemies.some(x => x.id === e)).length;
   const say = (key, { again = false } = {}) => { if (!again && said.has(key)) return; said.add(key); h.say(key); };
@@ -36,10 +38,22 @@ export function createM07Mission({ game, characterId = 'ghju', hooks = {}, extra
     if((stage===S.lisiere||stage===S.sousbois)&&!groups.has('rondesSousBois'))deploy('rondesSousBois');
     if(stage>=S.gue&&groups.has('rondesSousBois')){
       const ids=new Set(groups.get('rondesSousBois'));game.enemies=game.enemies.filter(e=>!ids.has(e.id));groups.delete('rondesSousBois');
-    } game.checkpointPosition = { ...L.STAGES[stage].checkpoint, id: L.STAGES[stage].id, label: L.STAGES[stage].label }; h.stage(stage, L.STAGES[stage]); };
+    } game.checkpointPosition = { ...L.STAGES[stage].checkpoint, id: L.STAGES[stage].id, label: L.STAGES[stage].label }; h.stage(stage, L.STAGES[stage]);save(); };
   const areaOfPlayer = () => L.areaAt(game.player.x, game.player.z);
   const n08 = () => game.enemies.find(e => e.n08);
   const entryAlert=()=>[...done].find(key=>key.startsWith(M07_SENSOR_DONE))?.slice(M07_SENSOR_DONE.length)??null;
+  function resumeAt(at){
+    const sid=L.STAGES[at].id;
+    if(sid==='ruines')done.delete('ruines-wave');
+    if(sid==='cour')done.delete('liaison');
+    completed=false;freshGame(L.STAGES[at].checkpoint);setStage(at);
+    h.entrySensor(entryAlert());h.setMillFlow?.(done.has('vanne'));
+    if(sid==='sousbois'&&entryAlert())deploy('sousbois',{alert:true});
+    for(const name of RESTORE[sid]||[])deploy(name);
+    if(sid==='sortie')release('sortie2');
+    game.state='playing';h.notice('POINT DE CONTRÔLE · '+L.STAGES[at].label);
+  }
+  function maybeAdvanceCentre(){if(id()==='centre'&&reads.has('dossier')&&reads.has('journal')&&alive('centre')<=1){setStage(S.cour);say('recuperation');return true;}return false;}
 
   function deploy(name, { alert = false } = {}) {
     const enc = L.ENCOUNTERS[name], ids = []; game.wave = enc.wave;
@@ -92,24 +106,18 @@ export function createM07Mission({ game, characterId = 'ghju', hooks = {}, extra
   const api = {
     get stage() { return stage; }, get stageId() { return id(); }, get collisions() { return activeCollisions(); }, get completed() { return completed; },
     get opened() { return done.has(VEILLE_PANEL_ID)?[VEILLE_PANEL_ID]:[]; },
-    breachVeille(kind){if(!veilleCanBreak(kind)||game.state!=='playing'||done.has(VEILLE_PANEL_ID))return false; done.add(VEILLE_PANEL_ID);syncVeilleDoor(true);h.notice('POSTE VEILLE · PASSAGE DÉGAGÉ');return true;}, get done() { return [...done]; }, get reads() { return [...reads]; }, get pending() { return pending.map(p => p.name); },get entrySensor(){return entryAlert();},
+    breachVeille(kind){if(!veilleCanBreak(kind)||game.state!=='playing'||done.has(VEILLE_PANEL_ID))return false; done.add(VEILLE_PANEL_ID);syncVeilleDoor(true);save();h.notice('POSTE VEILLE · PASSAGE DÉGAGÉ');return true;}, get done() { return [...done]; }, get reads() { return [...reads]; }, get pending() { return pending.map(p => p.name); },get entrySensor(){return entryAlert();},
     get hold() { return hold && { name: hold.name, remaining: Math.max(0, hold.until - game.time), total: L.HOLDS[hold.name] }; },
     get n08() { const n = n08(); return n ? { hp: n.hp, maxHp: n.maxHp || n.hp, shield: n.damageScale ?? 1, name: n.boss, learnt: adapt && { ...adapt }, adaptations } : null; },
     groups() { return Object.fromEntries([...groups].map(([k, v]) => [k, { deployed: v.length, alive: alive(k) }])); },
     alive,
-    start() {
+    start({resume=false}={}) {
       done.clear(); said.clear(); reads.clear(); completed = false; adaptations = 0;
+      const saved=resume?readM07Checkpoint(characterId,storage,campaign):null;
+      if(saved){for(const key of saved.done)done.add(key);for(const key of saved.reads)reads.add(key);resumeAt(saved.stage);return;}
       freshGame(L.START); h.entrySensor(null);h.setMillFlow?.(false);setStage(S.lisiere); say('lisiere');
     },
-    restoreCheckpoint() {
-      const at = Math.min(stage, S.sortie), sid = L.STAGES[at].id;
-      if (sid === 'cour') done.delete('liaison');
-      freshGame(L.STAGES[at].checkpoint);setStage(at);
-      h.entrySensor(entryAlert());h.setMillFlow?.(done.has('vanne'));
-      if(sid==='sousbois'&&entryAlert())deploy('sousbois',{alert:true});
-      for (const name of RESTORE[sid] || []) deploy(name);
-      game.state = 'playing'; h.notice('POINT DE CONTRÔLE · ' + L.STAGES[at].label);
-    },
+    restoreCheckpoint(){resumeAt(Math.min(stage,S.sortie));},
     nearInteraction() {
       const p = game.player;
       for (const it of L.INTERACTIONS) {
@@ -127,17 +135,17 @@ export function createM07Mission({ game, characterId = 'ghju', hooks = {}, extra
       if (key === 'treuil') return s === 'gue' && alive('gue') <= 1;
       if (key === 'vanne') return s === 'ruines' && alive('ruines') + alive('ruines2') <= 2 && done.has('ruines-wave');
       if (key === 'turbine') return s === 'grotte' && alive('grotte') <= 1;
-      if (key === 'liaison') return s === 'cour';
+      if (key === 'liaison') return s === 'cour'&&!done.has('liaison')&&!n08Deployed;
       return false;
     },
     interact() {
       if (game.state !== 'playing') return null;
       const it = api.nearInteraction(); if (!it) return null;
       if (it.log) {
-        reads.add(it.log); h.cue('read');
+        reads.add(it.log);save();h.cue('read');
         if (it.log === 'dossier') say('dossier');
         if (it.log === 'journal') say('protection');
-        if (id() === 'centre' && reads.has('dossier') && reads.has('journal') && alive('centre') <= 1) { setStage(S.cour); say('recuperation'); }
+        maybeAdvanceCentre();
         return it;
       }
       const key = it.id;
@@ -167,7 +175,7 @@ export function createM07Mission({ game, characterId = 'ghju', hooks = {}, extra
       if(stage===S.sousbois&&!entryAlert()){
         const sensor=entrySensorAt(p,L.walkHeight);
         if(sensor){
-          done.add(M07_SENSOR_DONE+sensor.id);h.entrySensor(sensor.id);h.cue('alarm');
+          done.add(M07_SENSOR_DONE+sensor.id);save();h.entrySensor(sensor.id);h.cue('alarm');
           h.notice('DÉTECTEUR ORDRE · RENFORTS EN APPROCHE');
           pending.push({name:'sousbois',at:game.time+M07_SENSOR_DELAY});
         }
@@ -178,8 +186,9 @@ export function createM07Mission({ game, characterId = 'ghju', hooks = {}, extra
       if (s === 'cascade' && room === 'grotte') { setStage(S.grotte); deploy('grotte', { alert: true }); say('grotte'); say('toise'); }
       if (s === 'grotte' && Math.hypot(p.x - L.INTERACTIONS.find(i => i.id === 'turbine').x, p.z - L.INTERACTIONS.find(i => i.id === 'turbine').z) < 12) say('rampants');
       if (s === 'centre' && (room === 'centre' || room === 'cour')) say('centre');
+      if(s==='centre')maybeAdvanceCentre();
       if (s === 'cour' && n08Deployed) { adaptation(); if (alive('n08') === 0) { say('n08Ok'); h.n08('down'); setStage(S.sortie); deploy('sortie', { alert: true }); release('sortie2'); game.grantCharges(1); } }
-      if (s === 'sortie' && Math.hypot(p.x - L.EXIT.x, p.z - L.EXIT.z) < L.EXIT.r) { completed = true; say('fin'); setStage(S.fin); h.finish(); }
+      if (s === 'sortie' && Math.hypot(p.x - L.EXIT.x, p.z - L.EXIT.z) < L.EXIT.r) { completed = true;clearM07Checkpoint(characterId,storage,campaign);say('fin');setStage(S.fin);h.finish(); }
     }
   };
   return api;

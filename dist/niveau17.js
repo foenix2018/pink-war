@@ -31,7 +31,7 @@ import {createCampaignArrivalPresentation} from './campaign-arrival-presentation
 import {activeCampaignEnemies,visibleCampaignEnemies} from './campaign-arrivals.js';
 let arrivalPresentation=null;
 import {loadDoorSamples,playDoorMotion} from './door-audio.js';
-import {addHideoutDebrief} from './hideout-links.js';
+import {addHideoutDebrief,clearHideoutDebrief} from './hideout-links.js';
 import {nanoSnapshot} from './nano-forge.js';
 import {readPreferredView,savePreferredView,normalizeView} from './view-options.js';
 import {heroFlightFlags,createHeroCapabilityAudio} from './hero-capabilities.js';
@@ -77,7 +77,8 @@ import * as L from './m17-layout.js?v=shared-navigation-v76';
 import {uprisingAt} from './m17-uprising.js';
 import {createM17Art} from './m17-art.js?v=pweis-relief-1-shared-plan-v76';
 import {attachM17Zones} from './m17-zones.js?v=hf-n17-stream-1';
-import {createM17Mission,m17BootCheckpoint} from './m17-mission.js?v=pweis-relief-1-shared-plan-v76';
+import {createM17Mission,m17BootCheckpoint,isM17Campaign} from './m17-mission.js?v=pweis-relief-checkpoint-v2-shared-plan-v76';
+import {m02bisShadowStorage} from './m02bis-handoff.js';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m17-story.js?v=nox-radio-1-veille-1-v3';
 import {createInvestigation} from './investigation-engine.js';
 import {ENQUETES} from './investigation-data.js';
@@ -88,6 +89,9 @@ import {VEILLE_POST} from './m17-veille.js';
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
 const characterId=params.get('character')==='lylu'?'lylu':'ghju';
+const durable=(()=>{try{return localStorage;}catch{return null;}})();
+const campaignRun=isM17Campaign(location.search,durable),sessionOnly=campaignRun?null:m02bisShadowStorage(durable);
+const checkpointStorage=params.has('debug')?sessionOnly:durable;
 document.documentElement.dataset.universe=characterId==='lylu'?'blue':'pink';
 const shade=$('shade'),startButton=$('start'),status=$('status'),quality=$('quality'),hud=$('hud');
 const activeQuality=prepareMissionQuality(quality,params);
@@ -108,7 +112,7 @@ const robotShutdownAudio=createRobotShutdownAudio({getContext:()=>enableAudio&&a
 let reading=null,lamp=null,lampMode='auto',lampOn=false,cityBed=null,subtitlePlane=null;
 // Poste de désengagement (zone calme, après l'étape « truth ») : enquête partagée entre GHJU et LYLU.
 const ENQ17='ch17-guichet',LOCK17='carnet-remises';
-const enquete=createInvestigation({storage:(()=>{try{return localStorage;}catch{return null;}})()});
+const enquete=createInvestigation({storage:campaignRun?durable:sessionOnly});
 let postProps=null,postDialog=null,lastClues=[];
 const clueNote=fresh=>fresh.length?['Indice noté : '+fresh.map(c=>c.label).join(' · ')+'. Il est sur le tableau du guichet des départs.']:[];
 const postLines=()=>enquete.board(ENQ17).map(c=>(c.found?'+ ':'? ')+(c.found?c.label:'à trouver'));
@@ -241,7 +245,7 @@ function enemyMaterials(){
 function setupPlayer(){
  collisions=L.buildCollisions();
  game=new ArenaGame(collisions,Math.random,traversal,characterId);game.playerCeiling=createSceneCeilingProbe(T,scene);game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:17});localCollisionBudget=installN17GroundIndex(game);game.campaignArrivalPolicy=true;game.enableArmorShield();game.enableProjectedShields();
- mission=createM17Mission({game,characterId,campaign:!params.has('aerial'),pweisEnabled:!params.has('aerial')&&art.pweisEnabled(),hooks:{pweis:s=>art.setPweis(s),
+ mission=createM17Mission({game,characterId,campaign:campaignRun,storage:checkpointStorage,pweisEnabled:!params.has('aerial')&&art.pweisEnabled(),hooks:{pweis:s=>art.setPweis(s),
   setObstacles:list=>{collisions=list;},openPortal:(x,y,z,o)=>{lastPortalSource={x,y,z};},setDoor:(id,open)=>art.setDoor(id,open),setLine:on=>art.setLine(on),adapt:spot=>art.adapt(spot),
   cue,notice:text=>notice(text,4),say,stage:showStage,finish:finishMission,clear:clearVisuals,resonance:on=>art.setResonance(on),read:id=>{const fresh=enquete.read(id);lastClues=fresh;if(fresh.length&&!L.EXPLORATION_LOGS.some(l=>l.log===id))notice('INDICE NOTÉ · '+fresh.map(c=>c.label).join(' · '),4);}}});
  const lylu=characterId==='lylu',mat=(c,r=.5,m=.5)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m}),glow=c=>new T.MeshBasicMaterial({color:c,toneMapped:false});
@@ -269,9 +273,9 @@ function setupPlayer(){
 function lookFrom(cp){yaw=cp.yaw||0;pitch=-.04;}
 
 // ---------- Mission presentation (rules in m17-mission.js) ----------
-function startMission(){playerCover.show(false);
+function startMission(){playerCover.show(false);checkpointStarted=false;
  subtitles.length=0;subtitle=null;comms.clear();for(const it of [...L.INTERACTIONS,...L.EXPLORATION_LOGS])art.markDone(it.id,false);
- mission.start({resume:params.get('resume')!=='0'});checkpointStarted=true;art.partner?.sync?.(game,mission.stage);lookFrom(L.STAGES[mission.stage].checkpoint);missionTime=0;shotsFired=0;hits=0;
+ mission.start({resume:params.get('resume')!=='0',deferSave:true});art.partner?.sync?.(game,mission.stage);syncDevices();lookFrom(L.STAGES[mission.stage].checkpoint);missionTime=0;shotsFired=0;hits=0;lastDevices='';clearHideoutDebrief($('panel-text').parentElement);$('home').hidden=true;
 }
 function clearVisuals(){
  arrivalPresentation?.reset();arrivalModels.reset();
@@ -308,14 +312,16 @@ function syncDevices(){
 }
 function finishMission(){playerCover.show(false);
  cityBed?.mute();running=false;ambience?.pause?.();cityBed?.mute();document.exitPointerLock?.();
- if(!params.has('aerial'))try{localStorage.setItem('pink-wars-last-cleared',String(Math.max(Number(localStorage.getItem('pink-wars-last-cleared'))||0,17)));}catch{}
+ if(campaignRun)try{localStorage.setItem('pink-wars-last-cleared',String(Math.max(Number(localStorage.getItem('pink-wars-last-cleared'))||0,17)));}catch{}
  const minutes=Math.floor(missionTime/60),seconds=String(Math.floor(missionTime%60)).padStart(2,'0');
  $('panel-title').innerHTML='Le soulèvement des hommes';
  $('panel-text').textContent=ENDING.text[characterId];
  const docs=Object.keys(LOGS).filter(id=>mission.reads.includes(id)).length;
  $('panel-small').textContent=`Temps ${minutes}:${seconds} · Machines neutralisées ${game.kills} · Précision ${shotsFired?Math.round(hits/shotsFired*100):0} % · Mission accomplie · Archives secondaires ${docs}/4 · ${ENDING.next}`;
  startButton.textContent='REJOUER LE NIVEAU 17 →';startButton.disabled=false;status.textContent='';shade.style.display='grid';shade.classList.add('ended');document.body.classList.add('pw-shaded');
- $('home').hidden=false;const debrief=addHideoutDebrief($('panel-text').parentElement,{level:17,characterId,game});$('home').onclick=()=>location.assign(debrief.href);
+ $('home').hidden=!campaignRun;const debrief=addHideoutDebrief($('panel-text').parentElement,{level:17,characterId,game:campaignRun?game:null,record:campaignRun});
+ if(campaignRun&&debrief)$('home').onclick=()=>location.assign(debrief.href);
+ else if(debrief){const q=new URLSearchParams({screen:'chapters',character:characterId,quality:activeQuality});if(params.get('renderer')==='webgl')q.set('renderer','webgl');debrief.href='./index.html?'+q;debrief.textContent='Retour aux chapitres';}
 }
 function missionLost(){playerCover.show(false);
  if(!running)return;running=false;document.exitPointerLock?.();closeDocument();
@@ -694,7 +700,7 @@ async function boot(){
   if(profile.phone&&!profile.headset&&renderer.isWebGLRenderer&&!params.has('aerial')&&creatorMode(params)!=='control')renderBudget=mountN17RenderBudget(T,renderer,art.root,camera);
   await awaitStage(postProps?.group?.userData?.departPostReady,'Poste de départ',18000);if(recovering)return;
   const inspection=params.has('aerial')||creatorMode(params)==='control';
-  const checkpoint=m17BootCheckpoint(localStorage,{characterId,campaign:!params.has('aerial'),resume:params.get('resume')!=='0',inspection});
+  const checkpoint=m17BootCheckpoint(checkpointStorage,{characterId,campaign:campaignRun,resume:params.get('resume')!=='0',inspection});
   status.textContent='Préparation du point de contrôle…';
   // On resume, never stream the beginning of Vesper and reveal an empty final sector.
   try{await awaitStage(zones.whenReady(checkpoint.x,checkpoint.z,{all:params.has('aerial'),includeDetails:true}),'Zone du point de contrôle',30000);}
@@ -738,19 +744,21 @@ async function boot(){
  }
 }
 function begin(){
+ // Consume a fresh launch only once the prewarm and first real draw succeeded.
+ if(!checkpointStarted){mission.activateCheckpoint();checkpointStarted=true;if(params.get('resume')!=='1'){params.set('resume','1');try{const url=new URL(location.href);url.searchParams.set('resume','1');history.replaceState(history.state,'',url.href);}catch{}}}
  running=true;paused=false;shade.style.display='none';shade.classList.remove('ended','lost');document.body.classList.remove('pw-shaded');startButton.disabled=false;
  fireInput.reset();heldFire=mouseAim=jumpQueued=crouchQueued=firePressQueued=meleeQueued=chargeQueued=false;aimBlend=0;keys.clear();pinkControls.reset();touchControls?.reset();weaponFeel.reset();
  audioReady();
  if(!touchControls?.root)canvas.requestPointerLock?.().catch?.(()=>{});
 }
-function retryMissionCheckpoint(){playerCover.show(false);shade.classList.remove('lost');subtitles.length=0;subtitle=null;comms.clear();mission.restoreCheckpoint();lookFrom(L.STAGES[mission.stage].checkpoint);lastDevices='';begin();}
+function retryMissionCheckpoint(){playerCover.show(false);shade.classList.remove('lost');subtitles.length=0;subtitle=null;comms.clear();mission.restoreCheckpoint();art.partner?.sync?.(game,mission.stage);syncDevices();lookFrom(L.STAGES[mission.stage].checkpoint);lastDevices='';begin();}
 startButton.addEventListener('click',()=>{
  if(resumeRecoveredM17Context())return;
  if(bootFailed||recovering){location.replace(m17RecoveryURL(location.href,{checkpointStarted}));return;}
  audioReady();
  if(!started){startButton.disabled=true;boot();return;}
  if(shade.classList.contains('lost')){retryMissionCheckpoint();return;}
- if(completed()){startMission();}
+ if(completed()){const q=new URL(location.href);q.searchParams.set('source','replay');q.searchParams.set('resume','0');q.searchParams.delete('official');q.searchParams.delete('route');location.assign(q.href);return;}
  begin();
 });
 $('doc-close').addEventListener('click',()=>closeDocument());

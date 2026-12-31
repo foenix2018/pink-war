@@ -25,7 +25,7 @@ import {createCampaignArrivalPresentation} from './campaign-arrival-presentation
 import {activeCampaignEnemies,visibleCampaignEnemies} from './campaign-arrivals.js';
 let arrivalPresentation=null;
 import {loadDoorSamples,playDoorMotion} from './door-audio.js';
-import {addHideoutDebrief} from './hideout-links.js';
+import {addHideoutDebrief,clearHideoutDebrief} from './hideout-links.js';
 import {nanoSnapshot} from './nano-forge.js';
 import {readPreferredView,savePreferredView,normalizeView} from './view-options.js';
 import {heroFlightFlags,createHeroCapabilityAudio} from './hero-capabilities.js';
@@ -71,7 +71,7 @@ import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m09-layout.js?v=m09-botanique-v1-pweis1-n9verrieres1-bassins1';
 import {createM09Art} from './m09-art.js?v=amenagement-pieces-v1-projecteurs-fluides-1-optique-1-hf-v1-blender-objects-3-pweis1-residual-v44-n9verrieres1-bassins1-massifs2';
 import {createReunionFilm} from './m09-reunion-film.js';
-import {createM09Mission} from './m09-mission.js?v=rondes-3-fluidite-1-pweis1-bassins1';
+import {createM09Mission,isM09Campaign} from './m09-mission.js?v=rondes-3-fluidite-1-pweis1-bassins1-checkpoint-1';
 import {makeGardenNavigationRaster} from './m09-terrain-navigation.js';
 import {createArrivalModelWarmup,createArrivalShaderWarmup,primeCampaignEnemyTemplates} from './campaign-encounter-performance.js';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m09-story.js?v=nox-radio-1';
@@ -79,6 +79,7 @@ import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m09-story.js?v=nox-radi
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
 const characterId=params.get('character')==='lylu'?'lylu':'ghju';
+const campaignRun=isM09Campaign(location.search);
 document.documentElement.dataset.universe=characterId==='lylu'?'blue':'pink';
 const shade=$('shade'),startButton=$('start'),status=$('status'),quality=$('quality'),hud=$('hud');
 const activeQuality=prepareMissionQuality(quality,params);
@@ -213,7 +214,7 @@ function enemyMaterials(){
 function setupPlayer(baseCollisions){
  collisions=baseCollisions;
  game=new ArenaGame(collisions,Math.random,traversal,characterId);game.playerCeiling=createSceneCeilingProbe(T,scene);game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:9});game.campaignArrivalPolicy=true;game.enableArmorShield();game.enableProjectedShields();
- mission=createM09Mission({game,characterId,baseCollisions,hooks:{
+ mission=createM09Mission({game,characterId,baseCollisions,campaign:campaignRun,hooks:{
   setObstacles:list=>{collisions=list;},openPortal:(x,y,z,o)=>{lastPortalSource={x,y,z};},setDoor:(id,open)=>art.setDoor(id,open),setLine:on=>art.setLine(on),setIrrigation:on=>art.setIrrigation(on),adapt:spot=>art.adapt(spot),
   cue,notice:text=>notice(text,4),say,stage:showStage,finish:finishMission,clear:clearVisuals,canReunite:()=>reunionCastLoaded,reunion:onReunion}});
  const lylu=characterId==='lylu',mat=(c,r=.5,m=.5)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m}),glow=c=>new T.MeshBasicMaterial({color:c,toneMapped:false});
@@ -244,9 +245,9 @@ function setupPlayer(baseCollisions){
 function lookFrom(cp){yaw=cp.yaw||0;pitch=-.04;}
 
 // ---------- Mission presentation (rules in m09-mission.js) ----------
-function startMission(){playerCover.show(false);
+function startMission({fresh=false}={}){playerCover.show(false);
  subtitles.length=0;subtitle=null;comms.clear();for(const it of L.INTERACTIONS)art.markDone(it.id,false);
- mission.start({resume:params.get('resume')!=='0'});art.partner?.sync(game,mission.partnerStage);lookFrom(game.checkpointPosition);missionTime=0;shotsFired=0;hits=0;
+ mission.start({resume:!fresh&&params.get('resume')!=='0',deferSave:true});art.partner?.sync(game,mission.partnerStage);syncDevices();lookFrom(game.checkpointPosition);missionTime=0;shotsFired=0;hits=0;lastDevices='';clearHideoutDebrief($('panel-text').parentElement);$('home').hidden=true;
 }
 function clearVisuals(){
  subtitles.length=0;subtitle=null;comms.clear();if(subtitlePlane)subtitlePlane.visible=false;
@@ -325,14 +326,15 @@ function syncDevices(){
 }
 function finishMission(){playerCover.show(false);
  running=false;ambience?.pause?.();cityBed?.mute();document.exitPointerLock?.();
- try{const current=Number(localStorage.getItem('pink-wars-last-cleared'))||0;localStorage.setItem('pink-wars-last-cleared',String(Math.max(current,9)));}catch{}
+ if(campaignRun)try{const current=Number(localStorage.getItem('pink-wars-last-cleared'))||0;localStorage.setItem('pink-wars-last-cleared',String(Math.max(current,9)));}catch{}
  const minutes=Math.floor(missionTime/60),seconds=String(Math.floor(missionTime%60)).padStart(2,'0');
  $('panel-title').innerHTML='Les Jardins <em>suspendus</em>';
  $('panel-text').textContent=ENDING.text[characterId];
  const docs=Object.keys(LOGS).filter(id=>mission.reads.includes(id)).length;
  $('panel-small').textContent=`Temps ${minutes}:${seconds} · Machines neutralisées ${game.kills} · Précision ${shotsFired?Math.round(hits/shotsFired*100):0} % · Documents ${docs}/${Object.keys(LOGS).length} · ${ENDING.next}`;
  startButton.textContent='REJOUER LE NIVEAU 9 →';startButton.disabled=false;status.textContent='';shade.style.display='grid';shade.classList.add('ended');document.body.classList.add('pw-shaded');
- $('home').hidden=false;addHideoutDebrief($('panel-text').parentElement,{level:9,characterId,game});
+ $('home').hidden=true;const debrief=addHideoutDebrief($('panel-text').parentElement,{level:9,characterId,game:campaignRun?game:null,record:campaignRun});
+ if(!campaignRun&&debrief){const q=new URLSearchParams({screen:'chapters',character:characterId,quality:activeQuality});if(params.get('renderer')==='webgl')q.set('renderer','webgl');debrief.href='./index.html?'+q;debrief.textContent='Retour aux chapitres';}
 }
 function missionLost(){playerCover.show(false);
  if(!running)return;running=false;document.exitPointerLock?.();closeDocument();
@@ -691,17 +693,18 @@ async function boot(){
  }
 }
 function begin(){
+ mission.activateCheckpoint();if(params.get('resume')!=='1'){params.set('resume','1');try{const url=new URL(location.href);url.searchParams.set('resume','1');history.replaceState(history.state,'',url.href);}catch{}}
  running=true;paused=false;shade.style.display='none';shade.classList.remove('ended','lost');document.body.classList.remove('pw-shaded');startButton.disabled=false;
  fireInput.reset();heldFire=mouseAim=jumpQueued=crouchQueued=firePressQueued=meleeQueued=chargeQueued=false;aimBlend=0;keys.clear();pinkControls.reset();touchControls?.reset();weaponFeel.reset();
  audioReady();
  if(!touchControls?.root)canvas.requestPointerLock?.().catch?.(()=>{});
 }
-function retryMissionCheckpoint(){playerCover.show(false);shade.classList.remove('lost');subtitles.length=0;subtitle=null;comms.clear();mission.restoreCheckpoint();lookFrom(game.checkpointPosition);lastDevices='';begin();}
+function retryMissionCheckpoint(){playerCover.show(false);shade.classList.remove('lost');subtitles.length=0;subtitle=null;comms.clear();mission.restoreCheckpoint();art.partner?.sync(game,mission.partnerStage);syncDevices();lookFrom(game.checkpointPosition);lastDevices='';begin();}
 startButton.addEventListener('click',()=>{
  audioReady();
  if(!started){startButton.disabled=true;boot();return;}
  if(shade.classList.contains('lost')){retryMissionCheckpoint();return;}
- if(completed()){startMission();}
+ if(completed()){startMission({fresh:true});}
  begin();
 });
 $('doc-close').addEventListener('click',()=>closeDocument());

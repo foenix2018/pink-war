@@ -87,7 +87,8 @@ import {createMissionXR} from './mission-xr.js';
 import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
-import {readM03ReconstructionSave,writeM03ReconstructionSave,m03RestartIsAuthorized,completeM03Restart} from './m03-reconstruction-save.js?v=checkpoint-safe-1';
+import {readM03ReconstructionSave as readDurableM03Save,writeM03ReconstructionSave as writeDurableM03Save,m03RestartIsAuthorized,completeM03Restart as completeDurableM03Restart,isM03Campaign} from './m03-reconstruction-save.js?v=checkpoint-continuity-2';
+import {m02bisShadowStorage} from './m02bis-handoff.js';
 import {reconstructionTarget} from './m03-reconstruction-layout.js?v=rondes-2';
 import {m03NextChapterURL} from './m03-reconstruction-campaign.js?v=ordre-1';
 import {createInterchangeAudio} from './m03-interchange-audio.js';
@@ -108,6 +109,19 @@ const recovery=createGraphicsRecovery({page:'m03'});let heroTextures;
 const inspectMission=params.get('drone')==='1'&&params.get('manual')!=='1';
 let inspection=null, loadingCheckpoint=false;
 const characterId=params.get('character')==='lylu'?'lylu':'ghju';
+const durable=(()=>{try{return localStorage;}catch{return null;}})();
+const campaignRun=isM03Campaign(location.search,durable),checkpointStorage=params.has('debug')?m02bisShadowStorage(durable):durable;
+const readM03ReconstructionSave=hero=>readDurableM03Save(hero,checkpointStorage,campaignRun);
+const writeM03ReconstructionSave=(hero,save)=>writeDurableM03Save(hero,save,checkpointStorage,campaignRun);
+const completeM03Restart=(hero,token)=>completeDurableM03Restart(hero,token,undefined,checkpointStorage,campaignRun);
+let checkpointActive=false;
+// Only the accepted, rendered mission owns a durable save. A completed
+// mission retains the preceding checkpoint until the last register and ending are shown.
+function persistCheckpoint(){
+ if(!reconstruction||!mission||!checkpointActive||loadingCheckpoint||mission.completed)return;
+ const checkpoint=mission.exportCheckpoint();
+ if(checkpoint?.stage>0)writeM03ReconstructionSave(characterId,checkpoint);
+}
 const choice=(()=>{try{return readM02CampaignChoice(characterId,localStorage);}catch{return null;}})();
 document.documentElement.dataset.universe=characterId==='lylu'?'blue':'pink';
 const shade=$('shade'),startButton=$('start'),status=$('status'),quality=$('quality'),hud=$('hud');
@@ -176,7 +190,7 @@ function cue(kind){
 // ---------- Text: notices, objective, subtitles ----------
 function notice(message,seconds=3.6){$('notice').textContent=message;$('notice').style.display='block';noticeUntil=clock+seconds;}
 function showStage(index,s){
- if(reconstruction&&mission&&!loadingCheckpoint)writeM03ReconstructionSave(characterId,mission.exportCheckpoint());
+ persistCheckpoint();
  const total=L.STAGES.length-1;
  $('objective').textContent=Math.min(index+1,total)+'/'+total+' · '+s.label;$('hint').textContent=s.hint;
  document.body.classList.add('pw-objective-open');clearTimeout(window.__pwLigneObjective);
@@ -276,6 +290,7 @@ function startMission({restart=false}={}){playerCover.show(false);
  let resumed=false;
  loadingCheckpoint=true;
  try{mission.start();resumed=Boolean(save&&mission.loadCheckpoint(save));}finally{loadingCheckpoint=false;}
+ if(resumed){subtitles.length=0;subtitle=null;comms.clear();}
  art.collapse.restore(mission.done.includes('treuil'),game.time);lookFrom(resumed?L.STAGES[mission.stage].checkpoint:L.START);missionTime=0;shotsFired=0;hits=0;
 }
 function clearVisuals(){
@@ -287,11 +302,13 @@ function clearVisuals(){
  combatEffects?.reset();companion?.reset?.();
 }
 function interact(){
- if(!running)return;if(reading){closeDocument();return;}
+ if(reading){closeDocument();return;}if(!running)return;
 
  const it=mission.interact();if(!it)return;audioReady();if(enableAudio&&audioCtx)playWorldControl(audioCtx,it,{layout:L,player:game.player,yaw,blocked:(a,b)=>game.blocked(a,b)});art.markDone(it.id);
  // Documents, and the two proofs and the relay log, open as readable pages.
  if(it.log)openDocument(it.log);
+ // A cable already attached and a secondary archive already read are stable progress.
+ if(!mission.hold&&!mission.completed)persistCheckpoint();
 }
 function syncDevices(){
  // Devices already used (checkpoint restarts reset partial progress) and documents already read.
@@ -299,20 +316,20 @@ function syncDevices(){
  for(const it of L.INTERACTIONS)art.markDone(it.id,it.log?reads.has(it.log):done.has(it.id)||(it.id==='ines'&&mission.stage>0)||(it.id==='treuil'&&done.has('treuil'))||(it.id==='barriere'&&done.has('barriere')));
 }
 function finishMission(){playerCover.show(false);
- if(reconstruction)writeM03ReconstructionSave(characterId,null);
  running=false;ambience?.pause?.();cityBed?.mute();document.exitPointerLock?.();
- try{const current=Number(localStorage.getItem('pink-wars-last-cleared'))||0;localStorage.setItem('pink-wars-last-cleared',String(Math.max(current,3)));}catch{}
  const minutes=Math.floor(missionTime/60),seconds=String(Math.floor(missionTime%60)).padStart(2,'0');
  $('panel-title').innerHTML='Le Convoi <em>des Oubliés</em>';
  $('panel-text').textContent=ENDING.text[characterId];
  const docs=Object.keys(LOGS).filter(id=>mission.reads.includes(id)).length;
  $('panel-small').textContent=`Temps ${minutes}:${seconds} · Machines neutralisées ${game.kills} · Précision ${shotsFired?Math.round(hits/shotsFired*100):0} % · Ambulance ${Math.ceil(mission.van.hp)} % · Documents ${docs}/${Object.keys(LOGS).length} · ${ENDING.next}`;
  const showPanel=()=>{startButton.textContent='REJOUER LE NIVEAU 3 →';startButton.disabled=false;status.textContent='';shade.style.display='grid';shade.classList.add('ended');document.body.classList.add('pw-shaded');
-  $('home').hidden=false;
-  const mandatory=missionReturnURL(characterId,{level:3,suit:game.nano?.profile?.equippedSuit,weapon:game.weaponIndex});
-  const nextURL=!mandatory&&reconstruction?m03NextChapterURL(location.href,{characterId,quality:new URLSearchParams(location.search).get('quality')??activeQuality,renderer:params.get('renderer'),revision:GAME_VERSION}).href:null;
+  $('home').hidden=!campaignRun;
+  const mandatory=campaignRun?missionReturnURL(characterId,{level:3,suit:game.nano?.profile?.equippedSuit,weapon:game.weaponIndex}):null;
+  const nextURL=campaignRun&&!mandatory&&reconstruction?m03NextChapterURL(location.href,{characterId,quality:new URLSearchParams(location.search).get('quality')??activeQuality,renderer:params.get('renderer'),revision:GAME_VERSION}).href:null;
   if(nextURL)$('home').onclick=()=>location.assign(nextURL);
-  const refuge=addHideoutDebrief($('panel-text').parentElement,{level:3,characterId,game});
+  const refuge=addHideoutDebrief($('panel-text').parentElement,{level:3,characterId,game:campaignRun?game:null,record:campaignRun});
+  if(refuge&&mission.completed){checkpointActive=false;if(campaignRun)try{const current=Number(localStorage.getItem('pink-wars-last-cleared'))||0;localStorage.setItem('pink-wars-last-cleared',String(Math.max(current,3)));}catch{}writeM03ReconstructionSave(characterId,null);}
+  if(!campaignRun&&refuge){const q=new URLSearchParams({screen:'chapters',character:characterId,quality:activeQuality});if(params.get('renderer')==='webgl')q.set('renderer','webgl');refuge.href='./index.html?'+q;refuge.textContent='Retour aux chapitres';}
   const actions=refuge?.closest('.pw-debrief-actions');
   if(nextURL&&actions&&!actions.querySelector('[data-debrief-next]')){
    const next=document.createElement('a');next.dataset.debriefNext='';
@@ -567,7 +584,7 @@ function gameTick(dt){
  if(weapon.userData.index!==game.weaponIndex)weapon.userData.setVariant(game.weaponIndex);
  updateHUD();
 }
-const armorTouch=(kind,value)=>{if(kind==='sprint'){touchSprinting=!!value;return;}if(!running||paused)return;audioReady();if(kind==='melee')meleeQueued=true;else if(kind==='charge')chargeQueued=true;else if(kind==='reload')game.reload();else if(kind==='next')game.cycleWeapon();else if(kind==='interact')interact();else if(kind==='crouch')crouchQueued=true;};
+const armorTouch=(kind,value)=>{if(kind==='sprint'){touchSprinting=!!value;return;}if(reading&&kind==='interact'){closeDocument();return;}if(!running||paused)return;audioReady();if(kind==='melee')meleeQueued=true;else if(kind==='charge')chargeQueued=true;else if(kind==='reload')game.reload();else if(kind==='next')game.cycleWeapon();else if(kind==='interact')interact();else if(kind==='crouch')crouchQueued=true;};
 let lastDevices='';
 const HOLD_LABEL={balise:'BROUILLAGE DE LA BALISE D’ORDRE',barriere:'LEVÉE DE LA BARRIÈRE',treuil:'TRACTION DU TREUIL',arrimage:'ARRIMAGE DE L’AMBULANCE AU TRAIN'};
 const VAN_WAIT={passage:'dégage le passage',escorte:'attend son escorte',machines:'machines devant',stop:'à l’arrêt',stage:'à l’arrêt'};
@@ -605,7 +622,7 @@ function animation(t,frame){
  if(!framePending)inspection?.update(dt);
  if(xr?.active)xr.input(frame,dt);
  skillMenu?.setVisible(started&&running&&!reading);clock+=dt;
- if(running)try{gameTick(dt);}catch(error){
+ if(running||reading)try{gameTick(dt);}catch(error){
   console.error('M03 / simulation',error);running=false;shade.style.display='grid';status.textContent='Erreur : '+(error?.message||String(error));
   startButton.disabled=false;startButton.textContent='RECOMMENCER →';
  }
@@ -662,7 +679,7 @@ async function boot(){
   const prepared=await createCompatibleRenderer({canvas,WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile});
   canvas=prepared.canvas;renderer=prepared.renderer;
   renderer.onDeviceLost=info=>onRenderFailure(new Error('Périphérique graphique perdu : '+(info?.message||info?.reason||'WebGPU')));
-  recovery.surveiller(canvas,{sauver:()=>{if(mission&&!loadingCheckpoint)writeM03ReconstructionSave(characterId,mission.exportCheckpoint());},echec:onRenderFailure});
+  recovery.surveiller(canvas,{sauver:()=>persistCheckpoint(),echec:onRenderFailure});
   renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
   renderer.shadowMap.enabled=false;
   bootStep='décor';status.textContent='Chargement du secteur 03 de Vesper…';
@@ -725,15 +742,18 @@ async function boot(){
    return;
   }
   const token=reconstruction?params.get('restart'):null;
-  const restart=m03RestartIsAuthorized(characterId,token)||params.get('pause-restart')==='level';
+  const pauseRestart=params.get('pause-restart')==='level',previewFresh=!campaignRun&&params.get('resume')==='0';
+  const restart=m03RestartIsAuthorized(characterId,token)||pauseRestart||previewFresh;
   startMission({restart});snapCamera();art.update(0,0,camera,game.player,{van:mission.van});
   updateLamp(1);await blackout.render(renderer,scene,camera,lamp,lampOn);
-  if(params.get('pause-restart')==='level')writeM03ReconstructionSave(characterId,null);
+  if(pauseRestart||previewFresh)writeM03ReconstructionSave(characterId,null);
   if(token){
    if(restart)completeM03Restart(characterId,token);
-   const clean=new URL(location.href);clean.searchParams.delete('restart');
-   try{history.replaceState(history.state,'',clean.href);}catch{}
   }
+  checkpointActive=true;persistCheckpoint();
+  params.delete('restart');params.delete('pause-restart');params.set('resume','1');
+  const clean=new URL(location.href);clean.searchParams.delete('restart');clean.searchParams.delete('pause-restart');clean.searchParams.set('resume','1');
+  try{history.replaceState(history.state,'',clean.href);}catch{}
   try{filmLook=mountFilmLook({canvas,low:low(),graded:()=>!!renderer?.fpsPresentation?.stats?.().enabled});}catch(error){console.warn('film look skipped',error);}
   bootStep='prêt';hud.hidden=false;started=true;requestAnimationFrame(animation);
   touchControls=createPinkWarsTouch(canvas,{swipeLook:true,onAimView:a=>a==='enter'?view==='third'&&!!changeView('fps'):view==='fps'&&!!changeView('third'),onFire:down=>{if(down)audioReady();heldFire=down;if(down)firePressQueued=true;},onJump:()=>{jumpQueued=true;},onInteract:()=>interact(),
@@ -746,6 +766,7 @@ async function boot(){
  }
 }
 function begin(){
+ syncDevices();lastDevices='';m03Waypoint=null;
  running=true;paused=false;shade.style.display='none';shade.classList.remove('ended','lost');document.body.classList.remove('pw-shaded');startButton.disabled=false;
  fireInput.reset();heldFire=mouseAim=jumpQueued=crouchQueued=firePressQueued=meleeQueued=chargeQueued=false;aimBlend=0;keys.clear();pinkControls.reset();touchControls?.reset();weaponFeel.reset();
  audioReady();
@@ -756,11 +777,11 @@ startButton.addEventListener('click',()=>{
  audioReady();
  if(!started){startButton.disabled=true;boot();return;}
  if(shade.classList.contains('lost')){retryMissionCheckpoint();return;}
- if(completed()){startMission();}
+ if(completed()){const q=new URL(location.href);q.searchParams.set('source','replay');q.searchParams.set('resume','0');q.searchParams.delete('official');q.searchParams.delete('route');q.searchParams.delete('restart');q.searchParams.delete('pause-restart');location.assign(q.href);return;}
  begin();
 });
 $('doc-close').addEventListener('click',()=>closeDocument());
-quality.addEventListener('change',()=>{if(!started)return;const next=rememberMissionQuality(quality.value);if(next)location.assign(missionQualityURL(location.href,next));});
+quality.addEventListener('change',()=>{if(!started)return;const next=rememberMissionQuality(quality.value);if(next){const url=new URL(missionQualityURL(location.href,next));if(checkpointActive){url.searchParams.delete('restart');url.searchParams.delete('pause-restart');url.searchParams.set('resume','1');}location.assign(url.href);}});
 window.addEventListener('resize',resize);
 window.addEventListener('keydown',e=>{
  if(inspectMission||['INPUT','SELECT','TEXTAREA'].includes(e.target?.tagName))return;
