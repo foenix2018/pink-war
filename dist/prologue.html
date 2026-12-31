@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#030508">
 <title>Pink Wars · Préquel · Le jour de la Chute</title>
 <link rel="icon" href="./icon.svg">
-<link rel="preload" as="image" href="./assets/prequel/animatique/ecole.webp">
+<link rel="preload" as="image" href="./assets/prequel/animatique/ecole.webp?v=chute-hd-v4">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#030508;color:#f3f5f8;font:16px system-ui;overflow:hidden}
 main{position:fixed;inset:0;display:grid;place-items:center;-webkit-user-select:none;user-select:none}
@@ -54,5 +54,5 @@ body:not(.lecture) #pause,body:not(.lecture) #chapitre{visibility:hidden}
 import {apresFilm} from './prequel-film-route.js?v=1';
 try{const s=JSON.parse(localStorage.getItem('rosee-settings')||'{}')||{};document.getElementById('skip').href=apresFilm(new URLSearchParams(location.search),localStorage,{hero:localStorage.getItem('pink-war-character'),quality:s.quality});}catch{}
 </script>
-<script type="module" src="./prequel-animatique.js?v=chute-animatique-1"></script>
+<script type="module" src="./prequel-animatique.js?v=chute-hd-v4"></script>
 </body></html>

@@ -3,7 +3,7 @@
 const CC0='./audio/cc0-m00/',SFX='./assets/sfx/';
 const BOUCLES={rue:[[CC0+'street.mp3',.30]],piece:[[CC0+'air-room.mp3',.30]],maison:[[CC0+'air-room.mp3',.20],[SFX+'city-hum-loop.mp3',.05]],labo:[[SFX+'server-fans-loop.mp3',.14],[CC0+'power-hum.mp3',.10]],nuit:[[CC0+'air-room.mp3',.16],[CC0+'wind-night.mp3',.10]],vent:[[CC0+'wind-night.mp3',.34]],moteur:[[CC0+'street.mp3',.16],[CC0+'power-hum.mp3',.14]],grave:[[SFX+'reactor-drone-loop.mp3',.34]],vide:[[CC0+'wind-night.mp3',.14]]};
 const PONCTUELS={schoolyard:[CC0+'schoolyard.mp3'],'lift-open':[CC0+'lift-open.mp3'],cutlery:[CC0+'cutlery.mp3'],click:[CC0+'click.mp3'],beep:[CC0+'beep.mp3'],'power-on':[CC0+'power-on.mp3'],siren:[SFX+'siren-distant.mp3'],arc:[SFX+'electric-arc.mp3'],coupure:[SFX+'pw-doors-095-blackout.mp3',0,1.6],radio:[SFX+'server-blip.mp3'],
- trois:[SFX+'pw-crt-4-notes.mp3',0,2.25],quatrieme:[SFX+'pw-crt-4-notes.mp3',2.68,.8],quatre:[SFX+'pw-crt-4-notes.mp3']};
+ trois:[SFX+'pw-veille-whistle.mp3',0,2.25],quatrieme:[SFX+'pw-veille-whistle.mp3',2.68,.8],quatre:[SFX+'pw-veille-whistle.mp3']};
 const MUSIQUE='./assets/music/salon/where-the-children-slept.m4a';
 // niveau de la musique par ambiance : elle s'efface pendant la Chute et laisse les silences
 const NIVEAU={rue:.34,piece:.24,maison:.36,labo:.22,nuit:.30,vent:.26,moteur:.34,grave:.07,vide:.30};

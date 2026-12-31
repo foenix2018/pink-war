@@ -1,11 +1,11 @@
 // Lecteur de l'animatique « Le jour de la Chute » : images rendues + carte de profondeur, une seule passe de dessin par image.
 // Le temps du film n'avance que lorsque le plan courant est prêt : un réseau lent met en attente, il ne saute rien.
 import {PLANS,DUREE,CHAPITRES,planAt,ligneAt,chapitreAt,debutPlan} from './prequel-animatique-recit.js?v=chute-animatique-1';
-import {creerSon} from './prequel-animatique-son.js?v=chute-animatique-1';
+import {creerSon} from './prequel-animatique-son.js?v=chute-hd-v4';
 const $=id=>document.getElementById(id),toile=$('film'),panneau=$('panel'),etat=$('status'),lire=$('play'),passer=$('skip'),pause=$('pause');
 const leg=$('legende'),qui=$('qui'),dit=$('dit'),carton=$('carton'),c1=$('carton-1'),c2=$('carton-2'),heure=$('heure'),barre=$('barre'),chap=$('chapitre');
 const RATIO=2.353,reduit=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches??false;
-const src=(id,z)=>`./assets/prequel/animatique/${id}${z?'-z':''}.webp`;
+const src=(id,z)=>`./assets/prequel/animatique/${id}${z?'-z':''}.webp?v=chute-hd-v4`;
 let t=0,dernier=0,joue=false,parti=false,demarre=false,planCourant=-1,ligneCourante,son=null;
 
 function quitter(){if(parti)return;parti=true;joue=false;son?.fermer();location.replace(passer.href);}
@@ -13,9 +13,9 @@ function quitter(){if(parti)return;parti=true;joue=false;son?.fermer();location.
 // ---------- dessin ----------
 const gl=toile.getContext('webgl',{alpha:false,antialias:false,powerPreference:'low-power',preserveDrawingBuffer:false});
 const VS='attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
-const FS=`precision highp float;varying vec2 v;uniform sampler2D A,Az,B,Bz;uniform vec4 ca,cb;uniform vec2 cadre;uniform float foyA,foyB,mel,noir,T;uniform vec3 fxA,fxB;
+const FS=`precision highp float;varying vec2 v;uniform sampler2D A,Az,B,Bz;uniform vec4 ca,cb;uniform vec2 cadre;uniform float foyA,foyB,mel,noir,T;uniform vec3 fxA,fxB,flA,flB;
 float bruit(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 h=fract(sin(vec4(dot(i,vec2(127.1,311.7)),dot(i+vec2(1,0),vec2(127.1,311.7)),dot(i+vec2(0,1),vec2(127.1,311.7)),dot(i+vec2(1,1),vec2(127.1,311.7))))*43758.5453);return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);}
-vec3 image(sampler2D I,sampler2D Z,vec4 c,float foy,vec3 fx){
+vec3 image(sampler2D I,sampler2D Z,vec4 c,float foy,vec3 fx,vec3 fl){
  vec2 q=(v-.5)*cadre/c.z;q.x+=clamp(foy-.5,-.5*(1.-cadre.x/c.z),.5*(1.-cadre.x/c.z));q.x+=c.x*.55;q.y+=c.y*.55;
  vec2 base=q+.5,dec=vec2(c.x,c.y)*.55+(v-.5)*c.w;vec2 u=base;
  for(int k=0;k<5;k++){float z=texture2D(Z,clamp(u,.002,.998)).r;u=base+dec*(z-.32);}
@@ -25,14 +25,25 @@ vec3 image(sampler2D I,sampler2D Z,vec4 c,float foy,vec3 fx){
  r+=r*vec3(1.,.10,.07)*fx.x*(.5+.5*sin(T*2.6))*.55;
  r+=r*vec3(.9,.06,.35)*fx.y*(.5+.5*sin(T*1.1))*.30;
  r*=1.+fx.z*.10*sin(T*1.9+u.x*5.);
+ // A tiny optical response follows selected, real practical lights in the generated plates.
+ if(fl.z>.001){
+   vec3 tint=texture2D(I,fl.xy).rgb;
+   float lum=max(tint.r,max(tint.g,tint.b)),power=fl.z*smoothstep(.55,.95,lum);
+   vec2 f=(u-fl.xy)*vec2(2.353,1.);
+   float core=exp(-dot(f,f)*175.);
+   float streak=exp(-abs(f.y)*390.)*exp(-abs(f.x)*7.);
+   vec2 ghost=(u-(vec2(.5)+(vec2(.5)-fl.xy)*.42))*vec2(2.353,1.);
+   float halo=exp(-dot(ghost,ghost)*210.);
+   r+=power*(tint*.8+vec3(.12))*(core*.21+streak*.21+halo*.035);
+ }
  return r;}
-void main(){vec3 c=image(A,Az,ca,foyA,fxA);if(mel>.001)c=mix(c,image(B,Bz,cb,foyB,fxB),mel);
+void main(){vec3 c=image(A,Az,ca,foyA,fxA,flA);if(mel>.001)c=mix(c,image(B,Bz,cb,foyB,fxB,flB),mel);
  vec2 w=v-.5;c*=1.-dot(w,w)*.62;float g=fract(sin(dot(gl_FragCoord.xy+fract(T)*91.7,vec2(12.9898,78.233)))*43758.5453)-.5;c+=g*.020;gl_FragColor=vec4(max(c,0.)*noir,1.);}`;
 let prog,U={},vide;
 function atelier(){
  const s=(k,x)=>{const o=gl.createShader(k);gl.shaderSource(o,x);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS)&&!gl.isContextLost())throw Error(gl.getShaderInfoLog(o)||'shader');return o;};
  prog=gl.createProgram();gl.attachShader(prog,s(gl.VERTEX_SHADER,VS));gl.attachShader(prog,s(gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);gl.useProgram(prog);
- for(const n of ['A','Az','B','Bz','ca','cb','cadre','foyA','foyB','mel','noir','T','fxA','fxB'])U[n]=gl.getUniformLocation(prog,n);
+ for(const n of ['A','Az','B','Bz','ca','cb','cadre','foyA','foyB','mel','noir','T','fxA','fxB','flA','flB'])U[n]=gl.getUniformLocation(prog,n);
  ['A','Az','B','Bz'].forEach((n,i)=>gl.uniform1i(U[n],i));
  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);const a=gl.getAttribLocation(prog,'p');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
  vide=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,vide);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));
@@ -53,12 +64,21 @@ function camera(p,dt){const k=Math.min(1,Math.max(0,dt/p.d)),e=.35*k+.65*doux(k)
  const M=Math.max(...[a,b].flatMap(c=>[Math.abs(c[0]),Math.abs(c[1])])),w=Math.max(a[2],b[2])-1,marge=.5/(.5-.93*M-.12*Math.abs(w)-.004)/Math.min(a[2],b[2]);
  return [mi(0)*(m||.3),mi(1),mi(2)*Math.max(1.01,marge),m*(mi(2)-1)*.35];}
 const effets=p=>[p.fx==='alerte'?1:0,p.fx==='ordre'?1:0,p.fx==='capsules'?1:.25];
+const sourcesOptiques=Object.freeze({
+ retour:[.68,.90,.38],baie:[.59,.78,.28],diner:[.50,.99,.22],
+ pere_table:[.03,.60,.27],quatre_tests:[.47,.96,.20],bracelet:[.39,.94,.18],
+ facade:[.51,.64,.20],vitre:[.92,.88,.17],depart:[.34,.73,.27],
+ route_seule:[.57,.47,.54],rues:[.52,.68,.26],lylu_porte:[.27,.91,.26],
+ ghju_evac:[.46,.90,.42],tony_appel:[.83,.77,.24],ordre_rue:[.48,.89,.26],
+ lampe_allumee:[.13,.37,.31],capsules:[.40,.48,.30],refuge:[.51,.58,.22]
+});
+const flare=p=>reduit?[0,0,0]:(sourcesOptiques[p?.id]??[0,0,0]);
 const lie=(u,x)=>{gl.activeTexture(gl.TEXTURE0+u);gl.bindTexture(gl.TEXTURE_2D,x||vide);};
 function dessine({i,p,t:dt}){
  taille();gl.viewport(0,0,toile.width,toile.height);const asp=toile.width/toile.height,cx=Math.min(1,asp/RATIO),cy=Math.min(1,RATIO/asp),e=p.id?cache.get(p.id):null;
  const prec=PLANS[i-1],fondu=p.sec?.12:.9,ep=prec?.id&&p.id&&dt<fondu?cache.get(prec.id):null;
- lie(0,e?.tex);lie(1,e?.z);gl.uniform4fv(U.ca,camera(p,dt));gl.uniform1f(U.foyA,p.f??.5);gl.uniform3fv(U.fxA,effets(p));
- if(ep?.pret){lie(2,ep.tex);lie(3,ep.z);gl.uniform4fv(U.cb,camera(prec,prec.d));gl.uniform1f(U.foyB,prec.f??.5);gl.uniform3fv(U.fxB,effets(prec));}else{lie(2,null);lie(3,null);}
+ lie(0,e?.tex);lie(1,e?.z);gl.uniform4fv(U.ca,camera(p,dt));gl.uniform1f(U.foyA,p.f??.5);gl.uniform3fv(U.fxA,effets(p));gl.uniform3fv(U.flA,flare(p));
+ if(ep?.pret){lie(2,ep.tex);lie(3,ep.z);gl.uniform4fv(U.cb,camera(prec,prec.d));gl.uniform1f(U.foyB,prec.f??.5);gl.uniform3fv(U.fxB,effets(prec));gl.uniform3fv(U.flB,flare(prec));}else{lie(2,null);lie(3,null);}
  gl.uniform1f(U.mel,ep?.pret?1-doux(dt/fondu):0);
  let n=p.id?1:0;if(p.id&&!prec?.id)n*=Math.min(1,dt/1.4);if(p.noir||p.id&&!PLANS[i+1]?.id)n*=Math.min(1,(p.d-dt)/(p.noir?1.8:1));
  gl.uniform1f(U.noir,Math.max(0,n));gl.uniform1f(U.T,(performance.now()/1000)%900);gl.uniform2f(U.cadre,cx,cy);gl.drawArrays(gl.TRIANGLES,0,3);}
