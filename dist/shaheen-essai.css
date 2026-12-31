@@ -18,3 +18,39 @@
 /* Access buttons and compact portrait drawer stay wholly on screen. */
 .shaheen-drawer{max-height:calc(100dvh - var(--h) - 74px);overflow-y:auto;overscroll-behavior:contain}.shaheen-drawer button{touch-action:manipulation}.shaheen-drawer[hidden],#t01-hud [data-a=sortir][hidden]{display:none!important}.shaheen .t01-colonne [data-a=sortir]{min-height:42px;border-color:#ffc1ec88}.shaheen .t01-stick>div{pointer-events:none}.shaheen .t01-stick{touch-action:none}
 @media(orientation:portrait){.shaheen-drawer{top:calc(var(--h) + 211px);max-height:calc(100dvh - var(--h) - 234px)}}
+
+/* Commandes normales du personnage, jamais affichées en vol ou à l'embarquement. */
+.shaheen-foot{position:absolute;right:var(--d);bottom:var(--b);display:flex;gap:10px;pointer-events:auto}
+.shaheen-foot[hidden]{display:none!important}.shaheen-foot .t01-pedale{width:74px;height:76px;padding:0;justify-content:center;gap:5px;font-size:20px!important}.shaheen-foot .t01-pedale small{font-size:9px}.shaheen-foot [aria-pressed=true]{border-color:#ffc1ec;background:#fc72bd33}
+
+/* Panneau moteurs : le bouton reste seul au centre ; les quatre commandes s'ouvrent au-dessus du cadran. */
+#t01-hud .shaheen-engine-switch{position:absolute;left:50%;bottom:var(--b);transform:translateX(-50%);pointer-events:auto}
+#t01-hud .shaheen-engine-switch[hidden],#shaheen-engines[hidden]{display:none!important}
+#t01-hud .shaheen-engine-switch button{width:44px;height:44px;min-width:44px;min-height:44px}
+#t01-hud .shaheen-engine-switch [aria-expanded=true],#t01-hud .shaheen-engine-switch [data-running=true]{border-color:var(--a);color:var(--a)}
+.shaheen #t01-hud .t01-cadran{bottom:calc(var(--b) + 56px)}
+#shaheen-engines{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--b) + 142px);width:216px;padding:10px;display:grid;gap:7px;pointer-events:auto;text-align:center;z-index:11}
+#shaheen-engines>b{display:flex;justify-content:space-between;font-size:11px;letter-spacing:.08em}
+.shaheen-engine-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.shaheen-engine-grid button{display:grid;grid-template-columns:1fr 8px;grid-template-rows:auto auto;gap:3px;align-items:center;text-align:left;min-height:44px;padding:7px 8px;border-radius:11px;background:#1a2539aa;border:1px solid #d5e8ff55;font-size:10px!important}
+.shaheen-engine-grid button i{height:7px;width:7px;border-radius:50%;background:#687588;grid-column:2;grid-row:1/3;justify-self:center}
+.shaheen-engine-grid button small{font-size:9px;color:#b1bfcc;grid-column:1;grid-row:2}
+.shaheen-engine-grid button[aria-pressed=true]{border-color:#79dcb0;color:#e5fff2}
+.shaheen-engine-grid button[aria-pressed=true] i{background:#75edaa;box-shadow:0 0 7px #75edaa80}
+.shaheen-engine-grid button[disabled]{opacity:.85}
+@media(orientation:portrait){.shaheen #t01-hud .t01-cadran{bottom:calc(var(--b) + 140px)}#shaheen-engines{bottom:calc(var(--b) + 226px)}}
+
+/* Pictogrammes Shaheen : aucune commande textuelle permanente, unités du cadran conservées. */
+#t01-hud .shaheen-vertical .t01-pedale,#t01-hud .shaheen-foot .t01-pedale{display:grid;place-items:center}
+#t01-hud .shaheen-vertical .t01-pedale svg,#t01-hud .shaheen-foot .t01-pedale svg{width:31px;height:31px}
+.shaheen-drawer-icons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;width:154px!important}
+.shaheen-drawer-icons .shaheen-drawer-title{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}
+#t01-hud .shaheen-drawer-icons button{min-height:44px;min-width:44px;border-radius:12px;display:grid;place-items:center;padding:5px}
+#t01-hud .shaheen-drawer-icons .shaheen-door-icon{position:relative}
+#t01-hud .shaheen-door-icon i{position:absolute;right:5px;bottom:5px;width:6px;height:6px;background:#8192a8;border-radius:50%}
+#t01-hud .shaheen-door-icon[data-state=ouverte]{border-color:#75edaa;color:#75edaa}
+#t01-hud .shaheen-door-icon[data-state=ouverte] i{background:#75edaa}
+#t01-hud .shaheen-door-icon[data-state="en cours"] i{background:#ffcb78}
+#shaheen-engines>b{align-items:center}#shaheen-engines>b svg{width:18px;height:18px}
+.shaheen-engine-grid button{grid-template-columns:1fr 8px;grid-template-rows:1fr;min-height:44px}
+.shaheen-engine-grid .engine-glyph{display:grid;place-items:center}.shaheen-engine-grid button i{grid-row:1}

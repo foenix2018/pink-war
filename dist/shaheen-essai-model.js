@@ -1,3 +1,4 @@
+import {createMotorVisual} from './shaheen-motor-panel.js?v=1';
 import {readBlenderAsset,rigGoeland} from './goeland.js?v=1';
 import {createCompanionModel} from './companion-model.js';
 import {solveChain} from './hero-posing.js';
@@ -7,6 +8,7 @@ const ease=x=>x*x*(3-2*x);
 export async function monterShaheen(T,scene){
  const {root}=await readBlenderAsset(SHAHEEN_ART),rig=rigGoeland(root),frame=new T.Group(),visual=new T.Group();
  frame.name='SHAHEEN • essai vallée';frame.rotation.order='YXZ';scene.add(frame);visual.name='SHAHEEN • balancement visuel';visual.rotation.order='YXZ';frame.add(visual);root.rotation.y=-Math.PI/2;visual.add(root);
+ const motorVisual=createMotorVisual(T,rig);
  const get=n=>{const o=root.getObjectByName(n);if(!o)throw Error('Shaheen / articulation manquante : '+n);return o;};
  const leaves={latG:[get('Porte_laterale_G'),'y',-1.28],latD:[get('Porte_laterale_D'),'y',1.28],
   cabineG:[get('Porte_cabine_G'),'y',1.50],cabineD:[get('Porte_cabine_D'),'y',-1.50],
@@ -33,10 +35,10 @@ export async function monterShaheen(T,scene){
  }
  function actorPose(e,dt,inp,view){
   if(!actor)return;const m=e.mode,p=e.transition?.pose;
-  const at=(pos,yaw,options={})=>actor.update(t,dt,{position:{x:pos.x,z:pos.z,elevation:pos.y,grounded:true},yaw,velocity:{x:0,y:0,z:0},visible:true,followCampaign:false,...options});
+  const at=(pos,yaw,options={})=>actor.update(t,dt,{position:{x:pos.x,z:pos.z,elevation:pos.y,grounded:pos.grounded!==false},yaw,velocity:{x:0,y:0,z:0},visible:true,followCampaign:false,...options});
   if(m==='pied'){
    attacher(actor,false);const q=e.pied;
-   at(q,q.yaw,{velocity:{x:q.vx,y:0,z:q.vz},moving:Math.hypot(q.vx,q.vz)>.04,speed:Math.hypot(q.vx,q.vz),ground:()=>q.y,station:null});
+   at(q,q.yaw,{velocity:{x:q.vx,y:q.vy||0,z:q.vz},moving:Math.hypot(q.vx,q.vz)>.04,speed:Math.hypot(q.vx,q.vz),crouched:!!q.crouched,sprint:!!q.sprint,ground:inp.ground||(()=>q.y),station:null});
   }else if(m==='transition'&&p){
    attacher(actor,true);
    const v=e.transition;let opts={moving:true,speed:1.2,crouched:p.z<6.2||v.kind==='siege'||v.kind==='quitterSiege',station:null,ground:()=>p.y,velocity:{x:0,y:0,z:-1.2}};
@@ -57,7 +59,7 @@ export async function monterShaheen(T,scene){
   t+=dt;frame.position.set(e.x,e.y,e.z);frame.rotation.y=e.yaw;
   rig.open(ease(e.ouvrants.rampe));soute.visible=e.phase==='sol'||e.mode!=='pilote'||e.ouvrants.rampe>.01;cabine.visible=soute.visible;light.visible=soute.visible;
   for(const [k,[o,axis,theta]]of Object.entries(leaves)){const q=k.startsWith('cabine')?'cabine':k;o.rotation[axis]=theta*ease(e.ouvrants[q]);if(k.startsWith('cabine'))o.visible=soute.visible;}
-  const phase=e.phase==='vol';rig.spin(t*(phase?10:0));
+  const phase=e.phase==='vol';motorVisual.step(e,dt,inp);
   for(const [id,d]of Object.entries(docks)){
    d.k=Math.max(0,Math.min(1,d.k+(e.spheres[id]?dt:-dt)/1.20));const k=ease(d.k);
    // Docking is a visual action from the original rear station, no combat automation.
@@ -66,5 +68,5 @@ export async function monterShaheen(T,scene){
   }
   actorPose(e,dt,inp,view);
  }
- return {frame,visual,root,rig,leaves,anchors,docks,poser,get actor(){return actor;},personne(p){actor=p;},snapshot(){return {rampe:rig.ramp.rotation.z,ouvrants:Object.fromEntries(Object.entries(leaves).map(([k,[o,ax]])=>[k,o.rotation[ax]])),spheres:Object.fromEntries(Object.entries(docks).map(([k,d])=>[k,{progress:d.k,display:d.g.visible,model:d.model.stats().revision}])),rotors:rig.rotors.length,actor:actor?.outfit?.()};}};
+ return {frame,visual,root,rig,leaves,anchors,docks,poser,get actor(){return actor;},personne(p){actor=p;},snapshot(){return {rampe:rig.ramp.rotation.z,ouvrants:Object.fromEntries(Object.entries(leaves).map(([k,[o,ax]])=>[k,o.rotation[ax]])),spheres:Object.fromEntries(Object.entries(docks).map(([k,d])=>[k,{progress:d.k,display:d.g.visible,model:d.model.stats().revision}])),rotors:rig.rotors.length,motorVisual:motorVisual.snapshot(),actor:actor?.outfit?.()};}};
 }

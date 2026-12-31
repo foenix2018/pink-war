@@ -1,0 +1,20 @@
+{
+  "file": "shaheen-motor-start.wav",
+  "license": "CC0-1.0 / public-domain-equivalent sources",
+  "sources": [
+    {
+      "file": "loop-rotor.ogg",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "source": "https://kenney.nl/assets/sci-fi-sounds"
+    },
+    {
+      "file": "contact-ferme-a.wav",
+      "author": "Joseph Sardin",
+      "license": "CC0 / public domain equivalent",
+      "source": "https://bigsoundbank.com/electric-circuit-breaker-s1092.html"
+    }
+  ],
+  "transform": "Original project CC0 effects, short switch click, ascending rotor sample, gain envelope, mono 32 kHz PCM. Purely fictional game sound effect.",
+  "sha256": "a74fd545425d68b02737640939406a42bf9ecea9e0d0f7655d0d4f7da89e7da6"
+}

@@ -2,6 +2,7 @@
 // collisions appartiennent exclusivement à la carte 3D de la vallée AEGIS.
 import {GRID,HIGH,SUPPORT} from './t01-vallee-data.js?v=bord-1';
 import {massif,auMassif,surfaceMassif,dessusFalaise,PLAFOND} from './montagne-terrain.js?v=1';
+import {resetShaheenWalk,stepShaheenWalk} from './shaheen-walk.js?v=1';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,t)=>a+(b-a)*t,ease=k=>k*k*(3-2*k);
 const high=Uint8Array.from(atob(HIGH),c=>c.charCodeAt(0)),low=Uint8Array.from(atob(SUPPORT),c=>c.charCodeAt(0));
 export const SHAHEEN_START=Object.freeze({x:-3.5,z:10.5,yaw:0});
@@ -35,7 +36,7 @@ export function creerShaheenArcade(terrain,start=SHAHEEN_START){
  /** Espace libre devant l'appareil, 0 à 1 : près du sol, des arbres ou d'une paroi il reste lent et précis ; haut et dégagé, il file. */
  function aisance(){if(!terrain.vaste?.(e.x,e.z))return 0;let c=e.y-gardeSol(e,terrain);for(const t of [.7,1.5,2.5])c=Math.min(c,e.y-terrain.surface(e.x+e.vx*t,e.z+e.vz*t));if(!Number.isFinite(c))return 0;return ease(clamp((c-2.5)/20,0,1));}
  function texte(s){e.message=s;}
- function reinit(){Object.assign(e,start,{phase:'sol',mode:'pied',vx:0,vz:0,vy:0,rotation:0,transition:null,assistance:null,route:null,enchaine:null});for(const k of SHAHEEN_KEYS)e.ouvrants[k]=e.cibles[k]=0;const g=supportSol(e,terrain);e.y=e.sol=Math.max(g.y,gardeSol(e,terrain));const p=monde(e,{x:0,z:SHAHEEN_TIP+1.05});Object.assign(e.pied,p,{y:terrain.solRoulant(p.x,p.z),yaw:e.yaw,vx:0,vz:0});texte('Approche du Shaheen et monte à bord.');}
+ function reinit(){Object.assign(e,start,{phase:'sol',mode:'pied',vx:0,vz:0,vy:0,rotation:0,transition:null,assistance:null,route:null,enchaine:null});for(const k of SHAHEEN_KEYS)e.ouvrants[k]=e.cibles[k]=0;const g=supportSol(e,terrain);e.y=e.sol=Math.max(g.y,gardeSol(e,terrain));const p=monde(e,{x:0,z:SHAHEEN_TIP+1.05});Object.assign(e.pied,p,{y:terrain.solRoulant(p.x,p.z),yaw:e.yaw,vx:0,vz:0});resetShaheenWalk(e.pied);texte('Approche du Shaheen et monte à bord.');}
  reinit();
  function ouvrir(k){
   if(!SHAHEEN_KEYS.includes(k)||e.transition)return false;if(e.assistance){texte('Accès en cours · attends la fin de la manœuvre.');return false;}
@@ -62,6 +63,7 @@ export function creerShaheenArcade(terrain,start=SHAHEEN_START){
  function action(choix=null){
   if(e.transition||e.assistance)return false;
   if(e.mode==='pied'){
+   if(e.pied.grounded===false){texte('Reviens au sol avant de monter.');return false;}
    if(!proche()){texte('Approche du Shaheen.');return false;}
    // Un seul appui : on rejoint la rampe, on embarque et on prend les commandes.
    e.enchaine='pilote';e.cibles.rampe=1;if(procheRampe()){e.assistance='embarquer';texte('Embarquement…');return true;}
@@ -82,8 +84,8 @@ export function creerShaheenArcade(terrain,start=SHAHEEN_START){
   const a=e.assistance;if(!a)return false;
   // The actual aisle is the only guided route. Manual stick cancels the guided walk.
   if(a==='rejoindre'){
-   const q=e.pied;if(Math.hypot(input.x||0,input.z||0)>.24){e.assistance=e.route=e.enchaine=null;return false;}
-   if(procheRampe()&&Math.abs(local(e,q).x)<.9){e.route=null;e.assistance='embarquer';q.vx=q.vz=0;return true;}
+   const q=e.pied;q.walkVelocity={x:0,z:0};if(Math.hypot(input.x||0,input.z||0)>.24){e.assistance=e.route=e.enchaine=null;return false;}
+   if(procheRampe()&&Math.abs(local(e,q).x)<.9){e.route=null;e.assistance='embarquer';q.vx=q.vz=0;resetShaheenWalk(q);return true;}
    const b=e.route?.[0]&&monde(e,e.route[0]);if(!b){e.assistance=e.enchaine=null;return false;}
    const dx=b.x-q.x,dz=b.z-q.z,d=Math.hypot(dx,dz);if(d<.12){e.route.shift();return true;}
    const pas=Math.min(d,dt*3.4),n={x:q.x+dx/d*pas,z:q.z+dz/d*pas};if(!librePieton(e,n,terrain)&&librePieton(e,q,terrain)){e.assistance=e.route=e.enchaine=null;q.vx=q.vz=0;texte('Passage obstrué · rejoins la rampe arrière.');return true;}
@@ -122,21 +124,17 @@ export function creerShaheenArcade(terrain,start=SHAHEEN_START){
    if(tau>=1){e.transition=null;
     if(t.kind==='embarquer'||t.kind==='quitterSiege'){e.mode='soute';Object.assign(e.cabine,t.to,{vx:0,vz:0});if(e.enchaine){e.assistance=e.enchaine;texte(e.enchaine==='pilote'?'Vers le poste pilote…':'Vers la rampe…');}else texte('Soute · poste pilote devant, rampe derrière.');}
     if(t.kind==='siege'){e.mode='pilote';e.enchaine=null;for(const k of SHAHEEN_KEYS)e.cibles[k]=0;texte('Aux commandes · MONTER pour décoller.');}
-    if(t.kind==='sortir'){e.mode='pied';e.enchaine=null;const q=monde(e,t.to);Object.assign(e.pied,q,{y:terrain.solRoulant(q.x,q.z),yaw:e.yaw+Math.PI,vx:0,vz:0});texte('');}
+    if(t.kind==='sortir'){e.mode='pied';e.enchaine=null;const q=monde(e,t.to);Object.assign(e.pied,q,{y:terrain.solRoulant(q.x,q.z),yaw:e.yaw+Math.PI,vx:0,vz:0});resetShaheenWalk(e.pied);texte('');}
    }
    return e;
   }
   if(guider(dt,input))return e;
   const x=clamp(input.x||0,-1,1),z=clamp(input.z||0,-1,1),turn=clamp(input.turn||0,-1,1),climb=clamp(input.climb||0,-1,1);
   if(e.mode==='pied'){
-   const p=e.pied;p.yaw+=turn*dt*1.6;
-   const c=Math.cos(p.yaw),s=Math.sin(p.yaw),dx=(x*c-z*s)*dt*2.7,dz=(-x*s-z*c)*dt*2.7;
-   const ox=p.x,oz=p.z;
-   if(librePieton(e,{x:p.x+dx,z:p.z},terrain))p.x+=dx;
-   if(librePieton(e,{x:p.x,z:p.z+dz},terrain))p.z+=dz;
-   p.vx=(p.x-ox)/Math.max(dt,.001);p.vz=(p.z-oz)/Math.max(dt,.001);p.y=terrain.solRoulant(p.x,p.z);
+   const p=e.pied;p.yaw+=Number.isFinite(input.lookYaw)?input.lookYaw:turn*dt*1.6;
+   stepShaheenWalk(p,dt,{...input,x,z},terrain,q=>librePieton(e,q,terrain));
   }else if(e.mode==='soute'){
-   const p=e.cabine;p.yaw+=turn*dt*1.4;
+   const p=e.cabine;p.yaw+=Number.isFinite(input.lookYaw)?input.lookYaw:turn*dt*1.4;
    // Authoritative walkable aisle: the real seat banks constrain both sides.
    const ox=p.x,oz=p.z,c=Math.cos(p.yaw),s=Math.sin(p.yaw),nx=clamp(p.x+(x*c-z*s)*dt*1.30,-.31,.31),nz=clamp(p.z+(-x*s-z*c)*dt*1.30,.64,5.95);
    p.x=nx;p.z=nz;p.vx=(nx-ox)/Math.max(dt,.001);p.vz=(nz-oz)/Math.max(dt,.001);p.y=SHAHEEN_FLOOR;

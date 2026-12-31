@@ -5,7 +5,7 @@ export const DUST_BUDGET=Object.freeze({mobile:32,desktop:56});
 export const FEEL_FILES=Object.freeze({
  // The existing AAC asset is the already-transcoded Kenney CC0 rotor recording.
  // Source credits: audio/cc0-machinery/kenney-motor-manifest.json (loop-rotor.ogg).
- rotor:'./audio/cc0-machinery/enemy-rotor.m4a',rotorFallback:'./audio/cc0-machinery/loop-rotor.ogg',
+ ignition:'./audio/cc0-machinery/shaheen-motor-start.wav',rotor:'./audio/cc0-machinery/enemy-rotor.m4a',rotorFallback:'./audio/cc0-machinery/loop-rotor.ogg',
  // Existing authorized recordings Tomlija / themias, CC BY 3.0; mixes by Pink Wars.
  // See assets/audio/doors/CREDITS.md and manifest.json. No new audio asset or music.
  heavyOpen:'./assets/audio/doors/heavy-open.wav',heavyClose:'./assets/audio/doors/heavy-close.wav',
@@ -18,12 +18,13 @@ export function visualTilt(e,previous={pitch:0,roll:0},dt=0,enabled=true){
  if(!enabled||e.phase!=='vol')return {pitch:0,roll:0};
  const c=Math.cos(e.yaw||0),s=Math.sin(e.yaw||0),vx=e.vx||0,vz=e.vz||0,h=clamp(dt,0,.1);
  const avant=(x,z)=>-s*x-c*z,cote=(x,z)=>c*x-s*z,forward=avant(vx,vz),side=cote(vx,vz);
- let pitch=clamp(-forward*.0105,-.085,.085),roll=clamp(-side*.012,-.096,.096);
+ let pitch=clamp(-forward*.0105,-.085,.085)*.55,roll=clamp(-side*.012,-.096,.096)*.55;
  const m=clamp((e.allure||0)*1.6,0,1);let gx=previous.gx||0,gz=previous.gz||0;
  if(h>0&&previous.vx!==undefined){const q=1-Math.exp(-h*7);gx=mix(gx,clamp((vx-previous.vx)/h,-45,45),q);gz=mix(gz,clamp((vz-previous.vz)/h,-45,45),q);}
  if(m>0){
   const p=clamp(-Math.atan(avant(gx,gz)*.052)*Math.cos(previous.roll||0)**3-forward*.0030+(e.vy||0)*.008,-.60,.46),r=clamp(-Math.atan(cote(gx,gz)*.060)-side*.0045,-.82,.82);
-  pitch=mix(pitch,p,m);roll=mix(roll,r,m);
+  // Réglage visuel uniquement : réduire l'amplitude de 65 %, sans changer le déplacement du véhicule.
+  pitch=mix(pitch,clamp(p*.35,-.21,.161),m);roll=mix(roll,clamp(r*.35,-.287,.287),m);
  }
  const k=1-Math.exp(-h*(4.8-.9*m));
  return{pitch:mix(previous.pitch||0,pitch,k),roll:mix(previous.roll||0,roll,k),vx,vz,gx,gz};
@@ -31,7 +32,7 @@ export function visualTilt(e,previous={pitch:0,roll:0},dt=0,enabled=true){
 const PIVOT=1.5;                                                                                     // il bascule autour de son centre, pas de ses patins
 function incliner(visual,{pitch,roll}){visual.rotation.x=pitch;visual.rotation.z=roll;const a=Math.cos(pitch),b=Math.cos(roll);visual.position.set(PIVOT*Math.sin(roll),PIVOT*(1-a*b),-PIVOT*Math.sin(pitch)*b);}
 export function rotorMix(e,view,cameraDistance=0){
- if(e.phase!=='vol')return{gain:0,rate:.94};
+ if(e.phase!=='vol'){const n=Array.isArray(e.moteurs)?e.moteurs.filter(Boolean).length:0;return{gain:n?(.025+.018*n)*(view==='fps'?.55:1)/(1+.055*Math.max(0,cameraDistance-2)):0,rate:.83+.026*n,cutoff:view==='fps'?1350:4800};}
  const motion=clamp(Math.hypot(e.vx||0,e.vz||0)/8,0,1),vertical=clamp(Math.abs(e.vy||0)/3.8,0,1),inside=e.mode==='pilote'&&view==='fps';
  const d=clamp(Math.max(0,cameraDistance-2)/24,0,.7),gain=(.14+.07*motion+.035*vertical)*(inside?.55:1)*(1-d*.65);
  return {gain,rate:.91+.14*motion+.06*vertical+.12*(e.allure||0),cutoff:inside?1350:4800};
@@ -49,7 +50,7 @@ function loopingBuffer(ctx,b){
 export function createShaheenSound({settings=readSettings,fetchFile=globalThis.fetch,makeContext=()=>{
  const A=globalThis.AudioContext||globalThis.webkitAudioContext;if(!A)return null;return globalThis.__PINKWAR_BOOT_AUDIO||new A();
  },now=()=>performance.now()}={}){
- const bytes=new Map(),buffers=new Map(),voices=new Set(),tails=new Set(),doorMotion=new Map();let ctx=null,graph=null,load=null,loadingBytes=null,owns=false,paused=false,disposed=false,prev=null,phase=null,rotor=null,mute=false,time=0,pitch=.94,volume=0,events=0,locks=0,rotorStarts=0,rotorStops=0,unlocked=false,opts=settings(),nextPoll=0;
+ const bytes=new Map(),buffers=new Map(),voices=new Set(),tails=new Set(),doorMotion=new Map();let ctx=null,graph=null,load=null,loadingBytes=null,owns=false,paused=false,disposed=false,prev=null,phase=null,rotor=null,mute=false,time=0,pitch=.94,volume=0,events=0,locks=0,rotorStarts=0,rotorStops=0,motorIgnitions=0,unlocked=false,opts=settings(),nextPoll=0;
  const pending=[];
  const enabled=()=>!paused&&!disposed&&opts.sound!==false;
  function prefetch(){if(loadingBytes||disposed||opts.sound===false||!fetchFile)return loadingBytes;loadingBytes=Promise.all(Object.entries(FEEL_FILES).filter(([k])=>k!=='rotorFallback').map(async([k,path])=>{try{const r=await fetchFile(new URL(path,import.meta.url));if(r.ok)bytes.set(k,await r.arrayBuffer());}catch{}}));return loadingBytes;}
@@ -70,11 +71,12 @@ export function createShaheenSound({settings=readSettings,fetchFile=globalThis.f
  function delta(anchor,camera){if(!anchor||!camera)return {pan:0,scale:1};const dx=anchor.x-camera.position.x,dy=anchor.y-camera.position.y,dz=anchor.z-camera.position.z,d=Math.hypot(dx,dy,dz),q=camera.quaternion;
   const rx=q?1-2*(q.y*q.y+q.z*q.z):1,ry=q?2*(q.x*q.y+q.w*q.z):0,rz=q?2*(q.x*q.z-q.w*q.y):0;
   return {pan:clamp((dx*rx+dy*ry+dz*rz)/Math.max(3,d)*.78,-.75,.75),scale:1/(1+.075*Math.max(0,d-1.6))};}
- function dispatch(name,key,positions,camera,inside){const m=delta(positions?.[key],camera);const heavy=name.startsWith('heavy');const g=(name==='lock'?.20:name==='stop'?.27:heavy?.38:.30)*m.scale*(inside?.72:1),duration=(name==='lock'||name==='stop')?.72:heavy?1.66:1.13;
+ function dispatch(name,key,positions,camera,inside,rate=1){const m=delta(positions?.[key],camera);const heavy=name.startsWith('heavy');const g=(name==='ignition'?.54:name==='lock'?.20:name==='stop'?.27:heavy?.38:.30)*m.scale*(inside?.72:1),duration=name==='ignition'?1.3:(name==='lock'||name==='stop')?.72:heavy?1.66:1.13;
   if(!ctx||!enabled())return;
-  const b=buffers.get(name);if(!b||ctx.state!=='running'){if(pending.length<7)pending.push({name,key,pan:m.pan,g,cutoff:inside?2500:6500,duration,at:now()});return;}
-  voice(b,{gain:g,pan:m.pan,cutoff:inside?2500:6500,duration});
+  const b=buffers.get(name);if(!b||ctx.state!=='running'){if(pending.length<7)pending.push({name,key,pan:m.pan,g,cutoff:inside?2500:6500,duration,rate,at:now()});return;}
+  voice(b,{gain:g,pan:m.pan,cutoff:inside?2500:6500,duration,rate});
  }
+ function ignite(i,position,camera,view){if(!Number.isInteger(i)||i<0||i>3||disposed||paused)return false;unlock();if(!enabled()||!ctx)return false;motorIgnitions++;dispatch('ignition','motor',{motor:position},camera,view==='fps',[.98,1.02,.96,1.04][i]);return true;}
  function sync(e){prev=copyTargets(e);phase=e.phase;doorMotion.clear();for(const k of keys)if(Math.abs((e.ouvrants?.[k]||0)-prev[k])>.04)doorMotion.set(k,prev[k]);}
  function update(e,view,camera,positions,dt){if(disposed)return;time+=clamp(dt||0,0,.15);if(time>=nextPoll){nextPoll=time+.3;opts=settings();}
   const on=enabled();if(!on){if(!mute)silence();mute=true;sync(e);return;}mute=false;
@@ -82,15 +84,16 @@ export function createShaheenSound({settings=readSettings,fetchFile=globalThis.f
   for(const k of keys){if(targets[k]!==prev[k]){events++;doorMotion.set(k,targets[k]);dispatch((k==='rampe'?'heavy':'light')+(targets[k]?'Open':'Close'),k,positions,camera,inside);}}
   for(const [k,target]of [...doorMotion])if(Math.abs((e.ouvrants?.[k]||0)-target)<.018){doorMotion.delete(k);locks++;dispatch('lock',k,positions,camera,inside);}
   prev=targets;
-  if(phase==='vol'&&e.phase==='sol'){dispatch('stop','rotor',positions,camera,inside);stopRotor(true);}phase=e.phase;
+  if(phase==='vol'&&e.phase==='sol'&&!(e.moteurs?.some(Boolean))){dispatch('stop','rotor',positions,camera,inside);stopRotor(true);}phase=e.phase;
   if(ctx?.state!=='running')return;
-  for(let i=pending.length-1;i>=0;i--){const a=pending[i],buffer=buffers.get(a.name);if(now()-a.at>750){pending.splice(i,1);continue;}if(buffer){pending.splice(i,1);voice(buffer,{gain:a.g,pan:a.pan,cutoff:a.cutoff,duration:a.duration});}}
+  for(let i=pending.length-1;i>=0;i--){const a=pending[i],buffer=buffers.get(a.name);if(now()-a.at>(a.name==='ignition'?1250:750)){pending.splice(i,1);continue;}if(buffer){pending.splice(i,1);voice(buffer,{gain:a.g,pan:a.pan,cutoff:a.cutoff,duration:a.duration,rate:a.rate||1});}}
   const dx=(positions?.rotor?.x??e.x)-camera.position.x,dy=(positions?.rotor?.y??e.y)-camera.position.y,dz=(positions?.rotor?.z??e.z)-camera.position.z;
-  const m=rotorMix(e,view,Math.hypot(dx,dy,dz));if(e.phase==='vol'&&buffers.has('rotor')&&!rotor){rotor=voice(buffers.get('rotor'),{loop:true,gain:0,rate:m.rate});if(rotor)rotorStarts++;}
+  const m=rotorMix(e,view,Math.hypot(dx,dy,dz));if(m.gain>0&&buffers.has('rotor')&&!rotor){rotor=voice(buffers.get('rotor'),{loop:true,gain:0,rate:m.rate});if(rotor)rotorStarts++;}
+  if(rotor&&m.gain<=0)stopRotor(true);
   if(rotor){const sp=delta(positions?.rotor,camera);parameter(rotor.g.gain,m.gain,.12);parameter(rotor.s.playbackRate,m.rate,.15);parameter(rotor.f.frequency,m.cutoff,.13);parameter(rotor.p?.pan,sp.pan,.12);volume=m.gain;pitch=m.rate;}
  }
  prefetch();
- return{unlock,prepare,update,sync,pause(){paused=true;silence();},resume(){paused=false;unlock();},dispose(){disposed=true;silence();if(owns)try{void ctx?.close?.().catch(()=>{});}catch{}try{graph?.master.disconnect();graph?.compressor.disconnect();}catch{}},stats(){return{unlocked,state:ctx?.state||'inactive',buffers:buffers.size,rotor:!!rotor,volume,rate:pitch,doorEvents:events,doorLocks:locks,rotorStarts,rotorStops,oneshots:voices.size,sound:opts.sound!==false};}}
+ return{unlock,prepare,update,sync,ignite,pause(){paused=true;silence();},resume(){paused=false;unlock();},dispose(){disposed=true;silence();if(owns)try{void ctx?.close?.().catch(()=>{});}catch{}try{graph?.master.disconnect();graph?.compressor.disconnect();}catch{}},stats(){return{unlocked,state:ctx?.state||'inactive',buffers:buffers.size,rotor:!!rotor,volume,rate:pitch,doorEvents:events,doorLocks:locks,rotorStarts,rotorStops,motorIgnitions,oneshots:voices.size,sound:opts.sound!==false};}}
 }
 export function createShaheenDust(T,scene,ground,{compact=false,enabled=true,random=Math.random}={}){
  const count=compact?DUST_BUDGET.mobile:DUST_BUDGET.desktop,position=new Float32Array(count*3),alpha=new Float32Array(count),size=new Float32Array(count),geometry=new T.BufferGeometry();
@@ -122,5 +125,5 @@ export function createShaheenFeel(T,{scene,craft,ground,renderer,compact=false,s
  function after(e,view,camera,dt){dust.step(e,dt,camera,renderer,enabled&&opts.reduceMotion!==true);audioElapsed+=dt;if(audioElapsed<1/15)return;const audioDt=audioElapsed;audioElapsed=0;craft.frame.updateWorldMatrix(true,false);craft.frame.getWorldPosition(world.rotor);world.rotor.y+=1.3;
   // Hinge locations are from the existing Blender model, only needed for audio.
   craft.rig.ramp.getWorldPosition(world.rampe);craft.anchors.seuil.getWorldPosition(world.cabine);for(const k of ['latG','latD','trappeG','trappeD'])craft.leaves[k][0].getWorldPosition(world[k]);sound.update(e,view,camera,world,audioDt);}
- return {before,after,prewarm(v){dust.object.visible=!!v&&enabled;},unlock:sound.unlock,pause(){sound.pause();dust.clear();},resume(){sound.resume();audioElapsed=.1;},reset(e){audioElapsed=.1;tilt={pitch:0,roll:0};incliner(craft.visual,tilt);dust.sync(e);sound.sync(e);},dispose(){dust.dispose();sound.dispose();},stats(){return {tilt:{pitch:tilt.pitch,roll:tilt.roll},dust:dust.stats(),audio:sound.stats(),enabled:enabled&&opts.reduceMotion!==true};}};
+ return {before,after,ignite(i,view,camera){const rotor=craft.rig.rotors[i];if(!rotor)return false;return sound.ignite(i,rotor.getWorldPosition(new T.Vector3()),camera,view);},prewarm(v){dust.object.visible=!!v&&enabled;},unlock:sound.unlock,pause(){sound.pause();dust.clear();},resume(){sound.resume();audioElapsed=.1;},reset(e){audioElapsed=.1;tilt={pitch:0,roll:0};incliner(craft.visual,tilt);dust.sync(e);sound.sync(e);},dispose(){dust.dispose();sound.dispose();},stats(){return {tilt:{pitch:tilt.pitch,roll:tilt.roll},dust:dust.stats(),audio:sound.stats(),enabled:enabled&&opts.reduceMotion!==true};}};
 }

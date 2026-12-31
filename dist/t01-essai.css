@@ -45,3 +45,18 @@ body[data-pw-hero=lylu] #t01-hud{--a:#6fbcff}
 .sortie>:not(canvas):not(.sortie-ui):not(.sortie-voile):not(script):not(style):not(link){display:none!important}
 .sortie-voile{position:fixed;inset:0;z-index:70;background:#000;opacity:0;pointer-events:none;transition:opacity .24s}.sortie-voile.noir{opacity:1}
 #sortie-ui{position:fixed;inset:0;z-index:7;pointer-events:none}
+
+/* HUD véhicules minimal : bouton rond de 48 CSS px, pictogramme seul, état lisible sans texte. */
+#t01-hud .t01-colonne .t01-icone{width:48px;height:48px;min-width:44px;min-height:44px;border-radius:50%;padding:0;place-items:center;display:grid;--a:#ff6fb0}
+body[data-pw-hero=lylu] #t01-hud .t01-colonne .t01-icone{--a:#6fbcff}
+#t01-hud .t01-icone svg{width:22px;height:22px}
+#t01-hud .t01-icone[aria-pressed=true]{border-color:var(--a);box-shadow:var(--pw-glass-lip),0 0 8px color-mix(in srgb,var(--a) 25%,transparent)}
+#t01-hud .t01-icone[aria-pressed=true] svg{color:var(--a)}
+#t01-hud .t01-icone[aria-pressed=false]{opacity:.85}
+@media(max-height:430px){#t01-hud .t01-colonne .t01-icone{width:44px;height:44px}}
+
+/* Contrôles iconographiques : conserver la surface tactile et centrer le pictogramme. */
+#t01-hud .t01-colonne .t01-icone>span{display:grid;place-items:center}
+#t01-hud .t01-pedale-icone{display:grid;place-items:center;padding:0}
+#t01-hud .t01-pedale-icone svg{width:32px;height:32px}
+#t01-hud .t01-feu.t01-pedale-icone svg{width:33px;height:33px}

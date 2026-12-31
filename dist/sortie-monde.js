@@ -32,7 +32,7 @@ export function creerSortie(T,o){
  const interface_=document.createElement('div');interface_.className='sortie-ui';interface_.id='sortie-ui';interface_.innerHTML='<div id="t01-dit" class="t01-verre" role="status" hidden></div><div id="shaheen-dit" class="t01-verre" role="status" hidden></div>';
  const voile=document.createElement('div');voile.className='sortie-voile';voile.setAttribute('aria-hidden','true');
  const neant=document.createElement('div'),element=id=>id==='t01-dit'||id==='shaheen-dit'?interface_.querySelector('#'+id):neant;
- for(const f of ['t01-essai.css?v=5-sortie','shaheen-essai.css?v=4-sortie'])if(!document.querySelector('link[href*="'+f.split('?')[0]+'"]')){const l=document.createElement('link');l.rel='stylesheet';l.href=new URL('./'+f,import.meta.url).href;document.head.append(l);}
+ for(const f of ['t01-essai.css?v=6-hud-compact-icones-1','shaheen-essai.css?v=6-moteurs-icones-1'])if(!document.querySelector('link[href*="'+f.split('?')[0]+'"]')){const l=document.createElement('link');l.rel='stylesheet';l.href=new URL('./'+f,import.meta.url).href;document.head.append(l);}
  const jeux={},attentes={};let rendu=null,decor=null,montagne=null,relief=null,entree=null,prepare=null,actif=null,adopte=null,ombres=null,t=0,echec=null;
  // ---- décor
  async function charger(){
@@ -64,7 +64,7 @@ export function creerSortie(T,o){
    abrite:q=>dansHangar(q.x,q.z,q.elevation??q.y??0),rentrer:(p,e)=>rentreAuRefuge(genre,p,e,porte),sortir:()=>sortir(),altitude:f=>{altitude=f;},limiter:limiterShaheen,
    adopterInterface(racine,pause,...autres){ui=[racine,pause.actions,pause.dialog,...autres].filter(Boolean);for(const n of ui){n.classList.add('sortie-ui');n.remove();}}};
   const corps=document.body,avant=corps.className,hero=corps.dataset.pwHero,depart=actif;
-  const jeu=genre==='t01'?await (await import('./t01-essai-play.js?v=montagne-1')).monterJeuT01(hote):await (await import('./shaheen-essai-play.js?v=montagne-1')).monterJeuShaheen(hote);
+  const jeu=genre==='t01'?await (await import('./t01-essai-play.js?v=icones-1-hud-compact-1')).monterJeuT01(hote):await (await import('./shaheen-essai-play.js?v=icones-1-allumage-1-moteurs-1-hud-compact-1-marche')).monterJeuShaheen(hote);
   // Le montage habille la page pour son propre écran. On rend ce qui était là, ou l'habillage de l'engin parti entre-temps.
   if(actif)habillerPage(actif);else if(!depart){corps.className=avant;if(hero===undefined)delete corps.dataset.pwHero;else corps.dataset.pwHero=hero;}
   return {genre,jeu,groupe,porte,hote,ui:()=>ui,chaud:false,reflets:jeu.materiaux().map(m=>[m,m.envMapIntensity])};
