@@ -50,8 +50,8 @@ test('actual walking integrator crosses all perimeter bends without collision st
  const {buildSablesHub}=await import('../dist/m21-hub.js');
  const {M21_SPIRAL_WAYPOINTS}=await import('../dist/m21-spiral.js');
  const world=new T.Scene(),g=buildSablesHub(T,world,{low:true});
- const {buildM21UpperCave}=await import('../dist/m21-upper-cave.js');
- const cave=buildM21UpperCave(T,world,{low:true});
+ const {m21UpperCaveSolids}=await import('../dist/m21-upper-cave.js');
+ const cave={solids:m21UpperCaveSolids()};
  g.setDoor('service',true,true);g.setDoor('egress',true,true);
  const bounds={minX:-24,maxX:24,minZ:-3,maxZ:89};
  const game=new ArenaGame([],()=>.44,{bounds,routes:[],lifts:[],

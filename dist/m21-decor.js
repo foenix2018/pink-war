@@ -35,6 +35,26 @@ const PORTES={gate:['x',2.15],energy:['z',3.72],sync:['z',3.72],archive:['x',4.0
 const COTES={gate:['mine','coeur'],energy:['coeur','salles'],sync:['coeur','salles'],archive:['coeur','salles'],service:['coeur'],egress:['coeur','grotte']};
 const LUNE=[.62,.27,-.74];
 const borne=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),lisse=v=>{v=borne(v);return v*v*(3-2*v);};
+// Étoiles et disque de la lune : des points fins, nets à toute définition (dans l'image du ciel ils feraient des carrés).
+const DISQUE=[.6187,.2694,-.7385];
+function etoiles(T,scene){
+ let g=9173;const r=()=>(g=(g*48271)%2147483647)/2147483647,P=[],F=[],N=2600;
+ for(let i=0;i<N;i++){
+  const y=.035+.965*r()**1.25,a=r()*Math.PI*2,h=Math.sqrt(1-y*y),x=h*Math.cos(a),z=h*Math.sin(a),lune=1-Math.exp(-Math.max(0,1-(x*DISQUE[0]+y*DISQUE[1]+z*DISQUE[2]))*16);
+  const m=Math.min(1,.14+.085*Math.pow(1-r()*.995,-.62))*lune*Math.min(1,y/.22);if(m<.05)continue;P.push(x,y,z);F.push(m,r());
+ }
+ P.push(...DISQUE);F.push(9,0);
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(P,3));geo.setAttribute('eclat',new T.Float32BufferAttribute(F,2));
+ const taille=new T.Vector2(),pts=new T.Points(geo,new T.ShaderMaterial({name:'Étoiles',uniforms:{h:{value:720}},transparent:true,blending:T.AdditiveBlending,depthTest:false,depthWrite:false,toneMapped:false,
+  vertexShader:`attribute vec2 eclat;uniform float h;varying vec3 v;
+void main(){gl_Position=(projectionMatrix*vec4(mat3(viewMatrix)*position,1.0)).xyww;float lune=step(5.0,eclat.x);v=vec3(eclat,lune);gl_PointSize=mix(max(1.6,h*(.0016+.0032*eclat.x)),h*projectionMatrix[1][1]*.0118,lune);}`,
+  fragmentShader:`varying vec3 v;float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);vec4 c=fract(sin(vec4(dot(i,vec2(127.1,311.7)),dot(i+vec2(1,0),vec2(127.1,311.7)),dot(i+vec2(0,1),vec2(127.1,311.7)),dot(i+1.0,vec2(127.1,311.7))))*43758.5);return mix(mix(c.x,c.y,f.x),mix(c.z,c.w,f.x),f.y);}
+void main(){vec2 p=gl_PointCoord*2.0-1.0;float d=length(p);
+ if(v.z>.5){float m=n(p*2.1+4.0)*.6+n(p*5.3)*.4;gl_FragColor=vec4(vec3(.98,.95,.87)*(.62+.42*m)*sqrt(max(0.0,1.12-d*d*.45)),smoothstep(1.0,.93,d));}
+ else gl_FragColor=vec4(mix(vec3(1.0,.88,.76),vec3(.80,.90,1.0),v.y),v.x*smoothstep(1.0,.1,d));}`}));
+ pts.name='Étoiles / sky';pts.frustumCulled=false;pts.renderOrder=-999;pts.raycast=()=>{};pts.onBeforeRender=w=>{w.getDrawingBufferSize(taille);pts.material.uniforms.h.value=taille.y;};
+ Object.assign(pts.userData,{noWorldShadow:true,noProjectileContact:true,noCeilingCollision:true});scene.add(pts);return pts;
+}
 export function createM21Decor(T,{dehors,dessous},{compact=false,renderer=null,economie=false,low=false}={}){
  const root=new T.Group(),surface=new T.Group();root.name='Secteur Zéro / décor Blender';surface.name='Désert / décor Blender';dessous.add(root);dehors.add(surface);
  const rendu=createM18Rendu(T,root,{compact,dossier:'m21',renderer,economie,fusion:compact}),prets=new Map(),portes=new Map();
@@ -56,7 +76,7 @@ export function createM21Decor(T,{dehors,dessous},{compact=false,renderer=null,e
   return prets.get(id);
  }
  async function ciel(){
-  cieux??=Promise.all([rendu.poserCiel(dehors,{fichier:'ciel-nuit',intensite:1}),rendu.poserCiel(dessous,{fichier:'ciel-aube',intensite:1})]).then(([a,b])=>{aube=b;b.visible=false;return {nuit:a,aube:b};});
+  cieux??=Promise.all([rendu.poserCiel(dehors,{fichier:'ciel-nuit',intensite:1}),rendu.poserCiel(dessous,{fichier:'ciel-aube',intensite:1})]).then(([a,b])=>{etoiles(T,dehors);aube=b;b.visible=false;return {nuit:a,aube:b};});
   return cieux;
  }
  const travaux=quoi=>M21_ZONES.filter(z=>quoi==='tout'||!!z.dehors===(quoi==='dehors'));
@@ -99,11 +119,11 @@ export function createM21Decor(T,{dehors,dessous},{compact=false,renderer=null,e
   // Lumière vive : le secteur est noir tant que l'énergie n'est pas rétablie ; à la coupure, toutes les voix s'allument, puis s'éteignent.
   const alim=lisse(etat.power),vacille=etat.power>0&&etat.power<1?.55+.45*Math.sin(t*41)*Math.sin(t*17):1;
   etat.souffle=Math.max(0,etat.souffle-dt*.30);etat.noir=Math.max(0,etat.noir-dt*.35);
-  const voix=etat.souffle>0?1+1.5*Math.sin(Math.PI*borne(etat.souffle)):1,nuitee=1-borne(etat.noir*1.6),repos=etat.broadcast?1:.62;
+  const voix=etat.souffle>0?1+1.5*Math.sin(Math.PI*borne(etat.souffle)):1,nuitee=1-borne(etat.noir*1.6),repos=etat.broadcast?1:.82;
   const F=(n,v)=>{const z=rendu.zones.get(n);if(z)z.force.value=v;};
-  const hall=alim*vacille*voix*nuitee*repos;
-  F('coeur',2.1*hall*(etat.alarm?.82+.18*Math.sin(t*5.5):1));F('portes21',1.6*hall);F('grotte',1);
-  const salle=p.z>61?etat.archive?1:etat.relay?.85:.22:p.x>14?etat.relay?1:.55:1;F('salles',2.1*hall*salle);
+  const hall=Math.max(.20,alim*vacille*voix*nuitee*repos);      // veilleuses : on devine toujours le noyau et le sol
+  F('coeur',2.6*hall*(etat.alarm?.82+.18*Math.sin(t*5.5):1));F('portes21',1.6*hall);F('grotte',1);
+  const salle=p.z>61?(etat.archive?1:etat.relay?.9:.3)*1.9:p.x>14?etat.relay?1.25:.95:1;F('salles',3.4*hall*salle);
   const sombre=id==='coeur'?.30+.70*alim*nuitee:id==='salles'?.32+.68*alim*salle*nuitee:1,pas=teinteAt?borne((now-teinteAt)/420):1;teinteAt=now;
   const [x,y,z,teinte,force]=c.sol,l=66/Math.hypot(x,y,z);directions.dessous.lerp(VISE.set(x*l,y*l,z*l),pas);TEINTE.setHex(teinte);if(etat.alarm&&id==='coeur')TEINTE.lerp(ROUGE,.35);
   bas.s.color.lerp(TEINTE,pas);bas.s.intensity+=(force*sombre-bas.s.intensity)*pas;bas.a.intensity+=(c.ambiance*sombre-bas.a.intensity)*pas;dessous.environmentIntensity=zone.KE*sombre;

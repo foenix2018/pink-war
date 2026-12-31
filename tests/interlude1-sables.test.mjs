@@ -66,3 +66,9 @@ test('page : interlude entre les missions 08 et 09, fluidité commune, sphères 
  for(const m of ['createLevelFluidity','createM21Decor','createWorldShadows','createLightBudget','createGraphicsRecovery','installCineGrade'])assert.ok(jeu.includes(m),m);
  assert.doesNotMatch(jeu,/m21-desert|buildM21UpperCave/);
 });
+
+test('aucun ennemi ni bouclier ne surgit du vide',()=>{
+ const jeu=readFileSync(new URL('../dist/niveau21.js',import.meta.url),'utf8'),champ=readFileSync(new URL('../dist/projected-shield-fx.js',import.meta.url),'utf8');
+ assert.match(jeu,/o\.visible=\(!e\.arrivalPending\|\|!!e\.arrivalVisible\);/,'un ennemi présent se voit, courant coupé ou non');
+ assert.match(champ,/e\.arrivalPending&&!e\.arrivalVisible\)continue/,'pas de bulle avant l’arrivée de son porteur');
+});

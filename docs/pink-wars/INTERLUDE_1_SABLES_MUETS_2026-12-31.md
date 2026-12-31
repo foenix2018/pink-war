@@ -53,3 +53,33 @@ La phrase coupée du début arrive enfin, en retard : « …à toi. »
 ## Méthode
 Même chaîne que les niveaux 18, 1, 2, 3 et 8 : zones modelées dans Blender, lumière cuite, collisions tirées du décor visible, HUD, mouvements
 et pause communs, fluidité commune, textures de téléphone, parcours complet avant livraison. Cotes du cœur, du colimaçon et de la grotte conservées.
+
+## Réalisation (31 décembre 2026)
+Huit zones modelées et éclairées dans Blender (`tools/blender/m21/zones/`), sorties dans `dist/assets/m21/` : désert, lointain, mine, portes, noyau du
+Secteur Zéro, salles (énergie, radio, archives), grotte, aube. Les modules `m21-desert*`, `m21-sand`, `m21-cave-portal`, `m21-landscape` et leurs
+formes simples sont supprimés.
+
+- **Désert** (`m21-monde.js`) : relief en deux grilles, route enterrée, poteaux, éoliennes, autocar du poste de nuit, « ON EST 11 » en tôles, chevalement.
+- **Mine** : boisages, lampisterie (onze lampes manquantes), salle de garde, vestiaire et son tableau du 17 au 25 novembre, porte d'acier neuve d'ORDRE.
+- **Secteur Zéro** : lumière cuite en deux couches, l'une fixe, l'autre pilotée par le jeu (veilleuses, courant, alerte, appels libérés, silence).
+- **Archives** : un tiroir par appel retenu.
+- **Grotte et aube** : marques à la craie, onze lampes et onze jetons, sortie face aux dunes, appel des serres.
+- **Récit** (`m21-recit.js`) : scènes jouées une fois, file des appels, appels des mineurs libérés étage par étage, message de 05 h 02 dans le
+  silence (ni ennemi, ni musique, ni objectif), réponse à tenir.
+- **Voix** : synthèse Piper `fr_FR-gilles-medium` (CC0), produite par `tools/m21_voix.py`. Elles n'ont pas été écoutées par une personne.
+
+Collisions : `dist/m21-solides.js` est produit par `tools/blender/m21/solides21.mjs` à partir des triangles visibles ; ne pas le modifier à la main.
+Refaire les textures de téléphone après chaque cuisson : `python tools/blender/commun/textures_iphone.py dist/assets/m21`.
+
+### Défauts trouvés et corrigés au passage
+- Courant coupé, les ennemis restaient invisibles au-delà de 2,6 m : ils se voient toujours.
+- Tous niveaux : la bulle du bouclier s'affichait avant l'arrivée de son porteur (`projected-shield-fx.js`).
+
+### Contrôles
+- Parcours joué par les vraies commandes, du désert à l'écran de fin, en trois tronçons : GHJU (ordinateur) et LYLU (format téléphone), joueur protégé
+  des dégâts ; reprise de sauvegarde et retour au désert.
+- Mémoire graphique en format téléphone : 69 Mo dans le désert, 80 Mo au plus dans le Secteur Zéro.
+- Tests : `tests/interlude1-sables.test.mjs`, `tests/m21-*.test.mjs`.
+
+### Limites
+Rendu logiciel seulement : aucun iPhone, PC, casque ni manette physique ; aucune cadence mesurée ; équilibre des combats non jugé à la main.

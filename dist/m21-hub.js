@@ -673,7 +673,7 @@ export function buildSablesHub(T,scene,{low=false,decor=true}={}){
  // The copied register reveals a projected map of this relay and its rooms.
  box(frame,0,2.273,69.05,.34,.11,.21);
  box(cold,0,2.331,69.05,.17,.019,.082,{gate:'archive'});
- const holo=makeArchiveSchematic(T);holo.position.set(0,2.77,70.40);group.add(holo);switched.archive.push(holo);
+ const holo=makeArchiveSchematic(T);holo.position.set(0,2.77,70.40);if(decor){group.add(holo);switched.archive.push(holo);}else holo.visible=false;
  // Upper entry board and equipment-labelled room doors.
  box(joint,0,5.55,32.36,8.6,.64,.18);
  sign(0,0,5.55,32.46,8.2,.56,0);

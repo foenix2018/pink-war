@@ -748,7 +748,7 @@ function snapActors(dt,moving,sprint,firing){
  for(const e of game.enemies){
   found.add(e.id);let o=enemyMeshes.get(e.id);
   if(!o){o=e.form==='trooper'?createTrooperEnemy(e.id%2):robotFactory.create(e.elite,e.ranged,e.form);o.userData.form=e.form;scene.add(o);enemyMeshes.set(e.id,o);}
-  o.position.set(e.x,e.elevation,e.z);o.rotation.y=e.yaw||0;o.visible=(!e.arrivalPending||!!e.arrivalVisible)&&(gallery.read().power||lampOn||e.isServiceAmbush||Math.hypot(e.x-p.x,e.z-p.z)<2.6);o.userData.animate?.(game.time,e.phase,true,e,game.time);
+  o.position.set(e.x,e.elevation,e.z);o.rotation.y=e.yaw||0;o.visible=(!e.arrivalPending||!!e.arrivalVisible);o.userData.animate?.(game.time,e.phase,true,e,game.time);
   if(o.visible&&!o.userData.human)enemyDestructionFX?.mark(e,o,dt);
  }
  for(const [id,o] of enemyMeshes)if(!found.has(id)){
@@ -919,6 +919,7 @@ if(qa)window.__PINK_M21={
  walk:(x,z,count=1)=>{yaw=Math.atan2(game.player.x-x,game.player.z-z);for(let i=0;i<count;i++){keys.add('KeyW');update(1/60);}keys.delete('KeyW');},
  locate:(x,z,a)=>{pose(x,z,a??yaw);perimeter.update(game.player,phase==='surface');camera();},
  seek:(i)=>{if(phase!=='descent')throw Error('not descending');for(let k=0;k<i;k++)descent(.08);},
+ joueur:()=>game.player,
  image:()=>{camera();snapActors(0,false,false,false);decorer(.016);renderer.render(scene,cam);},
  vue:(x,y,z,tx,ty,tz)=>{const q=game.player;Object.assign(q,{x,z,elevation:Math.max(0,y-1.6)});for(let i=0;i<60;i++)gallery?.animate(game.time+=.05,.05);art.updateDessous&&decorer(1);art.directions&&phase==='gallery'&&art.updateDessous(game.time,1,q,portesOuvertes,performance.now()+9e3);weapon.visible=false;companion&&(companion.root.visible=false);if(rig)rig.model.root.visible=false;cam.position.set(x,y,z);cam.lookAt(tx,ty,tz);cam.updateMatrixWorld(true);renderer.render(scene,cam);},
  view:(x,y,z,tx,ty,tz)=>{weapon.visible=false;cam.position.set(x,y,z);cam.lookAt(tx,ty,tz);cam.updateMatrixWorld(true);renderer.render(scene,cam);},
