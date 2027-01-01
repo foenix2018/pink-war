@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {ArenaGame} from '../dist/game-logic.js';
 import {advancePrisonState,newPrisonState,normalizePrisonState,prisonColliders,OBJECTIVES,readPrisonProgress,savePrisonProgress,CELLS,CAPTIVE,EXIT,ISOLATION,GATE_VENT,GATE_SURVEILLANCE,GATE_SERVICE,RELEASED,objectiveAt,createPrisonTraversal,rescueSuitChoice,scanExposure,prisonGrappleAim,createPrisonMantle,advancePrisonMantle} from '../dist/prison-state.js';
-const manifest=JSON.parse(readFileSync(process.env.PW_PRISON_MANIFEST || new URL('../dist/assets/prison/prison-v93-collisions.json',import.meta.url)));
+const manifest=JSON.parse(readFileSync(process.env.PW_PRISON_MANIFEST || new URL('../dist/assets/prison-b/collisions.json',import.meta.url)));
 test('V68 checkpoint migration preserves routing identity and completed saves',()=>{
  const old={version:1,started:true,returnCharacter:'ghju',stage:3,captureSuit:5,completed:false,opened:[CAPTIVE]};
  const s=normalizePrisonState(old);assert.equal(s.stage,0);assert.equal(s.layoutVersion,3);assert.equal(s.captureSuit,5);assert.equal(s.started,true);assert.equal(s.returnCharacter,'ghju');assert.deepEqual(s.opened,[]);

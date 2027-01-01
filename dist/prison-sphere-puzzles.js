@@ -1,7 +1,7 @@
 // Manual sphere command in four authored, fictional compartment routes.
 // Only an explicit action at a terminal arms success; the player fields and
 // checkpoint are never advanced by distance or time alone.
-import {COAST_DONE} from './prison-state.js?v=v73-nav-v78-shaheen-v91';
+import {COAST_DONE} from './prison-state.js?v=coups-1';
 const RULES=Object.freeze({
  'vent-hatch':{stage:0,next:1,door:'Door_Vent',authorize:'roof',label:'Déverrouiller la trappe',hint:'Approche-toi de la trappe de maintenance.',action:'Impulsion PINK · ouvrir la trappe'},
  surveillance:{stage:2,next:3,door:'Door_Surveillance',authorize:'surveillance-console',label:'Isoler la surveillance',hint:'Rejoins le poste de surveillance. Confie le passage à CAR-14.',action:'Brouillage PINK · isoler la surveillance'},

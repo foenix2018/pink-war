@@ -5,7 +5,7 @@ import {ArenaGame} from '../dist/game-logic.js';
 import {createPrisonTraversal,prisonColliders,prisonCameraFraction,coastFall,coastCheckpoint} from '../dist/prison-state.js';
 import {segmentBox} from '../dist/world-collision.js';
 import {createPrisonCoastGround,prisonSurfMix} from '../dist/prison-coast-audio.js';
-const manifest=JSON.parse(fs.readFileSync(new URL('../dist/assets/prison/prison-v93-collisions.json',import.meta.url)));
+const manifest=JSON.parse(fs.readFileSync(new URL('../dist/assets/prison-b/collisions.json',import.meta.url)));
 test('Native camera volume sweeps at all 18 authored coastal support, grapple, ledge and flight points',()=>{
  const boxes=prisonColliders(manifest,[]),coast=boxes.filter(b=>/^CoastRock|^CoastErosion/.test(b.name));
  const points=[...manifest.coastCheckpoints,...manifest.ledges.flatMap(l=>[l.from,l.land]),...manifest.grapples.filter(a=>a.name.startsWith('Grapple_Coast')).flatMap(a=>[a.from,a.land]),...manifest.jetpackGaps.flatMap(a=>[a.from,a.land])];

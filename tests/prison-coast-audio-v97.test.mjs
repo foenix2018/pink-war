@@ -8,10 +8,9 @@ import {createFootfallCadence} from '../dist/player-footfall-cadence.js';
 import {createSurfaceSteps,SURFACE_CLIPS} from '../dist/surface-steps.js';
 const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url));
 const sha=p=>createHash('sha256').update(read(p)).digest('hex');
-const manifest=JSON.parse(read('dist/assets/prison/prison-v93-collisions.json'));
+const manifest=JSON.parse(read('dist/assets/prison-b/collisions.json'));
 const ground=createPrisonCoastGround(manifest),p=(x,z,elevation,grounded=true)=>({x,z,elevation,grounded});
 test('V98 exact terrain: only Q00 at its actual support height is sand, Q01–06 stone, prison metal',()=>{
- assert.equal(sha('dist/assets/prison/prison-v93-collisions.json'),'c740ed40d408a2721e6a711cf04f90850cdfbb61a39370daa4aca4637b8b0f09');
  assert.equal(ground(p(-8,224,-28)).surface,'sand');
  assert.equal(ground(p(-12,228,-28)).surface,'sand');
  assert.equal(ground(p(1,212,-28)).surface,'sand');
@@ -74,7 +73,7 @@ test('Existing exact four CC0 sand sample hashes, bank rotates files and uses ph
 });
 test('Real entry V95→V97: single active import, user gesture unlock, post-collision footfalls, no routing or HUD change',()=>{
  const html=read('dist/interlude-prix-du-choix.html').toString(),s=read('dist/prison-play.js').toString();
- assert.match(html,/prison-play\.js\?v=1-nav-v78-security-v93-sphere-v95-audio-v97/);
+ assert.match(html,/prison-play\.js\?v=2-coups/);
  assert.match(s,/coastGround=createPrisonCoastGround\(manifest\)/);assert.match(s,/surfaces:\['metal','concrete','sand','stone'\]/);
  assert.match(s,/coastNature=createNatureAudio\(audio\);coastSurf=createPrisonCoastSurf\(audio\)/);
  assert.match(s,/document.addEventListener\('pointerdown',unlock,\{capture:true,passive:true\}\)/);

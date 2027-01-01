@@ -12,7 +12,7 @@ export const COAST_CHECKPOINTS=[
  {x:0,y:-4.4,z:159.9},{x:0,y:0,z:151}
 ];
 export const COAST_OBJECTIVES=[
- {label:'Atteindre le premier rebord maritime',x:-1,y:-28,z:213.1,r:1.55,kind:'ledge',name:'Ledge_Coast_01',hint:'Approche la prise métallique naturelle et accroche-toi.',action:'S’accrocher au premier rebord'},
+ {label:'Atteindre le premier rebord maritime',x:-1,y:-28,z:213.1,r:1.55,kind:'ledge',name:'Ledge_Coast_01',hint:'Approche la barre scellée dans la roche et accroche-toi.',action:'S’accrocher au premier rebord'},
  {label:'Escalader la paroi au grappin',x:6,y:-26.4,z:204.5,r:2.1,kind:'grapple',name:'Grapple_Coast_01',hint:'Repère d’ancrage : le grappin du bras gauche te hisse jusqu’au balcon.',action:'Grappin · ancrage côtier 1'},
  {label:'Traverser le vide au jetpack',x:5,y:-19,z:192,r:2.4,kind:'jetpack',name:'Jetpack_Coast_01',hint:'Oriente-toi vers le palier opposé. Double saut, maintiens le second appui et avance.',action:'Aligner la visée sur le palier'},
  {label:'Atteindre la corniche haute au grappin',x:-4,y:-17.2,z:179.1,r:1.9,kind:'grapple',name:'Grapple_Coast_02',hint:'Accroche le deuxième ancrage côtier, jusqu’à la corniche.',action:'Grappin · ancrage côtier 2'},
@@ -21,10 +21,10 @@ export const COAST_OBJECTIVES=[
  {label:'Rejoindre la frontière de Vesper',x:0,y:0,z:151,r:2.2,kind:'walk',hint:'Remonte la rampe jusqu’à la route de la prison.',action:'Entrer dans l’approche de la prison'},
 ];
 export const COAST_STORIES=[
- ['GAB-1','GHJU est retenue tout en haut, derrière cette falaise.'],['CAR-14','Les rebords et les deux ancrages donnent accès à la frontière.'],
- ['CAR-14','Prise solide. Tu peux te hisser vers le premier ancrage.'],['GAB-1','Le vide devant toi. Déploie le jetpack vers l’autre palier.'],
- ['CAR-14','Bien reçu. Il reste le second ancrage, plus haut.'],['LYLU','Je vois l’enceinte. Encore deux prises.'],
- ['GAB-1','Les mains sur le dernier rebord, puis on remonte.'],['LYLU','Nous sommes arrivés à la frontière. On poursuit.'],
+ ['GAB-1','Elle est tout en haut. Derrière la falaise, derrière l’enceinte.'],['CAR-14','Les détenus descendaient ici, avant. L’escalier a été détruit. Il reste les prises.'],
+ ['CAR-14','Prise solide. Pas comme la dernière échelle que tu as « testée ».'],['GAB-1','Il y a du vide. Ne regarde pas. Enfin si, regarde où tu sautes.'],
+ ['CAR-14','Tu as fait peur à une mouette. Mission discrète, on avait dit.'],['LYLU','Je vois l’enceinte. Gaby, tu ne dis plus rien ?'],
+ ['GAB-1','Je compte les fenêtres. Il y en a trop.'],['LYLU','On y est. Plus un bruit.'],
 ];
 export const coastObjective=s=>s.coast<COAST_DONE?COAST_OBJECTIVES[s.coast]:null;
 export const APPROACH=[{label:'Atteindre la frontière de Vesper',x:0,z:130.3,y:0,hint:'Repère A : équipe le grappin pour franchir la première façade.',action:'Grappin · ancrage A',r:2.4},{label:'Escalader la façade haute',x:0,z:124.2,y:3.55,hint:'Repère B : grappin vers la toiture, puis gaine de maintenance.',action:'Grappin · ancrage B',r:2.1}];
@@ -36,11 +36,11 @@ export const PRISONER_PLAN=[
  {id:'civ_m05',door:'Door_L01',x:-5.3,z:-16,y:0,liberated:true},
  {id:'civ_f07',door:'Door_R02',x:5.3,z:-23,y:0,liberated:true},
  {id:'civ_m09',door:'Door_L04',x:-5.3,z:-37,y:0,liberated:true},
- {id:'civ_m05',door:'Door_R01',x:5.3,z:-16,y:0,liberated:false},
- {id:'civ_f07',door:'Door_L02',x:-5.3,z:-23,y:0,liberated:false},
- {id:'civ_m09',door:'Door_L03',x:-5.2,z:-30,y:0,liberated:false},
- {id:'civ_f07',door:'Door_R03',x:5.2,z:-29.4,y:0,liberated:false},
- {id:'civ_m05',door:'Upper_R03_fixed',x:5.8,z:-31,y:4.76,liberated:false},
+ {id:'civ_m05',door:'Door_R01',x:4.05,z:-15.7,y:0,liberated:false},
+ {id:'civ_f07',door:'Door_L02',x:-4.05,z:-23.3,y:0,liberated:false},
+ {id:'civ_m09',door:'Door_L03',x:-4.05,z:-29.6,y:0,liberated:false},
+ {id:'civ_f07',door:'Door_R03',x:4.05,z:-29.4,y:0,liberated:false},
+ {id:'civ_m05',door:'Upper_R03_fixed',x:4.05,z:-31,y:4.76,liberated:false},
 ];
 export const ISOLATION=['Door_Isolation_L','Door_Isolation_R'],EXIT=['Door_Exit_L','Door_Exit_R'];
 export const GATE_VENT='Door_Vent',GATE_SURVEILLANCE='Door_Surveillance',GATE_SERVICE='Door_Service';
@@ -65,22 +65,22 @@ export const OBJECTIVES=[
  O('Atteindre le quartier de détention',0,-25,0,'Neutraliser les gardiens du hall. La mezzanine reste accessible.','Entrer dans le quartier sécurisé',3,{clear:true,detainees:true}),
  O('Libérer les détenus accessibles',2.05,-39.55,0,'Neutraliser les gardiens et ouvrir uniquement les cellules raccordées au terminal.','Libérer les détenus accessibles',2.2,{clear:true}),
  O('Retrouver GHJU',2.63,-37,0,'Retrouver GHJU et l’aider à débloquer le verrou intérieur.','Débloquer la cellule de GHJU',2),
- O('Évacuer et isoler les machines',2.4,-49,0,'Passez le sas avec GHJU et le groupe de détenus, puis fermez la porte blindée.','Fermer la porte blindée',2.3,{evac:true}),
+ O('Évacuer et isoler les machines',2.4,-49,0,'Passe le sas avec GHJU et les détenus, puis tourne le volant : trois tours ferment la porte blindée.','Fermer la porte blindée',2.3,{evac:true}),
  O('Rejoindre le Shaheen',0,-62,0,'Le Shaheen approche du quai. Ouvrir la porte extérieure.','Ouvrir la sortie blindée',2.5),
  O('Extraction',0,-81,0,'Rejoindre le point d’arrimage du Shaheen.','Embarquer vers le refuge',2.5,{aircraft:true}),
 ];
 export const STORIES=[
- [['GAB-1','GHJU m’a ordonné de te rejoindre. Je sais à quel endroit ils la retiennent.'],['LYLU','On entre par le toit. On ne déclenche pas l’alerte.']],
- [['CAR-14','La gaine est trop basse. Passe accroupi, on te suit juste derrière.']],
- [['GAB-1','Le poste contrôle les caméras et les sondes S-19. Il faut l’isoler.']],
- [['LYLU','Surveillance coupée. On passe par les conduites.']],
- [['CAR-14','Les anciens collecteurs donnent accès aux locaux techniques.']],
- [['LYLU','Le hall de détention. Elle est au fond, dans le quartier sécurisé.']],
- [['LYLU','Seulement quelques cellules répondent au terminal. Ouvrons-les avant que le verrouillage ne revienne.']],
- [['GHJU','LYLU ! J’ai coupé le verrou intérieur. Les détenus que tu as libérés nous attendent.'],['GAB-1','GHJU ! Je te retrouve enfin.']],
- [['GHJU','Gaby, reste avec moi. On guide les détenus.'],['CAR-14','ORDRE envoie des machines. Fermez la porte blindée une fois tout le monde passé.']],
- [['LYLU','Le sas est verrouillé. Shaheen, nous arrivons.'],['GHJU','On quitte cette prison.']],
- [['GAB-1','Le Shaheen est là. Dépêchons-nous.'],['CAR-14','Point d’arrimage prêt.']],
+ [['GAB-1','Elle m’a ordonné de partir avec toi. J’ai obéi. Je n’aurais pas dû.'],['LYLU','Si tu étais restée, je ne saurais pas où elle est. On entre par le toit.']],
+ [['CAR-14','C’est bas. Passe accroupi, on te suit.'],['LYLU','Attends. Vous entendez ?'],['CAR-14','Des coups. Sur la conduite. Ce n’est pas une machine : le rythme change.']],
+ [['GAB-1','Une caméra par cellule. Coupe-les, et on saura laquelle est la sienne.']],
+ [['GAB-1','R04. Isolement. Elle est vivante, LYLU.'],['LYLU','« Parole en cellule, quinze jours. » Ils sont punis quand ils parlent.'],['CAR-14','Alors ils frappent.']],
+ [['CAR-14','Les conduites montent jusqu’aux cellules. Ils nous entendraient, si on répondait.']],
+ [['LYLU','Tous ces gens.'],['GAB-1','Elle est au fond. Je reconnais sa façon de frapper : elle est toujours en avance.']],
+ [['CAR-14','Le terminal commande le rez-de-chaussée. Une partie seulement.'],['LYLU','Ouvre tout.'],['CAR-14','Je vais ouvrir ce qui répond.']],
+ [['CAR-14','Trois portes. Les autres verrous ont été soudés.'],['LYLU','Trois.'],['GHJU','LYLU. Arrête de compter et viens.']],
+ [['GHJU','Tu es venu par la falaise ? Tu détestes le vide.'],['LYLU','Je déteste plus de choses que le vide, maintenant.'],['GHJU','Regarde le mur. Un trait par personne. Ils frappent, alors je les ai comptés.'],['CAR-14','Je garde les traits. Tous. Et ORDRE envoie des machines : au sas.']],
+ [['GHJU','Ils frappent encore.'],['LYLU','La porte arrête les machines. Eux, on sait où ils sont. On n’a jamais su ça avant.']],
+ [['GAB-1','Le Shaheen est là. GHJU, tu marches à côté de moi. Ce n’est pas négociable.']],
 ];
 export function newPrisonState(){return {version:1,layoutVersion:PRISON_LAYOUT_VERSION,stage:0,approach:0,coast:0,opened:[],completed:false};}
 export function normalizePrisonState(data){
