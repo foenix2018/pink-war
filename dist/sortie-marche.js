@@ -22,4 +22,4 @@ export function creerMarche(terrain,libre){
  };
 }
 /** L'engin garé, plein pour les tirs et la mise à couvert. */
-export const corpsEngin=(kind,e)=>({kind:'vehicle',x:e.x,z:e.z,y:(e.y||0)+(kind==='shaheen'?.35:0),hx:kind==='shaheen'?2.13:1.12,hz:kind==='shaheen'?6.5:2.65,height:kind==='shaheen'?2.6:2,collisionYaw:e.yaw,surface:'metal',mantle:false});
+export const corpsEngin=(kind,e)=>kind==='chasse'?{kind:'vehicle',x:e.x,z:e.z,y:e.y+.29,hx:.95,hz:3.74,height:1.55,collisionYaw:e.yaw,surface:'metal',mantle:false}:({kind:'vehicle',x:e.x,z:e.z,y:(e.y||0)+(kind==='shaheen'?.35:0),hx:kind==='shaheen'?2.13:1.12,hz:kind==='shaheen'?6.5:2.65,height:kind==='shaheen'?2.6:2,collisionYaw:e.yaw,surface:'metal',mantle:false});

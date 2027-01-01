@@ -2,9 +2,51 @@
 
 [Planche des cinq vues](Shaheen-C-5-vues.jpg) · Atelier sur `/shaheen-c.html` · Départ au poste de pilotage sur `/shaheen-c.html?vue=cockpit`
 
-Le Shaheen C est un monoplace autonome de Pink Wars. Le transport du refuge et l’évacuation de la campagne conservent le Shaheen collectif de la bible V4. L’atelier ne modifie aucune sauvegarde.
+Le Shaheen C est le chasseur monoplace de Pink Wars. Il stationne à droite du grand hall du laboratoire R&D, dans la baie B03. Le Shaheen T conserve son rôle de transport et d’évacuation dans la campagne.
 
-## Prendre place
+## Depuis la planque
+
+[Entrer en B03](../../dist/planque.html?entrance=b03) · [Inspecter en drone](../../dist/planque.html?entrance=b03&drone=1) · [Comparer le hall avant et après](Shaheen-C-B03.jpg) · [Voir la sortie et les deux modes de tir](Shaheen-C-Sortie.jpg)
+
+1. Depuis le sas de la zone B, traverser l’atelier jusqu’au grand hall et suivre le marquage B03 à droite. Le forum propose aussi une destination **Shaheen C**.
+2. Approcher la verrière par un des deux côtés et choisir **Piloter le Shaheen C**. Le personnage prend place, la verrière se ferme et les quatre turbines démarrent.
+3. Choisir **Sortie** pour rejoindre la vallée. Le chasseur se soulève, traverse la baie, pivote devant la porte commune et passe sous le linteau quand le vantail est levé. Le manche rend la main au pilote à tout moment.
+4. Appuyer sur **Air-air** ou **Air-sol** pour changer de mode. Un cadre indique la cible accrochée et sa distance. Les drones mobiles et les tourelles sont des cibles d’exercice propres à cette sortie. Les résultats restent hors de la sauvegarde de campagne.
+5. Pour regagner B03, revenir à faible altitude devant la porte de la vallée et choisir **Retour**. Le chasseur se pose sur son marquage. Descendre puis s’éloigner à pied pour retrouver le refuge.
+
+| Commande en jeu | Clavier et souris | Écran tactile |
+| --- | --- | --- |
+| Changer de vue | V | Œil |
+| Départ et retour assistés | L | Sortie, Manuel ou Retour |
+| Piloter | ZQSD ou WASD, N et M pour pivoter | Manche et glissement à droite |
+| Monter et descendre | Espace et Ctrl gauche | Flèches verticales |
+| Sélectionner la classe de cible | R | Air-air ou Air-sol |
+| Tirer avec les deux canons | F, X ou clic gauche | Maintenir Feu |
+| Quitter le siège au sol | E | Bouton de sortie du poste |
+
+Les canons restent en sécurité au sol, dans la baie, pendant le guidage et en direction de l’entrée de la base depuis ses abords. La dalle de droite commande aussi la sécurité manuelle. Chaque canon suit sa propre bouche et son recul. Les tirs sont arrêtés par le relief et les obstacles. La charge remonte au repos et après une surchauffe. L’effet sonore provient de [lance.wav de Kenney](../../dist/audio/kenney/lance.wav), déjà utilisé dans l’atelier sous licence CC0.
+
+## Construction et vérification de B03
+
+- **Grand hall.** Les captures utilisent la même caméra. Le mur de béton plein devient une ouverture bordée de montants protégés, d’un linteau et de feux de guidage. La porte de sortie existante reste à la même place.
+- **Baie.** Le sol se prolonge sur environ 18 m. Des portiques, chemins de câbles, luminaires, armoires et un déflecteur de souffle encadrent la zone de pose. Les ombres de contact suivent la cellule. Le sol, les limites de navigation, la caméra drone et les collisions couvrent l’aile.
+- **Vallée.** Le chargement reprend le monde commun du T. Les deux modèles de cible sont chargés pour le chasseur. Les trois dalles utilisent les textures dynamiques du cockpit avec une cadence maximale de 15 mises à jour par seconde.
+- **Contrôle local.** Le test de la planque sous Chromium au format tactile 844 × 390 vérifie l’accès et l’embarquement. Le test WebGL à pas fixe vérifie les tirs, le sas, le retour et la restauration du véhicule garé. Une mesure de fluidité sur iPhone physique reste à faire.
+
+Les modèles sont générés en repère Blender par le script du grand hall, une invocation par export.
+
+```sh
+blender -b --python-exit-code 1 -P tools/blender/porte-hangar/grand_hall.py
+for piece in chasse drone tourelle
+do
+  blender -b --python-exit-code 1 -P tools/blender/porte-hangar/grand_hall.py -- --"$piece"
+done
+node --test tests/shaheen-c-b03.test.mjs
+# Avec dist/ servi sur http://127.0.0.1:4181
+node tools/verify-shaheen-c-b03.cjs
+```
+
+## Dans l’atelier autonome
 
 **Cockpit** ou **C** place la caméra au niveau des yeux du pilote. Le changement de vue reste disponible en vol. Dans le cockpit, faire glisser la vue pour ajuster la visée. Utiliser **R** ou un double clic pour la recentrer.
 
@@ -20,7 +62,7 @@ Les trois écrans sont intégrés dans la planche de bord Blender. Les dalles pa
 
 Les points du radar et les cibles du viseur correspondent aux mêmes positions. Le manche suit la commande de vol. La verrière et les quatre turbines peuvent être essayées séparément au sol.
 
-## Vol et tir
+### Vol et tir dans l’atelier
 
 - **Décoller** ferme la verrière, lance les rotors et replie le train à mesure que le monoplace s’élève.
 - Le manche tactile, les flèches, ZQSD ou WASD commandent la vitesse et les virages. Utiliser les flèches tactiles, Espace et Maj pour l’altitude.

@@ -1,7 +1,7 @@
 import {compressValleyMaps} from './vallee-astc.mjs?v=1';
-import {createHangarInterlock,createHangarTerrain,mapTransfer,parked,valleeAvecSas,VALLEY_GATE,PARK} from './hangar-drive-physics.js?v=grand-hall-1';
-import {makeHangarWorld,makeExteriorGate} from './hangar-drive-world.js?v=vallee-astc-1';
-import {readHangarTrip,hangarReturnURL,finishHangarTrip,crossVehicleScene,hangarLoading} from './aegis-hangar-passage.js?v=grand-hall-1';
+import {createHangarInterlock,createHangarTerrain,mapTransfer,parked,valleeAvecSas,VALLEY_GATE,PARK} from './hangar-drive-physics.js?v=grand-hall-2';
+import {makeHangarWorld,makeExteriorGate} from './hangar-drive-world.js?v=vallee-astc-1-b03';
+import {readHangarTrip,hangarReturnURL,finishHangarTrip,crossVehicleScene,hangarLoading} from './aegis-hangar-passage.js?v=grand-hall-2';
 // Essai du T-01 : le simulateur du banc R&D rejoue le relief de la vallée AEGIS (ou de l'île d'essai historique). On conduit (électrique, propulsion), on passe au poste de tir,
 // on implante Gaby (bouclier) et Cara (tourelle stabilisée). Aucune conséquence sur la campagne : rien n'est enregistré hors la vue choisie.
 import * as T from './vendor/three.webgpu.min.js';

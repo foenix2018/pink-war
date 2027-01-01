@@ -5,7 +5,7 @@ export const ROOM_RESPONSES=Object.freeze({
  bibliotheque:[.10,.02],briefing:[.14,.11],cour:[.06,.22],'district-street':[.025,.16],lounge:[.09,.015],canteen:[.21,.09],
  'stand-access':[.19,.14],arsenal:[.20,.12],equipement:[.13,.045],logistique:[.16,.11],depart:[.20,.16],
  'resistance-school':[.09,.025],'resistance-office':[.09,.025],'resistance-archives':[.08,.015],'resistance-maintenance':[.18,.13],
- 'rd-passerelle':[.09,.235],'rd-grotte':[.055,.31],'rd-hall':[.09,.30],'rd-labo':[.18,.13],
+ 'rd-passerelle':[.09,.235],'rd-grotte':[.055,.31],'rd-hall':[.09,.30],'rd-b03':[.09,.30],'rd-labo':[.18,.13],
  'aegis-command':[.12,.04],'aegis-intel':[.11,.025],'aegis-medical':[.23,.09],'aegis-engineering':[.21,.14],
  atelier:[.17,.09],gym:[.20,.12],stairs:[.17,.19],circulation:[.15,.095],armurerie:[.16,.08],tenues:[.12,.03],recharge:[.14,.07]
 });

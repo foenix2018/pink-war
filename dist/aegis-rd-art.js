@@ -1,3 +1,4 @@
+import {chargerBaie,chargerChasseur,garerChasseur} from './shaheen-c-hangar.js?v=1';
 import {mettreAuRepos} from './sortie-memoire.js?v=3';
 import {installShaheenStation} from './shaheen-refuge-station.js?v=grand-hall-1';
 import {installRDZoneSignage} from './aegis-rd-zone-signage.js?v=2';
@@ -6,26 +7,30 @@ import {loadT01} from './aegis-t01.js?v=grand-hall-1';
 import {createRDResearch} from './aegis-rd-research.js?v=rd-astra-7';
 import {createRDAirlock} from './aegis-rd-airlock.js';
 import {createRDHangar} from './aegis-rd-hangar.js?v=grand-hall-1';
-import {RD_ORIGIN,rdPoint,rdLabPoint,rdLocal} from './aegis-rd-layout.js?v=rd6-grand-hall';
+import {RD_ORIGIN,rdPoint,rdLabPoint,rdLocal} from './aegis-rd-layout.js?v=rd7-b03';
 import {fetchGoeland,readBlenderAsset as readRDAsset} from './goeland.js?v=1';
 import {installHangarGoeland} from './goeland-hangar.js?v=grand-hall-1';
 export async function loadAegisRD(T,{low=false,renderer=null}={}){
  const url=new URL('./assets/aegis-rd/aile-rd.glb.gz?v=grand-hall-1',import.meta.url);
  // Installation atomique du banc et de ses collisions. Une panne de son GLB
  // laisse le reste du laboratoire, le passage et le hangar utilisables.
- const [{root,byteLength},t01,cAsset,craft,apron,shaheenConsole,hallAsset]=await Promise.all([
+ const [{root,byteLength},t01,cAsset,craft,apron,shaheenConsole,hallAsset,baie,jet]=await Promise.all([
   readRDAsset(url),
   loadT01(T,async url=>(await readRDAsset(url)).root).catch(error=>{console.warn('AEGIS T-01 indisponible',error);return null;}),
   readRDAsset(new URL('./assets/aegis-rd/porte-c.glb.gz?v=1',import.meta.url)).catch(error=>{console.warn('AEGIS porte C conservée fermée dans le mur',error);return null;}),
   fetchGoeland(),
   readRDAsset(new URL('./assets/aegis-rd/hangar-02.glb.gz?v=1',import.meta.url)).catch(error=>{console.warn('Fronton d’origine conservé',error);return null;}),
   readRDAsset(new URL('./assets/aegis-rd/pupitre-shaheen.glb.gz?v=1',import.meta.url)).catch(error=>{console.warn('Pupitre SHAHEEN indisponible',error);return null;}),
-  readRDAsset(new URL('./assets/aegis-rd/grand-hall.glb.gz?v=1',import.meta.url)).catch(error=>{console.warn('Grand hall indisponible · sortie conservée fermée',error);return null;})
+  readRDAsset(new URL('./assets/aegis-rd/grand-hall.glb.gz?v=2',import.meta.url)).catch(error=>{console.warn('Grand hall indisponible · sortie conservée fermée',error);return null;}),
+  chargerBaie().catch(e=>{console.warn('B03 / atelier indisponible',e);return null;}),
+  chargerChasseur().catch(e=>{console.warn('B03 / chasseur indisponible',e);return null;})
  ]);
  const sas=hallAsset?.root??null;for(const a of [root,sas])a?.traverse(o=>{if(typeof o.userData?.name==='string')o.name=o.userData.name;});
  // Le grand hall remplace la cloison et la roche du fond. S'il manque, l'aile reste close.
- const sasOK=!!sas?.getObjectByName('RD_Hangar_Outer');
+ const sasOK=!!baie&&!!sas?.getObjectByName('RD_Hangar_Outer');
  if(sasOK){for(const n of ['RD_Fermeture','RD_Hangar_Gate']){const o=root.getObjectByName(n);o?.traverse(m=>m.geometry?.dispose());o?.removeFromParent();}sas.name='AEGIS / Grand hall Blender';sas.userData.toujoursVu=true;root.add(sas);}
+ if(sasOK)root.add(baie);
+ const chasse=sasOK&&jet?garerChasseur(root,jet):null;
  const cPortal=cAsset?.root??null;if(cPortal){cPortal.userData.toujoursVu=true;cPortal.name='AEGIS / Porte future zone C — condamnée';cPortal.position.set(RD_C_DOOR.x,RD_C_DOOR.y,RD_C_DOOR.z);cPortal.rotation.y=RD_C_DOOR.yaw;cPortal.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=!low;o.userData.noWorldShadow=true;}});}
  root.name='AEGIS / ZONE B — R&D';root.position.set(RD_ORIGIN.x,RD_ORIGIN.y,RD_ORIGIN.z);root.rotation.y=RD_ORIGIN.yaw;
  const goeland=installHangarGoeland(root,craft,apron?.root);
@@ -60,11 +65,14 @@ export async function loadAegisRD(T,{low=false,renderer=null}={}){
   const q=rdPoint(x,z,z===48.4?5.8:4.7),l=new T.PointLight(c,intensity,radius,2);l.position.set(q.x,q.y,q.z);lights.add(l);
  }
  if(sasOK)for(const [x,intensity] of low?[[-3,310],[13,310]]:[[-6,230],[6.5,230],[18.5,210]]){const q=rdPoint(x,66.6,5.5),l=new T.PointLight(0xffecd2,intensity,low?23:18,2);l.position.set(q.x,q.y,q.z);lights.add(l);}
+ if(sasOK)for(const [x,z,c,i] of [[-21.4,65,0xffeee0,225],[-26.7,69,0xaccaff,178]]){
+  const l=new T.PointLight(c,i,15,2),q=rdPoint(x,z,5.25);l.position.set(q.x,q.y,q.z);lights.add(l);
+ }
  if(t01)root.add(t01.root);
  const research=createRDResearch(T,{low});
- // Seules les pièces statiques propres au laboratoire B; les deux véhicules
+ // Seules les pièces statiques propres au laboratoire B; les trois véhicules
  // et le portail C peuvent être partagés avec la vallée. On les conserve.
- const statiques=root.children.filter(o=>o!==goeland?.root&&o!==t01?.root);
+ const statiques=root.children.filter(o=>o!==chasse?.root&&o!==goeland?.root&&o!==t01?.root);
  let gpuRest=null,gpuAsleep=false,absentDepuis=null,gpuEvictions=0,warmStamp=-Infinity,vueUneFois=false;
  function budgetGPU(t){
   if(!low||!renderer?.isWebGLRenderer)return;
@@ -77,10 +85,10 @@ export async function loadAegisRD(T,{low=false,renderer=null}={}){
   }
  }
 
- const stats=()=>({loaded:true,meshes,triangles,bytes:byteLength,visible:root.visible,animatedMaterials:indicators.length,airlock:airlock.snapshot(),hangar:hangar.snapshot(),research:research.snapshot(),goeland:goeland?.snapshot()??null,shaheenStation:shaheenStation?.snapshot()??null,t01:t01?.snapshot()??null,cPortal:!!cPortal,gpu:{repos:gpuAsleep,evictions:gpuEvictions,texturesRestantes:gpuRest?.file?.length??0},signage});
- return {root,lights,stats,t01,goeland,shaheenStation,cPortal,airlock,hangar,sas:sasOK,research,noxDiagnostic,update(p,wide=false,t=0){
-  const l=rdLocal(p.x,p.z);root.visible=wide||(l.z>-15&&l.z<(sasOK?81:67)&&Math.abs(l.x)<25&&Math.abs((p.elevation??p.y??0)-RD_ORIGIN.y)<7);
-  budgetGPU(t);lights.visible=root.visible&&(!wide||l.z>0);if(root.visible){updateDoorStatus();goeland?.update(l,wide);t01?.update(l,wide,t);}
+ const stats=()=>({loaded:true,meshes,triangles,bytes:byteLength,visible:root.visible,animatedMaterials:indicators.length,airlock:airlock.snapshot(),hangar:hangar.snapshot(),research:research.snapshot(),chasse:chasse?.snapshot()??null,goeland:goeland?.snapshot()??null,shaheenStation:shaheenStation?.snapshot()??null,t01:t01?.snapshot()??null,cPortal:!!cPortal,gpu:{repos:gpuAsleep,evictions:gpuEvictions,texturesRestantes:gpuRest?.file?.length??0},signage});
+ return {root,lights,stats,t01,goeland,chasse,shaheenStation,cPortal,airlock,hangar,sas:sasOK,research,noxDiagnostic,update(p,wide=false,t=0){
+  const l=rdLocal(p.x,p.z);root.visible=wide||(l.z>-15&&l.z<(sasOK?81:67)&&l.x>-33&&l.x<25&&Math.abs((p.elevation??p.y??0)-RD_ORIGIN.y)<7);
+  budgetGPU(t);lights.visible=root.visible&&(!wide||l.z>0);if(root.visible){updateDoorStatus();if(baie)baie.visible=wide||l.z>27;chasse?.update(l,wide);goeland?.update(l,wide);t01?.update(l,wide,t);}
   if(root.visible&&l.z>24)for(const {m,base,phase} of indicators)m.emissiveIntensity=base*(.91+.09*Math.sin(t*1.25+phase));
  }};
 }

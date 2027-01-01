@@ -44,12 +44,12 @@ import {removeObsoleteDistrictFaces,normalizeDistrictPlan} from './hideout-distr
 import {createHideoutDistrictArt} from './hideout-district-art.js?v=plaques-1';
 import {replaceHideoutBathroom} from './hideout-bathroom-renovation.js?v=private-audit-v1';
 import {createVie,loadAegisVie} from './aegis-vie.js';
-import {makeRefugeFloors} from './aegis-refuge-floors.js?v=refuge-dortoir-lylu-5-rd3';
+import {makeRefugeFloors} from './aegis-refuge-floors.js?v=refuge-dortoir-lylu-5-rd3-b03';
 import {finishMaterial,loadAegisFinishMaps} from './aegis-material-finishes.js';
 import {parsePWM} from './blender-models.js';
 import {createHideoutEnhancements,diversifyHideoutScreens} from './hideout-enhancements.js?v=homepod-direct-1';
 import {extendAegisLayout,removeOriginalSideWalls,createAegisExpansion} from './hideout-aegis.js?v=formes-clinique-2';
-import {extendRefugeLayout} from './aegis-refuge-layout.js?v=radio-v26';
+import {extendRefugeLayout} from './aegis-refuge-layout.js?v=radio-v26-b03';
 import {createRefugeArt} from './aegis-refuge-art.js?v=radio-v26-zones-abc-rd-work';
 import {createApartmentDetail} from './aegis-apartment-detail.js?v=chambres-eteintes-2';
 import {createAegisRoomFixtures,retireAegisRoomFixtures} from './aegis-room-fixtures.js?v=atelier-mur-nord-2';

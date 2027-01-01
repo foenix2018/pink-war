@@ -61,8 +61,8 @@ test('diagnostic vs resident are mutually exclusive, canonical loading near Z2 o
  r.update(.05,4,RD_NOX_STATION);await r.load();r.update(.05,5,RD_NOX_STATION);
  assert.equal(loads,1);assert.equal(diag.visible,false);assert.equal(r.root.visible,true);assert.equal(r.collider.noCollision,false);
  r.update(.05,6,rdPoint(0,0));assert.equal(r.collider.noCollision,true);assert.equal(r.root.visible,false);
- r.update(.05,7,RD_NOX_STATION);assert.equal(loads,1);assert.equal(scene.children.filter(o=>o.name==='AEGIS Z2 / NOX-1').length,1);
- r.dispose();assert.equal(diag.visible,false);assert.equal(scene.children.some(o=>o.name==='AEGIS Z2 / NOX-1'),false);
+ r.update(.05,7,RD_NOX_STATION);assert.equal(loads,1);assert.equal(scene.children.filter(o=>o.name==='AEGIS ZONE B / NOX-1').length,1);
+ r.dispose();assert.equal(diag.visible,false);assert.equal(scene.children.some(o=>o.name==='AEGIS ZONE B / NOX-1'),false);
 });
 test('resident uses genuine campaign model and both native unarmed clip names with no combat or weapon mounting',()=>{
  const b=readFileSync(new URL('../dist/'+RD_NOX_ASSET,import.meta.url));

@@ -1,6 +1,6 @@
 // AEGIS: source Blender courtyard masks; fixed sealed future C doorway.
 // No deck, new destination or interactable opens the future bay.
-import {rdLocal,RD_ORIGIN} from './aegis-rd-layout.js?v=rd6-grand-hall';
+import {rdLocal,RD_ORIGIN} from './aegis-rd-layout.js?v=rd7-b03';
 import {PLANQUE_VIVANT} from './planque-coupe.js';
 export const RD_C_DOOR=Object.freeze({x:-26.63,y:-4.6,z:39.95,yaw:-Math.PI/2});
 export const RD_C_OPENING=Object.freeze([-27.12,-4.59,37.26,-26.50,-.60,42.64]);
@@ -31,7 +31,10 @@ export function isRDCourFurnitureObstacle(c,withC=false){
 export function rdRefugeIsolated(player,camera,wide,airlock){
  if(wide||!player||!camera||!airlock||!((airlock.a?.open??1)<=.004||(airlock.b?.open??1)<=.004))return false;
  const p=rdLocal(player.x,player.z),c=rdLocal(camera.x,camera.z),y=player.elevation??player.y??0;
- return p.z>8.5&&p.z<60&&Math.abs(p.x)<14.8&&y>=RD_ORIGIN.y-.20&&y<RD_ORIGIN.y+7&&c.z>8.0&&c.z<61&&Math.abs(c.x)<15&&camera.y>RD_ORIGIN.y-.05&&camera.y<RD_ORIGIN.y+12;
+ const hall=q=>q.z>59.9&&q.z<74.1&&q.x<24&&(q.x>-14.05||q.x>-32&&q.z>60.65&&q.z<73.15);
+ const dedans=hall(p)||p.z>8.5&&p.z<60&&Math.abs(p.x)<14.8;
+ const vue=hall(c)||c.z>8&&c.z<61&&Math.abs(c.x)<15;
+ return dedans&&vue&&y>=RD_ORIGIN.y-.20&&y<RD_ORIGIN.y+7&&camera.y>RD_ORIGIN.y-.05&&camera.y<RD_ORIGIN.y+12;
 }
 // Keep simulation, colliders, textures, lighting and original visibility intact.
 // Cache static-only branches wholly behind the closed sas. Actors and any branch
