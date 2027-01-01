@@ -10,17 +10,20 @@ export const REFUGE_VALLEY_YAW=RD_ORIGIN.yaw;
 export const worldValleyPoint=(x,y,z)=>rdPoint(x+RD_HANGAR.x-VALLEY_GATE.x,z+RD_HANGAR_OUTER.z-VALLEY_GATE.z,y);
 // Pure visibility policy: no mesh or panorama download at cold start, never
 // while changing armour; the static background remains when the 3D proxy hides.
+export function cameraSousToitB03(eye){
+ if(!eye||eye.y<RD_ORIGIN.y-.2||eye.y>=RD_ORIGIN.y+RD_HALL.height)return false;
+ const q=rdLocal(eye.x,eye.z);
+ return q.x>-32.35&&q.x<RD_HALL.x1&&q.z>RD_HALL.z0-1&&q.z<RD_HANGAR.z;
+}
+export function refugeReliefKind(view,eye){return view==='drone'&&!cameraSousToitB03(eye)?'aerial':'threshold';}
 export function refugeReliefVisible({view,eye,direction,outerOpen=0,inspection=false,ready=true}={}){
  if(!ready||inspection||!eye||!direction)return false;
  const outlet=worldValleyPoint(VALLEY_GATE.x,0,VALLEY_GATE.z),dist=Math.hypot(eye.x-outlet.x,eye.z-outlet.z);
  // La doublure aérienne de la vallée n'est pas creusée à l'intérieur du massif.
  // Sous le toit du hangar fermé, sa pente traverserait la baie et la cellule.
- if(view==='drone'&&outerOpen<=.001&&eye.y<RD_ORIGIN.y+RD_HALL.height){
-  const q=rdLocal(eye.x,eye.z);
-  if(q.x>-32&&q.x<RD_HALL.x1&&q.z>RD_HALL.z0-1&&q.z<RD_HANGAR.z)return false;
- }
+ if(cameraSousToitB03(eye)&&outerOpen<=.001)return false;
  const toward=direction.x>.16;
- return (view==='drone'&&eye.x>22&&eye.y>-3.4&&toward)||(outerOpen>.001&&dist<24&&toward);
+ return (view==='drone'&&!cameraSousToitB03(eye)&&eye.x>22&&eye.y>-3.4&&toward)||(outerOpen>.001&&dist<24&&toward);
 }
 export async function loadValleySky(T,{refuge=false}={}){
  const t=await new T.TextureLoader().loadAsync(asset(refuge?'refuge-horizon-2k.webp?v=2':'vallee-horizon-2k.webp?v=1').href);
@@ -43,8 +46,8 @@ export function createRefugeValleyView(T,scene){
   if(disposed||!camera)return;
   if(ready&&skyVisible&&!inspection)void ensureSky();camera.getWorldDirection(look);
   wanted=refugeReliefVisible({view,eye:camera.position,direction:look,outerOpen,inspection,ready});
-  if(wanted){hiddenAt=0;wantedKind=view==='drone'?'aerial':'threshold';void ensureProxy(wantedKind);}else if(proxy&&!hiddenAt)hiddenAt=time;
-  if(proxy){proxy.visible=wanted;if(!wanted&&hiddenAt&&time-hiddenAt>12)removeProxy();}
+  if(wanted){hiddenAt=0;wantedKind=refugeReliefKind(view,camera.position);void ensureProxy(wantedKind);}else if(proxy&&!hiddenAt)hiddenAt=time;
+  if(proxy){proxy.visible=wanted&&proxyKind===wantedKind;if(!wanted&&hiddenAt&&time-hiddenAt>12)removeProxy();}
  }
  return {update,ensureSky,ensureProxy,sky:()=>sky,stats:()=>({sky:!!sky,proxy:!!proxy,visible:!!proxy?.visible,kind:proxyKind,calls,triangles,downloads,origin:{...REFUGE_VALLEY_ORIGIN},yaw:REFUGE_VALLEY_YAW,skyFailed,proxyFailed:[...proxyFailed]}),dispose(){disposed=true;sky?.dispose();sky=null;removeProxy();}};
 }

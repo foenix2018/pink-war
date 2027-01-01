@@ -66,7 +66,7 @@ import {noxMemoryAt} from './nox-story.js?v=histoire-2';
 import {createResearchView} from './nox-research-panel.js?v=recherche-1';
 import {createHideoutLoungeMedia,tvControlPoint,APARTMENT_TV_WALL} from './hideout-lounge-media.js?v=cinema-v26';
 import {refugeSkyVisible} from './aegis-environment-depth.js';
-import {createRefugeValleyView,applyValleySky} from './refuge-valley-view.js?v=grand-hall-2';
+import {createRefugeValleyView,applyValleySky} from './refuge-valley-view.js?v=grand-hall-2-b03-fix1';
 import {createHideoutRobotWorkshop} from './hideout-robot-workshop.js?v=hall-2';
 import {createHideoutLE0} from './hideout-le0.js?v=le0-v4-hall-2';
 import {AEGIS_MEDIA_AREA,AEGIS_ROBOT_AREA,loungeTVMenu,robotWorkshopMenu} from './hideout-immersion-controls.js?v=cinema-v26';
@@ -1472,7 +1472,7 @@ function enterRange(){
 let sortie=null,sortieEnCours=null,sortieImpossible=false,sortieVoulue=null;
 const sortieLibre=()=>!sortieImpossible&&!safeRefuge&&!vr?.active&&!!renderer?.isWebGLRenderer&&!!rdArt?.sas;
 function ouvrirSortie(){
- return sortieEnCours??=Promise.all([import('./sortie-monde.js?v=vallee-astc-memoire-4-b03'),import('./sortie-terrain.js?v=hud-compact-1-pied-1-b03')]).then(([m,regle])=>{ouvrirSortie.regle=regle;
+ return sortieEnCours??=Promise.all([import('./sortie-monde.js?v=vallee-astc-memoire-4-b03-fix1'),import('./sortie-terrain.js?v=hud-compact-1-pied-1-b03')]).then(([m,regle])=>{ouvrirSortie.regle=regle;
   const profil=()=>({...graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu},savedQuality,true),preferWebGL:true}),g=profil();
   sortie=m.creerSortie(T,{renderer,canvas,rdArt,profil,sansChauffe:params.has('debug')&&params.has('sanschauffe'),mobile:!!(g.phone||g.tablet),compact:!!(g.phone||g.tablet)||['low','performance'].includes(g.artQuality)||g.economy===true,
    params:()=>({character:characterId,suit:civilMode?'civil':String(armorLevel),quality:savedQuality||'auto'}),environnement:()=>scene.environment,intensite:()=>scene.environmentIntensity??1,

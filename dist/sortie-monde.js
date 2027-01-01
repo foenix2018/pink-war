@@ -1,3 +1,4 @@
+import {sortieVisibilite} from './sortie-visibilite.mjs?v=1';
 import {compressValleyMaps} from './vallee-astc.mjs?v=1';
 // Sortie libre en véhicule depuis la zone B : le vrai hangar du refuge et la vallée dans une seule scène, dessinée par le moteur de la planque.
 // Rien n'est rechargé : la vallée et les engins se préparent pendant que l'on marche dans le hangar, puis la boucle du refuge passe la main.
@@ -13,7 +14,7 @@ import {creerPorte,creerTerrainSortie,limiterShaheen,dansHangar,rentreAuRefuge,g
 const SOLEIL=[-.43,.23,.88].map(v=>v/Math.hypot(.43,.23,.88));
 const RELIEF=new URL('./assets/vallee/vallee-coeur.glb.gz?v=1',import.meta.url);
 // Le code des engins et de la marche se télécharge pendant que le décor se charge.
-const JEUX={t01:()=>import('./t01-essai-play.js?v=vallee-astc-1-b03'),shaheen:()=>import('./shaheen-essai-play.js?v=vallee-astc-1-cockpit-v4-b03'),pied:()=>import('./sortie-pied.js?v=2')};
+const JEUX={t01:()=>import('./t01-essai-play.js?v=vallee-astc-1-b03'),shaheen:()=>import('./shaheen-essai-play.js?v=vallee-astc-1-cockpit-v4-b03-fix1'),pied:()=>import('./sortie-pied.js?v=2')};
 const image=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
 /** Repère du refuge vers celui de la sortie : même hangar, posé derrière la porte creusée dans la falaise. */
 export function repereRefuge(T){
@@ -134,8 +135,13 @@ export function creerSortie(T,o){
   const p=j.jeu.sujet(),c=j.jeu.camera(),dedans=dansHangar(p.x,p.z,p.y),ouvert=j.porte.etat.open;c.getWorldPosition(cam);const oeilDedans=dansHangar(cam.x,cam.z,cam.y);
   suivreSoleil(p);const clair=dedans?1:montagne.soleilEn(p.x,p.z);dessiner.clair=(dessiner.clair??clair)+(clair-(dessiner.clair??clair))*(1-Math.exp(-dt*3));soleil.intensity=dedans&&ouvert<=.001?0:2.1*dessiner.clair;
   montagne.ombre.setRGB(.4+.45*(1-dessiner.clair),.43+.42*(1-dessiner.clair),.5+.37*(1-dessiner.clair));
-  vallee.visible=!dedans||!oeilDedans||ouvert>.001;refuge.visible=dedans||oeilDedans||ouvert>.001;
-  const antre=rendu.zones.get('antre').group;antre.visible=!oeilDedans&&p.z<60&&p.z>-40&&Math.abs(p.x)<90;
+  // Le décor de la vallée comprend l'ancien antre et le raccord extérieur de la
+  // façade. Ils occupent en partie le nouveau B03. Un recentrage de caméra
+  // ne doit pas les redessiner devant la cellule ni à l'intérieur du hangar.
+  const vis=sortieVisibilite({genre:j.genre,dedans,oeilDedans,ouvert,p});
+  vallee.visible=vis.vallee;refuge.visible=vis.refuge;
+  const antre=rendu.zones.get('antre').group;antre.visible=vis.antre;
+  if(entree)entree.visible=vis.entree;
   if(vallee.visible){montagne.suivre(c,dt);rendu.eloigner(c.position,o.compact?{pres:16,loin:52}:{pres:55,loin:150});}
   // Sous la falaise, l'engin et la personne ne reçoivent plus le reflet du ciel.
   const k=dedans?Math.max(.10,.10+.55*ouvert*Math.max(0,1-Math.abs(p.z-PORTE.z)/9)):1;dessiner.k=(dessiner.k??k)+(k-(dessiner.k??k))*(1-Math.exp(-dt*4));for(const [m,i]of j.reflets)m.envMapIntensity=i*dessiner.k;

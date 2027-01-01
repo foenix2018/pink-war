@@ -1,6 +1,6 @@
 import {chargerChasseur} from './shaheen-c-hangar.js?v=1';
 import {createMotorVisual} from './shaheen-motor-panel.js?v=1';
-import {combatChasseur} from './shaheen-c-combat.js?v=1';
+import {combatChasseur} from './shaheen-c-combat.js?v=2-tap';
 
 export async function monterChasseur(T,scene,stationne,terrain,place,interieur){
  const frame=new T.Group(),visual=new T.Group(),root=stationne?.clone(true)??await chargerChasseur();

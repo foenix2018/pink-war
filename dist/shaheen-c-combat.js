@@ -11,7 +11,7 @@ export async function combatChasseur(T,scene,model,terrain,place,interieur){
  const vec=()=>new T.Vector3(),s=idle(),panels=instruments(),get=id=>model.getObjectByName(id);
  const ray=new T.Raycaster(),displays=[],centre=vec(),avant=vec(),visee=vec(),pt=vec();
  const modeNom=()=>mode==='air'?'Air-air':'Air-sol';
- let mode='air',securite=false,temps=0,prochaine=0,afficher=0,ui,maintien=null,mouse=null,lock=null;
+ let mode='air',securite=false,temps=0,prochaine=0,afficher=0,ui,maintien=null,mouse=null,lock=null,pression=false;
  const scores={air:0,sol:0};
  for(const [nom,panel]of Object.entries(panels)){
   const obj=get('Ecran_'+nom),map=panel.map=new T.CanvasTexture(panel.canvas);
@@ -54,7 +54,7 @@ export async function combatChasseur(T,scene,model,terrain,place,interieur){
  }
  function rearmer(){
   scores.air=scores.sol=0;temps=prochaine=afficher=0;securite=false;mode='air';
-  Object.assign(s,idle());lock=null;
+  Object.assign(s,idle());lock=null;pression=false;maintien=mouse=null;
   for(const a of ennemis){a.vie=3;a.retour=0;a.o.visible=true;}
  }
  const son=new Audio(new URL('./audio/kenney/lance.wav',import.meta.url));son.volume=.22;
@@ -88,8 +88,11 @@ export async function combatChasseur(T,scene,model,terrain,place,interieur){
   r.append(box);const q=n=>box.querySelector('.sc-'+n);
   ui={box,guide:q('guide'),mode:q('mode'),score:q('compte'),tir:q('tir'),lock:q('lock')};
   ui.guide.onclick=()=>action('lancer');ui.mode.onclick=()=>action('cible');
-  ui.tir.onpointerdown=ev=>{ev.preventDefault();ui.tir.setPointerCapture(ev.pointerId);maintien=ev.pointerId;};
-  for(const type of ['pointerup','pointercancel','lostpointercapture'])ui.tir.addEventListener(type,ev=>{if(maintien===ev.pointerId)maintien=null;});
+  // Une pression tactile peut commencer et finir entre deux images sur iPhone.
+  // La traiter une seule fois à l'image suivante, puis maintenir si le doigt reste posé.
+  ui.tir.onpointerdown=ev=>{if(ui.tir.disabled||maintien!==null||ev.button>0)return;ev.preventDefault();pression=true;maintien=ev.pointerId;try{ui.tir.setPointerCapture(ev.pointerId);}catch{}};
+  ui.tir.onclick=ev=>{if(ev.detail===0&&!ui.tir.disabled)pression=true;};
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])ui.tir.addEventListener(type,ev=>{if(maintien===ev.pointerId){maintien=null;if(type==='pointercancel')pression=false;}});
  }
  function changer(){mode=mode==='air'?'sol':'air';lock=null;}
  function tap(camera,ev,cockpit){
@@ -103,7 +106,7 @@ export async function combatChasseur(T,scene,model,terrain,place,interieur){
     return true;
    }
   }
-  if(ev.pointerType==='mouse'&&ev.button===0)mouse=ev.pointerId;
+  if(ev.pointerType==='mouse'&&ev.button===0){mouse=ev.pointerId;pression=true;}
   return false;
  }
  const cameraDir=vec();
@@ -140,10 +143,12 @@ export async function combatChasseur(T,scene,model,terrain,place,interieur){
    if(cos>meilleur&&obstacle(terrain,centre,a.centre)===1){meilleur=cos;lock=a;}
   }
   if(lock)lock.echo.locked=true;
-  const feu=s.armed&&(input.fire||mouse!==null||maintien!==null);
+  const feu=s.armed&&(input.fire||mouse!==null||maintien!==null||pression);
   if(!feu||s.overheated)s.power=Math.min(1,s.power+dt*.43);
   if(s.overheated&&s.power>.84)s.overheated=false;
-  if(feu&&!s.overheated&&temps>=prochaine){cameraDir.set(0,1,0).transformDirection(camera.matrixWorld);salve(lock);}
+  if(feu&&!s.overheated&&temps>=prochaine){pression=false;cameraDir.set(0,1,0).transformDirection(camera.matrixWorld);salve(lock);}
+  // Aucun tir en différé après le sas, l'activation d'une sécurité ou une surchauffe.
+  if(!s.armed||s.overheated)pression=false;
   const f=borne((prochaine-temps)/.17,0,1);
   for(const a of canons){
    a.canon.position.x=a.x+f*.072;a.trait.visible=a.flash.visible=f>.32;a.flash.scale.setScalar(f*1.35);
@@ -158,6 +163,8 @@ export async function combatChasseur(T,scene,model,terrain,place,interieur){
   const charge=Math.round(s.power*360);
   if(charge!==ui.charge){ui.charge=charge;ui.tir.style.setProperty('--charge',charge+'deg');}
   marquer(ui.tir.firstChild,!s.armed?'SÛR':s.overheated?'REF.':'FEU');
+  const raison=securite?'Sécurité cockpit activée':e.guideC?'Guidage actif':!actif?'Décoller et rejoindre la vallée':'Direction du refuge protégée';
+  ui.tir.title=s.armed?'Tirer sur les cibles du jeu':raison;ui.tir.setAttribute('aria-label',ui.tir.title);
   if(s.armed){
   pt.copy(lock?.centre??visee).project(camera);
   ui.lock.classList.toggle('acquis',!!lock);ui.lock.hidden=!s.armed||Math.abs(pt.z)>1;
@@ -170,6 +177,6 @@ export async function combatChasseur(T,scene,model,terrain,place,interieur){
    for(const panel of Object.values(panels)){panel.draw(s);panel.map.needsUpdate=true;}
   }
  }
- return {bind,changer,tap,update,ajouterObstacles,rearmer,relacher(id){if(id===mouse)mouse=null;},reset(){maintien=mouse=null;son.pause();},
+ return {bind,changer,tap,update,ajouterObstacles,rearmer,relacher(id){if(id===mouse)mouse=null;},reset(){maintien=mouse=null;pression=false;son.pause();},
   combat:()=>({mode,pret:s.armed,cible:lock?.type??null,impacts:s.hits,scores:{...scores},charge:s.power})};
 }

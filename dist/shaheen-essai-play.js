@@ -35,7 +35,7 @@ let haut=()=>0;const raw=hote?hote.terrain:hangarMode?createHangarTerrain(genre,
 const placeC=hote?raw.DEPART:hangarMode?PARK.chasse:null;
 async function monterAppareil(){
  if(!chasse)return monterShaheen(T,scene);
- const {monterChasseur}=await import('./shaheen-c-vol.js?v=1');
+ const {monterChasseur}=await import('./shaheen-c-vol.js?v=2-b03-fix1');
  const avion=await monterChasseur(T,scene,hote?.chasseur,raw,placeC,hangarMode);
  avion.ajouterObstacles(terrain);
  return avion;
@@ -91,7 +91,7 @@ function readInput(c,g,dt){
  if(chasse){inp.fire=keys.has('KeyF')||keys.has('KeyX')||c.fire;return guiderChasse(e,inp,dt);}
  return inp;
 }
-function cameraGround(from,to){const l=from.distanceTo(to);if(l<.1)return;const a=impactSol(from,to),b=impactVolume(from,to),k=Math.min(a??1,b??1);if(k<1)to.lerpVectors(from,to,Math.max(.14,k-.25/l));to.y=Math.max(solTerrain(to.x,to.z)+.28,to.y);}
+function cameraGround(from,to){const l=from.distanceTo(to);if(l<.1)return;const a=impactSol(from,to),b=impactVolume(from,to),k=Math.min(a??1,b??1);if(k<1)to.lerpVectors(from,to,Math.max(chasse?0:.14,k-.25/l));to.y=Math.max(solTerrain(to.x,to.z)+.28,to.y);}
 function placerCamera(){
  const portrait=innerHeight>innerWidth;
  const frame=craft.frame;
