@@ -1,10 +1,11 @@
+import {compressValleyMaps} from './vallee-astc.mjs?v=1';
 // Sortie libre en véhicule depuis la zone B : le vrai hangar du refuge et la vallée dans une seule scène, dessinée par le moteur de la planque.
 // Rien n'est rechargé : la vallée et les engins se préparent pendant que l'on marche dans le hangar, puis la boucle du refuge passe la main.
 import {createM18Rendu} from './m18-rendu.js?v=montagne-2';
 import {createLightBudget} from './light-budget.js';
 import {libererGPU,mettreAuRepos} from './sortie-memoire.js?v=3';
 import {readBlenderAsset} from './goeland.js?v=1';
-import {chargerEntree} from './hangar-drive-world.js?v=grand-hall-1';
+import {chargerEntree} from './hangar-drive-world.js?v=vallee-astc-1';
 import {chargerMontagne} from './montagne-terrain.js?v=2';
 import {creerDecorMontagne,matifier} from './montagne-decor.js?v=2';
 import {rdPoint,RD_ORIGIN} from './aegis-rd-layout.js?v=rd6-grand-hall';
@@ -12,7 +13,7 @@ import {creerPorte,creerTerrainSortie,limiterShaheen,dansHangar,rentreAuRefuge,g
 const SOLEIL=[-.43,.23,.88].map(v=>v/Math.hypot(.43,.23,.88));
 const RELIEF=new URL('./assets/vallee/vallee-coeur.glb.gz?v=1',import.meta.url);
 // Le code des engins et de la marche se télécharge pendant que le décor se charge.
-const JEUX={t01:()=>import('./t01-essai-play.js?v=hud-compact-1-pied-1'),shaheen:()=>import('./shaheen-essai-play.js?v=hud-compact-1-pied-1'),pied:()=>import('./sortie-pied.js?v=1')};
+const JEUX={t01:()=>import('./t01-essai-play.js?v=vallee-astc-1'),shaheen:()=>import('./shaheen-essai-play.js?v=vallee-astc-1-cockpit-v4'),pied:()=>import('./sortie-pied.js?v=1')};
 const image=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
 /** Repère du refuge vers celui de la sortie : même hangar, posé derrière la porte creusée dans la falaise. */
 export function repereRefuge(T){
@@ -43,7 +44,7 @@ export function creerSortie(T,o){
  // ---- décor
  async function charger(){
   rendu=createM18Rendu(T,vallee,{compact:o.compact,dossier:'vallee',renderer,niveaux:true,geometryFiles:{vallee:'vallee-coeur.bin.gz?v=1'}});rendu.reste.setRGB(.44,.40,.50);
-  const etapes=[()=>rendu.zone('vallee'),()=>rendu.zone('antre'),async()=>{await chargerMontagne();montagne=await creerDecorMontagne(T,vallee,{renderer,compact:o.compact,rendu});},async()=>{relief=matifier((await readBlenderAsset(RELIEF)).root);relief.traverse(m=>{if(m.isMesh){m.castShadow=!/Sol naturel/i.test(m.name);m.receiveShadow=true;}});vallee.add(relief);},async()=>{entree=await chargerEntree();vallee.add(entree);}];
+  const etapes=[()=>rendu.zone('vallee'),()=>rendu.zone('antre'),async()=>{await chargerMontagne();montagne=await creerDecorMontagne(T,vallee,{renderer,compact:o.compact,rendu});},async()=>{relief=matifier(await compressValleyMaps(T,(await readBlenderAsset(RELIEF)).root,renderer,'relief'));relief.traverse(m=>{if(m.isMesh){m.castShadow=!/Sol naturel/i.test(m.name);m.receiveShadow=true;}});vallee.add(relief);},async()=>{entree=await chargerEntree({T,renderer});vallee.add(entree);}];
   if(o.compact)for(const f of etapes){await f();await image();}else await Promise.all(etapes.map(f=>f()));
   const z=rendu.zones.get('vallee');scene.environment=z.env;scene.environmentIntensity=z.KE;decor=true;
  }
@@ -102,7 +103,7 @@ export function creerSortie(T,o){
   chauffer.decor=true;j.chaud=true;
  }
  /** L'engin que l'on n'utilise plus rend sa mémoire graphique ; il est renvoyé, sans téléchargement, si l'on revient vers lui. */
- function refroidir(genre){const j=jeux[genre];if(!j||actif===j)return false;delete jeux[genre];delete attentes[genre];tiedes[genre]=j;j.chaud=false;libererGPU(j.groupe);return true;}
+ function refroidir(genre){const j=jeux[genre];if(!j||actif===j)return false;delete jeux[genre];delete attentes[genre];tiedes[genre]=j;j.chaud=false;j.jeu.libererCockpit?.();libererGPU(j.groupe);return true;}
  async function rechauffer(genre){const j=tiedes[genre];try{await decorPret();await chauffer(j);delete tiedes[genre];return jeux[genre]=j;}catch(e){echec=e;delete attentes[genre];console.warn('Sortie du hangar / remise en route '+genre,e);return null;}}
  function preparer(genre){if(o.mobile)for(const g of Object.keys(jeux))if(g!==genre)refroidir(g);return attentes[genre]??=tiedes[genre]?rechauffer(genre):(async()=>{const d=[performance.now()],top=()=>d.push(performance.now());const avance=o.compact?null:monter(genre);avance?.catch(()=>{});await decorPret();top();const j=await(avance||monter(genre));top();await chauffer(j);top();mesures[genre]=[...d.slice(1).map((v,i)=>Math.round(v-d[i])),chauffer.compile,chauffer.lots];jeux[genre]=j;return j;})().catch(e=>{echec=e;delete attentes[genre];console.warn('Sortie du hangar / préparation '+genre,e);return null;});}
  function suivreSoleil(p){soleil.target.position.set(Math.round(p.x*2)/2,p.y||0,Math.round(p.z*2)/2);soleil.position.set(...SOLEIL).multiplyScalar(46).add(soleil.target.position);soleil.target.updateMatrixWorld();}
@@ -142,7 +143,7 @@ export function creerSortie(T,o){
   // Vue de la vallée, porte close : le refuge est masqué, mais son vantail reste dans la baie.
   if(!refuge.visible&&!volet){const v=rdArt.root.getObjectByName('RD_Hangar_Outer');v.updateWorldMatrix(true,true);volet=v.clone(true);volet.matrixAutoUpdate=false;volet.matrix.copy(v.matrixWorld);volet.visible=true;scene.add(volet);}
   if(volet)volet.visible=!refuge.visible;reposer(p,dt);
-  lampes.tenir();renderer.render(scene,c);
+  lampes.tenir();renderer.render(scene,c);if(j.genre==='shaheen')j.jeu.apresRendu?.(dt);
  }
  return {
   preparer,entrer,sortir,scene,PLACE,

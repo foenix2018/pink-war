@@ -1,0 +1,24 @@
+{
+  "file": "shaheen-spool-v2.mp3",
+  "license": "CC0-1.0",
+  "sources": [
+    {
+      "file": "loop-rotor.ogg",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "source": "https://kenney.nl/assets/sci-fi-sounds"
+    },
+    {
+      "file": "contact-ferme-a.wav",
+      "author": "Joseph Sardin",
+      "license": "CC0 / public domain equivalent",
+      "source": "https://bigsoundbank.com/electric-circuit-breaker-s1092.html"
+    }
+  ],
+  "originalLayers": "Original seeded synthesis, CC0 dedication: starter gearing, compressor catch, turbulent airflow, shaft and fan partials. No music, no real aircraft recording.",
+  "durationSeconds": 6.4,
+  "sampleRate": 32000,
+  "channels": 1,
+  "transform": "Two contact transients, starter motor, rising flywheel and compressor, soft transition to the familiar Kenney rotor. Mono 80 kbps MP3, reused and positioned per engine in Web Audio.",
+  "sha256": "6b38641df132066d6fe4f1f6a2fe5b865072dc68120a5cfe0de14dfc5372222d"
+}

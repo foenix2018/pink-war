@@ -5,12 +5,12 @@ import {installRefugeSpatialBudget} from './refuge-spatial-budget.js?v=79';
 import {createCampaignVoicePlayer} from './campaign-voice.js?v=1';
 import {radioReports,radioCurrent,radioSession,radioNear,RADIO_ROOM,RADIO_NEAR_POINT} from './refuge-radio-life.js?v=26';
 import {SHAHEEN_STATION,SHAHEEN_ARRIVEE,shaheenEssaiURL,isShaheenReturn,shaheenReturnWorn,nearShaheenStation,shaheenStationModel} from './shaheen-refuge-station.js?v=grand-hall-1';
-import {loadAegisRD} from './aegis-rd-art.js?v=grand-hall-1';
+import {loadAegisRD} from './aegis-rd-art.js?v=grand-hall-1-gpu-2';
 import {installT01,T01_STATION,T01_ARRIVEE,essaiURL} from './aegis-t01.js?v=grand-hall-1';
 import {RD_STATIONS,RD_AIRLOCK_STATIONS,isRDPortalObstacle,rdLocal,rdPoint,RD_ORIGIN} from './aegis-rd-layout.js?v=rd6-grand-hall';
-import {createZoneC} from './aegis-zone-c.js?v=3';
+import {createZoneC} from './aegis-zone-c.js?v=3-gpu-2';
 import {installZoneCLayout,wrapZoneCNavigation} from './aegis-zone-c-layout.js?v=3';
-import {RD_C_OPENING,RD_C_SOLID,isRDCourFurnitureObstacle,rdRefugeIsolated,createRDMainOcclusion} from './aegis-rd-refuge-links.js?v=1';
+import {RD_C_TUNNEL,RD_C_SOLID,isRDCourFurnitureObstacle,rdRefugeIsolated,createRDMainOcclusion} from './aegis-rd-refuge-links.js?v=2-zc-tunnel';
 import {RD_CUT_BOXES} from './aegis-rd-portal.js';
 import {viderPieces} from './planque-coupe.js';
 import {missionMinimumSuit} from './armor-progression.js';
@@ -80,7 +80,7 @@ import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBacken
 import {frameDelta} from './frame-timing.js';
 import {installHudInputMode} from './hud-input-mode.js?v=pad-1';
 import {loadHideoutArt} from './hideout-art.js?v=radio-v26-zones-abc-rd-work';
-import {createPlanqueDecor} from './planque-decor.js?v=6-halos-campagne-optique-1-circulation-2-repos-3-rd2-c1';
+import {createPlanqueDecor} from './planque-decor.js?v=6-halos-campagne-optique-1-circulation-2-repos-3-rd2-c1-zc-tunnel';
 import {createRefugeLensFlares} from './planque-lens.js?v=4-campaign';
 import {createLightBudget} from './light-budget.js';
 import {planqueSolides,planqueVide} from './planque-solides.js?v=3-circulation';
@@ -449,7 +449,7 @@ async function boot(){
   overview=new T.OrthographicCamera(-15,15,15,-15,.05,230);overview.position.set(37,34,96);overview.lookAt(0,-2.4,20);visit=new T.PerspectiveCamera(64,innerWidth/innerHeight,.05,180);drone=new T.PerspectiveCamera(58,innerWidth/innerHeight,.05,190);frameDrone();portrait=new T.PerspectiveCamera(40,innerWidth/innerHeight,.025,180);third=new T.PerspectiveCamera(64,innerWidth/innerHeight,.05,180);camera=overview;
   art=await loadHideoutArt(T,{webgpu:!!renderer.backend?.isWebGPUBackend,displayOutfits:false,deferExterior:true,deferShowcase:stagedRefuge,hero:characterId,onProgress:progress,macCompact:refugeMacEconomy||refugeMacUltra,iosUltra:!!graphics.iosUltra&&!compactAppleRefuge,compactBoot:compactAppleRefuge,recoveryBoot:safeRefuge,low:stagedRefuge||graphics.economy||graphics.artQuality==='low'});scene.add(art.root);if(art.exteriorSky)scene.backgroundRotation.y=.61;refugeValleyView=createRefugeValleyView(T,scene);
   progress(.89,'Chargement du laboratoire R&D');
-  try{rdArt=await loadAegisRD(T,{low:stagedRefuge||graphics.economy||graphics.artQuality==='low'});}catch(error){console.warn('AEGIS R&D / accès fermé',error);}
+  try{rdArt=await loadAegisRD(T,{renderer,low:stagedRefuge||graphics.economy||graphics.artQuality==='low'});}catch(error){console.warn('AEGIS R&D / accès fermé',error);}
   // Pièces refaites dans Blender. Si l'une ne se charge pas, l'ancienne reste en place.
   if(renderer.isWebGLRenderer&&params.get('decor')!=='ancien'){
    const zones=params.get('pieces')?.split(',');decor=createPlanqueDecor(T,scene,{compact:mobileRefuge,renderer,economie:compactAppleRefuge&&safeRefuge,lampes,rdPortal:!!rdArt,rdC:!!rdArt?.cPortal,...(zones?{zones}:{})});
@@ -478,8 +478,8 @@ async function boot(){
    if(!rdArt.sas)art.layout.colliders.push({id:'rd-sas-fallback',kind:'rd-wall',x:84.6,z:32.75,y:-4.6,hx:.28,hz:15,height:12,mantle:false});
    if(hangarRetour?.kind==='t01'&&rdArt.sas&&rdArt.t01)for(const id of ['gaby','cara'])if(rdArt.t01.snapshot()[id]!==hangarRetour[id])rdArt.t01.command(id);
    // Legacy geometry and missing baked zones are carved independently.
-   viderPieces(T,art.root,rdArt.cPortal&&!decor?.pret('cour')?[...RD_CUT_BOXES,RD_C_OPENING]:RD_CUT_BOXES);
-   art.root.add(rdArt.root,rdArt.research.root);if(rdArt.cPortal){art.root.add(rdArt.cPortal);zoneC=createZoneC(T,{outer:rdArt.cPortal,low:stagedRefuge||graphics.economy||graphics.phone,nav:()=>navigation,onStatus:message});if(zoneC){installZoneCLayout(art.layout);art.root.add(zoneC.root,zoneC.peopleRoot);}else art.layout.colliders.push({...RD_C_SOLID});}
+   viderPieces(T,art.root,rdArt.cPortal?[...RD_CUT_BOXES,RD_C_TUNNEL]:RD_CUT_BOXES);
+   art.root.add(rdArt.root,rdArt.research.root);if(rdArt.cPortal){art.root.add(rdArt.cPortal);zoneC=createZoneC(T,{outer:rdArt.cPortal,renderer,low:stagedRefuge||graphics.economy||graphics.phone,nav:()=>navigation,onStatus:message});if(zoneC){installZoneCLayout(art.layout);art.root.add(zoneC.root,zoneC.peopleRoot);}else art.layout.colliders.push({...RD_C_SOLID});}
    if(decor?.pret('cour'))art.layout.colliders=art.layout.colliders.filter(c=>!isRDCourFurnitureObstacle(c,!!rdArt.cPortal));scene.add(rdArt.lights);
    art.layout.colliders=art.layout.colliders.filter(c=>c.id!=='rd-access-infill'&&!isRDPortalObstacle(c));
   }else{
@@ -1461,7 +1461,7 @@ function enterRange(){
 let sortie=null,sortieEnCours=null,sortieImpossible=false,sortieVoulue=null;
 const sortieLibre=()=>!sortieImpossible&&!safeRefuge&&!vr?.active&&!!renderer?.isWebGLRenderer&&!!rdArt?.sas;
 function ouvrirSortie(){
- return sortieEnCours??=Promise.all([import('./sortie-monde.js?v=hud-compact-1-pied-1-memoire-3'),import('./sortie-terrain.js?v=hud-compact-1-pied-1')]).then(([m,regle])=>{ouvrirSortie.regle=regle;
+ return sortieEnCours??=Promise.all([import('./sortie-monde.js?v=vallee-astc-memoire-4'),import('./sortie-terrain.js?v=hud-compact-1-pied-1')]).then(([m,regle])=>{ouvrirSortie.regle=regle;
   const profil=()=>({...graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu},savedQuality,true),preferWebGL:true}),g=profil();
   sortie=m.creerSortie(T,{renderer,canvas,rdArt,profil,sansChauffe:params.has('debug')&&params.has('sanschauffe'),mobile:!!(g.phone||g.tablet),compact:!!(g.phone||g.tablet)||['low','performance'].includes(g.artQuality)||g.economy===true,
    params:()=>({character:characterId,suit:civilMode?'civil':String(armorLevel),quality:savedQuality||'auto'}),environnement:()=>scene.environment,intensite:()=>scene.environmentIntensity??1,
@@ -1490,9 +1490,9 @@ function quitterZoneB(loin){
 /** Téléphone : dès la zone B, sas fermé, le salon et les galeries (que rien ne montre) rendent leurs géométries et leurs textures AVANT que la vallée
  *  et l'engin ne se chargent. Sans cela les deux mondes tenaient ensemble en mémoire et iOS fermait la page à l'embarquement.
  *  Elles reviennent une par image quand on repart vers le sas. */
-let refugeAuRepos=null,refugeCache=false;
+let refugeAuRepos=null,refugeCache=false,refugeCacheC=false,refugeCacheCDepuis=null;
 function reposerRefuge(oui){if(oui)refugeAuRepos=mettreAuRepos(scene,renderer,refugeAuRepos);}
-function refugeRevient(){return !!refugeAuRepos&&(!refugeCache||rdLocal(game.player.x,game.player.z).z<18);}
+function refugeRevient(){return !!refugeAuRepos&&!refugeCacheC&&(!refugeCache||rdLocal(game.player.x,game.player.z).z<18);}
 function reprendreTextures(){if(reposerRefuge.retour&&!refugeAuRepos.reprendre(renderer,1)){refugeAuRepos=null;reposerRefuge.retour=false;}}
 function lancerSortie(kind,poste='pilote'){
  const spheres=kind==='t01'?rdArt.t01.snapshot():hangarSpheres(sessionStorage,characterId,kind),joueur=sortie.versSortie(game.player,cameraYaw);
@@ -2023,7 +2023,15 @@ async function renderRefuge(){
  if(decor){const p=view==='drone'?{x:camera.position.x,y:camera.position.y-1.6,z:camera.position.z}:{x:game.player.x,y:game.player.elevation||0,z:game.player.z},portes=art.doors();decor.suivre({...p,vue:view==='overview'?'plan':view==='drone'?'drone':'sol',camera,rdIsolated,ouverte:id=>(portes.find(d=>d.id===id)?.open||0)>.004});}
  refreshRefugeShadowMaps();refugeLampes?.tenir();
  if(rdIsolated&&!rdMainOcclusion)rdMainOcclusion=createRDMainOcclusion(T,art.root,[rdArt.root,rdArt.research.root,rdArt.cPortal,zoneC?.root,zoneC?.peopleRoot]);
- refugeCache=rdIsolated&&!zoneC?.isolated(game.player,camera.position,false);const restore=rdMainOcclusion?.hide(rdIsolated);
+ refugeCacheC=!!zoneC?.isolated(game.player,camera.position,wideView||!!vr?.active);
+ refugeCache=rdIsolated&&!refugeCacheC;
+ if(mobileRefuge&&refugeCacheC&&rdMainOcclusion){
+  refugeCacheCDepuis??=clock;
+  if(clock-refugeCacheCDepuis>3&&(!refugeAuRepos||reposerRefuge.retour)){
+   reposerRefuge.retour=false;refugeAuRepos=mettreAuRepos([decor?.root,...rdMainOcclusion.noeuds],renderer,refugeAuRepos);
+  }
+ }else refugeCacheCDepuis=null;
+ const restore=rdMainOcclusion?.hide(rdIsolated);
  try{if(renderer.renderAsync)await renderer.renderAsync(scene,camera);else renderer.render(scene,camera);}finally{restore?.();}
  if(decor&&!safeRefuge&&!refugeFlaresFailed){
   try{

@@ -65,7 +65,7 @@ export function rangerPlafond(mesh,limite){
 }
 export function createPlanqueDecor(T,scene,{compact=false,renderer=null,economie=false,lampes=[],zones=PLANQUE_ZONES.map(z=>z.id),rdPortal=false,rdC=false}={}){
  const root=new T.Group();root.name='Planque / décor Blender';scene.add(root);
- const rendu=createM18Rendu(T,root,{compact,dossier:'planque',renderer,economie,niveaux:compact,fusion:compact,rdPortal,rdC}),pretes=new Set(),stats={blender:1,zones:0,triangles:0,ancien:null,get zone(){return courante;}};
+ const rendu=createM18Rendu(T,root,{compact,dossier:'planque',renderer,economie,niveaux:compact,fusion:compact,rdPortal,rdC,geometryFiles:rdPortal&&rdC?{grotte:'grotte-rdc.bin.gz'}:null}),pretes=new Set(),stats={blender:1,zones:0,triangles:0,ancien:null,get zone(){return courante;}};
  let courante,plan=null,clarte=1;const oeil=new T.Vector3();const avant={env:null,force:1},ombres=[];
  async function charger(id){
   if(pretes.has(id))return;

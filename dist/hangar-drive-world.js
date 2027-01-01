@@ -1,3 +1,4 @@
+import {compressValleyMaps} from './vallee-astc.mjs?v=1';
 // Same existing B-wing Blender geometry as the refuge, no second renderer.
 import {readBlenderAsset,fetchGoeland} from './goeland.js?v=1';
 import {installHangarGoeland} from './goeland-hangar.js?v=grand-hall-1';
@@ -26,11 +27,12 @@ export async function makeHangarWorld(T,scene,kind,interlock,{low=true}={}){
  return {root,bench,prepareOutside,stats:()=>({meshes:root.children.length,preview:!!preview})};
 }
 /** Entrée du hangar B dans la falaise (Blender) et tablier extérieur de sa porte. Le tablier suit `interlock` ; sans lui la porte reste close. */
-export async function makeExteriorGate(scene,interlock=null){
+export async function makeExteriorGate(scene,interlock=null,options=null){
  const [{root},{root:portail}]=await Promise.all([readBlenderAsset(asset('hangar-exterior.glb.gz?v=1')),readBlenderAsset(asset('entree-vallee.glb.gz?v=2'))]);
+ if(options)await compressValleyMaps(options.T,portail,options.renderer,'entree');
  const vantail=root.getObjectByName('RD_Hangar_Outer'),g=portail;if(!vantail)throw Error('Porte extérieure absente.');
  root.position.set(VALLEY_GATE.x-RD_HANGAR.x,0,VALLEY_GATE.z-RD_HANGAR_OUTER.z);root.updateMatrixWorld(true);g.attach(vantail);reglerEntree(g);
  g.name='AEGIS · Entrée du hangar B';scene.add(g);interlock?.attach('outer',vantail);return g;
 }
 export function reglerEntree(g){g.traverse(o=>{if(!o.isMesh)return;o.castShadow=false;o.receiveShadow=true;if(o.material.metalness>.3)o.material.envMapIntensity=.22;});return g;}
-export const chargerEntree=async()=>reglerEntree((await readBlenderAsset(asset('entree-vallee.glb.gz?v=2'))).root);
+export const chargerEntree=async(options=null)=>{const root=(await readBlenderAsset(asset('entree-vallee.glb.gz?v=2'))).root;if(options)await compressValleyMaps(options.T,root,options.renderer,'entree');return reglerEntree(root);};
