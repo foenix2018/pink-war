@@ -111,3 +111,15 @@ test('Départ : la prison vue de la mer a des toits, des côtés et un rocher, p
  for(const g of z.groups){const P=g.arrays.position;for(let i=0;i<P.length;i+=3){for(let k=0;k<3;k++){mn[k]=Math.min(mn[k],P[i+k]);mx[k]=Math.max(mx[k],P[i+k]);}if(P[i+1]>13&&P[i+2]>-60&&P[i+2]<40)toits++;}if(g.role==='roche')roche+=g.ni/3;}
  assert.ok(mx[2]-mn[2]>110,'profondeur '+(mx[2]-mn[2]));assert.ok(mx[0]-mn[0]>180,'largeur');assert.ok(mn[1]<-31,'jusqu’à la mer');assert.ok(toits>400,'toits '+toits);assert.ok(roche>8000,'rocher '+roche);
 });
+test('Falaise : la roche visible porte les paliers, laisse le passage et la bouche d’égout libres, et reste légère',()=>{
+ const b=gunzipSync(lire('assets/prison-b/falaise.bin.gz')),z=readZone(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength));let tri=0;const T=[];
+ for(const g of z.groups){tri+=g.ni/3;if(g.role!=='roche')continue;const P=g.arrays.position,I=g.index;for(let i=0;i<I.length;i+=3)T.push([I[i]*3,I[i+1]*3,I[i+2]*3].map(k=>[P[k],P[k+1],P[k+2]]));}
+ assert.ok(tri<175000,'triangles de la falaise '+tri);
+ // hauteurs de roche à la verticale d'un point
+ const hauteurs=(x,w)=>{const H=[];for(const [a,c,d] of T){const e=(c[0]-a[0])*(d[2]-a[2])-(d[0]-a[0])*(c[2]-a[2]);if(Math.abs(e)<1e-9)continue;const u=((x-a[0])*(d[2]-a[2])-(d[0]-a[0])*(w-a[2]))/e,v=((c[0]-a[0])*(w-a[2])-(x-a[0])*(c[2]-a[2]))/e;if(u>=0&&v>=0&&u+v<=1)H.push(a[1]+u*(c[1]-a[1])+v*(d[1]-a[1]));}return H;};
+ // paliers praticables : mêmes cotes que les collisions
+ for(const [x0,x1,z0,z1,y] of [[-3,8,203,212,-26.4],[4,14,189,201,-19],[-11,0,178,195,-17.2],[-9,2,164,178,-8],[-3,4,161.3,164,-6.2],[-3,4,158.6,161.3,-4.4]])
+  for(const x of [x0+1.3,(x0+x1)/2,x1-1.3])for(const w of [z0+1.2,(z0+z1)/2]){const H=hauteurs(x,w);assert.ok(H.some(h=>Math.abs(h-y)<.25),`sol absent en ${x};${w} (palier ${y}) : ${H.map(h=>h.toFixed(1))}`);assert.ok(!H.some(h=>h>y+.3&&h<y+1.9),`roche à hauteur de tête en ${x};${w}`);}
+ // devant la grille : rien entre la mer et le conduit
+ for(const t of T){const c=[0,1,2].map(k=>(t[0][k]+t[1][k]+t[2][k])/3);assert.ok(!(Math.hypot(c[0]-10.4,c[1]+24.9)<.8&&c[2]>200.2&&c[2]<204.5),'roche dans la bouche d’égout en '+c.map(v=>v.toFixed(1)));}
+});

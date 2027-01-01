@@ -36,9 +36,11 @@ def champ(X,Y,Z):
     usure=.045*fbm3(X*.55,Y*0+2,Z*.55,3)-.03
     for i,(x0,x1,z0,z1,ya,yb) in enumerate(PAL):
         if i==0: continue
-        y=ya+(yb-ya)*np.clip((Z-(152 if i==7 else z0))/(z1-(152 if i==7 else z0)),0,1);m=.10;q=(X>x0+m)&(X<x1-m)&(Z>z0+(m if i!=7 else -1))&(Z<z1-m*.2);bord=np.minimum(np.minimum(X-x0,x1-X),z1-Z);t=y+usure-(.30*np.clip(.5+1.4*bruit3(X*.9,Y*0+i,Z*.9),0,1)*(1-lis(0,.38,bord)) if i!=7 else 0)-Y;g=.10+.55*np.clip(.35+1.5*bruit3(X*.75,Y*.9+i*7,Z*.75)+.5*bruit3(X*2.1,Y*2.1,Z*2.1),0,1)*lis(.05,.6,Y-y)+1.1*lis(3.2,8.,Y-y)   # pied de paroi : la roche déborde un peu sur le palier, jamais coupée au cordeau
+        y=ya+(yb-ya)*np.clip((Z-(152 if i==7 else z0))/(z1-(152 if i==7 else z0)),0,1);m=.10;q=(X>x0+m)&(X<x1-m)&(Z>z0+(m if i!=7 else -1))&(Z<z1-m*.2);bord=np.minimum(np.minimum(X-x0,x1-X),z1-Z);t=y+usure-(.10*np.clip(.5+1.4*bruit3(X*.9,Y*0+i,Z*.9),0,1)*(1-lis(0,.22,bord)) if i!=7 else 0)-Y;g=.10+.55*np.clip(.35+1.5*bruit3(X*.75,Y*.9+i*7,Z*.75)+.5*bruit3(X*2.1,Y*2.1,Z*2.1),0,1)*lis(.05,.6,Y-y)+1.1*lis(3.2,8.,Y-y)   # pied de paroi : la roche déborde un peu sur le palier, jamais coupée au cordeau
+        plein=np.minimum(t,bord-.22*np.clip(.5+1.4*bruit3(X*.8,Y*.6+i,Z*.8),0,1));D=np.where((Y>y-1.6)&(Z>z0-.3)&(plein>-.6)&(Y<y+.3),np.maximum(D,plein),D)      # le sol visible monte jusqu'au sol réel
         q&=(Y<y+.05)|((X>x0+g)&(X<x1-g)&(Z>z0+(g if i!=7 else -1)));D=np.where(q&(Y>y-.9)&(Y<y+34),np.minimum(t,D),D)
     b=np.minimum(np.minimum(X+13.6,2.6-X),np.minimum(Z-211.4,229-Z));D=np.where((b>0)&(Y>-28.6),np.minimum(D,-28.10-.02*np.clip(Z-224,0,9)-Y),D)
+    rc=np.hypot(X-10.4,Y+24.9)+.16*bruit3(X*1.3,Y*1.3,Z*1.3);D=np.minimum(D,np.maximum(199.7-Z,rc-1.16));D=np.where(Y>-26.3,np.minimum(D,np.maximum(202.3-Z,(rc-1.75)*.7)),D)      # bouche d'égout : conduit ouvert, roche dégagée devant la grille
     return np.where(Z<152.2,np.minimum(D,np.where(np.abs(X)<7.7,-.45-Y,D)),D)
 def sans_iles(T,N,mini=900):
     """retire les éclats de roche détachés de la falaise"""
