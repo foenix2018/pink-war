@@ -9,10 +9,13 @@ export const SHAHEEN_START=Object.freeze({x:-3.5,z:10.5,yaw:0});
 export const SHAHEEN_FLOOR=.864,SHAHEEN_TIP=7.52,SHAHEEN_SEUIL=6.224;
 export const SHAHEEN_DIM=Object.freeze({halfWidth:4.55,halfLong:6.72,altMax:30});
 export const SHAHEEN_KEYS=Object.freeze(['rampe','cabine','latG','latD','trappeG','trappeD']);
-const support=[[-1.712,-4.448],[1.712,-4.448],[-1.712,3.488],[1.712,3.488]];
+const supportT=[[-1.712,-4.448],[1.712,-4.448],[-1.712,3.488],[1.712,3.488]];
 // Footprint uses major visual parts, not a rectangular wall in the sky.
 // Troisième valeur : garde au sol mesurée sur le modèle (nacelles à 1,77 m, nez et queue à 0,5 m), avec une marge.
 const footprint=[[0,-6.5,.4],[0,6.45,.4],[-1.9,-4.8,0],[1.9,-4.8,0],[-1.9,5.1,.4],[1.9,5.1,.4],[0,0,.3],...[-4.3,4.3,-3.1,3.1].flatMap(x=>[[x,-3.66,1.55],[x,4.59,1.55]])];
+const patinsC=[[-1.04,-2.16],[1.04,-2.16],[-1.04,2.29],[1.04,2.29]];
+const profilC=[...patinsC.map(([x,z])=>[x,z,0]),[0,-3.85,.46],[0,3.84,.64],[0,0,.32],
+ ...[-1,1].flatMap(s=>[[s*.6,-4.26,.5],[s*2.23,-1.86,.75],[s*2.14,2.17,1.06],[s*1.35,0,.74],[s*.86,3.15,.55]])];
 function gridIndex(x,z){const i=Math.floor((x-GRID.x0)/GRID.step),j=Math.floor((z-GRID.z0)/GRID.step);return i<0||j<0||i>=GRID.w||j>=GRID.h?-1:j*GRID.w+i;}
 export function valleySurface(x,z,sol){if(auMassif(x,z))return surfaceMassif(x,z);if(massif()&&z<14)return z<GRID.z0+.12?dessusFalaise(x,z)+.6:Math.max(dessusFalaise(x,z)+.6,sousFalaise(x,z,sol));return sousFalaise(x,z,sol);}
 function sousFalaise(x,z,sol){const k=gridIndex(x,z);return k<0?Infinity:sol(x,z)+Math.max(high[k]*.1,low[k]*.01);}
@@ -23,19 +26,24 @@ export const PENTE_POSE=15,CREUX_POSE=.35;
 const DEG=180/Math.PI;
 /** Le train s'appuie sur le plan des quatre patins : `devers` et `pente` sont ses deux tangentes (vers la droite, vers l'arrière), `y` la hauteur de l'appareil posé dessus. */
 export function supportSol(e,terrain){
- const pts=support.map(([x,z])=>monde(e,{x,z})),ys=pts.map(p=>terrain.solRoulant(p.x,p.z)),[ag,ad,rg,rd]=ys,range=Math.max(...ys)-Math.min(...ys);
+ const support=e.chasse?patinsC:supportT,pts=support.map(([x,z])=>monde(e,{x,z})),ys=pts.map(p=>terrain.solRoulant(p.x,p.z)),[ag,ad,rg,rd]=ys,range=Math.max(...ys)-Math.min(...ys);
  let devers=((ad+rd)-(ag+rg))/2/(support[1][0]-support[0][0]),pente=((rg+rd)-(ag+ad))/2/(support[2][1]-support[0][1]);if(range<.03)devers=pente=0;
  const h=ys.map((y,i)=>y-devers*support[i][0]-pente*support[i][1]),y=Math.max(...h),creux=y-Math.min(...h),angle=Math.atan(Math.hypot(devers,pente))*DEG;
  return {ok:ys.every(Number.isFinite)&&!pts.some(p=>terrain.bloque(p.x,p.z))&&angle<=PENTE_POSE&&creux<CREUX_POSE,y,range,devers,pente,creux,angle};
 }
 /** Hauteur du plancher de l'appareil incliné, au point local donné, comptée depuis son origine. */
 export const penche=(e,p)=>(e.devers||0)*p.x+(e.pente||0)*p.z;
-export function gardeSol(e,terrain){let y=-Infinity;for(const [x,z,garde]of footprint){const p=monde(e,{x,z});y=Math.max(y,terrain.surface(p.x,p.z)-garde-penche(e,{x,z}));}return y;}
+export function gardeSol(e,terrain){let y=-Infinity;for(const [x,z,garde]of (e.chasse?profilC:footprint)){const p=monde(e,{x,z});y=Math.max(y,terrain.surface(p.x,p.z)-garde-penche(e,{x,z}));}return y;}
 export function libreVol(e,terrain){const g=gardeSol(e,terrain);return Number.isFinite(g)&&e.y>=g-.02;}
 export function librePieton(e,p,terrain,r=.27){
  if(terrain.bloque(p.x,p.z))return false;
  for(const [x,z] of [[r,0],[-r,0],[0,r],[0,-r]])if(terrain.bloque(p.x+x,p.z+z))return false;
  const a=local(e,p);
+ if(e.chasse){
+  const x=Math.abs(a.x),z=a.z;
+  if(x<(z<-2.24?.8:z>2.42?.88:1.41)+r&&z>-4.26-r&&z<3.7+r)return false;
+  return Math.hypot(x-1.6,z+1.83)>.81+r&&Math.hypot(x-1.6,z-2.16)>.81+r;
+ }
  if(Math.abs(a.x)<2.13+r&&a.z>-6.7-r&&a.z<6.45+r)return false;
  // Four nacelles retain their visible extent on the ground.
  for(const x of [-3.1,3.1])for(const z of [-3.66,4.59])if(Math.hypot(a.x-x,a.z-z)<1.17+r)return false;
@@ -55,22 +63,23 @@ export function creerShaheenArcade(terrain,start=SHAHEEN_START){
   if(climb<-.05&&vite<6){const s=supportSol(e,terrain);if(s.ok){const k=clamp((2.2-(e.y-s.y))/1.4,0,1);b=s.devers*k;c=s.pente*k;}}
   const pas=dt*.30;e.devers+=clamp(b-e.devers,-pas,pas);e.pente+=clamp(c-e.pente,-pas,pas);
  }
- function reinit(){Object.assign(e,start,{phase:'sol',mode:'pied',vx:0,vz:0,vy:0,rotation:0,transition:null,assistance:null,route:null,enchaine:null});for(const k of SHAHEEN_KEYS)e.ouvrants[k]=e.cibles[k]=0;asseoir();e.sol=e.y;const p=monde(e,{x:0,z:SHAHEEN_TIP+1.05});Object.assign(e.pied,p,{y:terrain.solRoulant(p.x,p.z),yaw:e.yaw,vx:0,vz:0});resetShaheenWalk(e.pied);texte('Approche du Shaheen et monte à bord.');}
+ function reinit(){Object.assign(e,start,{phase:'sol',mode:'pied',vx:0,vz:0,vy:0,rotation:0,transition:null,assistance:null,route:null,enchaine:null});for(const k of SHAHEEN_KEYS)e.ouvrants[k]=e.cibles[k]=0;asseoir();e.sol=e.y;if(e.chasse){e.ouvrants.cabine=e.cibles.cabine=1;e.guideC=null;}const p=monde(e,e.chasse?{x:-2.85,z:-.54}:{x:0,z:SHAHEEN_TIP+1.05});Object.assign(e.pied,p,{y:terrain.solRoulant(p.x,p.z),yaw:e.yaw,vx:0,vz:0});resetShaheenWalk(e.pied);texte('Approche du Shaheen et monte à bord.');}
  reinit();
  function ouvrir(k){
-  if(!SHAHEEN_KEYS.includes(k)||e.transition)return false;if(e.assistance){texte('Accès en cours · attends la fin de la manœuvre.');return false;}
+  if(e.chasse||!SHAHEEN_KEYS.includes(k)||e.transition)return false;if(e.assistance){texte('Accès en cours · attends la fin de la manœuvre.');return false;}
   if(e.phase!=='sol'&&k!=='cabine'){texte('Ouvrants extérieurs verrouillés en vol.');return false;}
   if(k==='cabine'&&e.phase!=='sol'){texte('Cabine verrouillée en vol.');return false;}
   if(k==='cabine'&&e.mode==='soute'&&Math.abs(e.cabine.z-.496)<.39&&e.cibles[k]){texte('Libère le seuil de la porte.');return false;}
   e.cibles[k]=1-e.cibles[k];return true;
  }
  function sph(id){
+  if(e.chasse)return false;
   if(!['gaby','cara'].includes(id)||e.phase!=='sol'||e.transition){texte('Implantation des sphères au sol.');return false;}
   e.spheres[id]=1-e.spheres[id];e.cibles[id==='gaby'?'trappeG':'trappeD']=1;return true;
  }
  function procheRampe(){const p=local(e,e.pied);return Math.abs(p.x)<1.65&&p.z>=SHAHEEN_TIP-.18&&p.z<=SHAHEEN_TIP+2.10;}
  /** Assez près de la coque pour monter à bord, de n'importe quel côté. */
- function proche(){const p=local(e,e.pied);return Math.hypot(Math.max(0,Math.abs(p.x)-4.55),Math.max(0,-6.72-p.z,p.z-SHAHEEN_TIP))<3.2;}
+ function proche(){const p=local(e,e.pied);if(e.chasse)return Math.abs(p.x)<4.8&&Math.abs(p.z+.54)<2.2;return Math.hypot(Math.max(0,Math.abs(p.x)-4.55),Math.max(0,-6.72-p.z,p.z-SHAHEEN_TIP))<3.2;}
  /** Chemin à pied jusqu'à la rampe, le long de l'aile du côté où l'on se trouve, sinon par l'autre. */
  function chemin(){
   const p=local(e,e.pied),cote=Math.sign(p.x)||1,fin={x:0,z:SHAHEEN_TIP+1.0};
@@ -79,8 +88,27 @@ export function creerShaheenArcade(terrain,start=SHAHEEN_START){
   return routes.find(r=>{let a=p;return r.every(b=>{const ok=libre(a,b);a=b;return ok;});})||null;
  }
  function transition(kind,from,to,duration){e.assistance=null;e.transition={kind,from:{...from},to:{...to},t:0,duration,progress:0};e.mode='transition';}
+ // Le monoplace s'aborde par le flanc, le transport par sa rampe.
+ function verriere(){
+  if(e.phase!=='sol'){texte('Pose le chasseur avant d’ouvrir la verrière.');return false;}
+  const siege={x:0,z:-.76,y:.45,yaw:0};
+  if(e.mode==='pied'){
+   if(!proche()||e.pied.grounded===false){texte('Rejoins le côté du cockpit.');return false;}
+   const q=local(e,e.pied);e.cote=Math.sign(q.x)||1;
+   transition('monterC',{...q,y:e.pied.y-e.y-penche(e,q),yaw:e.pied.yaw-e.yaw},siege,1.16);
+  }else{
+   for(const s of [e.cote||1,-(e.cote||1)]){
+    const q={x:s*2.85,z:-.54},p=monde(e,q),y=terrain.solRoulant(p.x,p.z);
+    if(!librePieton(e,p,terrain)||!Number.isFinite(y)||Math.abs(y-e.y)>1.4)continue;
+    transition('descendreC',siege,{...q,y:y-e.y-penche(e,q),yaw:0},1.16);break;
+   }
+   if(!e.transition){texte('Accès au sol obstrué des deux côtés.');return false;}
+  }
+  e.cibles.cabine=1;e.guideC=null;texte('Verrière ouverte');return true;
+ }
  function action(choix=null){
   if(e.transition||e.assistance)return false;
+  if(e.chasse)return verriere();
   if(e.mode==='pied'){
    if(e.pied.grounded===false){texte('Reviens au sol avant de monter.');return false;}
    if(!proche()){texte('Approche du Shaheen.');return false;}
@@ -133,14 +161,21 @@ export function creerShaheenArcade(terrain,start=SHAHEEN_START){
   dt=clamp(Number(dt)||0,0,.1);
   for(const k of SHAHEEN_KEYS){const dir=Math.sign(e.cibles[k]-e.ouvrants[k]);e.ouvrants[k]=clamp(e.ouvrants[k]+dir*dt/(k==='rampe'?.95:.6),0,1);}
   if(e.transition){
+   if(e.chasse&&e.ouvrants.cabine<.98)return e;
    const t=e.transition,tau=t.progress=clamp((t.t+=dt)/t.duration,0,1),k=ease(tau);
    t.pose={x:lerp(t.from.x,t.to.x,k),z:lerp(t.from.z,t.to.z,k),y:lerp(t.from.y,t.to.y,k),yaw:lerp(t.from.yaw,t.to.yaw,k)};
+   if(e.chasse)t.pose.y+=Math.sin(Math.PI*tau)*1.48;
    if(t.kind==='embarquer'||t.kind==='sortir'){
     const z=t.pose.z;
     // Once beyond the deck, the feet follow the actual hinged slope.
     t.pose.y=z<=SHAHEEN_SEUIL?SHAHEEN_FLOOR:z<=SHAHEEN_TIP?lerp(SHAHEEN_FLOOR,0,clamp((z-SHAHEEN_SEUIL)/(SHAHEEN_TIP-SHAHEEN_SEUIL),0,1)):lerp(0,t.kind==='sortir'?t.to.y:t.from.y,clamp((z-SHAHEEN_TIP)/1.05,0,1));
    }
    if(tau>=1){e.transition=null;
+    if(t.kind==='monterC'){e.mode='pilote';e.cibles.cabine=0;e.moteurs=Array(4).fill(true);texte('Shaheen C · Sortie pour rejoindre la vallée');}
+    if(t.kind==='descendreC'){
+     e.mode='pied';e.moteurs=Array(4).fill(false);const p=monde(e,t.to);
+     Object.assign(e.pied,p,{y:terrain.solRoulant(p.x,p.z),yaw:e.yaw,vx:0,vz:0});resetShaheenWalk(e.pied);texte('');
+    }
     if(t.kind==='embarquer'||t.kind==='quitterSiege'){e.mode='soute';Object.assign(e.cabine,t.to,{vx:0,vz:0});if(e.enchaine){e.assistance=e.enchaine;texte(e.enchaine==='pilote'?'Vers le poste pilote…':'Vers la rampe…');}else texte('Soute · poste pilote devant, rampe derrière.');}
     if(t.kind==='siege'){e.mode='pilote';e.enchaine=null;for(const k of SHAHEEN_KEYS)e.cibles[k]=0;texte('Aux commandes · MONTER pour décoller.');}
     if(t.kind==='sortir'){e.mode='pied';e.enchaine=null;const q=monde(e,t.to);Object.assign(e.pied,q,{y:terrain.solRoulant(q.x,q.z),yaw:e.yaw+Math.PI,vx:0,vz:0});resetShaheenWalk(e.pied);texte('');}

@@ -1,16 +1,16 @@
-import {HANGAR_ACCESS,HANGAR_FOOT,HANGAR_OUTER_ACCESS,hangarSealed,nearHangarAccess,createHangarTrip,readHangarReturn,hangarArrival,hangarWorn,consumeHangarTrip,hangarSpheres,saveHangarSpheres,hangarLoading} from './aegis-hangar-passage.js?v=grand-hall-1';
+import {HANGAR_ACCESS,HANGAR_FOOT,HANGAR_OUTER_ACCESS,hangarSealed,nearHangarAccess,createHangarTrip,readHangarReturn,hangarArrival,hangarWorn,consumeHangarTrip,hangarSpheres,saveHangarSpheres,hangarLoading} from './aegis-hangar-passage.js?v=grand-hall-2';
 import {astraPicker} from './astra-picker.js';
 import {ASTRA_FINISHES,astraFinish,setAstraFinish} from './astra-colors.js';
 import {installRefugeSpatialBudget} from './refuge-spatial-budget.js?v=79';
 import {createCampaignVoicePlayer} from './campaign-voice.js?v=1';
 import {radioReports,radioCurrent,radioSession,radioNear,RADIO_ROOM,RADIO_NEAR_POINT} from './refuge-radio-life.js?v=26';
 import {SHAHEEN_STATION,SHAHEEN_ARRIVEE,shaheenEssaiURL,isShaheenReturn,shaheenReturnWorn,nearShaheenStation,shaheenStationModel} from './shaheen-refuge-station.js?v=grand-hall-1';
-import {loadAegisRD} from './aegis-rd-art.js?v=grand-hall-1-gpu-2';
+import {loadAegisRD} from './aegis-rd-art.js?v=grand-hall-1-gpu-2-b03';
 import {installT01,T01_STATION,T01_ARRIVEE,essaiURL} from './aegis-t01.js?v=grand-hall-1';
-import {RD_STATIONS,RD_AIRLOCK_STATIONS,isRDPortalObstacle,rdLocal,rdPoint,RD_ORIGIN} from './aegis-rd-layout.js?v=rd6-grand-hall';
+import {RD_STATIONS,RD_AIRLOCK_STATIONS,isRDPortalObstacle,rdLocal,rdPoint,RD_ORIGIN} from './aegis-rd-layout.js?v=rd7-b03';
 import {createZoneC} from './aegis-zone-c.js?v=3-gpu-2';
 import {installZoneCLayout,wrapZoneCNavigation} from './aegis-zone-c-layout.js?v=3';
-import {RD_C_TUNNEL,RD_C_SOLID,isRDCourFurnitureObstacle,rdRefugeIsolated,createRDMainOcclusion} from './aegis-rd-refuge-links.js?v=2-zc-tunnel';
+import {RD_C_TUNNEL,RD_C_SOLID,isRDCourFurnitureObstacle,rdRefugeIsolated,createRDMainOcclusion} from './aegis-rd-refuge-links.js?v=2-zc-tunnel-b03';
 import {RD_CUT_BOXES} from './aegis-rd-portal.js';
 import {viderPieces} from './planque-coupe.js';
 import {missionMinimumSuit} from './armor-progression.js';
@@ -63,7 +63,7 @@ import {noxMemoryAt} from './nox-story.js?v=histoire-2';
 import {createResearchView} from './nox-research-panel.js?v=recherche-1';
 import {createHideoutLoungeMedia,tvControlPoint,APARTMENT_TV_WALL} from './hideout-lounge-media.js?v=cinema-v26';
 import {refugeSkyVisible} from './aegis-environment-depth.js';
-import {createRefugeValleyView,applyValleySky} from './refuge-valley-view.js?v=grand-hall-1';
+import {createRefugeValleyView,applyValleySky} from './refuge-valley-view.js?v=grand-hall-2';
 import {createHideoutRobotWorkshop} from './hideout-robot-workshop.js?v=hall-2';
 import {createHideoutLE0} from './hideout-le0.js?v=le0-v4-hall-2';
 import {AEGIS_MEDIA_AREA,AEGIS_ROBOT_AREA,loungeTVMenu,robotWorkshopMenu} from './hideout-immersion-controls.js?v=cinema-v26';
@@ -71,7 +71,7 @@ import {mountFractureTV} from './hideout-fracture-tv.js?v=cartouche-v2';
 import {createSalonStereo,inSalonApartment,salonSpeakerTarget,salonSpeakerLineBlocked,SALON_TRACKS} from './planque-salon-stereo.js?v=homepod-direct-1';
 import {createAmbience} from './ambience.js';
 import {createRefugeAcoustics,refugeRoom,refugeSurface} from './aegis-refuge-acoustics.js?v=refuge-dortoir-lylu-1-rd2';
-import {createRefugeReverb} from './aegis-refuge-reverb.js?v=refuge-versant-v1-rd2';
+import {createRefugeReverb} from './aegis-refuge-reverb.js?v=refuge-versant-v1-rd2-b03';
 import {readNanoProfile,equipNanoSuit,setRefugeSuitWorn,fitNanoModule,nanoRecipes,nanoMagazineCapacity,saveNanoProfile,rebuildEclipseAtLab} from './nano-forge.js';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer,WebGLRenderTarget} from './vendor/three.module.min.js';
@@ -79,15 +79,15 @@ import {ArenaGame,WEAPONS,clamp,segmentBox} from './game-logic.js';
 import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
 import {frameDelta} from './frame-timing.js';
 import {installHudInputMode} from './hud-input-mode.js?v=pad-1';
-import {loadHideoutArt} from './hideout-art.js?v=radio-v26-zones-abc-rd-work';
+import {loadHideoutArt} from './hideout-art.js?v=radio-v26-zones-abc-rd-work-b03';
 import {createPlanqueDecor} from './planque-decor.js?v=6-halos-campagne-optique-1-circulation-2-repos-3-rd2-c1-zc-tunnel';
 import {createRefugeLensFlares} from './planque-lens.js?v=4-campaign';
 import {createLightBudget} from './light-budget.js';
 import {planqueSolides,planqueVide} from './planque-solides.js?v=3-circulation';
-import {createHideoutNavigation} from './hideout-navigation.js?v=refuge-raccords-1-rd5-z2-hangar2';
+import {createHideoutNavigation} from './hideout-navigation.js?v=refuge-raccords-1-rd5-z2-hangar2-b03';
 import {readHideoutProfile,saveHideoutProfile,nextHideoutChapter,chapterURL,hideoutRangeURL,isMissionRefugeArrival,serviceRefugeSuitShield,prepareHideoutDeparture,historyForHero,HIDEOUT_HISTORY,CHAPTER_ROUTES,missionWeaponSlots,armoryWeaponAvailable,isDorsalWeapon} from './hideout-state.js';
 import {arriveeSurface,valleeURL,confirmerArriveeVallee,storyIntroStep} from './vallee-route.js?v=arrival-receipt-3';
-import {createRefugeTraversal,REFUGE_ARRIVAL,REFUGE_MISSION_ARRIVAL,refugeStationAction} from './aegis-refuge-layout.js?v=refuge-salle-repos-1-raccords-3-perimetre-1-rd5-z2-zones-abc-rd-work-zc1-hangar2';
+import {createRefugeTraversal,REFUGE_ARRIVAL,REFUGE_MISSION_ARRIVAL,refugeStationAction} from './aegis-refuge-layout.js?v=refuge-salle-repos-1-raccords-3-perimetre-1-rd5-z2-zones-abc-rd-work-zc1-hangar2-b03';
 import {createNanoForgePanel} from './nano-forge-ui.js';
 import {nanoWorkshopVRMenu} from './nano-workshop-panel.js';
 import {mountWeaponCarousel} from './workshop-weapon-carousel.js';
@@ -272,7 +272,13 @@ function setView(next){
  document.body.dataset.view=next;art.setInterior(next!=='overview',{cutaway:next==='overview'});visibleHero();
  $('view').textContent=next==='visit'?'Passer en 3P':'Passer en FPS';$('view').setAttribute('aria-pressed',String(next==='visit'));$('overview-view').setAttribute('aria-pressed',String(next==='overview'));$('drone-view').setAttribute('aria-pressed',String(next==='drone'));$('drone-controls').hidden=next!=='drone';$('civil-portrait').setAttribute('aria-pressed',String(next==='portrait'));
 }
-function frameDrone(){drone.position.set(11.9,4.7,24.5);drone.lookAt(0,-1.7,35);drone.rotation.reorder('YXZ');}
+function frameDrone(){
+ if(params.get('entrance')==='b03'){
+  const cible=rdPoint(-22.8,66.9,1.22);
+  drone.position.copy(rdPoint(-15.8,64.4,2.7));drone.lookAt(cible.x,cible.y,cible.z);
+ }else{drone.position.set(11.9,4.7,24.5);drone.lookAt(0,-1.7,35);}
+ drone.rotation.reorder('YXZ');
+}
 function enterDrone(){if(!ready||paused||opened||leaving)return;clearMotion();frameDrone();setView(view==='drone'?'overview':'drone');}
 async function selectPlayView(value){
  const next=value==='fps'?'visit':'third',version=++viewVersion;
@@ -464,6 +470,7 @@ async function boot(){
   }
   if(rdArt){
    rdArt.goeland?.install(art.layout);
+   rdArt.chasse?.install(art.layout);
    rdArt.shaheenStation?.install(art.layout);
    if(rdArt.t01){
     installT01(art.layout);
@@ -474,7 +481,7 @@ async function boot(){
       message('T-01 · '+result.hits+'/3 cibles atteintes · '+result.blocked+'/3 impacts interceptés.',4);
     });
    }
-   art.layout.stations.push(...[...RD_AIRLOCK_STATIONS,...(rdArt.sas?[HANGAR_OUTER_ACCESS,...HANGAR_ACCESS.filter(s=>s.hangarVehicle==='t01'?rdArt.t01:rdArt.goeland)]:[])].map(s=>({...s})));
+   art.layout.stations.push(...[...RD_AIRLOCK_STATIONS,...(rdArt.sas?[HANGAR_OUTER_ACCESS,...HANGAR_ACCESS.filter(s=>enginPresent(s.hangarVehicle))]:[])].map(s=>({...s})));
    if(!rdArt.sas)art.layout.colliders.push({id:'rd-sas-fallback',kind:'rd-wall',x:84.6,z:32.75,y:-4.6,hx:.28,hz:15,height:12,mantle:false});
    if(hangarRetour?.kind==='t01'&&rdArt.sas&&rdArt.t01)for(const id of ['gaby','cara'])if(rdArt.t01.snapshot()[id]!==hangarRetour[id])rdArt.t01.command(id);
    // Legacy geometry and missing baked zones are carved independently.
@@ -532,7 +539,8 @@ async function boot(){
    game.hideoutLoadout=missionWeaponSlots(characterId,[cycleState.weapon]);game.player.carriedWeapons=game.hideoutLoadout;game.weaponIndex=cycleState.weapon;
   }
   const hangarArrived=!!(hangarRetour&&rdArt?.sas&&!fromMission);
-  const hangarSpot=hangarArrived?hangarArrival(hangarRetour):null;
+  const versB03=params.get('entrance')==='b03'&&rdArt?.chasse&&!fromMission;
+  const hangarSpot=hangarArrived?hangarArrival(hangarRetour):versB03?{...rdPoint(-16,65.35),yaw:-Math.PI+.21}:null;
   const reprise=lireReprise(sessionStorage,characterId),repriseLibre=reprise&&navigation.free(reprise.x,reprise.z,reprise.elevation)?reprise:null;
   const spawn=repriseLibre??(hangarSpot&&navigation.free(hangarSpot.x,hangarSpot.z,hangarSpot.elevation??hangarSpot.y)?hangarSpot:hangarArrived?hangarArrival({...hangarRetour,returned:false}):isShaheenReturn(params)&&rdArt?.shaheenStation&&!fromMission?SHAHEEN_ARRIVEE:params.get('entrance')==='rd'&&rdArt?.t01&&!fromMission?T01_ARRIVEE:fromMission?REFUGE_MISSION_ARRIVAL:fromRange?REFUGE_ARRIVAL:art.layout.spawn);cameraYaw=spawn.yaw||0;Object.assign(game.player,{x:spawn.x,z:spawn.z,yaw:cameraYaw,elevation:spawn.elevation||0,hp:profile.health,shield:Math.min(game.shieldCapacity,profile.shield)});game.charges=profile.charges;
   nanoFx=createNanoForgeFX(T,{scene,camera:overview,getWeapon:()=>rig?.model.gun});
@@ -551,7 +559,7 @@ async function boot(){
    arrivalArmorPending=wornAtEntry;setCivilMode(!wornAtEntry);
    $('civil-outfit').hidden=false;$('civil-outfit').disabled=false;
   }
-  applyFitnessProfile();setView(startup.startInFirstPerson?'visit':fromMission&&!fromSurface?'third':params.get('drone')==='1'?'drone':params.get('view')==='overview'?'overview':readPreferredView()==='third'?'third':'visit');
+  applyFitnessProfile();setView(versB03&&params.get('drone')==='1'?'drone':startup.startInFirstPerson?'visit':fromMission&&!fromSurface?'third':params.get('drone')==='1'?'drone':params.get('view')==='overview'?'overview':readPreferredView()==='third'?'third':'visit');
   updatePlayerCamera();refreshExteriorSky();progress(.97,'Premier affichage du refuge…');
   // Le nombre de lampes ne change plus d'une pièce à l'autre : chaque changement faisait recompiler toutes les matières (un gel à chaque seuil).
   if(decor){refugeLampes=createLightBudget(T,scene,{point:12,spot:2,ignorer:[decor.root]});refugeLampes.tenir();}
@@ -575,7 +583,7 @@ async function boot(){
   }
   firstFrameDone=true;ready=true;progress(1,'Refuge prêt');if(hangarArrived){consumeHangarTrip(sessionStorage,hangarRetour);hangarReveal?.();}if(fromSurface)confirmerArriveeVallee(params,characterId,localStorage);if(alerte)message('Mara Voss — ORDRE est dans la vallée ! Monte au poste de défense, l’échelle est au bout de la rue des Passerelles.',9);mobileBoot?.clear();$('retry').hidden=true;$('loading').hidden=true;
   if(stagedRefuge&&!compactAppleRefuge)setTimeout(()=>{if(!renderStopped&&!leaving)void art.startShowcase();},850);
-  setupVR(graphics);renderer.setAnimationLoop(frame);setScreenMusic('menu',1,undefined,{mode:'planque'});message(fromSurface?'La planque. Tony t’attend au forum AEGIS. Ici, la porte de départ mène aux missions et à la vallée.':fromMission?(arrivalArmorPending?'Retour au sas AEGIS. La tenue se chargera en passant en 3P.':civilMode?'Retour au sas AEGIS. Tu peux récupérer ta tenue au vestiaire.':'Sas AEGIS. Tu peux rejoindre le vestiaire, l’armurerie ou l’atelier.'):fromRange?'Retour au refuge AEGIS.':'La porte de l’appartement ouvre sur le refuge AEGIS.',6);
+  setupVR(graphics);renderer.setAnimationLoop(frame);setScreenMusic('menu',1,undefined,{mode:'planque'});message(versB03&&!hangarArrived&&!reprise?'B03 · Approche-toi de la verrière pour piloter le Shaheen C.':fromSurface?'La planque. Tony t’attend au forum AEGIS. Ici, la porte de départ mène aux missions et à la vallée.':fromMission?(arrivalArmorPending?'Retour au sas AEGIS. La tenue se chargera en passant en 3P.':civilMode?'Retour au sas AEGIS. Tu peux récupérer ta tenue au vestiaire.':'Sas AEGIS. Tu peux rejoindre le vestiaire, l’armurerie ou l’atelier.'):fromRange?'Retour au refuge AEGIS.':'La porte de l’appartement ouvre sur le refuge AEGIS.',6);
   if(!stagedRefuge&&civilMode&&rig)void nanoChambers.store(characterId,armorLevel).catch(error=>console.warn('Capsule '+characterId,error));
  }catch(error){console.error('La Planque',error);stopRefugeRender(error?.message||'Le refuge n’a pas pu s’ouvrir.');}
 }
@@ -981,7 +989,7 @@ function roomStationModel(id){
   const info=AEGIS_LIFE[refugeLifePhase(profile.completed)];
   return{title:FORUM_WELCOME.name,kicker:'AEGIS · ZONE A / FORUM',
    body:[info.headline+'.',info.line+'.','Choisis un service pour rejoindre son accès.'],
-   buttons:[...FORUM_DESTINATIONS,{id:T01_STATION.id,label:'AEGIS T-01',sub:'Banc du 4×4 · Zone B / R&D'},{id:'rd-hangar-shaheen',label:'Shaheen',sub:'Zone B / Hangar'}]
+   buttons:[...FORUM_DESTINATIONS,{id:T01_STATION.id,label:'AEGIS T-01',sub:'Banc du 4×4 · Zone B / R&D'},{id:'rd-hangar-shaheen',label:'Shaheen T',sub:'Zone B / Hangar'},...(rdArt?.chasse?[{id:'rd-hangar-chasse-g',label:'Shaheen C',sub:'Zone B / À droite du grand hall · B03'}]:[])]
     .filter(d=>art.layout.stations.some(s=>s.id===d.id)).map(d=>({...d,onSelect:()=>{
     const station=art.layout.stations.find(s=>s.id===d.id);if(!station)return;
     if(vr?.active)vrGoTo(station);else{closePanel();chooseStation(d.id);}
@@ -1461,7 +1469,7 @@ function enterRange(){
 let sortie=null,sortieEnCours=null,sortieImpossible=false,sortieVoulue=null;
 const sortieLibre=()=>!sortieImpossible&&!safeRefuge&&!vr?.active&&!!renderer?.isWebGLRenderer&&!!rdArt?.sas;
 function ouvrirSortie(){
- return sortieEnCours??=Promise.all([import('./sortie-monde.js?v=vallee-astc-memoire-4'),import('./sortie-terrain.js?v=hud-compact-1-pied-1')]).then(([m,regle])=>{ouvrirSortie.regle=regle;
+ return sortieEnCours??=Promise.all([import('./sortie-monde.js?v=vallee-astc-memoire-4-b03'),import('./sortie-terrain.js?v=hud-compact-1-pied-1-b03')]).then(([m,regle])=>{ouvrirSortie.regle=regle;
   const profil=()=>({...graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu},savedQuality,true),preferWebGL:true}),g=profil();
   sortie=m.creerSortie(T,{renderer,canvas,rdArt,profil,sansChauffe:params.has('debug')&&params.has('sanschauffe'),mobile:!!(g.phone||g.tablet),compact:!!(g.phone||g.tablet)||['low','performance'].includes(g.artQuality)||g.economy===true,
    params:()=>({character:characterId,suit:civilMode?'civil':String(armorLevel),quality:savedQuality||'auto'}),environnement:()=>scene.environment,intensite:()=>scene.environmentIntensity??1,
@@ -1470,15 +1478,16 @@ function ouvrirSortie(){
  }).catch(error=>{console.warn('Sortie du hangar / monde commun indisponible',error);sortieImpossible=true;return null;});
 }
 /** Dans la zone B, l'engin le plus proche est préparé d'abord. Sur téléphone, seulement celui dont on s'approche. */
+function enginPresent(k){return k==='t01'?rdArt.t01:k==='chasse'?rdArt.chasse:rdArt.goeland;}
 function preparerSortie(){
  if(!firstFrameDone||paused||opened||leaving||!sortieLibre())return;
  if(Math.abs((game.player.elevation||0)-RD_ORIGIN.y)>1.5){quitterZoneB(true);return;}
- const l=rdLocal(game.player.x,game.player.z);if(l.z<(mobileRefuge?22:10)||l.z>82||Math.abs(l.x)>25){quitterZoneB(l.z<14||l.z>90||Math.abs(l.x)>32);return;}
+ const l=rdLocal(game.player.x,game.player.z);if(l.z<(mobileRefuge?22:10)||l.z>82||l.x>25||l.x< -33){quitterZoneB(l.z<14||l.z>90||Math.abs(l.x)>32);return;}
  quitterZoneB.depuis=0;
  sortie?.presser(!!sortieVoulue||!!sortirAPied.dit);
  if(mobileRefuge&&refugeCache&&rdMainOcclusion&&(!refugeAuRepos||reposerRefuge.retour)){reposerRefuge.retour=false;refugeAuRepos=mettreAuRepos([decor?.root,...rdMainOcclusion.noeuds],renderer,refugeAuRepos);}
  if(mobileRefuge&&!preparerSortie.decor){preparerSortie.decor=true;void ouvrirSortie().then(s=>s?.approcher());}
- const ordre=[...HANGAR_ACCESS.filter(s=>s.hangarVehicle==='t01'?rdArt.t01:rdArt.goeland).map(s=>[s.hangarVehicle,s]),...(rdArt.t01?[['t01',HANGAR_FOOT]]:[])].map(([k,s])=>[k,Math.hypot(game.player.x-s.x,game.player.z-s.z)]).sort((a,b)=>a[1]-b[1]);
+ const ordre=[...HANGAR_ACCESS.filter(s=>enginPresent(s.hangarVehicle)).map(s=>[s.hangarVehicle,s]),...(rdArt.t01?[['t01',HANGAR_FOOT]]:[])].map(([k,s])=>[k,Math.hypot(game.player.x-s.x,game.player.z-s.z)]).sort((a,b)=>a[1]-b[1]);
  if(preparerSortie.occupe||!ordre.length)return;const suivant=ordre.find(([k,d],i)=>!sortie?.pret(k)&&(!mobileRefuge||d<17&&(i===0&&!(ordre.find(([q])=>q!==k&&sortie?.pret(q))?.[1]<d+4)||sortieVoulue?.kind===k||k==='t01'&&sortirAPied.dit)))?.[0];if(!suivant)return;
  preparerSortie.occupe=true;void ouvrirSortie().then(s=>s?.preparer(suivant)).then(j=>{if(!j)sortieImpossible=true;}).finally(()=>{preparerSortie.occupe=false;if(sortieVoulue?.kind===suivant)enterHangar(suivant,sortieVoulue.poste,sortieVoulue.dePupitre);else if(sortieVoulue)preparerSortie();});
 }
@@ -1505,7 +1514,7 @@ function retourSortie({genre,spheres,joueur,range}){
  Object.assign(game.player,{x:p.x,z:p.z,elevation:p.elevation,vx:0,vz:0,crouched:false});cameraYaw=p.yaw||0;cameraPitch=0;
  if(genre==='t01'){for(const id of ['gaby','cara'])if(rdArt.t01.snapshot()[id]!==spheres[id])rdArt.t01.command(id);}saveHangarSpheres(sessionStorage,characterId,genre,spheres);
  leaving=paused=false;previous=0;clearMotion();syncRefugeShadows();setView(readPreferredView()==='third'?'third':'visit');updatePlayerCamera();
- if(range)message(genre==='t01'?'L’équipe du hangar regare le T-01 à sa place.':'L’équipe du hangar range le Shaheen à sa place.',5);
+ if(range)message(genre==='t01'?'L’équipe du hangar regare le T-01 à sa place.':genre==='chasse'?'Shaheen C de retour en B03.':'L’équipe du hangar range le Shaheen à sa place.',5);
 }
 /** Les accès qui ne servent qu'à la page de secours (casque VR, moteur sans WebGL) ne se montrent pas quand la sortie est directe. */
 function stationUtile(s){return s.id!==HANGAR_OUTER_ACCESS.id&&s.id!==SHAHEEN_STATION.id||!sortieLibre();}
@@ -1519,18 +1528,18 @@ function sortirAPied(){
 async function enterHangar(kind,poste='pilote',dePupitre=false){
  if(leaving||!rdArt?.sas)return;
  if(kind!=='foot'&&sortieLibre()){
-  if(!(kind==='t01'?rdArt.t01:rdArt.goeland))return;
+  if(!enginPresent(kind))return;
   if(dePupitre&&opened)closePanel();
   if(sortie?.pret(kind)){const demande=sortieVoulue?.kind===kind;sortieVoulue=null;if(demande&&!dePupitre&&!HANGAR_ACCESS.some(a=>a.hangarVehicle===kind&&nearHangarAccess(game.player,a)))return;if(opened||paused)return;if(lancerSortie(kind,poste))return;}
-  else{sortieVoulue={kind,poste,dePupitre};message(kind==='t01'?'Mise sous tension du T-01…':'Mise en route du Shaheen…',12);preparerSortie();return;}
+  else{sortieVoulue={kind,poste,dePupitre};message(kind==='t01'?'Mise sous tension du T-01…':kind==='chasse'?'Mise en route du Shaheen C…':'Mise en route du Shaheen…',12);preparerSortie();return;}
  }
  const gate=rdArt.hangar.snapshot();
  if(kind==='foot'&&!hangarSealed(gate)){return;}
- if(kind==='t01'&&!rdArt.t01||kind==='shaheen'&&!rdArt.goeland)return;
+ if(kind!=='foot'&&!enginPresent(kind))return;
  const player=game.player,spheres=kind==='t01'?rdArt.t01.snapshot():hangarSpheres(sessionStorage,characterId,kind);
  const trip=createHangarTrip(sessionStorage,{kind,hero:characterId,suit:civilMode?'civil':armorLevel,quality:savedQuality,renderer:params.get('renderer'),gate,player,spheres,debug:params.has('debug'),safeRefuge:params.get('safe')==='1'});
  if(!trip){message('Approche du point d’accès physique de la porte ou du véhicule.',4);return;}
- if(!vr?.active&&opened)closePanel();saveCurrent();leaving=true;clearMotion();message(kind==='foot'?'Porte de la vallée…':kind==='t01'?'Accès conducteur du T-01…':'Accès à la rampe du Shaheen…',6);
+ if(!vr?.active&&opened)closePanel();saveCurrent();leaving=true;clearMotion();message(kind==='foot'?'Porte de la vallée…':kind==='t01'?'Accès conducteur du T-01…':kind==='chasse'?'Accès au cockpit du Shaheen C…':'Accès à la rampe du Shaheen…',6);
  const veil=document.createElement('div');veil.style.cssText='position:fixed;inset:0;z-index:65;background:#0b080d;opacity:0;transition:opacity .28s ease;pointer-events:none;display:grid;place-items:end center;padding:8vh 20px;color:#e4e9eb;font-weight:700;text-shadow:0 2px 6px black';
  if(kind==='foot'){veil.style.backgroundImage='linear-gradient(transparent 25%,#090a0ed9),url(./assets/aegis-rd/sas-loading.webp?v=1)';veil.style.backgroundSize='cover';veil.style.backgroundPosition='center';veil.textContent='SORTIE VALLÉE';}
  document.body.append(veil);veil.offsetWidth;veil.style.opacity='1';await new Promise(r=>setTimeout(r,300));
@@ -1878,7 +1887,7 @@ function update(dt){
  if(view==='drone'&&!paused){
   const yaw=drone.rotation.y,dx=clamp(control.moveX+touch.x,-1,1),dz=clamp(control.moveZ+touch.z,-1,1),speed=dt*droneSpeed*(control.sprint?2.6:1);
   const lift=Number(keys.has('Space'))-Number(keys.has('ControlLeft')||keys.has('ControlRight'))+droneLift;
-  drone.position.x=clamp(drone.position.x+speed*(Math.cos(yaw)*dx+Math.sin(yaw)*dz),-70,70);
+  drone.position.x=clamp(drone.position.x+speed*(Math.cos(yaw)*dx+Math.sin(yaw)*dz),-70,108);
   drone.position.z=clamp(drone.position.z+speed*(-Math.sin(yaw)*dx+Math.cos(yaw)*dz),-27,114);
   drone.position.y=clamp(drone.position.y+speed*clamp(lift,-1,1),-13,45);
   drone.rotation.y-=control.lookX*dt+orbit;drone.rotation.x=clamp(drone.rotation.x-control.lookY*dt,-1.47,1.35);

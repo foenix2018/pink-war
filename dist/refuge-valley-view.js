@@ -1,6 +1,6 @@
 // Exact Pink Wars panorama/terrain reference shared between the existing map and
 // the outer B hangar. This does not load a second level, renderer or gameplay.
-import {RD_ORIGIN,RD_HANGAR,RD_HANGAR_OUTER,rdPoint} from './aegis-rd-layout.js?v=rd6-grand-hall';
+import {RD_ORIGIN,RD_HANGAR,RD_HANGAR_OUTER,rdPoint,rdLocal,RD_HALL} from './aegis-rd-layout.js?v=rd7-b03';
 // Repère propre à l'aperçu aérien (relief simplifié) : indépendant de la porte de la vallée jouable.
 export const VALLEY_GATE=Object.freeze({x:0.5,z:7.0});
 import {readBlenderAsset} from './goeland.js?v=1';
@@ -13,6 +13,12 @@ export const worldValleyPoint=(x,y,z)=>rdPoint(x+RD_HANGAR.x-VALLEY_GATE.x,z+RD_
 export function refugeReliefVisible({view,eye,direction,outerOpen=0,inspection=false,ready=true}={}){
  if(!ready||inspection||!eye||!direction)return false;
  const outlet=worldValleyPoint(VALLEY_GATE.x,0,VALLEY_GATE.z),dist=Math.hypot(eye.x-outlet.x,eye.z-outlet.z);
+ // La doublure aérienne de la vallée n'est pas creusée à l'intérieur du massif.
+ // Sous le toit du hangar fermé, sa pente traverserait la baie et la cellule.
+ if(view==='drone'&&outerOpen<=.001&&eye.y<RD_ORIGIN.y+RD_HALL.height){
+  const q=rdLocal(eye.x,eye.z);
+  if(q.x>-32&&q.x<RD_HALL.x1&&q.z>RD_HALL.z0-1&&q.z<RD_HANGAR.z)return false;
+ }
  const toward=direction.x>.16;
  return (view==='drone'&&eye.x>22&&eye.y>-3.4&&toward)||(outerOpen>.001&&dist<24&&toward);
 }

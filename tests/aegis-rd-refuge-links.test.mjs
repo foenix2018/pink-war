@@ -6,7 +6,7 @@ import * as T from '../dist/vendor/three.core.min.js';
 import {lireZone} from '../dist/m18-rendu.js';
 import {RD_C_SOLID,RD_C_DOOR,rdRefugeIsolated,createRDMainOcclusion,isRDCourFurnitureObstacle} from '../dist/aegis-rd-refuge-links.js';
 import {planqueSolides} from '../dist/planque-solides.js';
-import {extendRefugeLayout,createRefugeTraversal,REFUGE_STATIONS} from '../dist/aegis-refuge-layout.js';
+import {extendRefugeLayout,REFUGE_STATIONS} from '../dist/aegis-refuge-layout.js';
 import {createHideoutNavigation} from '../dist/hideout-navigation.js';
 import {RD_STATIONS,RD_DECKS,rdPoint,isRDPortalObstacle} from '../dist/aegis-rd-layout.js';
 import {PLANQUE_ZONES} from '../dist/planque-decor.js';
@@ -36,7 +36,9 @@ test('exact baked court mask preserves floor indices and remaining terrace; C ad
  for(const [x,z]of [[22.6,33.9],[24.2,31.9]])assert.ok(nav.free(x,z,-4.6),'table removed');
  for(const [x,z]of [[13,33.6],[16.2,34.6]])assert.equal(nav.free(x,z,-4.6),false,'remaining furniture');
  assert.ok(nav.free(-25.65,RD_C_DOOR.z,-4.6));assert.equal(nav.free(RD_C_DOOR.x,RD_C_DOOR.z,-4.6),false);assert.equal(nav.free(-27.6,RD_C_DOOR.z,-4.6),false);
- assert.equal(RD_DECKS.length,2);assert.equal(createRefugeTraversal().canWalk(-28,RD_C_DOOR.z,.31,{x:-25.65,z:RD_C_DOOR.z,elevation:-4.6}),false);
+ assert.deepEqual(RD_DECKS.map(d=>d.id),['rd-passerelle','rd-grotte','rd-hall','rd-b03']);
+ // Le tunnel de la zone C a son propre sol. Aucun plancher de B ne traverse sa cloison.
+ assert.equal(RD_DECKS.some(d=>d.x1<=-28&&d.x2>=-28&&d.z1<=RD_C_DOOR.z&&d.z2>=RD_C_DOOR.z),false);
  for(const station of RD_STATIONS){assert.ok(nav.path(base,station)?.length);assert.ok(nav.path(station,base)?.length);}
 });
 test('actual default research clock retains captures on a short exit and retries at eight real seconds',async(t)=>{

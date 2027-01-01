@@ -24,8 +24,8 @@ import {readPreferredView,savePreferredView} from './view-options.js';
 import {arrowGuidance} from './objective-arrow.js';
 import {helmetRemoved} from './helmet-state.js';
 import {createCampaignPlayerCompanion} from './campaign-player-companion.js?v=hero-escort-1';
-import {creerMarche,corpsEngin} from './sortie-marche.js?v=1';
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),NOMS={shaheen:'Shaheen',t01:'T-01'};
+import {creerMarche,corpsEngin} from './sortie-marche.js?v=2';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),NOMS={chasse:'Shaheen C',shaheen:'Shaheen',t01:'T-01'};
 export const ZONE_HANGAR='hangar AEGIS, armes rangées',ZONE_CIVILE='tenue civile, sans arme';
 /**
  * @param o hero, renderer, canvas, scene, compact, reglages, audio()

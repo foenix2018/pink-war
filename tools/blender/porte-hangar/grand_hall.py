@@ -86,11 +86,11 @@ X=[3.55]+[x for x in XS if x>3.9][1:]+[XB]
 for a,b in zip(X,X[1:]):
     if b-a>1:pan(a,b,.0,3.45,ZF,ZF+.5,1);pan(a,b,3.45,H,ZF,ZF+.5,1)
 bloc('beton',XA-.3,3.55,5.72,H+.2,ZF-.05,ZF+.55,.04,2);bloc('beton',XA-.3,DG-.42,0,5.8,ZF,ZF+.55,.02)
-# --- mur ouest
-for a,b in((60.4,64.7),(64.7,69.0),(69.0,73.35)):
-    for y0,y1 in((0,3.45),(3.45,H)):
-        bloc('beton',XA-.45,XA-.09,y0,y1,a,b,.01)
-        for q in((a,b,y0,y0+.17),(a,b,y1-.17,y1),(a,a+.17,y0,y1),(b-.17,b,y0,y1)):bloc('beton',XA-.45,XA,q[2],q[3],q[0],q[1],.012)
+# À droite en venant du sas, le hall communique avec l'alvéole B03.
+# Portée libre de 9,60 m, linteau à 5,10 m. Le sol de B03 rejoint la dalle à x=-14,25.
+bloc('beton',XA-.45,XA,0,H,60.4,62.1,.03)
+bloc('beton',XA-.45,XA,0,H,71.7,73.4,.03)
+bloc('beton',XA-.45,XA,5.1,H,62.1,71.7,.03)
 # --- portique de la grotte : la salle s'ouvre sur toute sa largeur
 for s in(-1,1):
     x=s*15.05;prisme('beton',[(x-.95,59.35),(x+.95,59.35),(x+.95,60.75),(x-.95,60.75)],'y',-.1,7.3,.12,3);bloc('acier',x-1.02,x+1.02,0,.42,59.28,60.82,.03)
@@ -211,6 +211,20 @@ bloc('acier',20.2,22.4,.12,1.5,61.6,62.7,.05,2);[bloc('noir',20.35+k*.13,20.42+k
 # borne de recharge du T-01 : dans la grotte, à côté de sa baie
 x,z=13.35,52.0;bloc('beton',x-.45,x+.45,0,.1,z-.45,z+.45,.02);prisme('acier',[(x-.3,z-.32),(x+.3,z-.32),(x+.3,z+.32),(x-.3,z+.32)],'y',.1,1.75,.05,3);bloc('ecran',x-.312,x-.298,1.25,1.5,z-.2,z+.2,0);bloc('guide',x-.31,x-.299,.3,1.1,z-.29,z-.27,0);bloc('noir',x-.36,x-.29,.85,1.1,z+.02,z+.2,.02)
 tube('caoutchouc',[(x-.34,.95,z+.11),(x-.62,.55,z+.12),(x-.7,.12,z+.05),(x-.95,.045,z-.3),(x-.75,.045,z-.75),(x-.4,.045,z-.6),(x-.45,.05,z-.4)],.028)
+# Pour le second export, conserver le même atelier de matériaux, le repère et la cuisson.
+import sys,runpy
+if '--chasse' in sys.argv:
+    bpy.ops.object.select_all(action='SELECT')
+    bpy.ops.object.delete()
+    O.clear()
+    OUT=D/'aegis-rd/aile-chasse.glb.gz'
+    runpy.run_path(str(Path(__file__).with_name('aile_chasse.py')),init_globals=globals())
+elif '--drone' in sys.argv or '--tourelle' in sys.argv:
+    bpy.ops.object.select_all(action='SELECT')
+    bpy.ops.object.delete()
+    O.clear()
+    OUT=D/('aegis-rd/cible-'+('air' if '--drone' in sys.argv else 'sol')+'.glb.gz')
+    runpy.run_path(str(Path(__file__).with_name('cibles_chasse.py')),init_globals=globals())
 # --- UV métriques, normales, occlusion cuite
 P=[];F=[]
 for m,o in O:
@@ -234,9 +248,9 @@ for m,L in groupe.items():
     for o in L:o.select_set(True)
     bpy.context.view_layer.objects.active=L[0]
     if len(L)>1:bpy.ops.object.join()
-    o=bpy.context.view_layer.objects.active;me=o.data;o.name=me.name='Grand hall / '+M[m].name;uv=me.uv_layers.new(name='UV') if not me.uv_layers else me.uv_layers[0];e=E.get(m,2);cuit=m not in EM;col=me.color_attributes.new('Col','BYTE_COLOR','CORNER') if cuit else None;cache={};tri+=sum(len(p.vertices)-2 for p in me.polygons);print(m,sum(len(p.vertices)-2 for p in me.polygons))
+    o=bpy.context.view_layer.objects.active;me=o.data;o.name=me.name=('B03 / ' if '--chasse' in sys.argv else 'Grand hall / ')+M[m].name;uv=me.uv_layers.new(name='UV') if not me.uv_layers else me.uv_layers[0];e=E.get(m,2);cuit=m not in EM;col=me.color_attributes.new('Col','BYTE_COLOR','CORNER') if cuit else None;uv=me.uv_layers[0];cache={};tri+=sum(len(p.vertices)-2 for p in me.polygons);print(m,sum(len(p.vertices)-2 for p in me.polygons))
     for p in me.polygons:
-        n=p.normal;k=max(range(3),key=lambda i:abs(n[i]))
+        n=p.normal.copy();k=max(range(3),key=lambda i:abs(n[i]))
         for l in p.loop_indices:
             v=me.vertices[me.loops[l].vertex_index].co;uv.data[l].uv=[q/e for q in ((v.y,v.z),(v.x,v.z),(v.x,v.y))[k]]
             if not cuit:continue
@@ -248,6 +262,27 @@ for m,L in groupe.items():
                 a=.22+.78*t/len(R);j=.92+.11*noise.noise(v*.9)+.06*noise.noise(v*3.1);cache[q]=min(1,a*j)
             a=cache[q];col.data[l].color=(a,a*.985,a*.97,1)
 bpy.ops.object.select_all(action='SELECT')
+if '--chasse' in sys.argv:
+    # Contact au sol détachable, axes locaux du chasseur (nez vers -X).
+    vertices=[];faces=[];alpha=[]
+    def penombre(x,z,u,v,a):
+        n=24;base=len(vertices);vertices.append(B(x,0,z));alpha.append(a)
+        for k,r in enumerate([.36,.63,.82,1]):
+            for i in range(n):
+                t=i*math.tau/n;j=base+1+k*n+i;l=base+1+k*n+(i+1)%n
+                vertices.append(B(x+r*u*math.cos(t),0,z+r*v*math.sin(t)))
+                alpha.append(a*[.9,.55,.18,0][k])
+                faces.append((base,l,j) if k==0 else (j-n,l-n,l,j))
+    penombre(0,0,4.78,2.4,.74)
+    for x in [-2.16,2.29]:
+        for s in [-1,1]:
+            penombre(x,1.04*s,.65,.36,.91)
+            penombre(x,1.55*s,1.48,1.26,.36)
+    me=bpy.data.meshes.new('B03_Ombre');me.from_pydata(vertices,[],faces);me.update()
+    col=me.color_attributes.new('Col','BYTE_COLOR','POINT')
+    for i,a in enumerate(alpha):col.data[i].color=(0,0,0,a)
+    me.materials.append(matiere('Pénombre'))
+    ob=bpy.data.objects.new('B03_Ombre',me);bpy.context.collection.objects.link(ob)
 with tempfile.TemporaryDirectory() as t:
     f=Path(t)/'h.glb';bpy.ops.export_scene.gltf(filepath=str(f),export_format='GLB',export_yup=True,export_animations=False,export_image_format='WEBP',export_image_quality=82,export_vertex_color='ACTIVE',export_all_vertex_colors=False);OUT.write_bytes(gzip.compress(f.read_bytes(),9,mtime=0))
 print('triangles',tri,'octets',OUT.stat().st_size,[o.name for o in bpy.data.objects if o.type!='MESH' or 'Hangar' in o.name])

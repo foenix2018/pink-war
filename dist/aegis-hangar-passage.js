@@ -1,10 +1,10 @@
 // AEGIS: a physical hangar threshold with a single local outing. Gameplay scenes
 // are separate; the brief transition transfers the selected character and vehicle.
 // This module never changes campaign progression, weapons, or the flight controller.
-import {RD_PARK,RD_ORIGIN,rdLocal,rdPoint} from './aegis-rd-layout.js?v=rd6-grand-hall';
-const KEY='pink-wars-hangar-outing-v1',KINDS=['foot','t01','shaheen'];
+import {RD_PARK,RD_ORIGIN,rdLocal,rdPoint} from './aegis-rd-layout.js?v=rd7-b03';
+const KEY='pink-wars-hangar-outing-v1',KINDS=['foot','t01','shaheen','chasse'];
 const heroOf=x=>x==='lylu'?'lylu':'ghju',suitOf=x=>/^[1-7]$/.test(String(x??''))?String(x):'civil';
-const station=(id,kind,poste,x,z,name,action,radius)=>Object.freeze({id:'rd-hangar-'+id,kind:'access',hangarVehicle:kind,poste,name,action,...rdPoint(x,z),room:z>59.9?'rd-hall':'rd-grotte',radius});
+const station=(id,kind,poste,x,z,name,action,radius)=>Object.freeze({id:'rd-hangar-'+id,kind:'access',hangarVehicle:kind,poste,name,action,...rdPoint(x,z),room:kind==='chasse'?'rd-b03':z>59.9?'rd-hall':'rd-grotte',radius});
 // Autour des engins garés, comme dans un jeu de conduite : la place dépend de l'endroit où l'on se tient. (dx, dz) : repère du véhicule, -z devant.
 const autour=(kind,dx,dz)=>{const p=RD_PARK[kind],c=Math.cos(p.yaw),s=Math.sin(p.yaw);return [p.x+c*dx+s*dz,p.z-s*dx+c*dz];};
 const T01=(id,poste,dx,dz,r=1.55)=>station(id,'t01',poste,...autour('t01',dx,dz),'AEGIS T-01',poste==='tireur'?'Monter au poste de tir':'Conduire le 4×4',r);
@@ -12,6 +12,7 @@ const SHAHEEN=(id,dx,dz,r)=>station(id,'shaheen','pilote',...autour('shaheen',dx
 export const HANGAR_ACCESS=Object.freeze([
  T01('t01','pilote',-2.35,-.6),T01('t01-droite','pilote',2.35,-.6),T01('t01-avant','pilote',0,-3.8,1.3),
  T01('t01-tir','tireur',-2.35,2.25),T01('t01-tir-droite','tireur',2.35,2.25),T01('t01-tir-arriere','tireur',0,4.75,1.7),
+ ...[-1,1].map(s=>station('chasse-'+(s<0?'g':'d'),'chasse','pilote',...autour('chasse',s*2.85,-.54),'Shaheen C · B03','Piloter le Shaheen C',1.72)),
  SHAHEEN('shaheen',0,8.55,2.3),SHAHEEN('shaheen-flanc',-5.5,4.4,2.1),SHAHEEN('shaheen-flanc-2',-5.5,.4,2.1),SHAHEEN('shaheen-flanc-3',-5.5,-3.6,2.1),SHAHEEN('shaheen-nez',0,-7.9,2)]);
 export const HANGAR_FOOT=Object.freeze({...rdPoint(-.35,70.8),yaw:Math.PI/2});
 export const HANGAR_OUTER_ACCESS=Object.freeze({id:'rd-hangar-exit',kind:'access',hangarVehicle:'foot',name:'Sas extérieur du hangar',action:'Ouvrir sortie · vallée',...rdPoint(1.72,71.9),room:'rd-hall',radius:1.55});
@@ -25,6 +26,7 @@ function makeURL(trip,returning=false){
  const q=new URLSearchParams({character:trip.hero,suit:trip.suit,source:'refuge-hangar',hangarTrip:trip.id});
  if(trip.quality)q.set('quality',trip.quality);if(trip.renderer)q.set('renderer',trip.renderer);if(trip.debug)q.set('debug','1');
  if(returning){q.set('entrance','rd');if(trip.safeRefuge)q.set('safe','1');return './planque.html?'+q;}
+ if(trip.kind==='chasse')q.set('appareil','chasse');
  if(trip.kind==='foot'){q.set('depuis','planque');return './vallee.html?'+q;}
  q.set('gaby',trip.gaby?'1':'0');q.set('cara',trip.cara?'1':'0');if(trip.segment==='hangar')q.set('terrain','hangar');if(trip.kind==='t01'&&trip.segment!=='hangar')q.set('poste','pilote');
  return './'+(trip.kind==='t01'?'t01-essai':'shaheen-essai')+'.html?'+q;
@@ -52,7 +54,7 @@ export const RETURN_RADIUS=3.0;
 export function nearHangarPad(kind,state,origin){
  if(!state||!origin||Math.hypot(state.x-origin.x,state.z-origin.z)>RETURN_RADIUS)return false;
  if(kind==='t01')return state.poste==='pilote'&&Math.abs(state.speed||0)<.35;
- if(kind==='shaheen')return state.mode==='pilote'&&state.phase==='sol'&&Math.abs(state.speed||0)<.35&&Math.max(0,state.altitude||0)<.12;
+ if(kind==='shaheen'||kind==='chasse')return state.mode==='pilote'&&state.phase==='sol'&&Math.abs(state.speed||0)<.35&&Math.max(0,state.altitude||0)<.12;
  return false;
 }
 // Small contextual button in the real vehicle HUD; original access and movement controls remain.

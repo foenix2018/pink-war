@@ -6,13 +6,14 @@ export const rdPoint=(x,z,y=0)=>({x:RD_ORIGIN.x+z,z:RD_ORIGIN.z-x,y:RD_ORIGIN.y+
 export const rdLabLocal=(x,z)=>({x:z-29.7,z:34-x});
 export const rdLabPoint=(x,z,y=0)=>{const a=rdLabLocal(x,z);return rdPoint(a.x,a.z,y);};
 const deck=(id,a,b,c,d)=>Object.freeze({id,y:RD_ORIGIN.y,x1:RD_ORIGIN.x+b,z1:RD_ORIGIN.z-c,x2:RD_ORIGIN.x+d,z2:RD_ORIGIN.z-a});
-export const RD_DECKS=Object.freeze([deck('rd-passerelle',-2.6,-.12,2.6,20.05),deck('rd-grotte',-15,20,15,60),deck('rd-hall',-14.05,59.9,24,74.1)]);
+export const RD_DECKS=Object.freeze([deck('rd-passerelle',-2.6,-.12,2.6,20.05),deck('rd-grotte',-15,20,15,60),deck('rd-hall',-14.05,59.9,24,74.1),deck('rd-b03',-32,60.65,-13.95,73.15)]);
 const room=(id,name,a,b,c,d)=>{const r=deck(id,a,b,c,d);return Object.freeze({id,name,y:r.y,bounds:[r.x1,r.z1,r.x2,r.z2]});};
 export const RD_ROOMS=Object.freeze([
  room('rd-passerelle','Sas / passerelle Zone A ↔ Zone B',-2.6,0,2.6,20),
  room('rd-labo','Zone B — laboratoire de recherche et développement',3.45,22.4,14.55,45.6),
  room('rd-grotte','Zone B — R&D',-15,20,15,60),
- room('rd-hall','Zone B — grand hall du hangar',-14.05,59.9,24,74.1)
+ room('rd-hall','Zone B — grand hall du hangar',-14.05,59.9,24,74.1),
+ room('rd-b03','Zone B — B03 / Shaheen C',-32,60.65,-13.95,73.15)
 ]);
 export const RD_AIRLOCK_DOORS=Object.freeze([{id:'a',z:2.4},{id:'b',z:7.6}].map(Object.freeze));
 export const RD_AIRLOCK_STATIONS=Object.freeze(RD_AIRLOCK_DOORS.flatMap(d=>[-1,1].map(side=>Object.freeze({
@@ -24,7 +25,7 @@ export const RD_HALL=Object.freeze({x0:-14.05,x1:24,z0:60.4,z1:73.35,height:7});
 export const RD_HANGAR=Object.freeze({x:-5.4,z:73.8,width:16.8,height:4.5,depth:.38,travel:4.65});
 export const RD_HANGAR_OUTER=RD_HANGAR;
 /** Places des engins, nez vers la sortie (lacet du véhicule : 0 regarde vers -z). */
-export const RD_PARK=Object.freeze({t01:Object.freeze({x:9.3,z:52.8,yaw:Math.PI}),shaheen:Object.freeze({x:-9.05,z:48.4,yaw:Math.PI})});
+export const RD_PARK=Object.freeze({t01:Object.freeze({x:9.3,z:52.8,yaw:Math.PI}),chasse:Object.freeze({x:-23.2,z:66.9,yaw:-Math.PI/2}),shaheen:Object.freeze({x:-9.05,z:48.4,yaw:Math.PI})});
 const station=(id,name,action,lx,lz,copy)=>Object.freeze({id,name,action,...rdLabPoint(lx,lz),room:'rd-labo',radius:1.55,copy});
 export const RD_STATIONS=Object.freeze([
  station('rd-nanoforge','Recherche — cuves nano','Consulter le carnet de synthèse',-7.5,36.9,
@@ -36,6 +37,15 @@ const staff=(id,x,z)=>Object.freeze({id,...rdLabPoint(x,z),yaw:Math.PI});
 export const RD_STAFF=Object.freeze([staff('rd-research-nano',-5.3,34.84),staff('rd-research-armor',3.55,34.84)]);
 const box=(id,lx,lz,w,d,h,y=0,kind='rd-wall')=>({id,kind,...rdPoint(lx,lz,y),hx:d/2,hz:w/2,height:h,mantle:false,traversalFloor:true});
 const labBox=(id,lx,lz,w,d,h,y=0,kind='rd-wall')=>{const a=rdLabLocal(lx,lz);return box(id,a.x,a.z,d,w,h,y,kind);};
+// Monoplace stationné, nez vers +X. Les passages sous les extrémités suivent les quatre nacelles.
+const C=RD_PARK.chasse;
+const avion=(id,x,z,w,d,y,h)=>box('rd-chasse-'+id,C.x+x,C.z+z,w,d,h,y,'rd-equipment');
+export const CHASSE_COLLIDERS=Object.freeze([
+ avion('nez',2.94,0,1.98,1.32,.48,.64),avion('cellule',.25,0,4.35,1.86,.34,1.42),avion('poupe',-2.69,0,1.62,1.67,.61,1.17),
+ ...[-1,1].flatMap(s=>[avion('canon'+s,3.54,.6*s,1.4,.33,.51,.34),
+   ...[1.83,-2.16].flatMap((x,i)=>[avion('rotor'+s+i,x,s*1.6,1.63,1.28,.79+i*.31,.73),avion('train'+s+i,x,s*1.05,.86,.54,0,1.13)]),
+   avion('aile'+s,-.26,1.17*s,3.3,.51,.86,.66)])
+]);
 const H=7;
 /** Matériel posé dans le grand hall : [nom, x, z, largeur, profondeur, hauteur], aux cotes du modèle Blender. */
 const HALL_MATERIEL=[['devidoir',5.6,73.05,1.3,.62,1.86],['extincteurs',6.88,73.1,.72,.42,.86],['armoires',10.55,72.98,3.14,.74,2.42],['etabli',18.6,72.85,3.24,.96,.96],['roues',22.84,65.2,.62,3.7,2.36],
@@ -44,7 +54,17 @@ export const RD_COLLIDERS=Object.freeze([
  box('rd-pont-garde-a',-2.55,10,.16,20,1.18,0,'rd-rail'),box('rd-pont-garde-b',2.55,10,.16,20,1.18,0,'rd-rail'),
  box('rd-grotte-ouest',-15,40,.45,40,12),box('rd-grotte-est',15,40,.45,40,12),
  // Grand hall (tools/blender/porte-hangar/grand_hall.py) : murs, portique de la grotte, plafond, poteaux de façade.
- box('rd-hall-ouest',-14.23,66.9,.36,13,H),box('rd-hall-est',23.88,66.9,1.26,13.4,H),box('rd-hall-fond',20.15,60.9,8.6,1.0,H),
+ // B03 s'ouvre sur le grand hall. Le linteau reste solide au-dessus de la baie.
+ ...[-1,1].flatMap(s=>[
+  box('rd-b03-jambage'+s,-14.28,66.9+s*5.64,.76,1.76,H),
+  box('rd-b03-paroi'+s,-23.25,66.9+s*6.2,18.3,.48,6.6),
+  box('rd-b03-batteries'+s,-30.08,66.9+s*5.15,2.14,.94,2.08,0,'rd-equipment'),
+  ...[-31.7,-28.3,-24.7,-21.1,-17.5,-14.75].map((x,i)=>box('rd-b03-ferme'+s+'-'+i,x,66.9+s*5.8,.42,.5,6.1))
+ ]),
+ box('rd-b03-linteau',-14.25,66.9,.8,9.6,2.05,4.96,'rd-ceiling'),
+ box('rd-b03-deflecteur',-31.94,66.9,1,12.6,6.7),
+ box('rd-b03-plafond',-23.35,66.9,18.5,13,.4,6.05,'rd-ceiling'),
+ box('rd-hall-est',23.88,66.9,1.26,13.4,H),box('rd-hall-fond',20.15,60.9,8.6,1.0,H),
  box('rd-hall-facade-gauche',-14.05,73.8,.52,.9,H),box('rd-hall-facade-droite',13.75,73.72,20.6,.76,H),box('rd-hall-linteau',-5.4,73.8,17.4,.9,H-4.53,4.53,'rd-ceiling'),
  box('rd-hall-pilier-gauche',-15.05,60.05,2.04,1.54,6.8),box('rd-hall-pilier-droit',15.05,60.05,2.04,1.54,6.8),box('rd-hall-portique',0,60.05,32.8,1.7,2.6,6.45,'rd-ceiling'),
  box('rd-hall-plafond',4.97,66.9,38.1,13.2,.34,6.95,'rd-ceiling'),

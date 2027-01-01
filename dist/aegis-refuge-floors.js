@@ -2,14 +2,14 @@ import {bathTileAtlas,BATH_TILE_METRES} from './aegis-bath-tile.js';
 import {createTechnicalFloorKit} from './campaign-technical-floor.js?v=1';
 import {bakeDecks,deckUV} from './aegis-bounce.js?v=vie-3';
 import {APARTMENT_V3_FLOORS} from './aegis-apartment-v3.js?v=carrelage-1';
-import {REFUGE_DECKS,REFUGE_ROOMS} from './aegis-refuge-layout.js?v=refuge-salle-repos-1-rd3';
+import {REFUGE_DECKS,REFUGE_ROOMS} from './aegis-refuge-layout.js?v=refuge-salle-repos-1-rd3-b03';
 
 // Physical floor finish and the recorded footstep family are defined together.
 const finishes=Object.freeze({
  operations:'concrete',clinical:'concrete',catwalk:'metal',pavers:'concrete',concrete:'concrete',tile:'concrete',bathTile:'concrete',oak:'wood',rubber:'carpet',steel:'metal'
 });
 const roomFinish=Object.freeze({
- 'rd-passerelle':'catwalk','rd-grotte':'steel','rd-hall':'concrete','rd-labo':'steel',
+ 'rd-passerelle':'catwalk','rd-grotte':'steel','rd-hall':'concrete','rd-b03':'concrete','rd-labo':'steel',
  'resident-dorm':'rubber','resident-sanitary':'bathTile','resident-hall':'concrete','resident-lockers':'steel',
  'resistance-school':'oak','resistance-office':'operations','resistance-archives':'rubber','resistance-maintenance':'steel',
  bibliotheque:'oak',briefing:'concrete',cour:'pavers',lounge:'oak',canteen:'tile',
