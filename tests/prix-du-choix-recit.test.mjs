@@ -5,7 +5,8 @@ import {readFileSync,existsSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {foyersDesCoups,forceEntendue,creerCadence,prochesDeLaConduite,MOTIFS,REPONSE} from '../dist/prison-coups.js';
 import {PRISON_ZONES,prisonZoneAt,prisonVisibles} from '../dist/prison-decor.js';
-import {COAST_STORIES,STORIES,OBJECTIVES,COAST_OBJECTIVES,PRISONER_PLAN,createPrisonTraversal,prisonColliders} from '../dist/prison-state.js';
+import {COAST_STORIES,STORIES,OBJECTIVES,COAST_OBJECTIVES,PRISONER_PLAN,createPrisonTraversal,prisonColliders,beginCoastLedge,coastJetpackLanded,nearbyPrisonLadder} from '../dist/prison-state.js';
+import {ArenaGame} from '../dist/game-logic.js';
 import {readZone} from '../dist/m18-rendu.js';
 import {COFFRETS,poseDevantCoffret} from '../dist/prison-sphere-puzzles.js';
 const lire=f=>readFileSync(new URL('../dist/'+f,import.meta.url)),jeu=lire('prison-play.js').toString(),M=JSON.parse(lire('assets/prison-b/collisions.json'));
@@ -68,4 +69,37 @@ test('Énigmes de la sphère : le coffret modélisé est là où elle arrive, et
   const e=M.spherePuzzles.find(q=>q.id===id),fin=poseDevantCoffret(id,{position:e.target,direction:[1,0,0]},0),v=COFFRETS[id].map((x,k)=>x-fin.position[k]),l=Math.hypot(...v);
   assert.ok(l>.4&&l<.7,id+' : recul '+l.toFixed(2));assert.ok(v.reduce((n,x,k)=>n+x/l*fin.direction[k],0)>.99,id+' : regard');
  }
+});
+
+test('Falaise : en marchant, le jetpack atteint le palier quel que soit l’instant du second appui',()=>{
+ const gap=M.jetpackGaps[0];
+ for(const pause of [.1,.2,.3,.45,.6])for(const cote of [0,.6,1.2]){
+  const g=new ArenaGame(prisonColliders(M,[]),()=>.5,createPrisonTraversal(M),'lylu');g.mode='campaign';g.hideoutPreparationChecked=true;g.nextWave=g.spawnTimer=Infinity;g.toSpawn=0;
+  const p=g.player,dt=1/60;Object.assign(p,{x:5+cote,z:192,elevation:-19,verticalSpeed:0,grounded:true});
+  const yaw=Math.atan2(-(gap.land[0]-p.x),-(gap.land[2]-p.z));let jet=false,ok=false;
+  for(let k=0;k<420&&!ok;k++){const second=Math.round(pause*60),saut=k<5||k>=second&&k<second+130;
+   g.step(dt,{x:0,z:-1,yaw,moveYaw:yaw,sprint:!p.grounded&&(p.jetpackActive||p.jetpackArmed),jump:saut,jumpPressed:k===0||k===second});jet||=p.jetpackActive;ok=coastJetpackLanded(g,gap,jet);}
+  assert.ok(ok,`second appui à ${pause} s, départ à ${cote} m`);
+ }
+ assert.match(lire('prison-play.js').toString(),/sprint=elan\|\|/);
+});
+
+test('Falaise : « S’accrocher » marche dès que le bouton s’affiche, même à deux pas du rebord',()=>{
+ for(const ledge of M.ledges){
+  const o=COAST_OBJECTIVES.find(q=>q.name===ledge.name);
+  for(const [dx,dz] of [[0,1.3],[.8,1],[-.8,1],[0,.4]]){
+   const g=new ArenaGame(prisonColliders(M,[]),()=>.5,createPrisonTraversal(M),'lylu');g.mode='campaign';g.hideoutPreparationChecked=true;g.nextWave=g.spawnTimer=Infinity;g.toSpawn=0;
+   const p=g.player;Object.assign(p,{x:o.x+dx,z:o.z+dz,elevation:o.y,verticalSpeed:0,grounded:true});let prise=null;
+   for(let k=0;k<96&&!prise&&!p.mantle;k++){prise=beginCoastLedge(g,ledge);if(!prise){const yaw=Math.atan2(-(ledge.hand[0]-p.x),-(ledge.hand[2]-p.z));g.step(1/60,{x:0,z:-1,yaw,moveYaw:yaw});}}
+   assert.ok(prise||p.mantle?.support.name===ledge.name,`${ledge.name} depuis ${dx}, ${dz}`);
+  }
+ }
+ assert.match(lire('prison-play.js').toString(),/versPrise=\{ledge/);
+});
+
+test('Approche : posé par le grappin au sommet de l’échelle, « Action » lance la suite au lieu de faire redescendre',()=>{
+ const A=M.grapples.find(g=>g.name==='Grapple_A'),e=nearbyPrisonLadder(M,{x:A.land[0],elevation:A.land[1],z:A.land[2],grounded:true});
+ assert.equal(e?.side,'down','le grappin dépose bien au sommet de l’échelle');
+ assert.match(jeu,/side==='down'&&state\.stage===0\?null:e/);
+ assert.equal(jeu.match(/nearbyPrisonLadder\(manifest/g).length,1,'tout passe par echelleProche');
 });

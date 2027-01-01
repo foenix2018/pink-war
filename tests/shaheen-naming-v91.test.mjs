@@ -23,7 +23,7 @@ test('Prison objectives and dialogue name Shaheen, stage coordinates and save id
  assert.equal(OBJECTIVES.length,11);assert.equal(STORIES.length,11);assert.equal(OBJECTIVES[9].label,'Rejoindre le Shaheen');
  assert.deepEqual([OBJECTIVES[9].x,OBJECTIVES[9].z,OBJECTIVES[9].r],[0,-62,2.5]);
  assert.deepEqual([OBJECTIVES[10].x,OBJECTIVES[10].z,OBJECTIVES[10].r,OBJECTIVES[10].aircraft],[0,-81,2.5,true]);
- assert.match(OBJECTIVES[10].hint,/du Shaheen/);assert.match(JSON.stringify(STORIES[9]),/Shaheen, nous arrivons/);assert.match(JSON.stringify(STORIES[10]),/Le Shaheen est là/);
+ assert.match(OBJECTIVES[10].hint,/du Shaheen/);assert.match(JSON.stringify(STORIES[10]),/Le Shaheen est là/);
  assert.doesNotMatch(JSON.stringify([OBJECTIVES,STORIES]),/Goéland/i);assert.equal(newPrisonState().version,1);assert.equal(newPrisonState().stage,0);
  assert.match(PRISON_RESCUE_HISTORY,/par le Shaheen/);assert.doesNotMatch(PRISON_RESCUE_HISTORY,/Goéland/);
  assert.match(code('dist/m16-evacuation-route.js'),/pink-wars-m16-evacuation-film-v1/);

@@ -133,11 +133,16 @@ function coastAdvance(){
  else{const msg=COAST_STORIES[Math.min(state.coast+1,COAST_STORIES.length-1)];if(msg)story.push(msg);}
  updateHUD();
 }
+// Le bouton « S'accrocher » s'affiche avant que le rebord soit à portée de bras : on fait alors les derniers pas tout seul.
+let versPrise=null;
 function launchCoastLedge(){
  if(!running||paused||!game||coastLedgeActive||mantleAssist||game.grapple.phase!=='idle')return false;
  const o=coastObjective(state),ledge=manifest.ledges?.find(l=>l.name===o?.name),p=game.player;
  if(!ledge||o.kind!=='ledge'||!objectiveAt(state,0,p,context()))return false;
  const m=beginCoastLedge(game,ledge);
+ if(!m&&!versPrise){versPrise={ledge,reste:1.6};$('notice').style.display='none';return true;}
+ if(!m&&versPrise.reste>0)return false;
+ versPrise=null;
  if(!m){$('notice').textContent='Approche la prise et reste face au rebord.';$('notice').style.display='block';alarmAt=game.time+2.6;return false;}
  coastLedgeActive={ledge,m};yaw=m.yaw;pitch=-.035;game.planarVelocity.x=game.planarVelocity.z=0;$('notice').style.display='none';return true;
 }
@@ -150,8 +155,10 @@ function launchApproachGrapple(){
  if(grappleFlight)return game.toggleGrapple(aim);const launched=game.toggleGrapple(aim);
  if(launched){const dir=aim.direction;pitch=Math.atan2(dir.y,Math.hypot(dir.x,dir.z));yaw=Math.atan2(-dir.x,-dir.z);$('notice').style.display='none';}return launched;
 }
+// Pendant l'approche, l'échelle ne sert qu'à monter : le grappin nous pose à son sommet, et « Action » nous faisait redescendre.
+const echelleProche=()=>{const e=nearbyPrisonLadder(manifest,game.player);return e?.side==='down'&&state.stage===0?null:e;};
 function startLadder(){
- const near=nearbyPrisonLadder(manifest,game.player);if(!near||ladderActive)return false;
+ const near=echelleProche();if(!near||ladderActive)return false;
  ladderActive=beginPrisonLadder(game,near);if(!ladderActive)return false;
  yaw=0;pitch=0;game.player.mantle=null;return true;
 }
@@ -292,7 +299,7 @@ function checkpoint(){
  if(sphereBusy())companion?.reset?.();spherePuzzles?.reset();sphereView=null;document.body.classList.remove('prison-sphere-control');if(sphereOpticLight)sphereOpticLight.intensity=0;refreshSphereIndicators();
  const cp=state.coast<COAST_DONE?coastCheckpoint(state):state.approach===0?{x:0,z:151,y:0}:state.approach===1?{x:0,z:126.1,y:3.55}:CHECKPOINTS[state.stage];configureGame();clearActors();pendingDoors.clear();syncDoors(true);
  Object.assign(game.player,{x:cp.x,z:cp.z,elevation:cp.y,grounded:true,verticalSpeed:0,crouched:state.stage===1&&cp.z<=112});
- yaw=0;pitch=0;stageTime=0;tours=0;tourAt=-9;cadence.reset();decor.fenetres(0);mantleAssist=null;grappleFlight=false;activeAnchor=null;ladderActive=null;coastLedgeActive=null;coastJetUsed=false;syncFPSClimbHands(false);isolationReveal=0;suspicion=0;alarmAt=0;convoyReady=false;aircraftReady=false;aircraftAge=state.stage>=10?1:0;evacuation=null;rig.model.setLevel(game.suitStage||suits.rescuer);weapon.userData.setVariant(game.weaponIndex);resetCampaignHeroMotion(game);spawnSector();game.drainEvents();pressureWarning();
+ yaw=0;pitch=0;stageTime=0;tours=0;tourAt=-9;cadence.reset();decor.fenetres(0);mantleAssist=null;grappleFlight=false;activeAnchor=null;ladderActive=null;coastLedgeActive=null;versPrise=null;coastJetUsed=false;syncFPSClimbHands(false);isolationReveal=0;suspicion=0;alarmAt=0;convoyReady=false;aircraftReady=false;aircraftAge=state.stage>=10?1:0;evacuation=null;rig.model.setLevel(game.suitStage||suits.rescuer);weapon.userData.setVariant(game.weaponIndex);resetCampaignHeroMotion(game);spawnSector();game.drainEvents();pressureWarning();
  story=state.coast<COAST_DONE?(state.coast===0?[COAST_STORIES[0],COAST_STORIES[1]]:[COAST_STORIES[Math.min(state.coast+1,COAST_STORIES.length-1)]]):state.approach<2?[[state.approach===0?'GAB-1':'CAR-14',state.approach===0?'La prison se trouve à la frontière de Vesper. Deux ancrages donnent accès au toit.':'Utilise le second ancrage pour rejoindre le toit.']]:[...STORIES[state.stage]];line=null;lineTimer=0;save();
  updateCamera();updateActors(0);updateHUD();placeStoryActors(0,true);
 }
@@ -406,7 +413,7 @@ function interact(){
  if(!running||paused||!game)return;
  if(sphereBusy()){sphereCommandAction();return;}
  if(pendingDoors.size||isolationReveal>0)return;
- if(ladderActive)return;if(game.grapple.phase!=='idle'&&game.grapple.phase!=='glide'&&!mantleAssist){game.toggleGrapple(aimRay());return;}if(state.coast>=COAST_DONE&&nearbyPrisonLadder(manifest,game.player)){startLadder();return;}if(state.coast<COAST_DONE){if(coastObjective(state)?.kind==='grapple'){launchApproachGrapple();return;}if(!objectiveAt(state,0,game.player,context()))return;const o=coastObjective(state);if(o.kind==='ledge')launchCoastLedge();else if(o.kind==='grapple')launchApproachGrapple();else if(o.kind==='jetpack')alignCoastJetpack();else if(o.kind==='walk')coastAdvance();return;}
+ if(ladderActive)return;if(game.grapple.phase!=='idle'&&game.grapple.phase!=='glide'&&!mantleAssist){game.toggleGrapple(aimRay());return;}if(state.coast>=COAST_DONE&&echelleProche()){startLadder();return;}if(state.coast<COAST_DONE){if(coastObjective(state)?.kind==='grapple'){launchApproachGrapple();return;}if(!objectiveAt(state,0,game.player,context()))return;const o=coastObjective(state);if(o.kind==='ledge')launchCoastLedge();else if(o.kind==='grapple')launchApproachGrapple();else if(o.kind==='jetpack')alignCoastJetpack();else if(o.kind==='walk')coastAdvance();return;}
  if(state.approach<2){launchApproachGrapple();return;}
  if(!state.repondu&&prochesDeLaConduite(game.player,state.stage)){repondre();return;}
  if(state.stage===8&&objectiveAt(state,0,game.player,context())){tournerLeVolant();return;}
@@ -454,7 +461,7 @@ function updateHUD(){
  if(sphereBusy()){sphereHUD();return;}
  if(rule)$('hint').textContent=rule.hint;
  hud.setObjective({label:'INTERLUDE · LE PRIX DU CHOIX',detail:(rule?rule.label+' · CAR-14':o.label)+(state.stage===5&&!detaineesReady?' · CHARGEMENT DES DÉTENUS':state.stage===8&&!convoyReady?' · ATTENDRE LE GROUPE':remaining?' · '+remaining+' gardiens':'')});
- const near=state.coast>=COAST_DONE&&nearbyPrisonLadder(manifest,game.player);const target=coastObjective(state)?.kind==='grapple'?manifest.grapples?.find(g=>g.name===coastObjective(state).name):state.coast>=COAST_DONE&&state.approach<2?manifest.grapples?.[state.approach]:null;const gp=game.player,grappleAction=target&&Math.hypot(target.anchor[0]-gp.x,target.anchor[1]-gp.elevation,target.anchor[2]-gp.z)<18? 'Grappin · ancrage visible':null;const action=ladderActive?null:game.grapple.phase!=='idle'&&game.grapple.phase!=='glide'?'Relâcher le grappin':near?(near.side==='up'?'Monter à l’échelle':'Descendre à l’échelle'):rule&&(state.repondu||!prochesDeLaConduite(gp,state.stage))?(spherePuzzles?.near(state,gp)?'Prendre le contrôle de CAR-14':null):securityDoors?.prompt(gp,securityAuthorized)||(!state.repondu&&prochesDeLaConduite(gp,state.stage)?'Répondre sur la conduite':null)||(a=>a&&state.stage===8?a+' · tour '+(tours+1)+' sur 3':a)(objectiveAt(state,remaining,gp,context()))||grappleAction;hud.setContext(action);if(state.coast<COAST_DONE||state.approach<2){$('hint').textContent=near?'Action tactile / R1 : '+(near.side==='up'?'monter':'descendre')+' à l’échelle.':o.hint;}
+ const near=state.coast>=COAST_DONE&&echelleProche();const target=coastObjective(state)?.kind==='grapple'?manifest.grapples?.find(g=>g.name===coastObjective(state).name):state.coast>=COAST_DONE&&state.approach<2?manifest.grapples?.[state.approach]:null;const gp=game.player,grappleAction=target&&Math.hypot(target.anchor[0]-gp.x,target.anchor[1]-gp.elevation,target.anchor[2]-gp.z)<18? 'Grappin · ancrage visible':null;const action=ladderActive?null:game.grapple.phase!=='idle'&&game.grapple.phase!=='glide'?'Relâcher le grappin':near?(near.side==='up'?'Monter à l’échelle':'Descendre à l’échelle'):rule&&(state.repondu||!prochesDeLaConduite(gp,state.stage))?(spherePuzzles?.near(state,gp)?'Prendre le contrôle de CAR-14':null):securityDoors?.prompt(gp,securityAuthorized)||(!state.repondu&&prochesDeLaConduite(gp,state.stage)?'Répondre sur la conduite':null)||(a=>a&&state.stage===8?a+' · tour '+(tours+1)+' sur 3':a)(objectiveAt(state,remaining,gp,context()))||grappleAction;hud.setContext(action);if(state.coast<COAST_DONE||state.approach<2){$('hint').textContent=near?'Action tactile / R1 : '+(near.side==='up'?'monter':'descendre')+' à l’échelle.':o.hint;}
  $('prompt').style.display=action?'block':'none';if(action)$('prompt').textContent='ACTION / R1 · '+action;
  const bar=$('timer');bar.hidden=state.stage>2||state.approach<2;document.body.classList.toggle('prison-stealth',!bar.hidden);if(state.stage<=2&&state.approach>=2){$('timer-label').textContent=suspicion>.1?'REPÉRAGE · '+Math.round(suspicion*100)+' %':'SURVEILLANCE · DISCRET';$('timer-bar').style.width=Math.round(suspicion*100)+'%';$('timer-bar').style.background=suspicion>.5?'#ff5362':'#69bbff';}
 }
@@ -538,12 +545,14 @@ function step(dt,c){
  const sen=aimSensitivity(weaponOptic(game.weapon)?.magnification,aimBlend);
  yaw-=(c.lookX*1.8+st.lookX*1.8)*sen*dt+(st.lookDX||0)*TOUCH_LOOK_YAW*sen+(touch.step(dt)||0)*TOUCH_LOOK_HOLD*sen;
  pitch=clamp(pitch-(c.lookY+st.lookY)*1.35*sen*dt-(st.lookDY||0)*TOUCH_LOOK_PITCH*sen,-1.15,.85);st.lookDX=st.lookDY=0;
- const x=clamp(c.moveX+st.x,-1,1),z=clamp(c.moveZ+st.z,-1,1),aiming=mouseAim||st.aim||c.aim;
+ let x=clamp(c.moveX+st.x,-1,1),z=clamp(c.moveZ+st.z,-1,1);const aiming=mouseAim||st.aim||c.aim;
  aimBlend+=(Number(!!aiming)-aimBlend)*(1-Math.exp(-dt*14));document.body.classList.toggle('aiming',!!aiming);
  if(c.next)game.cycleWeapon();if(c.reload)game.reload();if(c.interact)interact();if(!running||sphereBusy())return;
  if(grappleFlight&&game.grapple.phase==='hold'&&!mantleAssist)beginMantleAssist();else if(grappleFlight&&['idle','glide'].includes(game.grapple.phase)&&!mantleAssist){grappleFlight=false;activeAnchor=null;}if(coastLedgeActive&&game.player.mantle)holdCoastLedge(game.player.mantle,dt);if(state.coast<COAST_DONE&&coastObjective(state)?.kind==='ledge'&&(jump||c.jumpPressed))launchCoastLedge();
+ if(versPrise){const p=game.player,[hx,,hz]=versPrise.ledge.hand;versPrise.reste-=dt;if(p.mantle||z>.3||versPrise.reste<-.3||coastObjective(state)?.name!==versPrise.ledge.name)versPrise=null;else if(!launchCoastLedge()&&versPrise){const cap=Math.atan2(-(hx-p.x),-(hz-p.z));yaw+=Math.atan2(Math.sin(cap-yaw),Math.cos(cap-yaw))*(1-Math.exp(-dt*9));x=0;z=-1;}}
+ // Au-dessus du vide, le jetpack pousse à la vitesse de la course : en marchant, on percutait le palier juste sous le bord.
  const inVent=state.stage===1&&game.player.z<112.25&&game.player.z>103.75;if(inVent&&view==='third'){priorVentView='third';chooseView('fps');}
- const coastKind=coastObjective(state)?.kind,allowJump=!ladderActive&&!mantleAssist;const j=allowJump&&!inVent&&(jump||c.jump||st.jump),sprint=!inVent&&!aiming&&(c.sprint||st.sprint||sprintTouch),cv=cover.step(game.player,game.obstacles,{dt,x,z,yaw,allow:view==='third'&&game.grapple.phase==='idle'&&!mantleAssist&&!ladderActive&&!game.player.mantle,jump:j,aim:aiming||heldFire||st.fire||c.fire});if(cv?.newYaw!=null)yaw=cv.newYaw;
+ const coastKind=coastObjective(state)?.kind,allowJump=!ladderActive&&!mantleAssist;const j=allowJump&&!inVent&&(jump||c.jump||st.jump),elan=coastKind==='jetpack'&&!game.player.grounded&&(game.player.jetpackActive||game.player.jetpackArmed),sprint=elan||!inVent&&!aiming&&(c.sprint||st.sprint||sprintTouch),cv=cover.step(game.player,game.obstacles,{dt,x,z,yaw,allow:view==='third'&&game.grapple.phase==='idle'&&!mantleAssist&&!ladderActive&&!game.player.mantle,jump:j,aim:aiming||heldFire||st.fire||c.fire});if(cv?.newYaw!=null)yaw=cv.newYaw;
  game.step(dt,{coverMove:cv,x:grappleFlight||mantleAssist||ladderActive||game.player.mantle?0:x,z:grappleFlight||mantleAssist||ladderActive||game.player.mantle?0:z,yaw,moveYaw:yaw,sprint:!cv&&sprint,jump:j,jumpPressed:allowJump&&(jump||c.jumpPressed),crouchToggle:crouch||c.crouchToggle,gamepadMoving:c.gamepadMoving,gamepadRunBlend:c.gamepadRunBlend,touchMoving:!!(st.x||st.z)});jump=crouch=false;stageTime+=dt;if(!updateCoastAfterStep())return;heroAudio.update(game,soundEnabled);if(coastNature&&audio?.state==='running')coastNature.update({destination:audio.destination,enabled:state.coast<COAST_DONE,windGain:.17,position:game.player,yaw,shelter:0});pressure(dt);clearPressure();if(alarmAt&&game.time>alarmAt){$('notice').style.display='none';alarmAt=0;}updateScanners(dt);if(!running)return;feel.update(dt);updateCamera();
  if(!game.player.mantle&&!grappleFlight&&!mantleAssist&&!ladderActive&&(melee||c.melee)){camera.getWorldDirection(lock);game.melee(lock);}if(!game.player.mantle&&!grappleFlight&&!mantleAssist&&!ladderActive&&(charge||c.charge)){const a=aimRay();game.throwCharge(a.origin,a.direction);}melee=charge=false;
  if(fireEdge)fireBuffer.press(game.time);

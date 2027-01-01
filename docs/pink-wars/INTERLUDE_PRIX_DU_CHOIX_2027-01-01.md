@@ -42,3 +42,13 @@ Les anciens fichiers de `dist/assets/prison/` restent en place (la vidéo de cap
 - Un voyant garde la matière du décodeur de décor : la remplacer par une matière neuve le fait disparaître, car ses positions sont compressées.
 - Au doigt, la consigne dit « ACTION » ; « R1 » reste pour la manette et l'ordinateur.
 
+## La falaise jouée au clavier, sans téléportation
+
+Un robot a joué l'approche (mer, trois prises, trois grappins, jetpack, toit) aux vraies commandes. Trois pièges trouvés et corrigés :
+
+- « S'accrocher » s'affichait avant que le rebord soit à portée et l'action était refusée : le héros fait maintenant les derniers pas seul (`versPrise`).
+- Le jetpack n'atteignait le palier qu'en courant : au-dessus du vide, il pousse à la vitesse de la course.
+- Posé par le premier grappin au sommet de l'échelle, « Action » faisait redescendre : pendant l'approche, l'échelle ne sert qu'à monter (`echelleProche`).
+
+L'intérieur a été parcouru étape par étape en plaçant le héros sur chaque objectif ; la continuité du chemin à pied y est vérifiée par les tests du moteur, pas par ce robot.
+
