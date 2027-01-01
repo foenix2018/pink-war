@@ -266,7 +266,7 @@ export function createM18Rendu(T,root,{compact=false,dossier='m18',renderer=null
     if(lv)vive(material,{texture:plan?lv:null,rapport:h.KV/h.K,force});
    }
    compacte(material,h.pw,{projete:projete&&!!material.map,teinte,rugosite});
-   if((ile&&ILE[matiere(g)]||g.role==='sable')&&material.map)deuxEchelles(material);
+   if((ile&&ILE[matiere(g)]||g.role==='sable'||dossier==='prison'&&g.role==='roche')&&material.map)deuxEchelles(material);
    for(const [k,v] of Object.entries(g.arrays)){
     if(k==='normal'&&material.isMeshBasicMaterial||k==='uv1'&&g.t!=='plan'||k==='uv'&&!material.map)continue;
     const a=attributs[k]=new T.BufferAttribute(v,k.startsWith('uv')?2:4,k!=='uv');

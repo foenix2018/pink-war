@@ -63,3 +63,17 @@ Retour de jeu : au départ, la prison n'était qu'une façade posée sur la mer.
 - Les petites pièces de métal revenues au ras des lampes étaient brûlées : `emballe.py` adoucit la surbrillance des détails au-delà de 0,7.
 
 ![départ avant / après](captures/prix-du-choix-large-avant-apres.jpg)
+
+## La falaise refaite (retour de jeu : « pas assez réaliste »)
+
+L'ancienne roche était un empilement de bosses horizontales toutes de la même taille, deux murs minces sans rien derrière, avec des éclats détachés en l'air.
+
+- **Forme** (`tools/blender/prison/zones/rocher.py`, `relief`) : trois familles de fractures, comme une vraie falaise marine. Grands piliers séparés par des couloirs, dalles, zones très cassées par endroits seulement, encoche creusée par la houle au pied.
+- **Massif** : la crique est taillée dans un promontoire fermé jusqu'à la mer (`flancs_f`), couvert d'une lande rase. Plus d'éclat flottant (`sans_iles`).
+- **Teintes** (`teinte_roche`, calculées à l'emballage, réglables sans recuire) : bancs ocre ou gris, lichen, coulures de guano, bande noire de marée, algues, herbe sur les replats.
+- **Éboulis** : blocs à cassures vives (`eboulis`) au pied des parois et dans l'eau.
+- La même roche sert au promontoire vu au départ (`zones/large.py`) et aux blocs sous le quai.
+- Le motif de pierre mêle deux échelles pour ne plus se répéter (`m18-rendu.js`, dossier `prison`, rôle `roche`).
+
+À ne pas changer sans relancer le parcours : `PAL` (paliers), prises, grappins et échelle. Les collisions sont inchangées ; sous chaque palier la roche porte franchement.
+Le réglage s'appelle `ROCHER` dans les zones (`TEINTE` existait déjà, avec un autre sens). Si le pied de la roche change, relancer `rivage_pc.py`.

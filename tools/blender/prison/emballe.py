@@ -80,8 +80,19 @@ def emballe(nom):
         G.append(o)
     # feuilles : la lumière reçue par les voisines traverse le limbe (teinte jaune-vert), sinon une frondaison à contre-jour est noire
     fe=np.isin(z['md'],[i for i,t in enumerate(mt) if t['role'] in('feuille','lierre','fleur')])
+    def teinte_plan(P,N,m):
+        t=np.ones(P.shape,'f4')
+        for q in C.__dict__.get('ROCHER',()):
+            from zones.rocher import teinte_roche
+            o=np.isin(m,[i for i,x in enumerate(mt) if x.get('n')==q])
+            if o.any(): t[o]=teinte_roche(P[o],N[o],*C.__dict__.get('MER',(-33.,0.)))
+        return t
     z=dict(z);vd=z['vd'].copy()
     if (~fe).any(): vd[~fe]=lisse(z['Pd'][~fe],z['Nd'][~fe],vd[~fe],.05 if hasattr(C,'EXPO') else .10)
+    for q in C.__dict__.get('ROCHER',()):      # roche : pans, bancs, lichen, coulures, marée et algues
+        from zones.rocher import teinte_roche
+        o=np.isin(z['md'],[i for i,t in enumerate(mt) if t.get('n')==q])
+        if o.any(): vd[o]=vd[o]*teinte_roche(z['Pd'][o],z['Nd'][o],*C.__dict__.get('MER',(-33.,0.)))
     z['vd']=vd
     x_=z['vd'].max(2,keepdims=True)*exp;z['vd']=z['vd']*np.where(x_>.7,(.7+(x_-.7)/(1+np.maximum(x_-.7,0)/.55))/np.maximum(x_,1e-6),1.)      # pièces collées à une lampe : surbrillance adoucie, pas brûlée
     if vive: z['vv']=lisse(z['Pd'],z['Nd'],z['vv']*C.__dict__.get('VIF',1.),.05)
@@ -94,7 +105,7 @@ def emballe(nom):
     T=[cle(t) for t in mt];col=np.array([np.clip(t['c'],0,1) for t in mt],'f4');enc=lambda x:np.clip(srgb(x),0,1)
     for k in sorted(set(T)):
         ids=[i for i,t in enumerate(T) if t==k];s=np.isin(z['mp'],ids)
-        if s.any(): groupe(z['Pp'][s],z['Np'][s],None,z['Lp'][s],enc(np.repeat(col[z['mp'][s]][:,None],3,1)),dict(t='plan',role=k[0],r=k[1],m=k[2],**({'part':k[3]} if k[3] else {})))
+        if s.any(): groupe(z['Pp'][s],z['Np'][s],None,z['Lp'][s],enc(np.repeat(col[z['mp'][s]][:,None],3,1)*teinte_plan(z['Pp'][s],z['Np'][s],z['mp'][s])),dict(t='plan',role=k[0],r=k[1],m=k[2],**({'part':k[3]} if k[3] else {})))
         s=np.isin(z['md'],ids)
         if s.any(): groupe(z['Pd'][s],z['Nd'][s],trame(z['Pd'][s],z['Nd'][s],z['Ud'][s]) if k[0]=='caillebotis' else z['Ud'][s] if k[0] in('feuille','lierre','fleur') else None,None,enc(col[z['md'][s]][:,None]*borne(z['vd'][s]*exp/K)),dict(t='feuille' if k[0] in('feuille','lierre','fleur') else 'caillebotis' if k[0]=='caillebotis' else 'detail',role=k[0],r=k[1],m=k[2],**({'part':k[3]} if k[3] else {})),enc(col[z['md'][s]][:,None]*borne(z['vv'][s]*exp/KV)) if vive else None)
     lu=[(t.get('part',''),bool(t.get('vif'))) if t.get('em') and t['role']!='lave' else None for t in mt]

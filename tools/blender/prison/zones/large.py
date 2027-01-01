@@ -2,23 +2,24 @@
 import os
 from zones.enceinte import *
 from zones.roc import *
-PLAN=(.5,1.6);CENTRE=(0.,24.,-40.);DMAX=14;SALE=.55;MOUILLE=.06;EXPO=2.9;COUPE=12.;COUPELOIN=14.;POSE=0;KVU=4;VOISINS=3;VOISINS_ROLES=('roche',)
-GARDE=('noir','toit','bfac')
+from zones.rocher import *
+PLAN=(.5,1.6);CENTRE=(0.,24.,-40.);DMAX=14;SALE=.55;MOUILLE=.06;EXPO=2.9;COUPE=12.;COUPELOIN=14.;POSE=0;KVU=4;VOISINS=2;VOISINS_ROLES=('roche',)
+GARDE=('noir','toit','bfac');ROCHER=('falaise','falaiseh','blocf')
 def lis_(a,b,x): t=np.clip((x-a)/(b-a),0,1);return t*t*(3-2*t)
 def front(X):   # pied de la falaise côté large : le cap s'évase de part et d'autre du mur
     a=np.abs(X);return -66.5+np.where(a>41,(a-41)*.34+.0035*(a-41)**2,0)+3.2*np.sin(X*.075+.6)*lis_(41,60,a)
 def champ(X,Y,Z):
-    a=np.abs(X);dos=158.;c,j=cellules(X*.13+.05*Y,Y*.16,Z*.12);st=np.abs(((Y+.12*X+.9*bruit3(X*.05,Y*.05,Z*.05))*.34)%1-.5)*2
-    bru=3.2*fbm3(X*.06,Y*.07,Z*.06,4,.55)+1.9*c-1.5*np.exp(-(j/.10)**2)+1.1*(st-.5)
-    haut=np.where(a<43,-1.1,-1.1+lis_(43,54,a)*(3.2+2.6*fbm3(X*.045+3,Z*0+1,Z*.045,3))-lis_(78,135,a)*26-lis_(0,1,a*0)*0)
-    talus=.20*np.clip(-Y,0,40);d=np.maximum(front(X)-talus-Z,Z-dos);d=np.maximum(d,a-(118+.35*np.clip(-Y,0,40)));d=np.maximum(d*.86,Y-haut)
-    D=-d+bru*lis_(38,47,a)
+    a=np.abs(X);dos=158.
+    haut=np.where(a<43,-1.1,-1.1+lis_(43,54,a)*(3.2+2.6*fbm3(X*.045+3,Z*0+1,Z*.045,3))-lis_(78,135,a)*22)
+    talus=.13*np.clip(-Y,0,40);d=np.maximum(front(X)-talus-Z,Z-dos);d=np.maximum(d,a-(118+.35*np.clip(-Y,0,40)));cote=d;d=np.maximum(d,Y-haut)
+    lande=lis_(-3.5,-.5,Y-haut)*lis_(2,7,-cote);pres=(np.abs(d)<6.5)&(a>37);bru=np.zeros(d.shape,'f4');q=[v[pres].astype('f4') for v in(X,Y,Z)]
+    bru[pres]=relief_par(*q,g=1.25,angle=-.2)*(1-.72*lande[pres])*lis_(38,47,a[pres])+1.1*lande[pres]*bruit3(q[0]*.12,q[1]*0+3,q[2]*.12)*lis_(44,52,a[pres]);D=-d+bru
     return np.where((a<41)&(Z>-66),np.minimum(D,-1.0-Y),D)
 def cap():
-    f='brut/large-cap.npz'
+    f='brut/large-cap2.npz'
     if os.path.exists(f) and not os.environ.get('REFAIRE'): z=np.load(f);return z['T'],z['N']
     from zones.falaise import sans_iles
-    T,N=creuse(champ,(-150.,-36.,-100.),(150.,14.,100.),1.15,90000,58,lambda c:(c[:,1]>-34.5)&(np.abs(c[:,0])<148)&(c[:,2]<98)&((np.abs(c[:,0])>39)|(c[:,2]<-66)));T,N=sans_iles(T,N,300);np.savez(f,T=T.astype('f4'),N=N.astype('f4'));return T,N
+    T,N=creuse(champ,(-150.,-36.,-100.),(150.,14.,100.),.85,100000,36,lambda c:(c[:,1]>-34.5)&(np.abs(c[:,0])<148)&(c[:,2]<98)&((np.abs(c[:,0])>39)|(c[:,2]<-66)));T,N=sans_iles(T,N,600);np.savez(f,T=T.astype('f4'),N=N.astype('f4'));return T,N
 def toiture(k,x0,x1,z0,z1,y,rg,n=5,acro=.75):
     """toit-terrasse : gravier, acrotère de béton coiffé, souches, lanterneaux, gaines, flaque de lune"""
     k.boite('toit',(x0+x1)/2,y,(z0+z1)/2,x1-x0-.3,.16,z1-z0-.3,0)
@@ -98,7 +99,7 @@ def geometrie():
         lum((s*24.,9.,-19.),900,CH,r=.5);lum((s*17.,12.,30.),700,CH,r=.5);lum((s*57.,6.,-30.),500,FD,r=.5);lum((s*38.,8.,32.),600,CH,r=.5)
         lum((s*47.,16.5,-58.5),1500,FD,46,(s*60.,-22.,-82.),r=.3)
     lum((0,15.,-4.),300,LN,r=.5);lum((-22.,19.,26.),500,CH,r=.4);lum((29.,12.,26.),500,CH,r=.4)
-    rochers(k,'blocf',[(s*float(x),-32.9+float(rg.uniform(-.6,1.)),float(front(np.array(s*x)))-7.5-float(rg.uniform(0,13)),float(rg.uniform(1.2,4.2))) for s in(-1,1) for x in np.linspace(42,112,46)],rg)
+    eboulis(k,'blocf',[(s*float(x),-32.9+float(rg.uniform(-.6,1.)),float(front(np.array(s*x)))-7.5-float(rg.uniform(0,13)),float(rg.uniform(1.2,4.2))) for s in(-1,1) for x in np.linspace(42,112,46)],rg)
     geometrie.lum=list(LUM);return k.fin()
 CAM=[(-15.5-6*q,5.5+10*q,-97-14*q) for q in(0,.5,1)]+[(-7-7*q,16+18*q,-108-34*q) for q in(0,.25,.5,.75,1)]
 def loin(c): return np.zeros(len(c),bool)

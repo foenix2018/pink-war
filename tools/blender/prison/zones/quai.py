@@ -1,6 +1,8 @@
 # sas d'isolement, hall de transfert et quai d'extraction au bord du vide ; façade arrière dont les fenêtres s'allument
 from zones.enceinte import *
 from zones.falaise import LUNE,soleil
+from zones.rocher import *
+ROCHER=('blocf',)
 PLAN=(.10,1.0);CENTRE=(0.,3.,-66.);DMAX=70;SALE=.7;MOUILLE=.12;EXPO=2.9;COUPE=1.1;POSE=0;KVU=2
 def mur_fort(F,a,b,h,rg,pas=2.,bas=True):
     n=max(1,round((b-a)/pas))
@@ -66,7 +68,7 @@ def dos(k,rg):
         barbele(k,(a,.0,-68.),(b,0,-68.));k.boite('bprisons',(a+b)/2,-.25,-67.3,b-a,.5,2.4,.05)
     F.e('bprison',-7.6,7.6,5.45,9.9,-.3,0,.03);F.e('bprisons',-7.7,7.7,9.9,10.15,-.4,.12,.03);k.boite('bprison',0,-17.5,-66.9,15.,34.,1.4,.05)
     for i in range(5): u=-5.8+2.9*i;meurtriere(k,F,u,7.7,.50,1.15);F.e(f'v-fen{1+i%4}',u-.25,u+.25,7.7-.575,7.7+.575,-.318,-.314,0)
-    rochers(k,'blocf',[(float(x),-32.9+float(rg.uniform(-.5,.8)),-69.5-float(rg.uniform(0,11)),float(rg.uniform(.9,2.9))) for x in np.linspace(-39,39,64)],rg);mirador(k,-24.,-62.,18.,math.pi,rg)
+    eboulis(k,'blocf',[(float(x),-32.9+float(rg.uniform(-.5,.8)),-69.5-float(rg.uniform(0,11)),float(rg.uniform(.9,2.9))) for x in np.linspace(-39,39,64)],rg);mirador(k,-24.,-62.,18.,math.pi,rg)
 def geometrie():
     k=debutp();rg=np.random.default_rng(1407);sas(k,rg);transfert(k,rg);quai_(k,rg);dos(k,rg);lum((0,8.,-67.2),120,CH,110,(0,0,-73.),r=.4);hublot(k,0,8.9,-66.5,(0,-.4,-.9),0,CH,'lampc');geometrie.lum=list(LUM);return k.fin()
 def observateurs(): return [(x,h,z) for x in(-2.6,0,2.6) for z in(-44.8,-47.2) for h in(1.,1.8)]+[(x,h,z) for x in(-3.8,-1.5,1.5,3.8) for z in np.arange(-62.8,-48.5,2.4) for h in(1.,1.8)]+[(x,h,z) for x in(-6,-2.,2.,6) for z in(-65.,-68.,-72.,-76.,-80.,-83.) for h in(1.2,2.4)]+[(0,7.,-92.),(-9,11.,-98.),(10,4.,-96.)]+[(-15.5,6,-97),(-18,11,-104),(-21.5,16,-111),(-7,15,-106),(-8,18,-113),(-10,20.5,-123),(-12,22,-132),(-7,16,-108),(-10,25,-125),(-14,34,-142),(-2,18,-108),(6,30,-140),(-3.5,1.8,-85)]   # plans du départ
