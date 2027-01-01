@@ -66,7 +66,7 @@ test('Continuous roof to extraction: both new doors handled by real motor + unch
 });
 test('Official entry uses new files, old assets retained, R1/touch keyboard route and objective unchanged',()=>{
  const html=read('dist/interlude-prix-du-choix.html').toString(),play=read('dist/prison-play.js').toString();
- assert.match(html,/prison-play\.js\?v=2-coups/);assert.match(play,/securityAuthorized=name=>state\.coast>=COAST_DONE&&state\.approach>=2&&state\.stage>=3&&\(name==='Door_Sewer_In'\?spherePuzzleSolved\(state,'sewer-in'\):name==='Door_Sewer_Out'\?spherePuzzleSolved\(state,'sewer-out'\):false\)/);
+ assert.match(html,/prison-play\.js\?v=3-sphere/);assert.match(play,/securityAuthorized=name=>state\.coast>=COAST_DONE&&state\.approach>=2&&state\.stage>=3&&\(name==='Door_Sewer_In'\?spherePuzzleSolved\(state,'sewer-in'\):name==='Door_Sewer_Out'\?spherePuzzleSolved\(state,'sewer-out'\):false\)/);
  assert.match(play,/securityDoors\?\.request\(game\.player,securityAuthorized\)/);assert.match(play,/securityDoors\?\.prompt\(gp,securityAuthorized\)/);assert.match(play,/onInteract:interact/);assert.match(play,/if\(c\.interact\)interact\(\)/);assert.match(play,/e\.code==='KeyF'\)interact\(\)/);assert.match(play,/securityDoors\?\.reset\(\)/);assert.match(play,/prison-state\.js\?v=coups-1/);assert.match(play,/if\(securityChanged&&running&&!isolationReveal&&!evacuation&&!sphereBusy\(\)\)updateCamera\(\)/);assert.match(read('dist/prison-state.js').toString(),/Rejoindre le Shaheen/);
  assert.match(play,/assets\/prison-b\/collisions\.json/);assert.match(play,/mountCombatHud/);assert.match(play,/createPrisonDecor/);assert.doesNotMatch(play,/prison-v93-[ab]\.glb/);
  for(const d of defs)assert.ok(manifest.doors.some(n=>n.name===d.name));

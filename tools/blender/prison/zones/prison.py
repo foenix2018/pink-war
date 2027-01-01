@@ -7,7 +7,7 @@ from zones.mobilier import mou,rot,repere,tasse,clavier,ecran
 from zones.roche import rochers,lisse_n
 from zones.dunes import lis
 LN=(.62,.76,1.);CH=(1.,.62,.32);FD=(.78,.90,1.);RG=(1.,.14,.08)
-MATP='''falaise 5c5a58 roche .8;falaiseh 4a4a4b roche .55;blocf 575553 roche .8;galet 4d4c4a roche .6;plage 5d574d gravier .8;bprison 6d6c68 coffrage .9;bprisons 54544f coffrage .9;bprisonc 85837c voile .9;bdalle 5a5a57 dallec .8;toit 41423f gravier .9;brique 5b3f34 brique .85;briques 46332b brique .8;acp 3b4046 metal .5 .6;acps 262a2f metal .5 .6;acpc 6c737a metal .45 .7;rou 5e3826 rouille .85 .2;rouf 43291f rouille .9 .15;galv 7a8288 galva .5 .6;tolep 50575d tole .5 .6;peintv 47564d peint .6;peintg 6b7073 peint .6;peintj a58526 peint .6;peintr 74241d peint .6;toileg 54565a tissu .95;toilec 8b8678 tissu .95;cablen 17191c metal .6 .1;portep 3c444b laquep .45 .4;portepc 59626a laquep .45 .4;craiep c9c4b4 peint .9;papierp b9b09a peint .9;boisp 5d4a37 planche .9'''
+MATP='''falaise 5c5a58 roche .8;falaiseh 4a4a4b roche .55;blocf 575553 roche .8;galet 4d4c4a roche .6;plage 5d574d gravier .8;bprison 6d6c68 coffrage .9;bprisons 54544f coffrage .9;bprisonc 85837c voile .9;bdalle 5a5a57 dallec .8;toit 41423f gravier .9;brique 5b3f34 brique .85;briques 46332b brique .8;acp 3b4046 metal .5 .6;acps 262a2f metal .5 .6;acpc 6c737a metal .45 .7;rou 5e3826 rouille .85 .2;rouf 43291f rouille .9 .15;galv 7a8288 metal .5 .6;tolep 50575d tole .5 .6;peintv 47564d peint .6;peintg 6b7073 peint .6;peintj a58526 peint .6;peintr 74241d peint .6;toileg 54565a tissu .95;toilec 8b8678 tissu .95;cablen 17191c metal .6 .1;portep 3c444b laquep .45 .4;portepc 59626a laquep .45 .4;craiep c9c4b4 peint .9;papierp b9b09a peint .9;boisp 5d4a37 planche .9'''
 LUEP='''lampc ffb46a 26;lampf dfeaf6 16;lampr ff3a28 9;lampa ffae4e 7;fenj ffc27a 2.4;fenb 9fc2dc .7;ecranp 86c8e8 2.2'''
 def debutp():
     k=debut()
@@ -48,6 +48,16 @@ def canal(k,pts,c=.72,e=.02,m='galv',dehors=True,joints=.6):
             for q in o:
                 w=o[1] if q==o[0] else o[0]
                 for s in(-1,1): x0=p.copy();x0[q]+=s*(r+.016);h=np.zeros(3);h[q]=.014;h[w]=r+.03;h[ax]=.018;k.entre('acps',x0-h,x0+h,.002)
+def suite_(P,pas=.28):
+    """points réguliers le long d'une ligne brisée"""
+    return [tuple(np.array(a)+(np.array(b)-np.array(a))*t) for a,b in zip(P[:-1],P[1:]) for t in np.arange(0,1,min(1,pas/np.linalg.norm(np.array(b)-np.array(a))))]+[P[-1]]
+def mur_rampe(k,m,x,sens,bas,haut,zs,trou=None):
+    """mur latéral d'une rampe (bas(z), haut(z)), percé d'une bouche carrée (z, y, demi-côté) ; sens=+1 : regarde vers -x"""
+    Z=sorted(set([round(float(z),4) for z in zs]+([round(trou[0]-trou[2],4),round(trou[0]+trou[2],4)] if trou else [])))
+    def pan(z0,z1,b0,b1,h0,h1): P=[(x,b0,z0),(x,b1,z1),(x,h1,z1),(x,h0,z0)];k.quad(m,*(P if sens>0 else P[::-1]))
+    for z0,z1 in zip(Z[:-1],Z[1:]):
+        if trou and abs((z0+z1)/2-trou[0])<trou[2]: pan(z0,z1,bas(z0),bas(z1),trou[1]-trou[2],trou[1]-trou[2]);pan(z0,z1,trou[1]+trou[2],trou[1]+trou[2],haut(z0),haut(z1))
+        else: pan(z0,z1,bas(z0),bas(z1),haut(z0),haut(z1))
 def voyant_boite(k,x,y,z,n,part,l=.30,h=.34):
     """coffret d'interface PINK : corps d'acier, fenêtre lumineuse mobile (pièce `part`) qui change de couleur dans le jeu"""
     a=math.atan2(n[0],n[2]);M=repere(x,y,z,a);k.boite('acps',*M(0,0,-.04),l,h,.08,.014,ry=a);k.boite('tolep',*M(0,0,.008),l-.05,h-.05,.02,.006,ry=a);lumiere_part(k,part);k.boite('v-'+part,*M(0,h*.12,.022),l*.5,.05,.008,.002,ry=a);k.cyl('v-'+part,M(0,-h*.18,.018),M(0,-h*.18,.030),.05,n=16)

@@ -37,14 +37,15 @@ def remontee(k,rg):
     f=lambda z:3*(43-z)/14-3;n=6;t=math.atan2(3,14)
     for i in range(n):
         z1=43-14/n*i;z0=z1-14/n;a,b=f(z0),f(z1);k.quad('bdalle',(-3.5,a,z0),(-3.5,b,z1),(3.5,b,z1),(3.5,a,z0));k.quad('bprisons',(3.5,a+3.8,z0),(3.5,b+3.8,z1),(-3.5,b+3.8,z1),(-3.5,a+3.8,z0))
-        for s in(-1,1): x=s*3.5;P=[(x,b-.1,z1),(x,a-.1,z0),(x,a+3.9,z0),(x,b+3.9,z1)];k.quad('bprison',*(P if s<0 else P[::-1]));k.boite('bprisons',x-s*.11,(a+b)/2+1.9,z0,.24,4.0,.36,.03);k.boite('bprisons',x-s*.13,(a+b)/2+.15,(z0+z1)/2,.26,.30,2.5,.02,rx=t)
+        for s in(-1,1): x=s*3.5;k.boite('bprisons',x-s*.11,(a+b)/2+1.9,z0,.24,4.0,.36,.03) if not(s<0 and i==4) else None;k.boite('bprisons',x-s*.13,(a+b)/2+.15,(z0+z1)/2,.26,.30,2.5,.02,rx=t)
         for j in range(3): z=z0+.4+j*.75;k.boite('acps',0,f(z)+.012,z,2.6,.022,.05,.004,rx=t)
+    for s in(-1,1): mur_rampe(k,'bprison',s*3.5,s,lambda z:f(z)-.1,lambda z:f(z)+3.9,[29+14/n*i for i in range(n+1)],(31.5,1.1,.36) if s<0 else None)
     d=lambda x,h:[(x,f(42.8)+h,42.8),(x,f(29.4)+h,29.4)]
     conduite(k,d(-3.05,3.05),.15,'peintv',14,2.6);conduite(k,d(3.08,3.1),.10,'rou',12,2.9);k.tuyau('cablen',d(3.25,2.7),.028,6)
     for s in(-1,1): k.tuyau('rou',d(s*3.12,.98),.024,8);[k.cyl('rou',(s*3.12,f(z)+.2,z),(s*3.12,f(z)+.98,z),.018,n=7) for z in np.arange(30.2,42.8,2.5)]
     for i,z in enumerate((40.6,35.6,31.)): hublot(k,(-1)**i*3.46,f(z)+2.3,z,(-(-1)**i,0,0),42,CH)
-    canal(k,[(3.40,-.10,31.5),(3.80,-.10,31.5),(3.80,2.72,31.5),(3.80,2.72,29.42),(2.95,2.72,29.42)],.72);[k.boite('acps',3.44,-.10+q*.40,31.5,.06,.07,.88,.01) for q in(-1,1)];[k.boite('acps',3.44,-.10,31.5+q*.40,.06,.86,.07,.01) for q in(-1,1)]
-    voyant_boite(k,2.62,2.72,29.30,(0,0,1),'ind-out',.30,.34);S_=Face(k,'x',29.2,1)
+    canal(k,[(-3.40,1.10,31.5),(-3.80,1.10,31.5),(-3.80,3.54,31.5),(-3.80,3.54,29.47),(-2.95,3.54,29.47)],.72);[k.boite('acps',-3.44,1.10+q*.40,31.5,.06,.07,.88,.01) for q in(-1,1)];[k.boite('acps',-3.44,1.10,31.5+q*.40,.06,.86,.07,.01) for q in(-1,1)]
+    voyant_boite(k,-2.62,3.54,29.30,(0,0,1),'ind-out',.30,.34);S_=Face(k,'x',29.2,1)
     for s in(-1,1): S_.e('bprison',s*1.66,s*3.5,-.1,4.2,-.3,0,.03);S_.e('acps',s*1.60,s*1.78,0,3.05,-.1,.10,.01)
     S_.e('bprison',-3.5,3.5,2.95,4.2,-.3,0,.03);S_.e('acps',-1.78,1.78,2.93,3.16,-.1,.12,.01);S_.img('p-tech',-.5,3.52,2.1,.25,.01,1.,True);S_.img('coul-r2',-2.6,2.2,.9,2.4,.01,1.,True)
 def geometrie():
@@ -66,7 +67,8 @@ def geometrie():
     for i,z in enumerate((65.4,60.5,55.5,50.5,45.5)):
         s=(-1)**i;k.tuyau('cablen',[(0,1.95,z),(0,1.35,z)],.010,5);hublot(k,0,1.38,z,(0,-1,0),120 if i!=2 else 0,CH if i%2==0 else FD,'lampc' if i%2==0 and i!=2 else 'lampf' if i!=2 else 'noir',r=.16)
     lum((0,-3.3,47.),24,(.5,.72,.8),r=.3);lum((0,-3.3,62.),24,(.5,.72,.8),r=.3);remontee(k,rg);geometrie.lum=list(LUM);return k.fin()
+GARDE=('v-ind-out',)
 def observateurs():
     f=lambda z:3*(43-z)/14-3
-    return [(x,-3+h,z) for x in(-2.,0,2.) for z in np.arange(43.6,68,2.) for h in(1.,1.9)]+[(x,f(z)+h,z) for x in(-2.4,0,2.4) for z in np.arange(29.8,42.8,2.4) for h in(1.,2.)]+[(3.8,.5,31.5),(3.8,2.72,30.4)]
+    return [(x,-3+h,z) for x in(-2.,0,2.) for z in np.arange(43.6,68,2.) for h in(1.,1.9)]+[(x,f(z)+h,z) for x in(-2.4,0,2.4) for z in np.arange(29.8,42.8,2.4) for h in(1.,2.)]+suite_([(-3.2,1.1,31.5),(-3.78,1.1,31.5),(-3.78,3.54,31.3),(-3.78,3.54,29.47),(-2.75,3.54,29.47),(-2.62,3.54,29.9)])
 def lumieres(g): g['nuit'](.008,(.42,.52,.75));lampes8(g,geometrie.lum)

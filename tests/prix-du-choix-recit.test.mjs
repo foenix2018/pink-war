@@ -7,6 +7,7 @@ import {foyersDesCoups,forceEntendue,creerCadence,prochesDeLaConduite,MOTIFS,REP
 import {PRISON_ZONES,prisonZoneAt,prisonVisibles} from '../dist/prison-decor.js';
 import {COAST_STORIES,STORIES,OBJECTIVES,COAST_OBJECTIVES,PRISONER_PLAN,createPrisonTraversal,prisonColliders} from '../dist/prison-state.js';
 import {readZone} from '../dist/m18-rendu.js';
+import {COFFRETS,poseDevantCoffret} from '../dist/prison-sphere-puzzles.js';
 const lire=f=>readFileSync(new URL('../dist/'+f,import.meta.url)),jeu=lire('prison-play.js').toString(),M=JSON.parse(lire('assets/prison-b/collisions.json'));
 test('On entend les coups dans la gaine, aux égouts, au hall et derrière la porte ; jamais sur la falaise',()=>{
  assert.equal(foyersDesCoups({z:220,stage:0}).length,0);assert.equal(foyersDesCoups({z:118,stage:1}).length,0);
@@ -54,4 +55,17 @@ test('Les détenus et GHJU se tiennent sur un sol libre',()=>{
  const S=createPrisonTraversal(M),B=prisonColliders(M,[]);
  for(const p of [...PRISONER_PLAN,{x:6.42,z:-37.5,y:0},{x:4.35,z:-37,y:0}]){const dans=B.filter(b=>Math.abs(b.x-p.x)<b.hx+.1&&Math.abs(b.z-p.z)<b.hz+.1&&b.y<p.y+1.5&&b.y+b.height>p.y+.1);assert.deepEqual(dans.map(b=>b.name),[],JSON.stringify(p));}
  assert.ok(S);
+});
+
+test('Énigmes de la sphère : le coffret modélisé est là où elle arrive, et elle finit face à lui',()=>{
+ const centre=new Map();
+ for(const id of ['enceinte','poste','egouts']){
+  const b=gunzipSync(lire('assets/prison-b/'+id+'.bin.gz')),z=readZone(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength));
+  for(const g of z.groups)if(g.part?.startsWith('ind-')){const P=g.arrays.position,c=centre.get(g.part)||{n:0,s:[0,0,0]};for(let i=0;i<P.length;i+=3){c.n++;for(let k=0;k<3;k++)c.s[k]+=P[i+k];}centre.set(g.part,c);}
+ }
+ for(const [id,part] of [['vent-hatch','ind-vent'],['surveillance','ind-surv'],['sewer-in','ind-in'],['sewer-out','ind-out']]){
+  const c=centre.get(part);assert.ok(c,part);const d=Math.hypot(...c.s.map((v,k)=>v/c.n-COFFRETS[id][k]));assert.ok(d<.12,`${id} : voyant à ${d.toFixed(2)} m du point visé`);
+  const e=M.spherePuzzles.find(q=>q.id===id),fin=poseDevantCoffret(id,{position:e.target,direction:[1,0,0]},0),v=COFFRETS[id].map((x,k)=>x-fin.position[k]),l=Math.hypot(...v);
+  assert.ok(l>.4&&l<.7,id+' : recul '+l.toFixed(2));assert.ok(v.reduce((n,x,k)=>n+x/l*fin.direction[k],0)>.99,id+' : regard');
+ }
 });

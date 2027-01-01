@@ -32,3 +32,13 @@ Captures : ![avant / après](captures/prix-du-choix-avant-apres.jpg)
 ## Limites
 Rendu logiciel et iPhone émulé seulement : aucune cadence mesurée, aucun essai sur iPhone, Dell, Mac, casque ou manette. Sons non écoutés.
 Les anciens fichiers de `dist/assets/prison/` restent en place (la vidéo de capture sert encore au niveau 13).
+
+## Énigmes de la sphère : ce qu'il faut savoir avant de retoucher
+
+- Le joueur voit les conduits **de l'intérieur** : tout le trajet de la sphère doit figurer dans les `observateurs()` de la zone Blender, sinon les parois sont retirées à la cuisson. Les voyants (`v-ind-…`) sont dans `GARDE`.
+- Le coffret modélisé, `COFFRETS` et la fin du trajet vont ensemble (`prison-sphere-puzzles.js`) : la sphère s'arrête à 0,56 m, face au voyant. Un test compare la position du voyant cuit et le point visé.
+- Les murs de rampe passent par `mur_rampe` (`zones/prison.py`), qui perce la bouche du conduit.
+- Pendant la commande de la sphère, les trois lampes de l'arme en main sont éteintes (elles brûlaient la tôle) ; on change leur force, jamais leur nombre.
+- Un voyant garde la matière du décodeur de décor : la remplacer par une matière neuve le fait disparaître, car ses positions sont compressées.
+- Au doigt, la consigne dit « ACTION » ; « R1 » reste pour la manette et l'ordinateur.
+

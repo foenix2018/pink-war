@@ -58,7 +58,8 @@ export function createPrisonDecor(T,scene,manifest,{compact=false,renderer=null,
  let exposition=0,depart=false,mer=null,dehors=null,astres=null,cle='',courante='',vers=new T.Vector3(),direction=null,teinte=new T.Color();
  // Une pièce tourne autour de sa fixation, pas autour de l'origine du monde.
  const pivoter=(piece,x,y,z)=>{const g=new T.Group();g.position.set(x,y,z);piece.parent.add(g);piece.position.set(-x,-y,-z);g.add(piece);return g;};
- const uni=(piece,couleur)=>{const m=new T.MeshBasicMaterial({color:couleur,toneMapped:false});piece.traverse(o=>{if(o.isMesh)o.material=m;});return m;};
+ // La matière d'origine décode les positions compressées : on la garde, on ne change que sa couleur.
+ const uni=(piece,couleur)=>{let m=null;piece.traverse(o=>{if(o.isMesh){m??=o.material;o.material=m;}});m?.color.setHex(couleur);return m;};
  function ranger(id,zone){
   for(const [nom,piece] of zone.pieces){
    if(nom.startsWith('ind-')){const m=uni(piece,VOYANT.attente);voyants.set(nom,m);}

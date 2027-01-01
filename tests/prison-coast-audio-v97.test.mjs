@@ -73,7 +73,7 @@ test('Existing exact four CC0 sand sample hashes, bank rotates files and uses ph
 });
 test('Real entry V95→V97: single active import, user gesture unlock, post-collision footfalls, no routing or HUD change',()=>{
  const html=read('dist/interlude-prix-du-choix.html').toString(),s=read('dist/prison-play.js').toString();
- assert.match(html,/prison-play\.js\?v=2-coups/);
+ assert.match(html,/prison-play\.js\?v=3-sphere/);
  assert.match(s,/coastGround=createPrisonCoastGround\(manifest\)/);assert.match(s,/surfaces:\['metal','concrete','sand','stone'\]/);
  assert.match(s,/coastNature=createNatureAudio\(audio\);coastSurf=createPrisonCoastSurf\(audio\)/);
  assert.match(s,/document.addEventListener\('pointerdown',unlock,\{capture:true,passive:true\}\)/);

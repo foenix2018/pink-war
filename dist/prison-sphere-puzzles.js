@@ -21,6 +21,13 @@ export function normalizeSpherePuzzleProgress(state){
 export function spherePuzzleSolved(state,id){
  const r=RULES[id];return !!r&&(state.stage>=r.next||!!r.key&&state.stage>=r.stage&&state.spherePuzzleSolved?.[r.key]===true);
 }
+// Coffret PINK de chaque énigme (fenêtre lumineuse modélisée dans Blender, tournée vers +z) : la sphère se place devant et le regarde.
+export const COFFRETS=Object.freeze({'vent-hatch':[1.44,9.1,112.34],surveillance:[5.06,11.62,94.86],'sewer-in':[2.62,.98,68.34],'sewer-out':[-2.62,3.54,29.34]});
+const doux=(r,l)=>{const t=Math.max(0,Math.min(1,1-r/l));return t*t*(3-2*t);};
+export function poseDevantCoffret(id,pose,restant){
+ const c=COFFRETS[id];if(!c)return pose;const k=doux(restant,.34),g=doux(restant,.6),face=[c[0],c[1],c[2]+.56],position=pose.position.map((v,i)=>v+(face[i]-v)*k);
+ const vers=c.map((v,i)=>v-position[i]),l=Math.hypot(...vers)||1,d=pose.direction.map((v,i)=>v*(1-g)+vers[i]/l*g),n=Math.hypot(...d);return {position,direction:n>.05?d.map(v=>v/n):vers.map(v=>v/l)};
+}
 export function requiredSpherePuzzle(state){
  if(state.completed||state.approach<2||state.coast<COAST_DONE)return null;
  return Object.keys(RULES).find(id=>RULES[id].stage===state.stage&&!spherePuzzleSolved(state,id))||null;

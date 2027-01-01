@@ -61,7 +61,7 @@ def surveillance(k,rg):
             for h in(.92,3.03): k.boite('acps',x,y+h,(z0+z1)/2,.11,.06,z1-z0,.006)
             for i in range(n): k.boite('vitrep',x,y+1.97,z0+(z1-z0)*(i+.5)/n,.012,2.05,(z1-z0)/n-.06,0)
     # conduit par où la sphère atteint la caméra
-    canal(k,[(4.97,10.6,98.5),(5.45,10.6,98.5),(5.45,11.45,98.5),(5.45,11.45,94.62)],.72);k.boite('acps',4.955,10.6+.40,98.5,.05,.07,.88,.01);k.boite('acps',4.955,10.6-.40,98.5,.05,.07,.88,.01);[k.boite('acps',4.955,10.6,98.5+q*.40,.05,.86,.07,.01) for q in(-1,1)]
+    canal(k,[(4.97,10.6,98.5),(5.45,10.6,98.5),(5.45,11.45,98.5),(5.45,11.45,95.72)],.72);k.boite('acps',4.955,10.6+.40,98.5,.05,.07,.88,.01);k.boite('acps',4.955,10.6-.40,98.5,.05,.07,.88,.01);[k.boite('acps',4.955,10.6,98.5+q*.40,.05,.86,.07,.01) for q in(-1,1)]
     voyant_boite(k,5.06,11.62,94.82,(-.2,0,1),'ind-surv',.22,.24)
     for x,z in((-5.4,93.9),(-4.6,93.9),(4.6,93.9),(5.4,93.9)): k.boite('portep',x,y+1.0,z-.2,.72,2.0,.62,.014);[k.boite('acps',x,y+.25+q*.28,z+.115,.60,.22,.012,.004) for q in range(6)];[k.boite(('ledg','leda','ledg','ledr')[(q+int(x*3))%4],x-.22+.05*(q%5),y+.28+.28*q,z+.123,.018,.018,.004,0) for q in range(6)]
     plafonnier(k,0,12.05,101.3,1.7,'z',50,FD,susp=12.4);plafonnier(k,0,12.05,96.2,1.7,'z',38,FD,susp=12.4);hublot(k,0,11.0,93.2,(0,0,1),0,RO,'lampr',r=.08)
@@ -78,10 +78,11 @@ def descente(k,rg):
             for s,h in((1,dy),): k.tri(m,[[(x0,a+h,z0),(x1,b+h,z1),(x1,a+h,z0)],[(x0,a+h,z0),(x0,b+h,z1),(x1,b+h,z1)]])
         k.quad('bdalle',(-3.5,a,z0),(-3.5,b,z1),(3.5,b,z1),(3.5,a,z0));k.quad('bprisons',(-3.5,a+4.06,z1-2.5),(3.5,a+4.06,z0),(3.5,b+4.06,z1),(-3.5,b+4.06,z1))
         for s in(-1,1):
-            x=s*3.5;P=[(x,a-.1,z0),(x,b-.1,z1),(x,b+4.1,z1),(x,a+4.1,z0)];k.quad('bprison',*(P if s>0 else P[::-1]));k.boite('bprisons',x-s*.10,(a+b)/2+2.0,z0,.24,4.3,.34,.03,rx=0)
+            x=s*3.5;k.boite('bprisons',x-s*.10,(a+b)/2+2.0,z0,.24,4.3,.34,.03,rx=0) if not(s>0 and i==1) else None   # la bouche du conduit est là
             k.boite('bprisons',x-s*.13,(a+b)/2+.17,(z0+z1)/2,.26,.34,2.72,.02,rx=-t)
         for j in range(4): z=z0+.3+j*.62;k.boite('acps',0,f(z)+.012,z,2.6,.022,.05,.004,rx=-t)          # lattes antidérapantes
         k.boite('bprisons',0,(a+b)/2+4.0-.05,z0,7.,.26,.34,.02,rx=-t)
+    for s in(-1,1): mur_rampe(k,'bprison',s*3.5,s,lambda z:f(z)-.1,lambda z:f(z)+4.1,[68+2.5*i for i in range(n+1)],(70.7,-.32,.36) if s>0 else None)
     d=lambda x,h:[(x,f(92.6)+h,92.6),(x,f(68.4)+h,68.4)]
     conduite(k,d(-3.05,3.15),.16,'peintv',14,2.9);conduite(k,d(-3.1,2.72),.09,'rou',10,3.3);conduite(k,d(3.1,3.3),.12,'rou',12,3.1);k.tuyau('cablen',d(3.25,2.9),.03,6);k.tuyau('cablen',d(3.25,2.82),.022,6)
     for s in(-1,1):
@@ -95,7 +96,9 @@ def descente(k,rg):
     for j in range(7): x=float(rg.uniform(-2.6,2.6));z=float(rg.uniform(69,91));k.cyl('flaque',(x,f(z)+.004,z),(x,f(z)+.005,z),.2,n=10) if 'flaque' in k.T else None
 def geometrie():
     k=debutp();k.mat('vitrep','b9c6cb','vitre',.06,0,verre=1,o=.16) if 'vitrep' not in k.T else None;rg=np.random.default_rng(1403);gaine_(k,rg);cellule_vue(k,rg);surveillance(k,rg);descente(k,rg);geometrie.lum=list(LUM);return k.fin()
+CHEMIN=suite_([(5.1,10.6,98.5),(5.45,10.6,98.5),(5.45,11.45,98.5),(5.45,11.45,95.3),(5.06,11.62,95.4)])+suite_([(3.2,-.32,70.7),(3.78,-.32,70.7),(3.78,.98,70.5),(3.78,.98,68.47),(2.75,.98,68.47),(2.62,.98,68.9)])   # la sphère voit l'intérieur des conduits
+GARDE=('v-ind-surv','v-ind-in')
 def observateurs():
     f=lambda z:-3+11*(z-68)/25
-    return [(x,8.75,z) for x in(-.6,0,.6) for z in np.arange(104.4,112.,1.)]+[(x,8+h,z) for x in(-5,-3.4,-1.6,0,1.6,3.4,5) for z in(93.9,95.6,98.5,101.,103.3) for h in(1.,1.75)]+[(x,f(z)+h,z) for x in(-2.4,0,2.4) for z in np.arange(68.8,92.8,2.6) for h in(1.,2.1)]+[(5.45,10.6,98.5),(5.45,11.45,97.),(3.78,.3,70.7),(3.78,.98,69.3)]
+    return [(x,8.75,z) for x in(-.6,0,.6) for z in np.arange(104.4,112.,1.)]+[(x,8+h,z) for x in(-5,-3.4,-1.6,0,1.6,3.4,5) for z in(93.9,95.6,98.5,101.,103.3) for h in(1.,1.75)]+[(x,f(z)+h,z) for x in(-2.4,0,2.4) for z in np.arange(68.8,92.8,2.6) for h in(1.,2.1)]+CHEMIN
 def lumieres(g): g['nuit'](.008,(.42,.52,.75));lampes8(g,geometrie.lum)

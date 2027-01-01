@@ -47,7 +47,7 @@ import {createHumanActor,loadHumanBody,loadHumanClips} from './human-actor.js';
 import {showMissionFailure} from './mission-failure.js';
 import {prisonCampaignReplay} from './prison-campaign-route.js';
 import {createPrisonSecurityDoors} from './prison-security-doors.js?v=95';
-import {createPrisonSpherePuzzles,normalizeSpherePuzzleProgress,requiredSpherePuzzle,spherePuzzleRule,spherePuzzleSolved,markSpherePuzzleSolved} from './prison-sphere-puzzles.js?v=95';
+import {poseDevantCoffret,createPrisonSpherePuzzles,normalizeSpherePuzzleProgress,requiredSpherePuzzle,spherePuzzleRule,spherePuzzleSolved,markSpherePuzzleSolved} from './prison-sphere-puzzles.js?v=96';
 import {PRISON_KEY_PREFIX,GUARDS,CELLS,CAPTIVE,PRISONER_PLAN,COAST_DONE,COAST_OBJECTIVES,COAST_STORIES,coastObjective,coastCheckpoint,beginCoastLedge,holdCoastLedge,coastJetpackLanded,coastFall,APPROACH,approachObjective,currentObjective,RELEASED,ISOLATION,EXIT,CHECKPOINTS,OBJECTIVES,STORIES,objectiveAt,advancePrisonState,newPrisonState,normalizePrisonState,readPrisonProgress,savePrisonProgress,prisonColliders,createPrisonTraversal,rescueSuitChoice,scanExposure,prisonGrappleAim,createPrisonMantle,advancePrisonMantle,prisonResumeURL,prisonCameraFraction,nearbyPrisonLadder,beginPrisonLadder,stepPrisonLadder,coastMilestone} from './prison-state.js?v=coups-1';
 const $=id=>document.getElementById(id);
 const query=new URLSearchParams(location.search);
@@ -342,15 +342,22 @@ function commitSphereResult(result){
  refreshSphereIndicators();
 }
 function sphereHUD(){
+ const bouton=globalThis.matchMedia?.('(pointer:coarse)').matches?'ACTION':'R1';
  const rule=spherePuzzleRule(spherePuzzles?.id),phase=spherePuzzles?.phase,progress=spherePuzzles?.progress||0;
  const action=sphereView?.returning?null:spherePuzzles?.action();
- const detail=sphereView?.returning?'Retour au joueur':phase==='armed'?'Interface PINK validée · R1 pour revenir':phase==='return'?'Retour de CAR-14':phase==='cancel'?'Intervention annulée · retour de CAR-14':spherePuzzles?.atTerminal?'Cible atteinte · R1 pour valider':'Contrôle CAR-14 · '+Math.round(progress*100)+' %';
- $('objective').textContent=rule?.label||'CAR-14';$('hint').textContent=sphereView?.returning?'Reprise du contrôle de LYLU.':'Joystick avant/arrière · regard caméra · R1 au coffret ou retour.';
- hud.setObjective({label:'INTERLUDE · LE PRIX DU CHOIX',detail});hud.setContext(action);$('prompt').style.display=action?'block':'none';if(action)$('prompt').textContent='ACTION / R1 · '+action;
+ const detail=sphereView?.returning?'Retour au joueur':phase==='armed'?'Interface PINK validée · '+bouton+' pour revenir':phase==='return'?'Retour de CAR-14':phase==='cancel'?'Intervention annulée · retour de CAR-14':spherePuzzles?.atTerminal?'Cible atteinte · '+bouton+' pour valider':'Contrôle CAR-14 · '+Math.round(progress*100)+' %';
+ $('objective').textContent=rule?.label||'CAR-14';$('hint').textContent=sphereView?.returning?'Reprise du contrôle de LYLU.':'Joystick avant/arrière · regard caméra · '+bouton+' au coffret ou retour.';
+ hud.setObjective({label:'INTERLUDE · LE PRIX DU CHOIX',detail});hud.setContext(action);$('prompt').style.display=action?'block':'none';if(action)$('prompt').textContent=(bouton==='R1'?'ACTION / R1 · ':'ACTION · ')+action;
  $('timer').hidden=false;$('timer-label').textContent=detail;$('timer-bar').style.width=Math.round(progress*100)+'%';$('timer-bar').style.background='#69bbff';
 }
 const sphereFace=new T.Matrix4(),sphereLocalLook=new T.Quaternion(),sphereUp=new T.Vector3(),sphereDir=new T.Vector3(),sphereTarget=new T.Vector3(),sphereQuat=new T.Quaternion(),sphereCameraTarget=new T.Vector3();
+// Les trois lampes de l'arme en main sont fixées à la caméra : arme rangée (commande de la sphère), elles brûlaient les conduits. On règle leur force, jamais leur nombre.
+let lampesArme=null;
+function forceLampesArme(k){if(!lampesArme){lampesArme=[];scene.traverse(o=>{if(o.isLight&&o.name.startsWith('viewmodel'))lampesArme.push([o,o.intensity]);});if(!lampesArme.length){lampesArme=null;return;}}for(const [o,i] of lampesArme)o.intensity=i*k;}
+// La torche automatique des sphères est réglée pour quinze mètres : à trente centimètres d'une tôle, elle brûle l'image.
+const adoucirTorches=max=>{for(const o of scene.children)if(o.isLight&&o.userData.companionLight)o.intensity=Math.min(o.intensity,max);};
 function placeControlledSphere(pose,dt){
+ const course=spherePuzzles.snapshot();if(course&&(course.phase==='manual'||course.phase==='armed'))pose=poseDevantCoffret(course.id,pose,course.total-course.distance);
  const root=companion.root;root.visible=true;root.position.set(...pose.position);
  sphereDir.set(...pose.direction).normalize();sphereTarget.copy(root.position).add(sphereDir);
  sphereUp.set(0,Math.abs(sphereDir.y)>.94?0:1,Math.abs(sphereDir.y)>.94?1:0);
@@ -366,10 +373,12 @@ function placeControlledSphere(pose,dt){
   camera.position.copy(a).lerp(b,u);const safe=prisonCameraFraction(a,camera.position,[...game.obstacles,...cameraFloorBoxes],.07);if(safe<1){const desired=camera.position.clone();camera.position.copy(a).lerp(desired,safe);}camera.quaternion.copy(sphereView.fromQ).slerp(sphereQuat,smooth);
  }
  else{camera.position.copy(sphereCameraTarget);camera.quaternion.slerp(sphereQuat,1-Math.exp(-dt*15));}
- if(sphereOpticLight)sphereOpticLight.intensity=.7*smooth;
+ if(sphereOpticLight)sphereOpticLight.intensity=.42*smooth;
+ adoucirTorches(.9);
  if(camera.fov!==74){camera.fov=74;camera.updateProjectionMatrix();}weapon.visible=false;rig.model.root.visible=true;
 }
 function stepSphereControl(dt,c,st){
+ forceLampesArme(0);
  if(!sphereView)return;
  if(hud.isOpen)hud.reset?.();
  if(sphereView.returning){
@@ -378,7 +387,7 @@ function stepSphereControl(dt,c,st){
   camera.position.copy(v.from).lerp(target,smooth);camera.quaternion.copy(v.fromQ).slerp(targetQ,smooth);
   const p=game.player,center={x:p.x,y:p.elevation+.9,z:p.z},safe=prisonCameraFraction(center,camera.position,[...game.obstacles,...cameraFloorBoxes]);
   if(safe<1)camera.position.set(center.x+(camera.position.x-center.x)*safe,center.y+(camera.position.y-center.y)*safe,center.z+(camera.position.z-center.z)*safe);
-  if(sphereOpticLight)sphereOpticLight.intensity=.7*(1-smooth);
+  if(sphereOpticLight)sphereOpticLight.intensity=.42*(1-smooth);
   weapon.visible=b>=1&&view==='fps';rig.model.root.visible=b<1||view==='third';
   if(b>=1){sphereView=null;document.body.classList.remove('prison-sphere-control');clearInput();jump=crouch=melee=charge=fireEdge=false;aimBlend=0;last=0;updateCamera();}
   updateDoors(dt);updateHUD();return;
@@ -547,7 +556,7 @@ function step(dt,c){
  for(const e of game.drainEvents()){if(audio?.state==='running')try{playEnemyEvent(audio,e,{game,yaw});if(e.type==='shot')playLaserShot(audio,e,e.power||1,game.weapon.id);if(e.type==='impact')playLaserImpact(audio,{surface:e.surface,distance:Math.hypot(e.x-p.x,e.z-p.z),power:e.power});}catch{}fx.event(e);armor.handle(e);if(e.type==='shot')feel.fire(e.weapon||game.weapon.id,e.power||1,aimBlend>.5);if(e.type==='over'){running=false;clearInput();showMissionFailure({onResume:()=>{checkpoint();running=true;}});return;}}
  const ads=flatSightPose(weaponOptic(game.weapon),aimBlend),held=feel.state;weapon.position.set(ads.x+held.yaw*.15,ads.y-held.kick*.18,ads.z+held.kick);weapon.rotation.set(held.pitch,held.yaw+ads.yaw,-held.yaw*.35+ads.roll);
  if(meleeKick(game))MELEE_POSE.apply(weapon,game);if(weapon.userData.index!==game.weaponIndex)weapon.userData.setVariant(game.weaponIndex);weapon.userData.setSight?.(aimBlend>.55,camera);weapon.userData.setCombatState?.({weaponSpec:game.weapon,nanoReload:game.nanoReloading,ammo:game.ammo[game.weaponIndex],capacity:game.weapon.capacity,time:game.time,dualState:game.dual,charge:game.charge,reloading:game.reloadRemaining>0,reloadProgress:game.weapon.reload?1-game.reloadRemaining/game.weapon.reload:0});weapon.userData.setFlash?.(running,game.time);weapon.userData.animateHands?.(Number(firing),firing?.34:.18,game.reloadRemaining>0?.8:0,dt);
- fx.update(game,dt,camera);armor.update(game,dt);const duct=p.elevation>7.5&&p.z>=103.75&&p.z<=112.25||state.coast<COAST_DONE&&!!p.mantle;companion.update(dt,{game,camera,escort:!duct,communicationsEnabled:false,reloadGun:duct?null:view==='third'?model.gun:weapon,audioContext:audio,sound:soundEnabled});gaby.update(dt,{game,camera,active:!duct,escort:!duct,assistance:false,communicationsEnabled:false,followPlayer:state.stage>=8?{...p,x:ghju.model.root.position.x,z:ghju.model.root.position.z,elevation:0,yaw:ghju.model.root.rotation.y}:{...p,x:p.x+.50},audioContext:audio,sound:soundEnabled});
+ fx.update(game,dt,camera);armor.update(game,dt);forceLampesArme(p.elevation>7.5&&p.z>=103.75&&p.z<=112.25?.4:1);const duct=p.elevation>7.5&&p.z>=103.75&&p.z<=112.25||state.coast<COAST_DONE&&!!p.mantle;companion.update(dt,{game,camera,escort:!duct,communicationsEnabled:false,reloadGun:duct?null:view==='third'?model.gun:weapon,audioContext:audio,sound:soundEnabled});if(p.elevation>7.5&&p.z>=103.75&&p.z<=112.25)adoucirTorches(9);gaby.update(dt,{game,camera,active:!duct,escort:!duct,assistance:false,communicationsEnabled:false,followPlayer:state.stage>=8?{...p,x:ghju.model.root.position.x,z:ghju.model.root.position.z,elevation:0,yaw:ghju.model.root.rotation.y}:{...p,x:p.x+.50},audioContext:audio,sound:soundEnabled});
  updateDoors(dt);placeStoryActors(dt);updateAircraft(dt);entendre(dt);updateHUD();updateStory(dt);const moving=Math.hypot(x,z)>.01,contact=coastGround(p,{moving,suppressed:!!ladderActive||!!mantleAssist||grappleFlight||game.grapple.phase!=='idle'});footfalls.update(dt,p,{active:soundEnabled,moving,...contact,room:()=> 'corridor'});
 }
 function tick(t){requestAnimationFrame(tick);if(failed)return;const dt=frameDelta(last?(t-last)/1000:1/60);last=t;
@@ -580,6 +589,6 @@ export async function boot(ui){
  ui.finish();ui.hide();$('start').disabled=false;$('start').textContent='COMMENCER →';$('hud').hidden=false;
  const start=()=>{audioReady();running=true;paused=false;$('shade').style.display='none';hud.setVisible(true);pause.setVisible(true);last=0;};
  $('start').onclick=start;if(query.get('autostart')==='1')start();
- if(query.has('debug'))window.__PW_PRISON={snapshot:()=>({draws:renderer.info?.render?.calls??null,triangles:renderer.info?.render?.triangles??null,ladder:ladderActive?{name:ladderActive.l.name,side:ladderActive.side,phase:ladderActive.phase}:null,camera:{x:camera.position.x,y:camera.position.y,z:camera.position.z},cameraInSolid:game.obstacles.some(b=>segmentBox(camera.position,camera.position,b)!==null),coast:state.coast,coastJetUsed,nativeMantle:game.player.mantle?.progress??null,hang:!!game.player.mantle?.coastHold,approach:state.approach,stage:state.stage,grapplePhase:game.grapple.phase,mantle:!!mantleAssist,completed:state.completed,opened:state.opened,securityDoors:securityDoors?.snapshot(),spherePuzzle:spherePuzzles?.snapshot(),decor:decor?.stats(),tours,repondu:!!state.repondu,depart:evacuation?.age??null,sphereSolved:state.spherePuzzleSolved,sphereControl:sphereBusy(),position:{x:game.player.x,z:game.player.z,y:game.player.elevation},convoyReady,aircraftReady,suspicion,goelandLoaded,scannerCount:scannerActors.length,enemies:game.enemies.length,health:game.player.hp,hero,returnCharacter,view,suit:game.suitStage,ghjuSuit:ghju?.model.equipmentLevel,rig:!!rig,ghju:!!ghju,civilians:civilians.length,liberated:civilians.filter(c=>c.liberated).length,hud:!document.querySelector('.pw-hud')?.hidden}),game,look:(y,p)=>{yaw=y;pitch=p;},view:v=>{view=v;},cadrer:c=>{cadre=c;},interact,goeland:()=>ensureGoeland(),detainees:()=>ensureDetainees(),advanceTime:(seconds)=>{const dt=Math.max(0,Math.min(30,Number(seconds)||0));if(evacuation){for(let t=0;t<dt&&evacuation;t+=.1)stepExtraction(.1);return;}stageTime+=dt;isolationReveal=Math.max(0,isolationReveal-dt);updateDoors(dt);for(let t=0;t<dt;t+=.1){placeStoryActors(.1);updateAircraft(.1);}updateHUD();}};
+ if(query.has('debug'))window.__PW_PRISON={lumieres:()=>{const L=[];scene.traverse(o=>{if(o.isLight&&o.intensity>.001){const q=o.getWorldPosition(new T.Vector3());L.push([o.type,o.name,+o.intensity.toFixed(2),o.distance||0,+q.distanceTo(camera.position).toFixed(2)]);}});return {L,e:renderer.toneMappingExposure,env:scene.environmentIntensity};},snapshot:()=>({draws:renderer.info?.render?.calls??null,triangles:renderer.info?.render?.triangles??null,ladder:ladderActive?{name:ladderActive.l.name,side:ladderActive.side,phase:ladderActive.phase}:null,camera:{x:camera.position.x,y:camera.position.y,z:camera.position.z},cameraInSolid:game.obstacles.some(b=>segmentBox(camera.position,camera.position,b)!==null),coast:state.coast,coastJetUsed,nativeMantle:game.player.mantle?.progress??null,hang:!!game.player.mantle?.coastHold,approach:state.approach,stage:state.stage,grapplePhase:game.grapple.phase,mantle:!!mantleAssist,completed:state.completed,opened:state.opened,securityDoors:securityDoors?.snapshot(),spherePuzzle:spherePuzzles?.snapshot(),decor:decor?.stats(),tours,repondu:!!state.repondu,depart:evacuation?.age??null,sphereSolved:state.spherePuzzleSolved,sphereControl:sphereBusy(),position:{x:game.player.x,z:game.player.z,y:game.player.elevation},convoyReady,aircraftReady,suspicion,goelandLoaded,scannerCount:scannerActors.length,enemies:game.enemies.length,health:game.player.hp,hero,returnCharacter,view,suit:game.suitStage,ghjuSuit:ghju?.model.equipmentLevel,rig:!!rig,ghju:!!ghju,civilians:civilians.length,liberated:civilians.filter(c=>c.liberated).length,hud:!document.querySelector('.pw-hud')?.hidden}),game,look:(y,p)=>{yaw=y;pitch=p;},view:v=>{view=v;},cadrer:c=>{cadre=c;},interact,goeland:()=>ensureGoeland(),detainees:()=>ensureDetainees(),advanceTime:(seconds)=>{const dt=Math.max(0,Math.min(30,Number(seconds)||0));if(evacuation){for(let t=0;t<dt&&evacuation;t+=.1)stepExtraction(.1);return;}stageTime+=dt;isolationReveal=Math.max(0,isolationReveal-dt);updateDoors(dt);for(let t=0;t<dt;t+=.1){placeStoryActors(.1);updateAircraft(.1);}updateHUD();}};
  requestAnimationFrame(tick);
 }
