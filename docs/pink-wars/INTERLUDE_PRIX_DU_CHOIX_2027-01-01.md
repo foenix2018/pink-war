@@ -1,0 +1,34 @@
+# Interlude « Le Prix du choix » : refonte (1er janvier 2027)
+
+Demande : « Fais l'interlude 4 », précisée en « Le Prix du choix ». Direction et scénario :
+[INTERLUDE_PRIX_DU_CHOIX_DIRECTION](INTERLUDE_PRIX_DU_CHOIX_DIRECTION_2027-01-01.md). Bible V4 inchangée.
+
+## Décor
+- Huit zones modélisées et éclairées dans Blender, `dist/assets/prison-b/` : falaise, enceinte et toit, gaine et poste de surveillance, égouts, locaux
+  techniques, hall des cellules, isolement et quai, portes mobiles. 505 000 triangles en tout ; seules les zones visibles sont dessinées.
+- Atelier : `tools/blender/prison/` (`zones/*.py`, `images_pc.py`, `ciel_pc.py`, `solides.py`, `cuis.sh`). Après toute nouvelle cuisson :
+  `textures_iphone.py dist/assets/prison-b`.
+- `collisions.json` est tiré des objets visibles (`solides.py`). Le parcours physique de la mer au toit est vérifié par les tests.
+- `dist/prison-decor.js` charge les zones à l'avance, les prépare hors de vue et libère sur téléphone celles qui sont loin derrière.
+
+Captures : ![avant / après](captures/prix-du-choix-avant-apres.jpg)
+
+## Récit joué
+- `dist/prison-coups.js` : les coups sur les tuyaux viennent de vrais endroits et changent selon l'étape. Dans les égouts on peut **répondre** (facultatif).
+- Gaine : un détenu se voit par la grille. Hall : chacun est près de ses barreaux. R04 : GHJU frappe sur sa conduite avant d'être libérée.
+- Porte blindée : trois tours de volant, pendant que les coups continuent derrière.
+- Départ : quatre plans (27 s, passable après 2 s) ; visages découverts, puis la façade où les fenêtres s'allument une travée après l'autre.
+- Carte d'histoire : vraie vue de la prison, « VESPER · PRISON DE LA FRONTIÈRE ».
+
+## Pièges rencontrés
+- Une face cuite hors du champ des observateurs disparaît : tout nouveau plan de caméra doit être ajouté à `observateurs()` de sa zone ; les fenêtres
+  de la façade sont dans `GARDE` (toujours conservées).
+- Les portes forment une zone toujours chargée : au départ, seules celles du quai restent affichées.
+- Le détenu de la gaine se met à jour avant le chargement de GHJU ; ne pas le remettre derrière `if(!ghju)return`.
+
+## Tests
+`tests/prix-du-choix-recit.test.mjs` et `tests/prison-*.test.mjs`. Partie jouée de la gaine au retour au menu, sur ordinateur (départ LYLU) et sur iPhone émulé (départ GHJU) : aucune erreur de page. La montée, de la mer au toit, est couverte par le test de parcours physique.
+
+## Limites
+Rendu logiciel et iPhone émulé seulement : aucune cadence mesurée, aucun essai sur iPhone, Dell, Mac, casque ou manette. Sons non écoutés.
+Les anciens fichiers de `dist/assets/prison/` restent en place (la vidéo de capture sert encore au niveau 13).

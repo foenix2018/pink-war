@@ -50,6 +50,7 @@ def quai_(k,rg):
     w=np.linspace(0,2*np.pi,49);[k.quad('craiep',*[(r*float(np.cos(t)),.006,-76.+r*float(np.sin(t))) for r,t in((5.5,w[i]),(5.3,w[i]),(5.3,w[i+1]),(5.5,w[i+1]))]) for i in range(48) if i%6!=5]
     for s in(-1,1): k.boite('craiep',s*1.5,.005,-76.,.2,.004,3.,0)
     k.boite('craiep',0,.005,-76.,2.8,.004,.2,0)
+GARDE=('noir','v-fen1','v-fen2','v-fen3','v-fen4')   # fenêtres de la façade : vues du large, sous tous les angles
 def dos(k,rg):
     """façade arrière et mur de soutènement jusqu'à la mer ; quatre groupes de fenêtres s'allument au départ"""
     for j in range(4): lumiere_part(k,f'fen{j+1}');k.mt[k.T[f'v-fen{j+1}']].update(c=[1.,.56,.24],em=2.2)

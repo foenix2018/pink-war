@@ -17,7 +17,7 @@ float F=.03+.97*pow(1.-max(0.,dot(N,V)),5.);vec3 R=reflect(-V,N);R.y=abs(R.y);
 vec3 S=mix(uH,uZ,smoothstep(.0,.45,R.y))+uP*pow(max(0.,dot(normalize(R*vec3(1.,.4,1.)),uC)),7.)*.42+uA*(pow(max(0.,dot(R,uS)),90.)*1.3+pow(max(0.,dot(R,uS)),10.)*.13);
 vec3 E=mix(vec3(.006,.014,.022),vec3(.016,.038,.044),max(0.,N.y*.5+V.y*.5));vec3 C=mix(E,S,F);
 vec2 q=(p-uB.xy)*uB.z;if(q.x>0.&&q.y>0.&&q.x<1.&&q.y<1.){float d=texture2D(uR,q).r*72.-60.;float e=a.x*.55+b.y*.45;
-float w=smoothstep(-26.,-1.,d);C=mix(C,vec3(.071,.179,.19)*uM+S*F*.5,w*.55);float o=.5+.5*sin(d*.62+uT*.85+e*5.);
+float w=smoothstep(-26.,-1.,d);C=mix(C,vec3(.071429,.1875,.173913)*uM+S*F*.5,w*.55);float o=.5+.5*sin(d*.62+uT*.85+e*5.);
 float f=smoothstep(-15.,-1.5,d)*smoothstep(.50,.92,o*.62+e*.55)+smoothstep(-5.,0.,d)*smoothstep(.38,.62,e)*.9;C=mix(C,uM,clamp(f,0.,1.)*.72);}
 C=mix(C,uH*.92,1.-exp(-D*D*1.1e-7));gl_FragColor=vec4(C*1.55,1.-smoothstep(900.,3700.,D));   // au loin, la mer se fond dans la brume peinte du ciel
 #include <tonemapping_fragment>
