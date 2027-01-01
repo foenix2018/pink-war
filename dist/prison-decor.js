@@ -2,16 +2,16 @@
 // Portes, caméras et voyants sont des pièces mobiles ; prison-play.js les retrouve par leur nom.
 import {createM18Rendu} from './m18-rendu.js';
 import {creerMer} from './ile-mer.js?v=prison-1';
-// `sol` : direction, teinte et force de la lumière reçue par les personnages ; `ambiance` : ciel et rebonds.
+// `sol` : direction, teinte et force de la lumière reçue par les personnages ; `ambiance` : ciel et rebonds ; `expo` : l'œil qui s'habitue.
 export const PRISON_ZONES=Object.freeze([
- {id:'falaise',dehors:true,sol:[-.52,.60,.62,0xb9cbec,1.05],ambiance:.40},
- {id:'enceinte',dehors:true,sol:[-.52,.60,.62,0xb9cbec,1.0],ambiance:.42},
+ {id:'falaise',expo:1.28,dehors:true,sol:[-.52,.60,.62,0xb9cbec,1.05],ambiance:.40},
+ {id:'enceinte',expo:1.28,dehors:true,sol:[-.52,.60,.62,0xb9cbec,1.0],ambiance:.42},
  {id:'portes'},
- {id:'poste',sol:[.2,1,.3,0xcfe2f2,.62],ambiance:.36},
- {id:'egouts',sol:[.15,1,.2,0xffc48c,.60],ambiance:.26},
- {id:'technique',sol:[.2,1,.25,0xd6e6f4,.72],ambiance:.34},
- {id:'hall',sol:[.1,1,-.15,0xc6d6f2,.74],ambiance:.34},
- {id:'quai',dehors:true,sol:[-.35,.80,-.48,0xc2d2f0,.95],ambiance:.42},
+ {id:'poste',expo:1.45,sol:[.2,1,.3,0xcfe2f2,.62],ambiance:.36},
+ {id:'egouts',expo:2.1,sol:[.15,1,.2,0xffc48c,.60],ambiance:.26},
+ {id:'technique',expo:1.5,sol:[.2,1,.25,0xd6e6f4,.72],ambiance:.34},
+ {id:'hall',expo:1.5,sol:[.1,1,-.15,0xc6d6f2,.74],ambiance:.34},
+ {id:'quai',expo:1.4,dehors:true,sol:[-.35,.80,-.48,0xc2d2f0,.95],ambiance:.42},
 ]);
 const FICHE=new Map(PRISON_ZONES.map(z=>[z.id,z]));
 // Zone où se tient un point du parcours : il avance toujours vers les z décroissants.
@@ -55,7 +55,7 @@ export function createPrisonDecor(T,scene,manifest,{compact=false,renderer=null,
  const rendu=createM18Rendu(T,world,{compact,dossier:'prison',renderer,economie,fusion:compact}),travaux=new Map(),voyants=new Map(),fenetres=[];
  // Ces lampes n'éclairent que les personnages, les armes et les objets vivants : la lumière du décor est déjà calculée.
  const ciel=new T.HemisphereLight(0xa9bbda,0x4a4440,.4),lampe=new T.DirectionalLight(0xb9cbec,1);lampe.castShadow=false;scene.add(ciel,lampe,lampe.target);
- let mer=null,dehors=null,astres=null,cle='',courante='',vers=new T.Vector3(),direction=null,teinte=new T.Color();
+ let exposition=0,depart=false,mer=null,dehors=null,astres=null,cle='',courante='',vers=new T.Vector3(),direction=null,teinte=new T.Color();
  // Une pièce tourne autour de sa fixation, pas autour de l'origine du monde.
  const pivoter=(piece,x,y,z)=>{const g=new T.Group();g.position.set(x,y,z);piece.parent.add(g);piece.position.set(-x,-y,-z);g.add(piece);return g;};
  const uni=(piece,couleur)=>{const m=new T.MeshBasicMaterial({color:couleur,toneMapped:false});piece.traverse(o=>{if(o.isMesh)o.material=m;});return m;};
@@ -69,8 +69,8 @@ export function createPrisonDecor(T,scene,manifest,{compact=false,renderer=null,
  }
  const zone=id=>{if(!travaux.has(id))travaux.set(id,rendu.zone(id).then(z=>{ranger(id,z);z.group.visible=false;cle='';return z;}).catch(e=>{travaux.delete(id);throw e;}));return travaux.get(id);};
  async function paysage(){
-  if(dehors)return;dehors=Promise.all([rendu.poserCiel(scene,{fichier:compact?'ciel-m':'ciel',intensite:1}),creerMer(T,scene,{compact,niveau:-32.7,rivage:{x:-260,z:-210,cote:520,fichier:'./assets/prison-b/rivage.webp'},
-   teintes:{horizon:[.040,.050,.073],zenith:[.016,.022,.038],lueur:[.030,.040,.060],astre:[.72,.84,1.0],ecume:[.17,.20,.25],direction:[-.52,.60,.62]}})]).then(([c,m])=>{mer=m;mer.ciel=c;astres=etoiles(T,scene);cle='';});return dehors;
+  if(dehors)return;dehors=Promise.all([rendu.poserCiel(scene,{fichier:compact?'ciel-m':'ciel',intensite:.66}),creerMer(T,scene,{compact,niveau:-32.7,rivage:{x:-260,z:-210,cote:520,fichier:'./assets/prison-b/rivage.webp'},
+   teintes:{horizon:[.030,.039,.058],zenith:[.012,.017,.030],lueur:[.030,.040,.060],astre:[.72,.84,1.0],ecume:[.105,.125,.165],direction:[-.52,.60,.62]}})]).then(([c,m])=>{mer=m;mer.ciel=c;astres=etoiles(T,scene);cle='';});return dehors;
  }
  // Les zones où l'on va entrer, chargées d'avance : celle d'ici et la suivante, puis le reste sans bloquer.
  const ORDRE=['falaise','enceinte','poste','egouts','technique','hall','quai'];
@@ -79,25 +79,26 @@ export function createPrisonDecor(T,scene,manifest,{compact=false,renderer=null,
   if(z>=104||z<-44)tout.push('~');
   await Promise.all(tout.map(id=>(id==='~'?paysage():zone(id)).then(()=>progres(++n/tout.length))));
  }
- let suite=Promise.resolve();const froides=new Set();
+ let suite=Promise.resolve(),reprise=0;const froides=new Set();
  // Téléphone : ce qu'on a laissé loin derrière soi est rendu à la mémoire. On n'y revient jamais, sauf en rechargeant.
  function oublier(id){
   const e=rendu.zones.get(id);if(!e)return;e.group.traverse(o=>{if(!o.isMesh)return;o.geometry.dispose();for(const m of [o.material].flat())m.lightMap?.dispose?.();});e.env?.dispose?.();e.group.removeFromParent();rendu.zones.delete(id);travaux.delete(id);if(scene.environment===e.env)scene.environment=null;cle='';
  }
- function devancer(z){const i=ORDRE.indexOf(prisonZoneAt(z));for(const id of ORDRE.slice(i,i+3))if(!travaux.has(id))suite=suite.then(()=>zone(id)).then(()=>{froides.add(id);}).catch(e=>console.warn('Décor / chargement différé',id,e));if(i>=4&&!dehors)suite=suite.then(paysage).catch(()=>{dehors=null;});
+ function devancer(z){if(performance.now()<reprise)return;const i=ORDRE.indexOf(prisonZoneAt(z));for(const id of ORDRE.slice(i,i+3))if(!travaux.has(id))suite=suite.then(()=>zone(id)).then(()=>{froides.add(id);}).catch(e=>{reprise=performance.now()+5000;console.warn('Décor / chargement différé',id,e);});if(i>=4&&!dehors)suite=suite.then(paysage).catch(()=>{dehors=null;});
   if(compact)for(const id of ORDRE.slice(0,Math.max(0,i-1)))if(rendu.zones.has(id)&&!rendu.zones.get(id).group.visible)oublier(id);}
  function update(z,t,f,{camera,fin=false,dt=.016}={}){
   const V=prisonVisibles(z,f,{fin}),air=voit(z,V,f)||fin,k=[...V].sort().join()+air;
   if(k!==cle){cle=k;for(const [id,e] of rendu.zones)e.group.visible=V.has(id);if(mer)mer.mesh.visible=mer.ciel.visible=astres.visible=air;}
+  if(fin!==depart&&rendu.zones.has('portes')){depart=fin;for(const p of rendu.zones.get('portes').pieces.values()){p.userData.profondeur??=new T.Box3().setFromObject(p).getCenter(new T.Vector3()).z;p.visible=!fin||p.userData.profondeur<-40;}}   // vue du large : seules les portes du quai
   if(air&&mer&&camera)mer.suivre(t,camera.position.x,camera.position.z);
   const id=fin?'quai':prisonZoneAt(z),c=FICHE.get(id),[x,y,w,h,force]=c.sol,l=40/Math.hypot(x,y,w);vers.set(x*l,y*l,w*l);teinte.setHex(h);const p=direction?1-Math.exp(-dt*3):1;direction=(direction||vers.clone()).lerp(vers,p);
-  lampe.target.position.set(camera?.position.x||0,camera?.position.y||0,camera?.position.z||z);lampe.position.copy(lampe.target.position).add(direction);lampe.target.updateMatrixWorld();lampe.color.lerp(teinte,p);lampe.intensity+=(force-lampe.intensity)*p;ciel.intensity+=(c.ambiance-ciel.intensity)*p;
+  exposition+=((c.expo||1.3)-exposition)*(exposition?1-Math.exp(-dt*1.6):1);lampe.target.position.set(camera?.position.x||0,camera?.position.y||0,camera?.position.z||z);lampe.position.copy(lampe.target.position).add(direction);lampe.target.updateMatrixWorld();lampe.color.lerp(teinte,p);lampe.intensity+=(force-lampe.intensity)*p;ciel.intensity+=(c.ambiance-ciel.intensity)*p;
   // Une zone arrivée en cours de route est dessinée une fois hors de vue : pas d'à-coup en ouvrant la porte.
   for(const f of froides){froides.delete(f);if(camera&&rendu.zones.has(f)&&!V.has(f))try{rendu.chauffer(f,{scene,camera});}catch{}break;}
   const e=rendu.zones.get(id);if(e&&scene.environment!==e.env){scene.environment=e.env;scene.environmentIntensity=e.KE;}
   courante=id;return air;
  }
- return {world,rendu,zone,preparer,devancer,update,prechauffer:o=>rendu.prechauffer({scene,...o}),
+ return {world,rendu,get exposition(){return exposition;},zone,preparer,devancer,update,prechauffer:o=>rendu.prechauffer({scene,...o}),
   voyant(id,actif){const m=voyants.get(id);if(m)m.color.setHex(actif?VOYANT.valide:VOYANT.attente);return m;},
   // Les détenus allument, une travée après l'autre (part de 0 à 1).
   fenetres(part){fenetres.forEach((p,i)=>{if(p)p.visible=part>(i+.2)/fenetres.length;});},

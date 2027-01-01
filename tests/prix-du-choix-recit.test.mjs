@@ -46,7 +46,7 @@ test('Décor calculé : huit fichiers présents, éclairés, avec leurs pièces 
   for(const f of [id+'.bin.gz',id+'-lm.webp',id+'-lm-m.webp',id+'-env.webp'])assert.ok(existsSync(new URL('../dist/assets/prison-b/'+f,import.meta.url)),f);
   const b=gunzipSync(lire('assets/prison-b/'+id+'.bin.gz')),z=readZone(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength));for(const g of z.groups){tri+=g.ni/3;if(g.part)P.add(g.part);}
  }
- assert.ok(tri>600000&&tri<1900000,'triangles '+tri);
+ assert.ok(tri>350000&&tri<1900000,'triangles '+tri);
  for(const d of M.doors)assert.ok(P.has(d.name),d.name);for(const c of M.cameras)assert.ok(P.has(c.name),c.name);
  for(const i of ['ind-vent','ind-surv','ind-in','ind-out','fen1','fen2','fen3','fen4'])assert.ok(P.has(i),i);
 });

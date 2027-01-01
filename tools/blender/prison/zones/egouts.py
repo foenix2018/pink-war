@@ -6,12 +6,12 @@ def voute(k,rg):
     y0=-3.;n=18;R=[(5.9*math.cos(t),.55+1.62*math.sin(t)) for t in np.linspace(0,math.pi,n+1)]
     for z0 in np.arange(43.,68.,2.5):
         z1=z0+2.5
-        for (xa,ya),(xb,yb) in zip(R[:-1],R[1:]): k.quad('brique',(xa,ya,z0),(xb,yb,z0),(xb,yb,z1),(xa,ya,z1))
+        for (xa,ya),(xb,yb) in zip(R[:-1],R[1:]): k.quad('brique',(xa,ya,z0),(xa,ya,z1),(xb,yb,z1),(xb,yb,z0))
         for (xa,ya),(xb,yb) in zip(R[:-1],R[1:]):       # doubleau : intrados et deux joues
-            d=.20;q=lambda x,y:(x*(1-d/5.9),y-d);A,B=q(xa,ya),q(xb,yb);k.quad('briques',(*A,z0-.22),(*B,z0-.22),(*B,z0+.22),(*A,z0+.22))
+            d=.20;q=lambda x,y:(x*(1-d/5.9),y-d);A,B=q(xa,ya),q(xb,yb);k.quad('briques',(*A,z0-.22),(*A,z0+.22),(*B,z0+.22),(*B,z0-.22))
             for s in(-1,1): P=[(xa,ya,z0+s*.22),(xb,yb,z0+s*.22),(*B,z0+s*.22),(*A,z0+s*.22)];k.quad('briques',*(P if s>0 else P[::-1]))
         for s in(-1,1):
-            k.quad('brique',*((s*5.9,y,z) for y,z in(((-3.2,z0),(.55,z0),(.55,z1),(-3.2,z1)) if s>0 else ((-3.2,z0),(-3.2,z1),(.55,z1),(.55,z0)))));k.boite('briques',s*5.72,-1.25,z0,.36,3.7,.46,.03);k.boite('bprisons',s*5.78,-2.55,z0+1.25,.24,.9,2.48,.03);k.boite('bprisonc',s*5.60,-2.95,z0,.64,.5,.70,.03)
+            k.quad('brique',*((s*5.9,y,z) for y,z in(((-3.2,z0),(.55,z0),(.55,z1),(-3.2,z1)) if s<0 else ((-3.2,z0),(-3.2,z1),(.55,z1),(.55,z0)))));k.boite('briques',s*5.72,-1.25,z0,.36,3.7,.46,.03);k.boite('bprisons',s*5.78,-2.55,z0+1.25,.24,.9,2.48,.03);k.boite('bprisonc',s*5.60,-2.95,z0,.64,.5,.70,.03)
     for s in(-1,1): k.entre('bdalle',(min(s*3.05,s*5.9),-3.5,43),(max(s*3.05,s*5.9),-3.06,68),.02);k.entre('bprisons',(min(s*2.95,s*3.15),-3.9,43),(max(s*2.95,s*3.15),-2.98,68),.03)
     k.entre('bprisons',(-3.1,-4.6,43),(3.1,-4.5,68),0);k.entre('eaup' if 'eaup' in k.T else 'noir',(-3.0,-3.62,43),(3.0,-3.60,68),0)
 def passerelle(k,rg):

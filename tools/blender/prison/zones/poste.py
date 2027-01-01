@@ -78,7 +78,7 @@ def descente(k,rg):
             for s,h in((1,dy),): k.tri(m,[[(x0,a+h,z0),(x1,b+h,z1),(x1,a+h,z0)],[(x0,a+h,z0),(x0,b+h,z1),(x1,b+h,z1)]])
         k.quad('bdalle',(-3.5,a,z0),(-3.5,b,z1),(3.5,b,z1),(3.5,a,z0));k.quad('bprisons',(-3.5,a+4.06,z1-2.5),(3.5,a+4.06,z0),(3.5,b+4.06,z1),(-3.5,b+4.06,z1))
         for s in(-1,1):
-            x=s*3.5;P=[(x,a-.1,z0),(x,b-.1,z1),(x,b+4.1,z1),(x,a+4.1,z0)];k.quad('bprison',*(P if s<0 else P[::-1]));k.boite('bprisons',x-s*.10,(a+b)/2+2.0,z0,.24,4.3,.34,.03,rx=0)
+            x=s*3.5;P=[(x,a-.1,z0),(x,b-.1,z1),(x,b+4.1,z1),(x,a+4.1,z0)];k.quad('bprison',*(P if s>0 else P[::-1]));k.boite('bprisons',x-s*.10,(a+b)/2+2.0,z0,.24,4.3,.34,.03,rx=0)
             k.boite('bprisons',x-s*.13,(a+b)/2+.17,(z0+z1)/2,.26,.34,2.72,.02,rx=-t)
         for j in range(4): z=z0+.3+j*.62;k.boite('acps',0,f(z)+.012,z,2.6,.022,.05,.004,rx=-t)          # lattes antidérapantes
         k.boite('bprisons',0,(a+b)/2+4.0-.05,z0,7.,.26,.34,.02,rx=-t)
