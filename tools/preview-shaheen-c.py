@@ -3,6 +3,7 @@ from argparse import ArgumentParser
 from base64 import b64encode
 from json import dumps
 from pathlib import Path
+import gzip
 import re
 from shutil import copyfile
 
@@ -14,13 +15,16 @@ dist = Path(__file__).resolve().parents[1] / 'dist'
 template = dist / 'shaheen-c.html'
 files = {
     'vehicle': args.assets / 'Shaheen-C.glb.gz',
+    'instruments': dist / 'shaheen-c-instruments.js',
+    'stand': dist / 'shaheen-c-stand.js',
+    'pulse': dist / 'audio/kenney/lance.wav',
     'three': dist / 'vendor/three.module.min.js',
     'core': dist / 'vendor/three.core.min.js',
     'gltf': dist / 'vendor/s19-gltf-loader.js',
 }
 html = template.read_text()
 if args.install:
-    size = (args.assets / 'Shaheen-C.glb').stat().st_size
+    size = len(gzip.decompress(files['vehicle'].read_bytes()))
     html, count = re.subn(r'expectedBytes:\d+', f'expectedBytes:{size}', html)
     if count != 1:
         raise ValueError('Taille de la ressource introuvable dans la page de présentation')

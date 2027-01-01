@@ -200,16 +200,115 @@ for s in sides:
     rod(S,[(x,s*y,z)for x,y,z in [(118,8,52),(200,37,58),(239,49,62),(321,49,70),(355,30,76)]],1.3,7)
     rod(F,[(210,s*34,60),(269,s*39,63),(308,s*39,67)],.85,7)
 spine(G,[(106,9,45,51,2),(152,19,46,58,3),(180,25,49,67,6),(189,25,52,63,4)],.75)
-end(D,189,193,cut(0,59,42,13,3),.48)
-for i in range(-4,5):end(C if i%2 else F,193,193.5,cut(i*4.1,60,2,3+abs(i%3),.5),.12)
-pad(G,220,0,54,38,13,6,3,.65)
-rod(D,[(222,0,54),(217,0,63),(220,0,71)],2.1)
-dial(A,(221,0,71),1,3.1,10,12)
+# Les canons coulissent chacun dans l'une des deux joues de l'étrave.
+for s,sn in [(-1,'G'),(1,'D')]:
+    p=(81,40*s,44)
+    part('Canon_'+sn,p)
+    lathe(G,p,0,[(-42,4.2),(-39,4.9),(-36,4.9),(-35,4.1),(-18,4.1),(-16,5.4),(-4,5.4),(0,5),(9,5),(9,3.8),(-42,3.3)],12,True,False)
+    lathe(A,p,0,[(-44,3.55),(-43,5.25),(-41,5.9),(-34,5.9),(-33,4.8),(-33,4),(-42,3.25)],12,True,False)
+    ring(S,(39,40*s,44),0,5.85,.54,1.4,12)
+    ring(D,(37.6,40*s,44),0,4.9,1.95,1.45,16)
+    ring(P,(36.8,40*s,44),0,4.28,.85,.85,24)
+    ring(F,(46,40*s,44),0,6.22,.84,1.8,12)
+    dial(D,(40,40*s,44),0,3.35,1,16)
+    dial(P,(39.3,40*s,44),0,1.95,.74,12)
+    for x in (51,57,63,69,76):
+        ring(A,(x,40*s,44),0,5.28 if x<65 else 5.94,1.47,2.38,12)
+    for k in (-1,1):
+        y=s*40+k*4.5
+        side(B,y-.98,y+.98,[(50,44),(58,48),(70,49),(78,48),(78,45),(66,44),(56,43)],.35)
+        rod(F,[(56,y+k*.94,45),(65,y+k*.94,46),(73,y+k*.94,46)],.41,6)
+    follow(W,s,[(56,39.4,40.6,48,49,0,0),(66,37,43,47,51,0,0),(81,36,44,47,51,0,0)],.43)
+
+# Tableau de bord. Chaque façade est basculée vers le regard du pilote.
+# Les flancs reviennent vers le siège pour faciliter la lecture des deux écrans latéraux.
+part('Instruments')
+spine(D,[(183,22,54,69,5),(197,28,54,78,5),(207,29,53,82,6),(213,26,53,75,5)],.8)
+spine(G,[(208,18,53,72,5),(220,18,54,66,4),(227,13,54,61,2)],.55)
+screens={}
+def surface(y,z,dx=0):
+    return (214+.585*max(0,abs(y)-17)-.28*(z-75)+dx,y,z)
+def slab(m,p,a,b,bev=.16):
+    loft(m,[[surface(y,z,d)for y,z in p]for d in [a,b]],bev)
+def bezel(m,y,z,w,h,corner,a,b,th):
+    # Encadrement évidé avec un chanfrein autour du verre.
+    loft(m,[[surface(yy,zz,dx)for yy,zz in cut(y,z,w-2*t,h-2*t,max(.22,corner-t*.4))]
+          for dx,t in [(a,0),(b-.32,0),(b,.38),(b,th-.25),(b-.27,th),(a,th)]],.07,True)
+def indicator(m,y,z,w,h,d):
+    slab(D,cut(y,z,w+.38,h+.42,.24),d-.32,d,.09)
+    slab(m,cut(y,z,w,h,.14),d,d+.11,.06)
+def knob(y,z,r,d):
+    x=surface(y,z,d)[0]
+    dial(D,(x,y,z),0,r+.39,1.47,12,.21)
+    dial(S,(x+.72,y,z),0,r,.62,12,.2)
+    dial(G,(x+1.18,y,z),0,r-.09,.81,12,.17)
+    shaft(H,(x+1.61,y,z+.17),(x+1.61,y,z+r-.18),.093,5)
+for sn,y,z,w,h in [('Vol',0,75.2,29.9,16.3),('Radar',-26.32,73.85,13.75,13.42),('Armes',26.32,73.85,13.75,13.42)]:
+    t=1 if not y else .82
+    part('Instruments')
+    slab(G,cut(y,z,w+4.1,h+5.4,2.2),-9,.42,.45)
+    bezel(A,y,z,w+3.45,h+3.4,1.7,-.15,1.1,.9)
+    bezel(D,y,z,w+2.25,h+2.25,1.3,.3,1.38,1.21)
+    for k in sides:
+        for j in sides:
+            by,bz=y+k*(w/2+.63),z+j*(h/2+.18)
+            x=surface(by,bz,1.44)[0]
+            dial(S,(x,by,bz),0,.242,.135,8,.032)
+            dial(D,(x+.076,by,bz),0,.13,.06,6,.02)
+    # Dalle sans bord, UV communs au rendu de repos Blender et au flux des instruments en vol.
+    part('Ecran_'+sn)
+    screens[unit]=(y,z,w,h)
+    mat=finish('Dalle '+sn,'061023',.14,.32,.6)
+    mesh(mat,[surface(u,v,.78)for u,v in cut(y,z,w,h,.83)],[tuple(range(8))])
+    part('Instruments')
+    for j in range(-2,3):
+        q=y+j*w*.181
+        slab(D,cut(q,z-h/2-2.34,w*.171,1.56,.31),-.85,1.19,.16)
+        slab(A,cut(q,z-h/2-2.3,w*.151,1.14,.23),1.1,1.46,.12)
+        indicator(C if j!=0 else P,q,z-h/2-2.16,w*.066,.20,1.51)
+    if y:
+        for k in (-1,1):knob(y+k*5,62.24,1.12,-.36)
+        for k in range(-1,2):indicator(F if k==0 else H,y+k*2,62.46,1.36,.41,.42)
+
+part('Instruments')
+# Casquette, pare-soleil supérieur, renforts en titane et témoins affleurants.
+slab(D,[(-17.7,83.5),(-15.2,86.4),(15.2,86.4),(17.7,83.5),(16.8,82.8),(15,84.6),(-15,84.6),(-16.8,82.8)],-9,3,.26)
+slab(G,[(-17.4,84),(-14.8,86.8),(14.8,86.8),(17.4,84),(15.9,84),(14.38,85.6),(-14.38,85.6),(-15.9,84)],-8,3.3,.19)
+for k in range(-5,6):indicator(P if abs(k)<2 else C if abs(k)<4 else H,k*2.35,85.33,1.78,.32,3.32)
 for s in sides:
-    sl(A,s,12,16,[(184,54),(196,54),(193,61),(187,62)],.4)
-    pad(G,265,24*s,55,55,10,8,4,.8)
-    pad(A,245,24*s,60,13,7,2,2,.25)
-    for i in range(3):dial(F if i==0 else C,(252+i*5,24*s,60),2,1.25,1.7,8)
+    slab(D,[(s*y,z)for y,z in [(16,83.7),(19,84.1),(32,83),(35.2,80),(35,61),(32,58),(18,58),(16,63)]],-7,-.38,.42)
+    slab(G,[(s*y,z)for y,z in [(16.7,85.1),(20,84.3),(32,83),(35,80),(34.1,79.7),(31.3,81.85),(19,83),(16.7,83)]],-4,2.25,.25)
+    rod(B,[surface(s*y,z,2.23)for y,z in [(17.25,84.7),(20,84.18),(31.89,82.9),(34.72,80.03)]],.21,6)
+    rod(P,[surface(s*y,z,2.08)for y,z in [(20.9,83.46),(25,83.13),(29,82.65)]],.145,6)
+    rod(A,[surface(s*y,z,1.66)for y,z in [(17,83.9),(17.45,82.2),(17.45,68),(15.9,65)]],.44,7)
+    for j in range(5):indicator(P if j<2 else C,s*17.64,71.5+1.74*j,.38,.9,2.02)
+    knob(s*13.8,61.64,1.35,.24)
+    # Longerons visibles en vue assise, consoles de flanc et leviers sous les pouces.
+    rod(G,[(208,s*32,71),(221,s*36,66),(238,s*38,66),(265,s*38,67),(281,s*38,71)],2.3,8)
+    rod(S,[(221,s*35,67),(238,s*37,67),(263,s*37,68)],.32,7)
+    rod(P,[(224,s*35.7,66),(238,s*36,66.4),(255,s*36,67.1)],.31,7)
+    follow(G,s,[(218,19,32,55,61,0,0),(233,18,36,54,63,1,0),(259,22,36,54,62,1,0)],.57)
+    for j in range(4):
+        x=229+4.9*j
+        pad(D,x,s*29,64,4,9,1.65,.84,.22)
+        pad(A,x,s*29,64.9,2.92,7.36,.83,.5,.18)
+        pad(P if j==2 else C,x+.6,s*29,65.4,.51,4,.34,.19,.075)
+    pad(D,237,21.3*s,62,19,5.4,3.45,1.3,.33)
+    pad(A,236,21.3*s,63.8,15.5,2.7,.58,1,.15)
+    rod(G,[(238,21*s,63.8),(235,21*s,69),(236,21*s,70)],1.18,7)
+    dial(D,(236,21*s,70),1,1.66,6.76,10,.36)
+    dial(M,(236,18*s,70),1,1.39,.96,10,.16)
+# Manche articulé et soufflet. Les touches supérieures suivent l'orientation de la poignée.
+part('Manche',(240,0,60))
+lathe(K,(240,0,58),2,[(0,5),(2,5),(2.6,3.6),(3.1,4.6),(4,3),(4.5,4),(5.5,2.5)],12)
+rod(A,[(240,0,62),(238,0,66),(240,0,70)],1.56,10)
+end(G,237,243,cut(0,70,10.6,5.84,1.6),.65)
+end(D,242,244,cut(0,70.6,9,4.23,1.3),.4)
+for s in sides:
+    dial(A,(244,2.55*s,70.9),0,1.43,.88,12,.2)
+    dial(M if s==1 else G,(244.49,2.55*s,70.9),0,1.04,.74,10,.16)
+    dial(P if s==1 else C,(244.91,2.55*s,70.9),0,.59,.22,10,.07)
+part('Baignoire')
 # Siège baquet incliné et harnais.
 pad(K,268,0,57,57,41,12,8,2)
 for i in range(3):pad(R,248+13*i,0,63,12.7,27,6,3,1.4)
@@ -528,6 +627,20 @@ for (name,m,b,soft),(vs,fs) in pool.items():
     if soft or b:
         for e in bm.edges:e.smooth=e.calc_face_angle(0)<(1.02 if b else .91)
     bm.to_mesh(data);bm.free();data.update()
+    if name in screens:
+        y,z,w,h=screens[name]
+        uv=data.uv_layers.new(name='Ecran')
+        for loop in data.loops:
+            v=(data.vertices[loop.vertex_index].co+center)/U
+            uv.data[loop.index].uv=((v.y-y)/w+.5,(v.z-z)/h+.5)
+        path=out/(name+'.png')
+        if path.is_file():
+            tree=m.node_tree;tex=tree.nodes.new('ShaderNodeTexImage')
+            tex.image=bpy.data.images.load(str(path));tex.image.pack()
+            shader=tree.nodes.get('Principled BSDF')
+            shader.inputs['Emission Strength'].default_value=1.6
+            tree.links.new(tex.outputs['Color'],shader.inputs['Emission Color'])
+            tree.links.new(tex.outputs['Color'],shader.inputs['Base Color'])
     obj=bpy.data.objects.new(name+'_lot',data)
     sc.collection.objects.link(obj)
     data.materials.append(m);obj.location=center
@@ -561,11 +674,11 @@ for x0,y0 in [(196,101),(465,96)]:
             bpy.ops.object.modifier_apply(modifier=mod.name)
         bpy.data.objects.remove(tool,do_unlink=True)
 anchor('Pilote',(269,0,66))
-anchor('Regard',(283,0,95))
+anchor('Regard',(279,0,98))
 anchor('Reacteur_G',(562,-25,54))
 anchor('Reacteur_D',(562,25,54))
-anchor('Emetteur_G',(81,-40,44))
-anchor('Emetteur_D',(81,40,44))
+anchor('Emetteur_G',(36,-40,44))
+anchor('Emetteur_D',(36,40,44))
 # Inspection Cycles. Les verres reçoivent une réflexion renforcée en bord de champ.
 for mat,alpha in [(V,.15),(Q,.09)]:
     tree=mat.node_tree;fres=tree.nodes.new('ShaderNodeFresnel');fres.inputs[0].default_value=1.58
@@ -639,7 +752,7 @@ for mat,a in [(V,.33),(Q,.18)]:
     inp.default_value=a
     for node in list(tree.nodes):
         if node.type in ('MATH','FRESNEL'):tree.nodes.remove(node)
-for name in ['Quille','Etrave','Baignoire','Arceau','Voilure','Turbines','Poupe','Couronne','Ancrages']:
+for name in ['Quille','Etrave','Baignoire','Arceau','Voilure','Turbines','Poupe','Couronne','Ancrages','Instruments']:
     parts[name].select_set(True)
 bpy.context.view_layer.objects.active=parts['Quille']
 bpy.ops.object.join()
@@ -670,12 +783,51 @@ for o in objects:
             if d!=None:total+=1-d/.59
         oc=1-.83*total/len(rays)
         attr.data[v.index].color=(oc,oc,oc,1)
+def mobile_bytes(glb):
+    # La grille de 1/8192 m ramène l'erreur par axe sous 0,062 mm.
+    # Les pistes, les indices et les UV ne changent pas.
+    import struct,json
+    precision,n_precision=8192,2048
+    raw=bytearray(glb.read_bytes())
+    chunk=struct.unpack_from('<I',raw,12)[0]
+    doc=json.loads(raw[20:20+chunk])
+    buf=memoryview(raw)[28+chunk:]
+    seen=set()
+    for mesh in doc['meshes']:
+        for p in mesh['primitives']:
+            for key,scale in [('POSITION',precision),('NORMAL',n_precision)]:
+                idx=p['attributes'][key]
+                if idx in seen:continue
+                seen.add(idx)
+                a=doc['accessors'][idx]
+                b=doc['bufferViews'][a['bufferView']]
+                assert a['componentType']==5126 and a['type']=='VEC3' and b.get('byteStride',12)==12
+                start=b.get('byteOffset',0)+a.get('byteOffset',0)
+                data=buf[start:start+a['count']*12].cast('f')
+                for i,v in enumerate(data):
+                    data[i]=round(v*scale)/scale
+                for field in ('min','max'):
+                    if field in a:a[field]=[round(v*scale)/scale for v in a[field]]
+    desc=json.dumps(doc,ensure_ascii=False,separators=(',',':')).encode()
+    desc+=b' '*(-len(desc)%4)
+    return struct.pack('<4sIII4s',b'glTF',2,len(desc)+len(buf)+28,len(desc),b'JSON')+desc+struct.pack('<I4s',len(buf),b'BIN\0')+buf
+
 # Export autonome et version compressée du jeu.
 def export(name,objects):
     bpy.ops.object.select_all(action='DESELECT')
     for o in objects:o.select_set(True)
     glb=out/(name+'.glb')
-    bpy.ops.export_scene.gltf(filepath=str(glb),export_format='GLB',export_vertex_color='ACTIVE',use_selection=True,export_yup=True,export_texcoords=False,export_animations=True,export_animation_mode='ACTIVE_ACTIONS',export_anim_slide_to_zero=True,export_force_sampling=True,export_cameras=False,export_lights=False)
-    (out/(name+'.glb.gz')).write_bytes(gzip.compress(glb.read_bytes(),compresslevel=8,mtime=0))
+    def write_model(path):
+        bpy.ops.export_scene.gltf(filepath=str(path),export_format='GLB',export_vertex_color='ACTIVE',use_selection=True,export_yup=True,export_texcoords=True,export_animations=True,export_animation_mode='ACTIVE_ACTIONS',export_anim_slide_to_zero=True,export_force_sampling=True,export_cameras=False,export_lights=False)
+    write_model(glb)
+    # Les écrans WebGL sont dessinés en direct. Éviter un double décodage au démarrage.
+    for name in screens:
+        mat=parts[name].data.materials[0]
+        for link in list(mat.node_tree.links):
+            if link.from_node.type=='TEX_IMAGE':mat.node_tree.links.remove(link)
+    web=out/'shaheen-c-runtime.glb'
+    write_model(web)
+    (out/'Shaheen-C.glb.gz').write_bytes(gzip.compress(mobile_bytes(web),compresslevel=8,mtime=0))
+    web.unlink()
 
 export('Shaheen-C',[o for o in sc.objects if o.type in ('MESH','EMPTY')])

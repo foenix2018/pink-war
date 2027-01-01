@@ -19,7 +19,9 @@ test('Shaheen C • charge utile autonome, dimensions et quatre appuis',()=>{
  assert.equal(Number(html.match(/expectedBytes:(\d+)/)[1]),bytes.byteLength);
  assert.ok(asset.byteLength<1024*1024);
  const size=bounds(scene).getSize(new T.Vector3());
- assert.ok(size.x>7.6&&size.x<7.8&&size.y>2&&size.y<2.2&&size.z>4.25&&size.z<4.6);
+ const fuselage=bounds(node('Cellule')).getSize(new T.Vector3());
+ assert.ok(fuselage.x>7.6&&fuselage.x<7.8);
+ assert.ok(size.x>8.08&&size.x<8.11&&size.y>2&&size.y<2.2&&size.z>4.25&&size.z<4.6);
  for(const side of corners)assert.ok(Math.abs(bounds(node('Train_'+side)).min.y)<.001);
  for(const id of ['Pilote','Regard','Reacteur_G','Reacteur_D','Emetteur_G','Emetteur_D','Dome'])node(id);
  assert.equal(scene.children.filter(o=>o.name==='Pilote').length,1);
@@ -62,5 +64,34 @@ test('Shaheen C • une boucle anime la verrière, les rotors et le regard',()=>
   }
   assert.ok(amplitude>.7,name);
   assert.ok(a.angleTo(b)<.002,name);
+ }
+});
+
+test('Shaheen C • trois dalles UV visibles du siège sans obstacle et manche articulé',()=>{
+ const eye=node('Regard').position;
+ const stick=node('Manche');
+ assert.ok(stick.position.x<eye.x&&stick.position.x>node('Ecran_Vol').position.x-2);
+ const ray=new T.Raycaster();
+ for(const suffix of ['Vol','Radar','Armes']){
+  const display=node('Ecran_'+suffix);
+  const uv=display.geometry.attributes.uv;
+  assert.ok(uv.count>=8);
+  const center=bounds(display).getCenter(new T.Vector3());
+  ray.set(eye,center.sub(eye).normalize());
+  assert.equal(ray.intersectObject(scene,true)[0].object.name,display.name);
+  const hit=ray.intersectObject(display)[0];
+  assert.ok(Math.abs(hit.uv.x-.5)<.01&&Math.abs(hit.uv.y-.5)<.01);
+ }
+});
+
+test('Shaheen C • deux fûts distincts et bouche de tir au bout de chaque canon',()=>{
+ const nose=bounds(node('Cellule')).min.x;
+ for(const side of ['G','D']){
+  const muzzle=node('Emetteur_'+side).position;
+  const barrel=bounds(node('Canon_'+side));
+  assert.ok(barrel.min.x<nose-.37&&barrel.max.x>nose);
+  assert.ok(muzzle.x<=barrel.min.x&&muzzle.x>=barrel.min.x-.01);
+  assert.ok(Math.abs(muzzle.z-(side==='G'?.6:-.6))<.001);
+  assert.ok(Math.abs(muzzle.y-.66)<.001);
  }
 });

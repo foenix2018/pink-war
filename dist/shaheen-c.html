@@ -80,12 +80,60 @@ footer button[aria-pressed=true]{border-color:#ff66b47d;color:var(--p)}
  .tools{right:1px;bottom:5px;flex-direction:column}.tools button{min-height:36px;width:36px}
  #readout{top:5px;font-size:10px}#pad{width:85px;height:85px}#lift button{min-height:39px;height:40px}
 }
+#sight{position:absolute;width:44px;height:44px;transform:translate(-50%,-50%);pointer-events:none;color:#f5fbff;filter:drop-shadow(0 1px 3px #11192f)}
+#sight.lock{color:#55fff2}#sight.impact{color:#ff64ae;transform:translate(-50%,-50%) scale(1.3)}
+#sight .hit{display:none}#sight.impact .hit{display:block}
+#fire{--charge:100%;position:absolute;bottom:18px;right:82px;width:74px;height:74px;display:grid;place-content:center;justify-items:center;gap:3px;border-radius:50%;border:0;background:radial-gradient(circle,#34112afb 62%,transparent 64%),conic-gradient(var(--p) var(--charge),#281f30a6 0);font-weight:bold;touch-action:none}
+#fire svg{width:24px;height:24px}#fire:active{box-shadow:0 0 25px #ff589c99}
+#fire span{font-size:11px}
+.pilot #readout,.pilot .tools,.pilot #label,.pilot #help,.pilot #spacer,.pilot nav{display:none!important}
+.pilot main:before{display:none}
+.pilot #ship{cursor:crosshair}
+.pilot #studio{max-width:none;padding-inline:0;padding-block:0}
+.pilot header,.pilot footer{padding:9px max(16px,env(safe-area-inset-left),env(safe-area-inset-right))}
+.pilot header small,.pilot .mark{display:none}
+.pilot h1{font-size:21px;margin:0}
+.pilot header{min-height:44px}
+.pilot footer{justify-content:center}
+#cockpit svg{height:21px;width:21px}
+#flightKeys{flex:1}
+@media(min-width:1000px){#flightKeys{text-align:center}}
+@media(max-width:999px){#flightKeys{display:none}}
+@media(max-width:550px){
+ footer{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #launch{grid-column:auto}
+ .pilot h1{font-size:17px}
+ .flying #launch,.flying #cockpit{width:100%;max-width:none}
+ #fire{width:65px;height:65px;right:63px}
+}
+@media(max-height:530px) and (orientation:landscape){
+ .pilot header{min-height:0;padding-block:5px}
+ .pilot h1{font-size:16px}
+ .pilot footer{padding-block:5px max(5px,env(safe-area-inset-bottom))}
+ #fire{height:62px;width:62px;right:76px;bottom:12px}
+ #fire span{font-size:10px}
+ #lift{right:max(12px,env(safe-area-inset-right));bottom:10px}
+ #fire{right:calc(max(12px,env(safe-area-inset-right)) + 61px)}
+ #pad{left:max(12px,env(safe-area-inset-left));bottom:10px}
+}
+@media(pointer:fine) and (min-width:1000px){#pad,#lift{display:none}#fire{right:20px}}
+#sound .off,#sound[aria-pressed=true] .on{display:none}
+#sound[aria-pressed=true] .off{display:block;color:var(--p)}
+@media(max-height:530px) and (orientation:landscape){
+ #sound{width:32px;min-height:23px;border:0;background:transparent}
+ #sound svg{height:16px}
+}
+@media(max-width:550px){
+ #studio h1{font-size:18px}#studio header small{font-size:8px}#state{font-size:9px}
+ header .mark{display:none}#sound{width:35px;min-height:35px}
+}
 </style>
 <body><div id="studio">
 <header>
  <div class="row"><svg class="mark" viewBox="0 0 56 46" fill="currentColor" aria-hidden="true"><path d="M0 4h16l12 15L40 4h16L28 42z"/><path d="M22 4h12l-6 8z" fill="#fff"/><path d="M10 10h5l13 16 13-16h5L28 34z" fill="#090910"/></svg>
  <div><small>Pink Wars　/　Monoplace</small><h1>SHAHEEN <em>C</em></h1></div></div>
  <div class="row"><span id="state" role="status">Au sol</span>
+ <button id="sound" aria-label="Couper le son des canons" aria-pressed="false" title="Son des canons"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="on" d="M16 8q4 4 0 8m3-11q6 7 0 14"/><path class="off" d="m16 9 6 6m-6 0 6-6"/></svg></button>
  <button id="full" aria-label="Plein écran" title="Plein écran"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button></div>
 </header>
 <main>
@@ -94,6 +142,8 @@ footer button[aria-pressed=true]{border-color:#ff66b47d;color:var(--p)}
  <div class="ground" id="help">Glisser pour tourner · Pincer ou défiler pour zoomer</div>
  <div class="tools ground"><button id="out" aria-label="Réduire">−</button><button id="reset" aria-label="Recadrer"><svg viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/><circle cx="12" cy="12" r="3"/></svg></button><button id="plus" aria-label="Agrandir">+</button></div>
  <div class="air" id="readout"></div>
+ <div id="sight" class="air" hidden><svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="22" cy="22" r="13" stroke-dasharray="15 5.42" transform="rotate(12 22 22)"/><path d="M1 22h12m18 0h12M22 1v10m0 22v10"/><circle cx="22" cy="22" r="1.5"/><path class="hit" d="M8 8l9 9m10 10 9 9M8 36l9-9m10-10 9-9"/></svg></div>
+ <button id="fire" class="air" aria-label="Tirer avec les deux canons" title="Tir double (F)" disabled><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M1 12h6m10 0h6M12 1v6m0 10v6"/></svg><span>Tir</span></button>
  <div class="air" id="pad" aria-label="Avancer, reculer et tourner"><div id="knob"></div></div>
  <div class="air" id="lift"><button id="up" aria-label="Monter">↑</button><button id="down" aria-label="Descendre">↓</button></div>
  <div id="load" role="status">Chargement du Shaheen C…</div>
@@ -106,7 +156,8 @@ footer button[aria-pressed=true]{border-color:#ff66b47d;color:var(--p)}
  <button id="glass" aria-pressed="false"><i class="led"></i>Verrière</button>
  <button id="motors" aria-pressed="false"><i class="led"></i>Turbines</button>
  </div>
- <div class="air" id="flightKeys">ZQSD ou flèches pour piloter · Espace pour monter · Maj pour descendre</div>
+ <button id="cockpit" aria-pressed="false" title="Changer de vue (C)"><svg viewBox="0 0 24 24"><path d="M2 17 4 9 8 6h8l4 3 2 8-5 2-2-3H9l-2 3zM8 6l1 10m7-10-1 10"/></svg><span>Cockpit</span></button>
+ <div class="air" id="flightKeys">ZQSD ou flèches · Espace et Maj pour l’altitude · C pour la vue · F pour tirer</div>
  <div class="ground" style="flex:1" id="spacer"></div>
  <button id="launch"><svg viewBox="0 0 24 24"><path d="M12 19V4m-6 6 6-6 6 6M4 21h16"/></svg><span>Décoller</span></button>
 </footer>
@@ -115,10 +166,11 @@ footer button[aria-pressed=true]{border-color:#ff66b47d;color:var(--p)}
 <script type="module">
 const assets=/*ASSETS*/null;
 const $=id=>document.getElementById(id);
+const moduleFile=(key,url)=>assets?URL.createObjectURL(new Blob([Uint8Array.from(atob(assets[key]),v=>v.charCodeAt(0))],{type:'text/javascript'})):url;
 async function load(){
  if(!assets){
   const [T,{GLTFLoader},{fetchPinkBinary}]=await Promise.all([import('./vendor/three.module.min.js'),import('./vendor/s19-gltf-loader.js'),import('./pink-binary-payload.js')]);
-  const bytes=await fetchPinkBinary('./assets/aegis-rd/shaheen-c.glb.gz?v=1',{expectedBytes:2705024});
+  const bytes=await fetchPinkBinary('./assets/aegis-rd/shaheen-c.glb.gz?v=2',{expectedBytes:3339360});
   return [T,(await new GLTFLoader().parseAsync(bytes.buffer,'')).scene];
  }
  const raw=key=>Uint8Array.from(atob(assets[key]),v=>v.charCodeAt(0));
@@ -129,7 +181,10 @@ async function load(){
 }
 
 async function start(){
- const [T,model]=await load();
+ const [[T,model],{instruments,idle},{setupRange}]=await Promise.all([
+  load(),import(moduleFile('instruments','./shaheen-c-instruments.js?v=2')),import(moduleFile('stand','./shaheen-c-stand.js?v=2'))]);
+ const loadSound=async()=>assets?Uint8Array.from(atob(assets.pulse),v=>v.charCodeAt(0)).buffer:
+   (await fetch('./audio/kenney/lance.wav')).arrayBuffer();
  const canvas=$('ship'),renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,80);
@@ -231,6 +286,8 @@ async function start(){
   const ground=new T.Mesh(new T.PlaneGeometry(416,416),new T.MeshBasicMaterial({map:m,toneMapped:false}));
   ground.rotation.x=-Math.PI/2;scene.add(ground);return ground;
  }
+ const range=setupRange({T,scene,model,node,panels:instruments(),paintTexture,sprite,telemetry:idle(),loadSound});
+ let pilotView=false,aimYaw=0,aimPitch=0,climb=0,elapsed=0,queuedShot=false;
  const pi=Math.PI,clamp=T.MathUtils.clamp;
  let flight=false,landing=false,running=false,opening=false,dirty=true,last=0;
  let altitude=0,target=0,speed=0,turn=0,heading=0,travel=0,wx=0,wz=0,floor;
@@ -245,32 +302,37 @@ async function start(){
  function glass(v){opening=v;pressed($('glass'),v);dirty=true}
  function motors(v){running=v;pressed($('motors'),v);dirty=true}
  function paint(){
+  const dt=elapsed;elapsed=0;
+  const trigger=queuedShot||held('KeyF','fire','mouse');
+  queuedShot=false;
   const w=Math.max(canvas.clientWidth,1),h=Math.max(canvas.clientHeight,1),ratio=w/h;
   const dpr=Math.min(devicePixelRatio,flight?1.35:2,Math.sqrt(2950000/(w*h)));
   if(renderer.getPixelRatio()!==dpr)renderer.setPixelRatio(dpr);
   if(canvas.width!==Math.floor(w*dpr)||canvas.height!==Math.floor(h*dpr))renderer.setSize(w,h,false);
+  const frameState={flight,pilot:pilotView,heading,altitude,speed,rpm,climb,wx,wz,aimYaw,aimPitch,landing,trigger,aspect:ratio};
+  if(floor)floor.material.map.offset.set(wx/32,-wz/32);
   shadow.rotation.z=heading;
   shadow.material.opacity=1/(1+altitude*.4);
   shadow.scale.setScalar(1+altitude*.12);
   shadow.visible=flight||pitch>.025;
-  if(flight){
+  if(flight||pilotView){
    chase.aspect=ratio;chase.updateProjectionMatrix();
    const length=Math.max(10.3,5.2/ratio),elev=clamp(.24+pitch,.06,1.42);
    const a=heading+yaw;
    chase.position.set(Math.cos(a)*length*Math.cos(elev),1.26+altitude+Math.sin(elev)*length,-Math.sin(a)*length*Math.cos(elev));
    chase.lookAt(-.55*Math.cos(heading),.84+altitude,.55*Math.sin(heading));
-   floor.material.map.offset.set(wx/32,-wz/32);
-   renderer.render(scene,chase);
+   renderer.render(scene,range.update(frameState,chase,dt));
    text('readout','ALT '+altitude.toFixed(1)+' m　 '+Math.round(speed*3.6)+' km/h　 '+Math.round(travel)+' m');
   }else{
+   range.update(frameState,camera,dt);
    const x=Math.sin(yaw),z=Math.cos(yaw),p=Math.sin(pitch),q=Math.cos(pitch);
-   const width=Math.max(7.82*Math.abs(z)+1.54*Math.abs(x),5.58*Math.abs(z)+4.48*Math.abs(x));
-   const depth=Math.max(7.82*Math.abs(x)+1.54*Math.abs(z),5.58*Math.abs(x)+4.48*Math.abs(z));
+   const width=Math.max(8.22*Math.abs(z)+1.54*Math.abs(x),5.58*Math.abs(z)+4.48*Math.abs(x));
+   const depth=Math.max(8.22*Math.abs(x)+1.54*Math.abs(z),5.58*Math.abs(x)+4.48*Math.abs(z));
    const height=depth*Math.abs(p)+q*(2.1+open*1.61);
    const trim=1-.18*Math.abs(2*x*z)*Math.abs(2*p*q)*(1-open);
    const f=Math.max(width*(ratio<1?1.04:1.10)/ratio,height*1.105*trim)/zoom;
    camera.left=-f*ratio/2;camera.right=-camera.left;camera.top=f/2;camera.bottom=-f/2;
-   const center=new T.Vector3(-.04,.99+open*.78,0);
+   const center=new T.Vector3(-.19,.99+open*.78,0);
    camera.position.set(x*q,p,z*q).multiplyScalar(23).add(center);
    camera.up.set(-x*p,q,-z*p);camera.lookAt(center);camera.updateProjectionMatrix();
    if(Math.abs(x)>.99999&&Math.abs(z)<.001&&p>.1&&p<.22){
@@ -286,19 +348,63 @@ async function start(){
  }
 
  const fingers=new Map(),keys=new Set();
- const scale=f=>{if(!flight){zoom=clamp(zoom*f,.67,3.8);dirty=true}};
+ function stage(){
+  const active=flight||pilotView;
+  if(active&&!floor)floor=runway();
+  if(floor)floor.visible=active;
+  scene.background=active?new T.Color(0x15131f):null;
+  scene.fog=active?new T.FogExp2(0x15131f,.021):null;
+ }
+ function recenter(){aimYaw=aimPitch=0;dirty=true}
+ $('cockpit').onclick=()=>{
+  pilotView=!pilotView;document.body.classList.toggle('pilot',pilotView);recenter();
+  pressed($('cockpit'),pilotView);$('cockpit').querySelector('span').textContent=pilotView?'Extérieur':'Cockpit';
+
+  stage();clearInput();$('cockpit').blur();
+ };
+ $('sound').onclick=()=>{
+  const muted=$('sound').getAttribute('aria-pressed')!=='true';
+  pressed($('sound'),muted);range.mute(muted);$('sound').blur();
+ };
+ $('fire').onpointerdown=e=>{
+  $('fire').setPointerCapture(e.pointerId);keys.add('fire');queuedShot=true;
+ };
+ $('fire').onlostpointercapture=$('fire').onpointerup=$('fire').onpointercancel=()=>keys.delete('fire');
+ $('fire').onclick=e=>{if(e.detail===0)queuedShot=true};
+ canvas.ondblclick=recenter;
+ const scale=f=>{if(!flight&&!pilotView){zoom=clamp(zoom*f,.67,3.8);dirty=true}};
  nav.forEach((b,i)=>b.onclick=()=>select(i));
  $('out').onclick=()=>scale(.8);$('plus').onclick=()=>scale(1.25);$('reset').onclick=()=>select(index);
- $('glass').onclick=()=>{if(!opening&&(index===2||index>=4))select(0);glass(!opening)};
+ $('glass').onclick=()=>{if(!pilotView&&!opening&&(index===2||index>=4))select(0);glass(!opening)};
  $('motors').onclick=()=>motors(!running);
  $('full').hidden=!document.fullscreenEnabled;
  $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
  canvas.onwheel=e=>{e.preventDefault();scale(Math.exp(-e.deltaY*.0012))};
- canvas.onpointerdown=e=>{fingers.set(e.pointerId,e);canvas.setPointerCapture(e.pointerId)};
- canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>fingers.delete(e.pointerId);
+ canvas.onpointerdown=e=>{
+  canvas.setPointerCapture(e.pointerId);
+  if(pilotView){
+   const b=canvas.getBoundingClientRect();
+   const screen=range.screenAt((e.clientX-b.left)*2/b.width-1,1-(e.clientY-b.top)*2/b.height);
+   if(screen){fingers.set(e.pointerId,{screen,clientX:e.clientX,clientY:e.clientY});return}
+  }
+  fingers.set(e.pointerId,e);
+  if(pilotView&&flight&&e.pointerType==='mouse'&&e.button===0){keys.add('mouse');queuedShot=true}
+ };
+ function togglePanel(screen){
+  const settings=range.switchMode(screen,flight);
+  canvas.dataset.range=settings.range;canvas.dataset.unit=settings.unit;canvas.dataset.safety=String(settings.safety);
+  dirty=true;
+ }
+ canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>{
+  const first=fingers.get(e.pointerId);
+  if(e.type==='pointerup'&&first?.screen&&Math.hypot(e.clientX-first.clientX,e.clientY-first.clientY)<8)togglePanel(first.screen);
+  fingers.delete(e.pointerId);if(e.pointerType==='mouse')keys.delete('mouse')};
  canvas.onpointermove=e=>{
-  const a=fingers.get(e.pointerId);if(!a)return;
-  if(fingers.size===1){
+  const a=fingers.get(e.pointerId);if(!a||a.screen)return;
+  if(pilotView){
+   aimYaw=clamp(aimYaw-(e.clientX-a.clientX)*.003,-.38,.38);
+   aimPitch=clamp(aimPitch-(e.clientY-a.clientY)*.002,-.105,.115);dirty=true;
+  }else if(fingers.size===1){
    yaw-=(e.clientX-a.clientX)*.009;
    pitch=clamp(pitch+(e.clientY-a.clientY)*.008,flight?-.16:-pi/2,flight?1.1:pi/2);
    if(!flight){text('name','Vue libre');text('tag','360°');nav.forEach(b=>pressed(b,false))}
@@ -330,13 +436,18 @@ async function start(){
  }
  const held=(...codes)=>Number(codes.some(code=>keys.has(code)));
  window.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.altKey||e.metaKey)return;
+  if(e.code==='KeyC'&&!e.repeat){$('cockpit').click();return}
+  if(e.code==='KeyR'){recenter();return}
+  if(e.code==='KeyV'&&!e.repeat&&flight){togglePanel('Ecran_Armes');return}
   if(!flight)return;
+  if(e.code==='KeyF'&&!e.repeat)queuedShot=true;
   if(e.code==='Escape'&&!landing){$('launch').click();return}
   if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();
   keys.add(e.code);
  });
  window.addEventListener('keyup',e=>keys.delete(e.code));
- function clearInput(){stick(0,0);keys.clear();pointer=null;fingers.clear()}
+ function clearInput(){queuedShot=false;stick(0,0);keys.clear();pointer=null;fingers.clear()}
  window.addEventListener('blur',clearInput);
  window.addEventListener('resize',()=>{dirty=true});
  new ResizeObserver(()=>{dirty=true}).observe(canvas);
@@ -344,15 +455,14 @@ async function start(){
  function setFlight(on){
   clearInput();flight=on;landing=false;dirty=true;
   document.body.classList.toggle('flying',on);
-  if(!floor)floor=runway();floor.visible=on;
-  scene.background=on?new T.Color(0x15131f):null;
-  scene.fog=on?new T.FogExp2(0x15131f,.021):null;
+  stage();recenter();climb=0;
+  if(on){range.reset();canvas.dataset.safety='false';range.enableAudio()}
   glass(false);motors(on);model.rotation.set(0,0,0);craft.rotation.y=0;craft.position.y=0;
   heading=speed=travel=turn=altitude=wx=wz=0;
   target=on?2.75:0;
   label.textContent=on?'Atterrir':'Décoller';$('launch').disabled=false;
   $('launch').querySelector('svg').style.transform=on?'rotate(180deg)':'';
-  if(on){yaw=-.33;pitch=.12;$('launch').blur()}
+  if(on){yaw=-.115;pitch=.006;$('launch').blur()}
   else select(index);
  }
  $('launch').onclick=()=>{
@@ -365,14 +475,16 @@ async function start(){
   const throttle=canFly?clamp(held('KeyW','KeyZ','ArrowUp')-held('KeyS','ArrowDown')-stickY,-1,1):0;
   const steer=canFly?clamp(held('KeyA','KeyQ','ArrowLeft')-held('KeyD','ArrowRight')-stickX,-1,1):0;
   if(!landing)target=clamp(target+dt*6*(held('up','Space')-held('down','ShiftLeft','ShiftRight')),.75,45);
+  const previous=altitude;
   if(!open&&rpm>.67)altitude=toward(altitude,target,dt*(landing?clamp(altitude*1.6,1.3,9):3.7));
+  climb=dt?(altitude-previous)/dt:0;
   const k=1-Math.exp(-dt*3.1);
   speed+=((throttle<0?8:24)*throttle-speed)*(landing?1-Math.exp(-dt*6):k);
   turn+=(steer-turn)*k;heading+=turn*dt*1.23;
   wx-=Math.cos(heading)*speed*dt;wz+=Math.sin(heading)*speed*dt;
   travel+=Math.abs(speed)*dt;
   craft.rotation.y=heading;craft.position.y=altitude+Math.min(1,altitude)*.04*Math.sin(phase*.1);
-  model.rotation.x=-turn*.19;model.rotation.z=speed*.0028;
+  model.rotation.x=turn*.19;model.rotation.z=speed*.0028;
   const retract=T.MathUtils.smoothstep(altitude,.24,1.18);
   gear.forEach((leg,j)=>{leg.rotation.z=(j<2?1:-1)*retract*2.26});
   if(landing&&altitude===0)setFlight(false);
@@ -393,12 +505,15 @@ async function start(){
   }
   if(flight){pilot(dt);dirty=true}
   if(dirty){
+   elapsed=dt;
    text('state',landing?'Atterrissage':flight?(altitude<.74?'Décollage':'En vol'):running?'Moteurs actifs':opening?'Verrière ouverte':'Au sol');
    paint();
   }
   requestAnimationFrame(tick);
  }
- select(0);paint();$('load').hidden=true;last=performance.now();requestAnimationFrame(tick);
+ select(0);
+ if(new URLSearchParams(location.search).get('vue')==='cockpit')$('cockpit').click();
+ paint();$('load').hidden=true;last=performance.now();requestAnimationFrame(tick);
 }
 start().catch(e=>{console.error(e);textError()});
 function textError(){$('load').textContent='Chargement impossible. Ouvre la visionneuse dans un navigateur compatible WebGL 2.'}
