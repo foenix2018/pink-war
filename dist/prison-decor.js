@@ -12,6 +12,7 @@ export const PRISON_ZONES=Object.freeze([
  {id:'technique',expo:1.5,sol:[.2,1,.25,0xd6e6f4,.72],ambiance:.34},
  {id:'hall',expo:1.5,sol:[.1,1,-.15,0xc6d6f2,.74],ambiance:.34},
  {id:'quai',expo:1.4,dehors:true,sol:[-.35,.80,-.48,0xc2d2f0,.95],ambiance:.42},
+ {id:'large',dehors:true},      // toute la prison et son rocher, vus de la mer : seulement au départ
 ]);
 const FICHE=new Map(PRISON_ZONES.map(z=>[z.id,z]));
 // Zone où se tient un point du parcours : il avance toujours vers les z décroissants.
@@ -21,7 +22,7 @@ export function prisonZoneAt(z){
 // Ce que l'on voit d'ici, selon les portes entrouvertes. `f(nom)` : part d'ouverture, de 0 à 1.
 export function prisonVisibles(z,f,{fin=false}={}){
  const V=new Set(['portes',prisonZoneAt(z)]),o=n=>f(n)>.002,ajoute=(...L)=>L.forEach(i=>V.add(i));
- if(fin){ajoute('quai');return V;}
+ if(fin){ajoute('quai','large');return V;}
  if(z>=112)ajoute('falaise','enceinte');
  if(z>=103&&z<128&&o('Door_Vent'))ajoute('poste','enceinte');
  if(z>=66&&z<94.5&&o('Door_Sewer_In'))ajoute('egouts');
@@ -74,7 +75,7 @@ export function createPrisonDecor(T,scene,manifest,{compact=false,renderer=null,
    teintes:{horizon:[.030,.039,.058],zenith:[.012,.017,.030],lueur:[.030,.040,.060],astre:[.72,.84,1.0],ecume:[.105,.125,.165],direction:[-.52,.60,.62]}})]).then(([c,m])=>{mer=m;mer.ciel=c;astres=etoiles(T,scene);cle='';});return dehors;
  }
  // Les zones où l'on va entrer, chargées d'avance : celle d'ici et la suivante, puis le reste sans bloquer.
- const ORDRE=['falaise','enceinte','poste','egouts','technique','hall','quai'];
+ const ORDRE=['falaise','enceinte','poste','egouts','technique','hall','quai','large'];
  async function preparer(z,progres=()=>{}){
   const i=ORDRE.indexOf(prisonZoneAt(z)),tout=['portes',...ORDRE.slice(Math.max(0,i-(i===1?1:0)),i+2)];let n=0;
   if(z>=104||z<-44)tout.push('~');
@@ -85,7 +86,7 @@ export function createPrisonDecor(T,scene,manifest,{compact=false,renderer=null,
  function oublier(id){
   const e=rendu.zones.get(id);if(!e)return;e.group.traverse(o=>{if(!o.isMesh)return;o.geometry.dispose();for(const m of [o.material].flat())m.lightMap?.dispose?.();});e.env?.dispose?.();e.group.removeFromParent();rendu.zones.delete(id);travaux.delete(id);if(scene.environment===e.env)scene.environment=null;cle='';
  }
- function devancer(z){if(performance.now()<reprise)return;const i=ORDRE.indexOf(prisonZoneAt(z));for(const id of ORDRE.slice(i,i+3))if(!travaux.has(id))suite=suite.then(()=>zone(id)).then(()=>{froides.add(id);}).catch(e=>{reprise=performance.now()+5000;console.warn('Décor / chargement différé',id,e);});if(i>=4&&!dehors)suite=suite.then(paysage).catch(()=>{dehors=null;});
+ function devancer(z){if(performance.now()<reprise)return;const i=ORDRE.indexOf(prisonZoneAt(z));for(const id of ORDRE.slice(i,i+3))if(!travaux.has(id)&&(id!=='large'||i===6))suite=suite.then(()=>zone(id)).then(()=>{froides.add(id);}).catch(e=>{reprise=performance.now()+5000;console.warn('Décor / chargement différé',id,e);});if(i>=4&&!dehors)suite=suite.then(paysage).catch(()=>{dehors=null;});
   if(compact)for(const id of ORDRE.slice(0,Math.max(0,i-1)))if(rendu.zones.has(id)&&!rendu.zones.get(id).group.visible)oublier(id);}
  function update(z,t,f,{camera,fin=false,dt=.016}={}){
   const V=prisonVisibles(z,f,{fin}),air=voit(z,V,f)||fin,k=[...V].sort().join()+air;

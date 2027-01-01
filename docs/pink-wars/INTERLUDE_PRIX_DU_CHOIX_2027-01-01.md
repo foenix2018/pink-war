@@ -52,3 +52,11 @@ Un robot a joué l'approche (mer, trois prises, trois grappins, jetpack, toit) a
 
 L'intérieur a été parcouru étape par étape en plaçant le héros sur chaque objectif ; la continuité du chemin à pied y est vérifiée par les tests du moteur, pas par ce robot.
 
+
+## La prison vue du large (départ)
+
+Retour de jeu : au départ, la prison n'était qu'une façade posée sur la mer. Deux causes, deux corrections :
+
+- **Rien n'était modelé derrière le mur du quai.** La zone `large` (`zones/large.py`) porte maintenant les ailes dans toute leur épaisseur, les toits-terrasses, la verrière du hall, le second rang, le bloc central et son horloge, la chaufferie, le château d'eau, les miradors, le mur d'enceinte et le cap rocheux jusqu'à l'eau. Elle n'est affichée qu'au départ et, au téléphone, n'est chargée qu'une fois sur le quai. `rivage_pc.py` refait la carte d'écume avec ce rocher.
+- **L'outil de cuisson retirait des faces visibles.** Dans `zone.py`, `… or C.TOUT` donnait un tableau d'entiers (0 / 1) ; `~vg` n'était alors plus un masque et le tri « vu / caché » ne reposait que sur les rayons tirés au hasard. Le masque est forcé en booléen et toutes les zones de la prison ont été recuites. **Ne pas retirer ce `bool`.** Le même défaut est corrigé dans les copies de l'outil (`m21`, `ile`, `citadelle`) ; les décors déjà cuits avec ces copies n'ont pas été recuits ici.
+- Les longues bandes de mur coupées par des contreforts utilisent une matière gardée d'office (`bfac`) : leurs points d'essai tombent derrière les contreforts.

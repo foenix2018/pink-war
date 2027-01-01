@@ -57,6 +57,7 @@ def dos(k,rg):
     F=Face(k,'x',-66.25,-1);q=0
     for s in(-1,1):
         a,b=(-40.,-7.6) if s<0 else (7.6,40.);t=mur_baies(k,F,a,b,0.,4,2.9,.50,1.15,rg,allumees=.0);k.boite('bprison',(a+b)/2,t/2,-60.,b-a-.1,t-.1,11.8,.05);k.boite('bprisons',(a+b)/2,t+.28,-60.,b-a+.4,.28,13.,.05);n=int(round(32.4/2.9));p=32.4/n
+        F.e('noir',a+.05,b-.05,.5,t-.3,-.60,-.37,0);k.boite('bprison',(a+b)/2,-17.5,-66.3,b-a+.2,34.,.5,0)   # rien ne se voit au travers, ni par les baies ni par les joints du soutènement
         for r in range(4):
             for i in range(n):
                 u=a+(i+.5)*p;y=.9+r*3.3+.55+.575;F.e('noir',u-.27,u+.27,y-.60,y+.60,-.345,-.325,0)   # fond de cellule : jamais de jour à travers
@@ -68,5 +69,5 @@ def dos(k,rg):
     rochers(k,'blocf',[(float(x),-32.9+float(rg.uniform(-.5,.8)),-69.5-float(rg.uniform(0,11)),float(rg.uniform(.9,2.9))) for x in np.linspace(-39,39,64)],rg);mirador(k,-24.,-62.,18.,math.pi,rg)
 def geometrie():
     k=debutp();rg=np.random.default_rng(1407);sas(k,rg);transfert(k,rg);quai_(k,rg);dos(k,rg);lum((0,8.,-67.2),120,CH,110,(0,0,-73.),r=.4);hublot(k,0,8.9,-66.5,(0,-.4,-.9),0,CH,'lampc');geometrie.lum=list(LUM);return k.fin()
-def observateurs(): return [(x,h,z) for x in(-2.6,0,2.6) for z in(-44.8,-47.2) for h in(1.,1.8)]+[(x,h,z) for x in(-3.8,-1.5,1.5,3.8) for z in np.arange(-62.8,-48.5,2.4) for h in(1.,1.8)]+[(x,h,z) for x in(-6,-2.,2.,6) for z in(-65.,-68.,-72.,-76.,-80.,-83.) for h in(1.2,2.4)]+[(0,7.,-92.),(-9,11.,-98.),(10,4.,-96.)]+[(-15.5,6,-97),(-18,11,-104),(-21.5,16,-111),(-7,15,-106),(-8,18,-113),(-10,20.5,-123),(-12,22,-132),(-3.5,1.8,-85)]   # plans du départ
+def observateurs(): return [(x,h,z) for x in(-2.6,0,2.6) for z in(-44.8,-47.2) for h in(1.,1.8)]+[(x,h,z) for x in(-3.8,-1.5,1.5,3.8) for z in np.arange(-62.8,-48.5,2.4) for h in(1.,1.8)]+[(x,h,z) for x in(-6,-2.,2.,6) for z in(-65.,-68.,-72.,-76.,-80.,-83.) for h in(1.2,2.4)]+[(0,7.,-92.),(-9,11.,-98.),(10,4.,-96.)]+[(-15.5,6,-97),(-18,11,-104),(-21.5,16,-111),(-7,15,-106),(-8,18,-113),(-10,20.5,-123),(-12,22,-132),(-7,16,-108),(-10,25,-125),(-14,34,-142),(-2,18,-108),(6,30,-140),(-3.5,1.8,-85)]   # plans du départ
 def lumieres(g): g['nuit'](.16,(.40,.46,.74));soleil(g);lampes8(g,geometrie.lum)

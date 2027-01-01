@@ -44,7 +44,7 @@ test('Décor : chaque endroit du parcours a sa zone, et les portes cachent ce qu
 });
 test('Décor calculé : huit fichiers présents, éclairés, avec leurs pièces mobiles',()=>{
  const P=new Set();let tri=0;
- for(const id of ['falaise','enceinte','poste','egouts','technique','hall','quai','portes']){
+ for(const id of ['falaise','enceinte','poste','egouts','technique','hall','quai','large','portes']){
   for(const f of [id+'.bin.gz',id+'-lm.webp',id+'-lm-m.webp',id+'-env.webp'])assert.ok(existsSync(new URL('../dist/assets/prison-b/'+f,import.meta.url)),f);
   const b=gunzipSync(lire('assets/prison-b/'+id+'.bin.gz')),z=readZone(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength));for(const g of z.groups){tri+=g.ni/3;if(g.part)P.add(g.part);}
  }
@@ -102,4 +102,12 @@ test('Approche : posé par le grappin au sommet de l’échelle, « Action » la
  assert.equal(e?.side,'down','le grappin dépose bien au sommet de l’échelle');
  assert.match(jeu,/side==='down'&&state\.stage===0\?null:e/);
  assert.equal(jeu.match(/nearbyPrisonLadder\(manifest/g).length,1,'tout passe par echelleProche');
+});
+
+test('Départ : la prison vue de la mer a des toits, des côtés et un rocher, pas seulement une façade',()=>{
+ assert.deepEqual([...prisonVisibles(-81,()=>0,{fin:true})].sort(),['large','portes','quai']);
+ assert.ok(!prisonVisibles(-81,()=>0).has('large'),'jamais chargée à l’écran pendant le jeu');
+ const b=gunzipSync(lire('assets/prison-b/large.bin.gz')),z=readZone(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)),mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];let toits=0,roche=0;
+ for(const g of z.groups){const P=g.arrays.position;for(let i=0;i<P.length;i+=3){for(let k=0;k<3;k++){mn[k]=Math.min(mn[k],P[i+k]);mx[k]=Math.max(mx[k],P[i+k]);}if(P[i+1]>13&&P[i+2]>-60&&P[i+2]<40)toits++;}if(g.role==='roche')roche+=g.ni/3;}
+ assert.ok(mx[2]-mn[2]>110,'profondeur '+(mx[2]-mn[2]));assert.ok(mx[0]-mn[0]>180,'largeur');assert.ok(mn[1]<-31,'jusqu’à la mer');assert.ok(toits>400,'toits '+toits);assert.ok(roche>8000,'rocher '+roche);
 });

@@ -279,7 +279,7 @@ function stepExtraction(dt){const ev=evacuation;if(!ev)return;ev.age+=dt;const t
  if(e<5){camera.fov=50;camera.position.set(-3.6+e*.12,1.75,-84.9);camera.lookAt(.5,2.9+e*.10,-66);}
  else if(e<11.2){camera.fov=33;camera.position.set(.42-(e-5)*.07,1.66+lift,-77.9);camera.lookAt(0,1.50+lift,-80.25);}
  else if(e<19){const q=doux(11.2,19);camera.fov=46;camera.position.set(-15.5-q*6,5.5+lift*.75,-97-q*14);camera.lookAt(1.5,5.0+lift*.46,-72);}
- else{const q=doux(19,DUREE_DEPART);camera.fov=42;camera.position.set(-7-q*5,15+q*7,-106-q*26);camera.lookAt(0,5.5-q*1.5,-66);}
+ else{const q=doux(19,DUREE_DEPART);camera.fov=42;camera.position.set(-7-q*7,16+q*18,-108-q*34);camera.lookAt(0,5.5,-66+q*20);}
  camera.updateProjectionMatrix();decor.fenetres(clamp((e-12.5)/11.5,0,1));
  for(const c of cadence.step(dt,foyersDesCoups({z:-80,stage:10})))if(soundEnabled)sonCoups?.frapper(c,{x:0,z:-76,elevation:0},0,{gain:1-.75*doux(12,26)});
  let d=-1;DEPART.forEach((l,i)=>{if(e>=l[0])d=i;});if(d!==ev.dialogue){ev.dialogue=d;if(d>=0)sousTitre(DEPART[d][1],DEPART[d][2]);}
