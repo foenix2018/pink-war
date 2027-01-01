@@ -170,7 +170,7 @@ const moduleFile=(key,url)=>assets?URL.createObjectURL(new Blob([Uint8Array.from
 async function load(){
  if(!assets){
   const [T,{GLTFLoader},{fetchPinkBinary}]=await Promise.all([import('./vendor/three.module.min.js'),import('./vendor/s19-gltf-loader.js'),import('./pink-binary-payload.js')]);
-  const bytes=await fetchPinkBinary('./assets/aegis-rd/shaheen-c.glb.gz?v=2',{expectedBytes:3339360});
+  const bytes=await fetchPinkBinary('./assets/aegis-rd/shaheen-c.glb.gz?v=3',{expectedBytes:3335192});
   return [T,(await new GLTFLoader().parseAsync(bytes.buffer,'')).scene];
  }
  const raw=key=>Uint8Array.from(atob(assets[key]),v=>v.charCodeAt(0));
@@ -182,7 +182,7 @@ async function load(){
 
 async function start(){
  const [[T,model],{instruments,idle},{setupRange}]=await Promise.all([
-  load(),import(moduleFile('instruments','./shaheen-c-instruments.js?v=2')),import(moduleFile('stand','./shaheen-c-stand.js?v=2'))]);
+  load(),import(moduleFile('instruments','./shaheen-c-instruments.js?v=2')),import(moduleFile('stand','./shaheen-c-stand.js?v=3'))]);
  const loadSound=async()=>assets?Uint8Array.from(atob(assets.pulse),v=>v.charCodeAt(0)).buffer:
    (await fetch('./audio/kenney/lance.wav')).arrayBuffer();
  const canvas=$('ship'),renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});

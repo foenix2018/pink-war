@@ -4,6 +4,8 @@ import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import * as T from '../dist/vendor/three.core.min.js';
 import {GLTFLoader} from '../dist/vendor/s19-gltf-loader.js';
+import {faces} from '../dist/shaheen-c-instruments.js';
+import {cockpitTilt} from '../dist/shaheen-c-stand.js';
 
 const asset=readFileSync(new URL('../dist/assets/aegis-rd/shaheen-c.glb.gz',import.meta.url));
 const bytes=Uint8Array.from(gunzipSync(asset));
@@ -74,14 +76,44 @@ test('Shaheen C • trois dalles UV visibles du siège sans obstacle et manche a
  const ray=new T.Raycaster();
  for(const suffix of ['Vol','Radar','Armes']){
   const display=node('Ecran_'+suffix);
-  const uv=display.geometry.attributes.uv;
+  const {position,uv}=display.geometry.attributes;
   assert.ok(uv.count>=8);
   const center=bounds(display).getCenter(new T.Vector3());
-  ray.set(eye,center.sub(eye).normalize());
+  ray.set(eye,center.clone().sub(eye).normalize());
   assert.equal(ray.intersectObject(scene,true)[0].object.name,display.name);
   const hit=ray.intersectObject(display)[0];
   assert.ok(Math.abs(hit.uv.x-.5)<.01&&Math.abs(hit.uv.y-.5)<.01);
+  // Contrôler aussi les extrémités, en retrait du chanfrein autour du verre.
+  for(let i=0;i<position.count;i++){
+   const corner=new T.Vector3().fromBufferAttribute(position,i).applyMatrix4(display.matrixWorld);
+   ray.set(eye,corner.lerp(center,.08).sub(eye).normalize());
+   assert.equal(ray.intersectObject(scene,true)[0].object.name,display.name,suffix+' • bord '+i);
+  }
  }
+});
+
+test('Shaheen C • les dalles vues du siège respectent les axes et les proportions des instruments',()=>{
+ const camera=new T.PerspectiveCamera(54,1,.028,260);
+ camera.position.copy(node('Regard').position);
+ camera.lookAt(new T.Vector3(-Math.cos(cockpitTilt),-Math.sin(cockpitTilt),0).add(camera.position));
+ camera.updateMatrixWorld();
+ const centers={};
+ for(const [name,[width,height]] of Object.entries(faces)){
+  const display=node('Ecran_'+name);
+  const {position,uv}=display.geometry.attributes;
+  const points=Array.from({length:position.count},(_,i)=>
+   new T.Vector3().fromBufferAttribute(position,i).applyMatrix4(display.matrixWorld).project(camera));
+  const box=new T.Box3().setFromPoints(points),size=box.getSize(new T.Vector3());
+  centers[name]=box.getCenter(new T.Vector3());
+  assert.ok(Math.abs(size.x/size.y-width/height)<.002,name+' • proportions');
+  // Les coins coupés permettent de vérifier chaque bord sans supposer un ordre des sommets.
+  points.forEach((p,i)=>{
+   assert.ok(Math.abs((p.x-box.min.x)/size.x-uv.getX(i))<.001,name+' • verticale');
+   assert.ok(Math.abs((box.max.y-p.y)/size.y-uv.getY(i))<.001,name+' • horizontale');
+  });
+ }
+ assert.ok(centers.Radar.x<0&&Math.abs(centers.Radar.x+centers.Armes.x)<.001);
+ assert.ok(Math.abs(centers.Radar.y-centers.Armes.y)<.001);
 });
 
 test('Shaheen C • deux fûts distincts et bouche de tir au bout de chaque canon',()=>{

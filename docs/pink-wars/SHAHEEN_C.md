@@ -8,7 +8,9 @@ Le Shaheen C est un monoplace autonome de Pink Wars. Le transport du refuge et l
 
 **Cockpit** ou **C** place la caméra au niveau des yeux du pilote. Le changement de vue reste disponible en vol. Dans le cockpit, faire glisser la vue pour ajuster la visée. Utiliser **R** ou un double clic pour la recentrer.
 
-Les trois écrans sont intégrés dans la planche de bord Blender. Toucher directement une dalle ou cliquer dessus change son réglage.
+Les trois écrans sont intégrés dans la planche de bord Blender. Les dalles partagent la même inclinaison de 9,05° et conservent les proportions de leurs textures. Quand le regard est centré, le radar reste circulaire et les lignes des deux écrans latéraux restent horizontales, même en virage. Tourner la tête fait varier la perspective. Toucher directement une dalle ou cliquer dessus change son réglage.
+
+[Comparer les écrans avant et après correction depuis le siège](Shaheen-C-cockpit.jpg)
 
 | Dalle | Instruments | Action |
 | --- | --- | --- |
@@ -69,4 +71,6 @@ node tools/verify-shaheen-c.cjs "$out/controle" "$out/Shaheen-C.html"
 
 Omettre `--install` pour fabriquer uniquement la visionneuse autonome. Pour contrôler le chargement web, servir `dist` sur le port 4185 et lancer la dernière commande sans le chemin du HTML.
 
-Le contrôle du GLB vérifie les quatre points d’appui, les ancrages, les animations, la taille et la liberté de rotation des turbines. Chaque turbine est contrôlée dans 32 directions à trois hauteurs. Des rayons partant du regard vérifient que chaque écran est visible. Le contrôle navigateur utilise le tactile émulé et le clavier. Il ne mesure pas la cadence sur un iPhone physique.
+Le contrôle du GLB vérifie les quatre points d’appui, les ancrages, les animations, la taille et la liberté de rotation des turbines. Chaque turbine est contrôlée dans 32 directions à trois hauteurs. Des rayons partant du regard vérifient la visibilité du centre et des huit extrémités de chaque écran. Le test projette les dalles dans la vue du pilote et compare leurs proportions et leurs axes à ceux des textures.
+
+Le contrôle navigateur utilise le tactile émulé et le clavier. Il vérifie les trois commandes en paysage puis en portrait pendant le vol. Il ne mesure pas la cadence sur un iPhone physique.

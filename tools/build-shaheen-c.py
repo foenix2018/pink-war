@@ -3,7 +3,7 @@ Les couples sont cotés sur le plan de dessus fourni, origine sur le plan média
 blender -b -t 2 -P tools/build-shaheen-c.py -- /tmp/shaheen-c
 """
 import bpy,bmesh,sys,gzip
-from math import sin,cos,pi,tau
+from math import sin,cos,tan,pi,tau
 from mathutils import Vector
 from collections import defaultdict
 from pathlib import Path
@@ -220,14 +220,15 @@ for s,sn in [(-1,'G'),(1,'D')]:
         rod(F,[(56,y+k*.94,45),(65,y+k*.94,46),(73,y+k*.94,46)],.41,6)
     follow(W,s,[(56,39.4,40.6,48,49,0,0),(66,37,43,47,51,0,0),(81,36,44,47,51,0,0)],.43)
 
-# Tableau de bord. Chaque façade est basculée vers le regard du pilote.
-# Les flancs reviennent vers le siège pour faciliter la lecture des deux écrans latéraux.
+# Tableau de bord. Les trois dalles sont parallèles au plan image du regard centré.
+# La hauteur cotée sur Z est la projection de la hauteur réelle du verre incliné.
+tilt=.158
 part('Instruments')
 spine(D,[(183,22,54,69,5),(197,28,54,78,5),(207,29,53,82,6),(213,26,53,75,5)],.8)
-spine(G,[(208,18,53,72,5),(220,18,54,66,4),(227,13,54,61,2)],.55)
+spine(G,[(208,18,53,66,5),(220,18,54,61,3),(227,13,54,60,2)],.55)
 screens={}
 def surface(y,z,dx=0):
-    return (214+.585*max(0,abs(y)-17)-.28*(z-75)+dx,y,z)
+    return (214-tan(tilt)*(z-75)+dx,y,z)
 def slab(m,p,a,b,bev=.16):
     loft(m,[[surface(y,z,d)for y,z in p]for d in [a,b]],bev)
 def bezel(m,y,z,w,h,corner,a,b,th):
@@ -243,8 +244,8 @@ def knob(y,z,r,d):
     dial(S,(x+.72,y,z),0,r,.62,12,.2)
     dial(G,(x+1.18,y,z),0,r-.09,.81,12,.17)
     shaft(H,(x+1.61,y,z+.17),(x+1.61,y,z+r-.18),.093,5)
-for sn,y,z,w,h in [('Vol',0,75.2,29.9,16.3),('Radar',-26.32,73.85,13.75,13.42),('Armes',26.32,73.85,13.75,13.42)]:
-    t=1 if not y else .82
+for sn,y,z,w,aspect in [('Vol',0,75.2,29.9,704/384),('Radar',-27.25,74,15.5,384/336),('Armes',27.25,74,15.5,384/336)]:
+    h=w*cos(tilt)/aspect
     part('Instruments')
     slab(G,cut(y,z,w+4.1,h+5.4,2.2),-9,.42,.45)
     bezel(A,y,z,w+3.45,h+3.4,1.7,-.15,1.1,.9)
@@ -276,17 +277,17 @@ slab(D,[(-17.7,83.5),(-15.2,86.4),(15.2,86.4),(17.7,83.5),(16.8,82.8),(15,84.6),
 slab(G,[(-17.4,84),(-14.8,86.8),(14.8,86.8),(17.4,84),(15.9,84),(14.38,85.6),(-14.38,85.6),(-15.9,84)],-8,3.3,.19)
 for k in range(-5,6):indicator(P if abs(k)<2 else C if abs(k)<4 else H,k*2.35,85.33,1.78,.32,3.32)
 for s in sides:
-    slab(D,[(s*y,z)for y,z in [(16,83.7),(19,84.1),(32,83),(35.2,80),(35,61),(32,58),(18,58),(16,63)]],-7,-.38,.42)
-    slab(G,[(s*y,z)for y,z in [(16.7,85.1),(20,84.3),(32,83),(35,80),(34.1,79.7),(31.3,81.85),(19,83),(16.7,83)]],-4,2.25,.25)
-    rod(B,[surface(s*y,z,2.23)for y,z in [(17.25,84.7),(20,84.18),(31.89,82.9),(34.72,80.03)]],.21,6)
-    rod(P,[surface(s*y,z,2.08)for y,z in [(20.9,83.46),(25,83.13),(29,82.65)]],.145,6)
+    slab(D,[(s*y,z)for y,z in [(16,83.7),(19,84.1),(34,84.1),(37.3,80.8),(37.3,61),(34,58),(18,58),(16,63)]],-7,-.38,.42)
+    slab(G,[(s*y,z)for y,z in [(16.7,85.1),(20,84.3),(34,84.3),(37.3,81),(36.45,80.5),(33.5,83),(19,83),(16.7,83)]],-4,2.25,.25)
+    rod(B,[surface(s*y,z,2.23)for y,z in [(17.25,84.7),(20,84.18),(33.9,84.18),(37,81.08)]],.21,6)
+    rod(P,[surface(s*y,83.54,2.28)for y in (23.25,31.25)],.145,6)
     rod(A,[surface(s*y,z,1.66)for y,z in [(17,83.9),(17.45,82.2),(17.45,68),(15.9,65)]],.44,7)
     for j in range(5):indicator(P if j<2 else C,s*17.64,71.5+1.74*j,.38,.9,2.02)
     knob(s*13.8,61.64,1.35,.24)
     # Longerons visibles en vue assise, consoles de flanc et leviers sous les pouces.
-    rod(G,[(208,s*32,71),(221,s*36,66),(238,s*38,66),(265,s*38,67),(281,s*38,71)],2.3,8)
-    rod(S,[(221,s*35,67),(238,s*37,67),(263,s*37,68)],.32,7)
-    rod(P,[(224,s*35.7,66),(238,s*36,66.4),(255,s*36,67.1)],.31,7)
+    rod(G,[(208,s*33,61.5),(221,s*36,62.3),(238,s*38,66),(265,s*38,67),(281,s*38,71)],2.3,8)
+    rod(S,[(221,s*35,64.3),(238,s*37,68),(263,s*37,69)],.32,7)
+    rod(P,[(224,s*34.2,63.4),(238,s*35.8,66.4),(255,s*35.8,67.1)],.31,7)
     follow(G,s,[(218,19,32,55,61,0,0),(233,18,36,54,63,1,0),(259,22,36,54,62,1,0)],.57)
     for j in range(4):
         x=229+4.9*j

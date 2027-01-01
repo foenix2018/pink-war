@@ -1,4 +1,5 @@
 // Stand d'essai indépendant de la sauvegarde et des missions.
+export const cockpitTilt=.158;
 export function setupRange({T,scene,node,model,panels,paintTexture,sprite,telemetry,loadSound}){
  const vector=(...v)=>new T.Vector3(...v),tau=2*Math.PI;
  const clamp=T.MathUtils.clamp;
@@ -157,9 +158,11 @@ export function setupRange({T,scene,node,model,panels,paintTexture,sprite,teleme
   if(pilot){
    sensor.aspect=f.aspect;sensor.fov=2*Math.atan(Math.max(.423,.625/f.aspect))*180/Math.PI;
    sensor.position.copy(origin);
-   sensor.up.set(0,1,0).applyAxisAngle(forward,-model.rotation.x*.89);
-   const tilt=.158-aimPitch+model.rotation.z*.92;
-   sensor.lookAt(point.set(-Math.cos(h)*Math.cos(tilt),-Math.sin(tilt),Math.sin(h)*Math.cos(tilt)).add(origin));
+   // Le siège et ses écrans suivent exactement le roulis et le tangage de la cellule.
+   const tilt=cockpitTilt-aimPitch;
+   sensor.up.set(0,1,0).transformDirection(model.matrixWorld);
+   point.set(-Math.cos(aimYaw)*Math.cos(tilt),-Math.sin(tilt),Math.sin(aimYaw)*Math.cos(tilt));
+   sensor.lookAt(point.transformDirection(model.matrixWorld).add(origin));
    sensor.updateProjectionMatrix();cam=sensor;
   }
   cam.updateMatrixWorld();
