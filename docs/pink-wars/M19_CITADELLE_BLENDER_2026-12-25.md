@@ -42,3 +42,13 @@ Demande : « Poursuit la modélisation du niveau 19 ». Après l'île, les neuf 
 - Trois collisions sans objet visible retirées (`SANS_OBJET`), garde-corps du passage cathédrale → atelier modelés.
 - **Netteté sur téléphone** : `render-budget.js` rétablit la pleine définition quand la réduction n'accélère rien (écran bridé à 30 images/s, limite processeur). Nombre de lampes fixé à neuf dans la citadelle : le passage de 6 à 9 recompilait les matières.
 - Test : `tests/538-citadelle-passages.test.mjs`. Rendu logiciel et téléphone émulé seulement ; aucun iPhone physique.
+
+## 1er janvier 2027 : faces manquantes retrouvées
+- **Défaut** : le tri de visibilité de `zone.py` écartait des faces que le joueur voit (8 à 29 % gardées selon la salle). Vitres, cristaux, voyants des serveurs, échelles, tuyaux, garde-corps et caillebotis étaient absents ou ajourés. Même défaut que dans la prison et les Sables muets.
+- **Correction** : les neuf salles et le sas sont recalculés (visibilité, lumière) avec le tri corrigé. Collisions, parcours et récit inchangés.
+- **Teintes** : la retouche d'après calcul est maintenant automatique (`tools/blender/citadelle/teintes.py`, lancé par `fais.sh`). Oubliée, les flaques deviennent noires et la brique trop rouge.
+- **Caillebotis** : reflet réduit dans cette citadelle seulement (`m18-rendu.js`), sinon la grille devient une bande blanche au loin.
+- **Téléphone** : le gravier de la forge, invisible avant, rejoint la pile de matières (`decor-fusion.js`, vérifié par `tests/537`).
+- **Charge mesurée, iPhone émulé** (triangles et dessins par image, pas une cadence) : cathédrale 290 000 → 421 000 à 472 000, 224 → 297 à 315 ; forge 283 000 → 358 000, 237 → 269 ; usine 225 000 → 327 000, 190 → 249 ; hall 79 000 → 133 000, 42 → 66.
+- Avant / après : `captures/citadelle-19-faces-retrouvees.jpg`. Rendu logiciel, aucun iPhone physique.
+- **Parcours rejoué au clavier, joueur rendu invincible pour l'essai** : forge, bassin, galeries, ascension, cathédrale et seuil du début à la sortie ; usine et hall traversés sans faire leurs combats ; la scène d'ORDRE démarre à l'entrée de sa salle. Téléphone émulé : forge, cathédrale et seuil. Aucune erreur.

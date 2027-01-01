@@ -5,7 +5,7 @@ import {allege,decoupe,morceau,resserre} from './decor-compact.js';
 export const PILES=Object.freeze({
  planque:['beton','brique','carreau','coffrage','ecorce','gravier','herbe','larmee','metal','mousse','parpaing','pave','planche','platre','roche','rouille','sol','tissu','tole'],
  m03:['asphalte','beton','bois','brique','coffrage','larmee','metal','parpaing','pierre','planche','platre','rouille','sol','tissu','tole'],
- 'm19-citadelle':['beton','brique','coffrage','larmee','metal','planche','refract','roche','rouille','sol','tole'],
+ 'm19-citadelle':['beton','brique','coffrage','gravier','larmee','metal','planche','refract','roche','rouille','sol','tole'],
  m08:['bac','coffrage','dallec','hangar','laquep','larmee','metal','rivet','tole','voile','volet'],
  prison:['brique','coffrage','dallec','gravier','laquep','metal','planche','roche','rouille','tissu','tole','voile'],
  stand:['brique','coffrage','gravier','larmee','metal','mousse','rouille','sol','tissu','tole'],
