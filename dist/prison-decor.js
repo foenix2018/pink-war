@@ -79,18 +79,25 @@ export function createPrisonDecor(T,scene,manifest,{compact=false,renderer=null,
   if(z>=104||z<-44)tout.push('~');
   await Promise.all(tout.map(id=>(id==='~'?paysage():zone(id)).then(()=>progres(++n/tout.length))));
  }
- let suite=Promise.resolve();
- function devancer(z){const i=ORDRE.indexOf(prisonZoneAt(z));for(const id of ORDRE.slice(i,i+3))if(!travaux.has(id))suite=suite.then(()=>zone(id)).catch(e=>console.warn('Décor / chargement différé',id,e));if(i>=4&&!dehors)suite=suite.then(paysage).catch(()=>{dehors=null;});}
+ let suite=Promise.resolve();const froides=new Set();
+ // Téléphone : ce qu'on a laissé loin derrière soi est rendu à la mémoire. On n'y revient jamais, sauf en rechargeant.
+ function oublier(id){
+  const e=rendu.zones.get(id);if(!e)return;e.group.traverse(o=>{if(!o.isMesh)return;o.geometry.dispose();for(const m of [o.material].flat())m.lightMap?.dispose?.();});e.env?.dispose?.();e.group.removeFromParent();rendu.zones.delete(id);travaux.delete(id);if(scene.environment===e.env)scene.environment=null;cle='';
+ }
+ function devancer(z){const i=ORDRE.indexOf(prisonZoneAt(z));for(const id of ORDRE.slice(i,i+3))if(!travaux.has(id))suite=suite.then(()=>zone(id)).then(()=>{froides.add(id);}).catch(e=>console.warn('Décor / chargement différé',id,e));if(i>=4&&!dehors)suite=suite.then(paysage).catch(()=>{dehors=null;});
+  if(compact)for(const id of ORDRE.slice(0,Math.max(0,i-1)))if(rendu.zones.has(id)&&!rendu.zones.get(id).group.visible)oublier(id);}
  function update(z,t,f,{camera,fin=false,dt=.016}={}){
   const V=prisonVisibles(z,f,{fin}),air=voit(z,V,f)||fin,k=[...V].sort().join()+air;
   if(k!==cle){cle=k;for(const [id,e] of rendu.zones)e.group.visible=V.has(id);if(mer)mer.mesh.visible=mer.ciel.visible=astres.visible=air;}
   if(air&&mer&&camera)mer.suivre(t,camera.position.x,camera.position.z);
   const id=fin?'quai':prisonZoneAt(z),c=FICHE.get(id),[x,y,w,h,force]=c.sol,l=40/Math.hypot(x,y,w);vers.set(x*l,y*l,w*l);teinte.setHex(h);const p=direction?1-Math.exp(-dt*3):1;direction=(direction||vers.clone()).lerp(vers,p);
   lampe.target.position.set(camera?.position.x||0,camera?.position.y||0,camera?.position.z||z);lampe.position.copy(lampe.target.position).add(direction);lampe.target.updateMatrixWorld();lampe.color.lerp(teinte,p);lampe.intensity+=(force-lampe.intensity)*p;ciel.intensity+=(c.ambiance-ciel.intensity)*p;
+  // Une zone arrivée en cours de route est dessinée une fois hors de vue : pas d'à-coup en ouvrant la porte.
+  for(const f of froides){froides.delete(f);if(camera&&rendu.zones.has(f)&&!V.has(f))try{rendu.chauffer(f,{scene,camera});}catch{}break;}
   const e=rendu.zones.get(id);if(e&&scene.environment!==e.env){scene.environment=e.env;scene.environmentIntensity=e.KE;}
   courante=id;return air;
  }
- return {world,rendu,zone,preparer,devancer,update,
+ return {world,rendu,zone,preparer,devancer,update,prechauffer:o=>rendu.prechauffer({scene,...o}),
   voyant(id,actif){const m=voyants.get(id);if(m)m.color.setHex(actif?VOYANT.valide:VOYANT.attente);return m;},
   // Les détenus allument, une travée après l'autre (part de 0 à 1).
   fenetres(part){fenetres.forEach((p,i)=>{if(p)p.visible=part>(i+.2)/fenetres.length;});},

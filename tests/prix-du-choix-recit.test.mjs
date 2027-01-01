@@ -1,0 +1,57 @@
+// Interlude « Le Prix du choix » : les coups sur les conduites, le volant de la porte blindée, le départ et le décor calculé.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync,existsSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
+import {foyersDesCoups,forceEntendue,creerCadence,prochesDeLaConduite,MOTIFS,REPONSE} from '../dist/prison-coups.js';
+import {PRISON_ZONES,prisonZoneAt,prisonVisibles} from '../dist/prison-decor.js';
+import {COAST_STORIES,STORIES,OBJECTIVES,COAST_OBJECTIVES,PRISONER_PLAN,createPrisonTraversal,prisonColliders} from '../dist/prison-state.js';
+import {readZone} from '../dist/m18-rendu.js';
+const lire=f=>readFileSync(new URL('../dist/'+f,import.meta.url)),jeu=lire('prison-play.js').toString(),M=JSON.parse(lire('assets/prison-b/collisions.json'));
+test('On entend les coups dans la gaine, aux égouts, au hall et derrière la porte ; jamais sur la falaise',()=>{
+ assert.equal(foyersDesCoups({z:220,stage:0}).length,0);assert.equal(foyersDesCoups({z:118,stage:1}).length,0);
+ for(const [z,stage] of [[108,1],[98,2],[80,3],[55,4],[12,4],[-20,6],[-50,8],[-60,9],[-78,10]])assert.ok(foyersDesCoups({z,stage}).length>0,'z '+z);
+ const avant=foyersDesCoups({z:55,stage:4}),apres=foyersDesCoups({z:55,stage:4,repondu:true});assert.ok(apres.length>avant.length,'ils reprennent plus nombreux');
+});
+test('GHJU frappe jusqu’à ce que son frère soit devant elle',()=>{
+ assert.ok(foyersDesCoups({z:-30,stage:6}).some(f=>f.ghju));assert.ok(!foyersDesCoups({z:-36,stage:7,libre:true}).some(f=>f.ghju));
+ const f=foyersDesCoups({z:-30,stage:6}).find(f=>f.ghju);assert.ok(forceEntendue(f,{x:5,z:-37,elevation:0})>2*forceEntendue(f,{x:0,z:-13,elevation:0}));
+});
+test('La cadence ne répète pas un motif, se tait quand on répond, puis repart',()=>{
+ const c=creerCadence(9),f=foyersDesCoups({z:55,stage:4});let dernier=null,n=0;
+ for(let t=0;t<120;t+=.05)for(const s of c.step(.05,f)){assert.notEqual(s.motif,dernier);dernier=s.motif;n++;}
+ assert.ok(n>12&&n<40,'coups '+n);c.taire(4);let pendant=0;for(let t=0;t<3.9;t+=.05)pendant+=c.step(.05,f).length;assert.equal(pendant,0);
+ let apres=0;for(let t=0;t<2;t+=.05)apres+=c.step(.05,f).length;assert.ok(apres>=1);assert.ok(MOTIFS.length>=4&&REPONSE.length===3);
+});
+test('Répondre est facultatif : aucune étape ne l’exige et aucune réplique ne le reproche',()=>{
+ assert.ok(prochesDeLaConduite({x:1.5,z:55,elevation:-3},4));assert.ok(!prochesDeLaConduite({x:-1.5,z:55,elevation:-3},4));assert.ok(!prochesDeLaConduite({x:1.5,z:55,elevation:-3},5));
+ const o=OBJECTIVES[4];assert.ok(!/répond/i.test(o.label+o.hint+o.action));assert.match(jeu,/if\(!state\.repondu&&prochesDeLaConduite/);
+});
+test('La porte blindée se ferme en trois tours, de la main du joueur',()=>{
+ assert.match(jeu,/if\(state\.stage===8&&objectiveAt\(state,0,game\.player,context\(\)\)\)\{tournerLeVolant\(\);return;\}/);assert.match(jeu,/d\.target=1-tours\/3/);assert.match(jeu,/if\(tours<3\)/);
+});
+test('Récit : aucun total, aucune révélation, la promesse de revenir',()=>{
+ const T=[...COAST_STORIES,...STORIES.flat()].map(l=>l[1]).join(' ')+jeu.slice(jeu.indexOf('const DEPART=['),jeu.indexOf('],DUREE_DEPART'));
+ assert.equal(COAST_STORIES.length,COAST_OBJECTIVES.length+1);assert.equal(STORIES.length,OBJECTIVES.length);
+ assert.doesNotMatch(T,/papa|maman|notre père|notre mère|Tony|Léa|sœurs|\b\d{2,}\b (détenus|personnes)/i);assert.match(T,/On reviendra/);assert.match(T,/je les ai comptés/i);assert.match(T,/LE-0|Cara|Je garde les traits/);
+});
+test('Décor : chaque endroit du parcours a sa zone, et les portes cachent ce qui est derrière',()=>{
+ const sans=()=>0;assert.ok(PRISON_ZONES.length>=7);
+ for(const [z,id] of [[220,'falaise'],[140,'enceinte'],[108,'poste'],[98,'poste'],[55,'egouts'],[15,'technique'],[-25,'hall'],[-60,'quai'],[-80,'quai']])assert.equal(prisonZoneAt(z),id,'z '+z);
+ assert.ok(!prisonVisibles(98,sans).has('egouts'));assert.ok(prisonVisibles(70,()=>1).has('egouts'));assert.ok(prisonVisibles(-60,()=>1).has('hall'));
+});
+test('Décor calculé : huit fichiers présents, éclairés, avec leurs pièces mobiles',()=>{
+ const P=new Set();let tri=0;
+ for(const id of ['falaise','enceinte','poste','egouts','technique','hall','quai','portes']){
+  for(const f of [id+'.bin.gz',id+'-lm.webp',id+'-lm-m.webp',id+'-env.webp'])assert.ok(existsSync(new URL('../dist/assets/prison-b/'+f,import.meta.url)),f);
+  const b=gunzipSync(lire('assets/prison-b/'+id+'.bin.gz')),z=readZone(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength));for(const g of z.groups){tri+=g.ni/3;if(g.part)P.add(g.part);}
+ }
+ assert.ok(tri>600000&&tri<1900000,'triangles '+tri);
+ for(const d of M.doors)assert.ok(P.has(d.name),d.name);for(const c of M.cameras)assert.ok(P.has(c.name),c.name);
+ for(const i of ['ind-vent','ind-surv','ind-in','ind-out','fen1','fen2','fen3','fen4'])assert.ok(P.has(i),i);
+});
+test('Les détenus et GHJU se tiennent sur un sol libre',()=>{
+ const S=createPrisonTraversal(M),B=prisonColliders(M,[]);
+ for(const p of [...PRISONER_PLAN,{x:6.42,z:-37.5,y:0},{x:4.35,z:-37,y:0}]){const dans=B.filter(b=>Math.abs(b.x-p.x)<b.hx+.1&&Math.abs(b.z-p.z)<b.hz+.1&&b.y<p.y+1.5&&b.y+b.height>p.y+.1);assert.deepEqual(dans.map(b=>b.name),[],JSON.stringify(p));}
+ assert.ok(S);
+});

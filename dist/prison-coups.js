@@ -16,7 +16,8 @@ export function foyersDesCoups({z,stage,repondu=false,libre=false}){
  if(z>68&&z<=93)return [{x:-3,y:2,z:60,force:.30,pas:8.5}];
  if(z>28&&z<=68)return repondu?[{x:2.7,y:-1.6,z:z-5,force:.55,pas:3.1},{x:5.4,y:.7,z:z-11,force:.42,pas:3.9},{x:-5.4,y:.7,z:z-16,force:.34,pas:4.6},{x:2.7,y:-1.6,z:z+7,force:.28,pas:5.3}]:[{x:2.7,y:-1.6,z:z-9,force:.48,pas:5.6}];
  if(z>-12&&z<=28)return [{x:-3.3,y:3.9,z:Math.min(-12,z-14),force:.34,pas:5.4},...(repondu?[{x:3,y:4.7,z:Math.min(-14,z-16),force:.28,pas:4.3}]:[])];
- if(z>-46.3&&stage<=8){
+ if(z>93&&z<=103&&stage>=2)return [{x:-2.5,y:10.6,z:104.6,force:.42,pas:6.4}];
+ if(z>-46.3&&z<=-12&&stage<=8){
   // GHJU frappe aussi, jusqu'à ce que son frère soit devant la grille.
   const L=[{x:-7,y:3.7,z:-22,force:.44,pas:5.9},{x:7,y:8.4,z:-30,force:.36,pas:6.7}];if(!libre)L.push({x:7.05,y:1.1,z:-37.5,force:.95,pas:4.4,ghju:true});return L;
  }
