@@ -1,7 +1,16 @@
 // CC0 field recordings, documented in audio/cc0-nature/manifest.json.
 // One shared decode per context and asset; playback starts only after unlock.
 export const NATURE_FILES=Object.freeze({wind:'./audio/cc0-nature/amb_wind.ogg',waterfall:'./audio/cc0-nature/amb_waterfall.ogg',ventilation:'./audio/cc0-machinery/air-vent.mp3'});
-const cache=new WeakMap();
+const cache=new WeakMap(),legers=new WeakSet();
+/** Intérieurs : le vent n'y est qu'un souffle. Boucle mono de 13 s à 24 kHz au lieu de 36 s en stéréo (1 Mo décodé au lieu de 14). */
+export const VENT_LEGER='./audio/cc0-refuge/vent.mp3';
+export const allegerVent=ctx=>{if(ctx)legers.add(ctx);};
+/** Décodage direct en mono 24 kHz quand le navigateur le permet, sinon décodage ordinaire. */
+export async function decoderLeger(ctx,octets,hz=24000){
+ const Hors=globalThis.OfflineAudioContext||globalThis.webkitOfflineAudioContext;
+ if(Hors)try{return await new Hors(1,1,hz).decodeAudioData(octets.slice(0));}catch{}
+ return ctx.decodeAudioData(octets);
+}
 export function smoothLoop(ctx,buffer,seconds=.65){
  const fade=Math.min(Math.floor(seconds*buffer.sampleRate),Math.floor(buffer.length/4));
  if(fade<2)return buffer;
@@ -19,9 +28,10 @@ function load(ctx,kind,fetchFile){
  if(!ctx?.decodeAudioData||!fetchFile)return Promise.resolve(null);
  let bank=cache.get(ctx);if(!bank){bank=new Map();cache.set(ctx,bank);}
  if(!bank.has(kind)){
+  const leger=kind==='wind'&&legers.has(ctx);
   bank.set(kind,(async()=>{try{
-   const r=await fetchFile(new URL(NATURE_FILES[kind],import.meta.url));
-   if(!r.ok)throw Error('nature file');const decoded=await ctx.decodeAudioData(await r.arrayBuffer());return kind==='ventilation'?(decoded.duration>=9.25?decoded:null):smoothLoop(ctx,decoded);
+   const r=await fetchFile(new URL(leger?VENT_LEGER:NATURE_FILES[kind],import.meta.url));
+   if(!r.ok)throw Error('nature file');const decoded=await (leger?decoderLeger(ctx,await r.arrayBuffer()):ctx.decodeAudioData(await r.arrayBuffer()));return kind==='ventilation'?(decoded.duration>=9.25?decoded:null):smoothLoop(ctx,decoded);
   }catch{bank.delete(kind);return null;}})());
  }
  return bank.get(kind);

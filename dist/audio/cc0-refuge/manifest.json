@@ -1,0 +1,328 @@
+[
+ {
+  "file": "murmure.mp3",
+  "license": "CC0-1.0 (domaine public)",
+  "author": "Joseph Sardin (BigSoundBank)",
+  "source": "https://bigsoundbank.com/small-restaurant-conversations-s3542.html",
+  "download": "https://bigsoundbank.com/UPLOAD/mp3/3542.mp3",
+  "original_sha256": "edcab4967bd18a9833c2b63f8b03ff986acb92f95ce34e44937f342e37574552",
+  "transform": "extrait à 100 s, 16.0 s, mono 24 kHz, niveau égalisé, fondus",
+  "sha256": "300f5ee1cfcd272787ad606f69f8c6f8744ed2250515af240f256c2c45b38a94"
+ },
+ {
+  "file": "couverts-1.mp3",
+  "license": "CC0-1.0 (domaine public)",
+  "author": "Joseph Sardin (BigSoundBank)",
+  "source": "https://bigsoundbank.com/cutlery-manipulations-on-plate-s1193.html",
+  "download": "https://bigsoundbank.com/UPLOAD/mp3/1193.mp3",
+  "original_sha256": "83d63e6d701f7557fa792893cbd46f67c76e0ba5fbb1fa4b6e676e45905e9532",
+  "transform": "extrait à 8.4 s, 2.6 s, mono 24 kHz, niveau égalisé, fondus",
+  "sha256": "e49cd189d8a9165226eb29f1a6f1520c0519588516259330eee456510a3dfe51"
+ },
+ {
+  "file": "couverts-2.mp3",
+  "license": "CC0-1.0 (domaine public)",
+  "author": "Joseph Sardin (BigSoundBank)",
+  "source": "https://bigsoundbank.com/cutlery-manipulations-on-plate-s1193.html",
+  "download": "https://bigsoundbank.com/UPLOAD/mp3/1193.mp3",
+  "original_sha256": "83d63e6d701f7557fa792893cbd46f67c76e0ba5fbb1fa4b6e676e45905e9532",
+  "transform": "extrait à 35.3 s, 2.6 s, mono 24 kHz, niveau égalisé, fondus",
+  "sha256": "28e4f8e16a2d7dc8fc4faacb12f92e31135bf605a9aee7f2aa0b0e92cfed0a0c"
+ },
+ {
+  "file": "couverts-3.mp3",
+  "license": "CC0-1.0 (domaine public)",
+  "author": "Joseph Sardin (BigSoundBank)",
+  "source": "https://bigsoundbank.com/cutlery-manipulations-on-plate-s1193.html",
+  "download": "https://bigsoundbank.com/UPLOAD/mp3/1193.mp3",
+  "original_sha256": "83d63e6d701f7557fa792893cbd46f67c76e0ba5fbb1fa4b6e676e45905e9532",
+  "transform": "extrait à 42.9 s, 2.4 s, mono 24 kHz, niveau égalisé, fondus",
+  "sha256": "6a3a9e5f6b84974f834885d71f7f1096db807855e7dca27f4bd04453b1d84c20"
+ },
+ {
+  "file": "assiettes-1.mp3",
+  "license": "CC0-1.0 (domaine public)",
+  "author": "Joseph Sardin (BigSoundBank)",
+  "source": "https://bigsoundbank.com/6-small-plates-manipulations-s1188.html",
+  "download": "https://bigsoundbank.com/UPLOAD/mp3/1188.mp3",
+  "original_sha256": "8b86a5bff2d197009db318ba3b56e52597765f9f603026f6037aa976a0a4c2e2",
+  "transform": "extrait à 7.9 s, 1.6 s, mono 24 kHz, niveau égalisé, fondus",
+  "sha256": "ba65f95829952861eaaaf93950b4f5a01a4314dd4558092a8187c113ea9593c1"
+ },
+ {
+  "file": "assiettes-2.mp3",
+  "license": "CC0-1.0 (domaine public)",
+  "author": "Joseph Sardin (BigSoundBank)",
+  "source": "https://bigsoundbank.com/6-small-plates-manipulations-s1188.html",
+  "download": "https://bigsoundbank.com/UPLOAD/mp3/1188.mp3",
+  "original_sha256": "8b86a5bff2d197009db318ba3b56e52597765f9f603026f6037aa976a0a4c2e2",
+  "transform": "extrait à 12.3 s, 1.9 s, mono 24 kHz, niveau égalisé, fondus",
+  "sha256": "6c53dd0224b5848a062a93d4980452b821068e88c13a55d83362203a6ce49004"
+ },
+ {
+  "file": "vaisselle.mp3",
+  "license": "CC0-1.0 (domaine public)",
+  "author": "Joseph Sardin (BigSoundBank)",
+  "source": "https://bigsoundbank.com/handmade-dishes-s0391.html",
+  "download": "https://bigsoundbank.com/UPLOAD/mp3/0391.mp3",
+  "original_sha256": "76800d62e82566ad5751242e5a5aaa5dcc0e5da559bcc2b4ce80c44bc2f92194",
+  "transform": "extrait à 1.9 s, 3.2 s, mono 24 kHz, niveau égalisé, fondus",
+  "sha256": "3f930072f247f3ffb0c1019f6c0e537093ce3c9ba3226d62a08736efe9ef8f52"
+ },
+ {
+  "file": "eau-bout.mp3",
+  "license": "CC0-1.0 (domaine public)",
+  "author": "Joseph Sardin (BigSoundBank)",
+  "source": "https://bigsoundbank.com/boiling-water-s0149.html",
+  "download": "https://bigsoundbank.com/UPLOAD/mp3/0149.mp3",
+  "original_sha256": "42252f67ceeeacd3217d0e9c91ae7fa6fcde71dbe61fa0c22854771e23e60b8f",
+  "transform": "extrait à 1 s, 4.0 s, mono 24 kHz, niveau égalisé, fondus",
+  "sha256": "b40fb64af082c88f66e625dcfc3fd8ec077739d402c82e43440c15a2d1f13c8c"
+ },
+ {
+  "file": "cliquet-1.mp3",
+  "license": "CC0-1.0 (domaine public)",
+  "author": "Joseph Sardin (BigSoundBank)",
+  "source": "https://bigsoundbank.com/large-ratchet-s0795.html",
+  "download": "https://bigsoundbank.com/UPLOAD/mp3/0795.mp3",
+  "original_sha256": "43946bed03502b4d3f03660e84ceb869fd857f6e7d7f948072dca47243db3a14",
+  "transform": "extrait à 0 s, 2.6 s, mono 24 kHz, niveau égalisé, fondus",
+  "sha256": "468dcb6ea8ecd0ed4aed03d025df1ccac4ab6a66ab3e38963f2f9ee1c9493559"
+ },
+ {
+  "file": "cliquet-2.mp3",
+  "license": "CC0-1.0 (domaine public)",
+  "author": "Joseph Sardin (BigSoundBank)",
+  "source": "https://bigsoundbank.com/large-ratchet-s0795.html",
+  "download": "https://bigsoundbank.com/UPLOAD/mp3/0795.mp3",
+  "original_sha256": "43946bed03502b4d3f03660e84ceb869fd857f6e7d7f948072dca47243db3a14",
+  "transform": "extrait à 15 s, 2.2 s, mono 24 kHz, niveau égalisé, fondus",
+  "sha256": "05693d350604a2dda14223d8e169a508f86691977786f69316571675db475643"
+ },
+ {
+  "file": "cle-choc.mp3",
+  "license": "CC0-1.0 (domaine public)",
+  "author": "Joseph Sardin (BigSoundBank)",
+  "source": "https://bigsoundbank.com/impact-wrench-1-s0964.html",
+  "download": "https://bigsoundbank.com/UPLOAD/mp3/0964.mp3",
+  "original_sha256": "efde903f34d24175ae2da3b3ab01f359134891d18fdf3d23e63283b7b019bcce",
+  "transform": "extrait à 1.9 s, 1.1 s, mono 24 kHz, niveau égalisé, fondus",
+  "sha256": "053f9ca710280918b294511219a0ab5dc434ca5d7328a5a29b3023788604bc2f"
+ },
+ {
+  "file": "soudure.mp3",
+  "license": "CC0-1.0 (domaine public)",
+  "author": "Joseph Sardin (BigSoundBank)",
+  "source": "https://bigsoundbank.com/long-welding-2-s0951.html",
+  "download": "https://bigsoundbank.com/UPLOAD/mp3/0951.mp3",
+  "original_sha256": "a40ff3328c5bf2c1d78b3e785d33755625ca1efa0497595acdd7fe342c4ca8f0",
+  "transform": "extrait à 0.2 s, 3.8 s, mono 24 kHz, niveau égalisé, fondus",
+  "sha256": "f7bbc999cba3e8b8d16952a0ceeca581e72119d28581a95325e26d884f426a05"
+ },
+ {
+  "file": "marteau.mp3",
+  "license": "CC0-1.0 (domaine public)",
+  "author": "Joseph Sardin (BigSoundBank)",
+  "source": "https://bigsoundbank.com/nail-and-hammer-1-s0005.html",
+  "download": "https://bigsoundbank.com/UPLOAD/mp3/0005.mp3",
+  "original_sha256": "5d82e54640f4fb0d9c533c4ab8355aecbfcf2e0bd35b608aa76dbb39b14310b4",
+  "transform": "extrait à 6.9 s, 2.0 s, mono 24 kHz, niveau égalisé, fondus",
+  "sha256": "eb58b380c5c489859f6709a361f03dfcfb5c97a29ee8e16ad4cdf7cfa909050f"
+ },
+ {
+  "file": "tole.mp3",
+  "license": "CC0-1.0 (domaine public)",
+  "author": "Joseph Sardin (BigSoundBank)",
+  "source": "https://bigsoundbank.com/falling-sheet-steel-bar-4-s1774.html",
+  "download": "https://bigsoundbank.com/UPLOAD/mp3/1774.mp3",
+  "original_sha256": "301b329fda13083dd6069d00e040e33b8d744006a561ff955dee68d6c669810e",
+  "transform": "extrait à 0 s, 2.0 s, mono 24 kHz, niveau égalisé, fondus",
+  "sha256": "bdc592dc2e5ab355b88b3d9b2c41e1dc17b5a907eb2737d2094b2d40c496f252"
+ },
+ {
+  "file": "radio-1.mp3",
+  "license": "CC0-1.0 (domaine public)",
+  "author": "Joseph Sardin (BigSoundBank)",
+  "source": "https://bigsoundbank.com/walkie-talkie-conversation-s0591.html",
+  "download": "https://bigsoundbank.com/UPLOAD/mp3/0591.mp3",
+  "original_sha256": "c8ba39e51c0daea8bb359773eb7ea8aded2af989a2f1ee39b41624eeacf2ac9d",
+  "transform": "extrait à 10.4 s, 3.4 s, mono 24 kHz, niveau égalisé, fondus",
+  "sha256": "541058dba2ba3f1963284fb85e03b1177480c3281eec425f4df33e6e8e92f845"
+ },
+ {
+  "file": "radio-2.mp3",
+  "license": "CC0-1.0 (domaine public)",
+  "author": "Joseph Sardin (BigSoundBank)",
+  "source": "https://bigsoundbank.com/walkie-talkie-conversation-s0591.html",
+  "download": "https://bigsoundbank.com/UPLOAD/mp3/0591.mp3",
+  "original_sha256": "c8ba39e51c0daea8bb359773eb7ea8aded2af989a2f1ee39b41624eeacf2ac9d",
+  "transform": "extrait à 20.2 s, 4.4 s, mono 24 kHz, niveau égalisé, fondus",
+  "sha256": "04d98f018c1efb0c80aaa407eb11e5707c6a4f6d4f92defcaa1d59aea28908e4"
+ },
+ {
+  "file": "friture.mp3",
+  "license": "CC0-1.0 (domaine public)",
+  "author": "Joseph Sardin (BigSoundBank)",
+  "source": "https://bigsoundbank.com/crackling-radio-1-s0312.html",
+  "download": "https://bigsoundbank.com/UPLOAD/mp3/0312.mp3",
+  "original_sha256": "a8846a40d8397fd174da463952e3970cb4edc124e9b85f7687af955a4b462174",
+  "transform": "extrait à 0 s, 1.9 s, mono 24 kHz, niveau égalisé, fondus",
+  "sha256": "76f815387d66f244e1606d2bcdf86337134baa56ba5c534a8d6db92acd6376e1"
+ },
+ {
+  "file": "guitare.mp3",
+  "license": "CC0-1.0 (domaine public)",
+  "author": "Joseph Sardin (BigSoundBank)",
+  "source": "https://bigsoundbank.com/guitar-exercise-beginner-1-s1563.html",
+  "download": "https://bigsoundbank.com/UPLOAD/mp3/1563.mp3",
+  "original_sha256": "756ceb5ea435dab64aa1aa96260682408651a8e9876607ef135ca53cfe94e0f8",
+  "transform": "extrait à 0.2 s, 11.5 s, mono 24 kHz, niveau égalisé, fondus",
+  "sha256": "1d29ec5430cfbb3a4ce64d9f7d6291f6d2935faabc435c8a9a8149518f01ac88"
+ },
+ {
+  "file": "couture.mp3",
+  "license": "CC0-1.0 (domaine public)",
+  "author": "Joseph Sardin (BigSoundBank)",
+  "source": "https://bigsoundbank.com/sewing-machine-slow-speed-s1115.html",
+  "download": "https://bigsoundbank.com/UPLOAD/mp3/1115.mp3",
+  "original_sha256": "c495ee24ac205cc078d7a85b9ffd1302c3f75a4092e23b8ebb83745062e5afcf",
+  "transform": "extrait à 0.6 s, 4.0 s, mono 24 kHz, niveau égalisé, fondus",
+  "sha256": "e06595a1608807c2f51a237582400b0f3f7d0adfaac9ba3d6f14ffce8bff953e"
+ },
+ {
+  "file": "chaise.mp3",
+  "license": "CC0-1.0 (domaine public)",
+  "author": "Joseph Sardin (BigSoundBank)",
+  "source": "https://bigsoundbank.com/chair-s0666.html",
+  "download": "https://bigsoundbank.com/UPLOAD/mp3/0666.mp3",
+  "original_sha256": "a451fd9f7e63ee0a79f15a96f881b4110003ef14c3c9398f844d52dccf643bd2",
+  "transform": "extrait à 12.8 s, 1.1 s, mono 24 kHz, niveau égalisé, fondus",
+  "sha256": "2771458726c1eb7e4ef32f294e0c0c8f9beba52bb3ed066d13806234ea8f40f5"
+ },
+ {
+  "file": "cuillere.mp3",
+  "license": "CC0-1.0 (domaine public)",
+  "author": "Joseph Sardin (BigSoundBank)",
+  "source": "https://bigsoundbank.com/spoon-into-a-mug-of-coffee-s0410.html",
+  "download": "https://bigsoundbank.com/UPLOAD/mp3/0410.mp3",
+  "original_sha256": "a0f0adc43205ec0e335b58a2fa62c2a636c67da4cb62229df02a36d2ff9203ab",
+  "transform": "extrait à 28.3 s, 2.6 s, mono 24 kHz, niveau égalisé, fondus",
+  "sha256": "2e469b67582f24979bbaebff09cdf37e39e52ce2f43dfcdd8f408f211cc23954"
+ },
+ {
+  "file": "clavier.mp3",
+  "license": "CC0-1.0 (domaine public)",
+  "author": "Joseph Sardin (BigSoundBank)",
+  "source": "https://bigsoundbank.com/quick-keyboard-s1734.html",
+  "download": "https://bigsoundbank.com/UPLOAD/mp3/1734.mp3",
+  "original_sha256": "4f23a4e561965fae65619cf179fac2c40839223bddd80a379951d0c357a99c86",
+  "transform": "extrait à 5 s, 3.6 s, mono 24 kHz, niveau égalisé, fondus",
+  "sha256": "226f7e8421c270bd727a198d4e85d057e7f439c73f7ee2785df115895f3a321a"
+ },
+ {
+  "file": "ronfle-h.mp3",
+  "license": "CC0-1.0 (domaine public)",
+  "author": "Joseph Sardin (BigSoundBank)",
+  "source": "https://bigsoundbank.com/man-snoring-s0170.html",
+  "download": "https://bigsoundbank.com/UPLOAD/mp3/0170.mp3",
+  "original_sha256": "510b8700fb14661db2b7dc16ed1de7a839c296a0fb11312e85a5350d766b3aef",
+  "transform": "extrait à 4.2 s, 2.2 s, mono 24 kHz, niveau égalisé, fondus",
+  "sha256": "62c1ffc339d67bd405156a0ba250d602def8009b774e30841a51c7968c8f0422"
+ },
+ {
+  "file": "ronfle-f.mp3",
+  "license": "CC0-1.0 (domaine public)",
+  "author": "Joseph Sardin (BigSoundBank)",
+  "source": "https://bigsoundbank.com/snoring-of-a-woman-s0653.html",
+  "download": "https://bigsoundbank.com/UPLOAD/mp3/0653.mp3",
+  "original_sha256": "f88d687315125c85a0c282d46f25ebe83027e2eacb7f631a066c0ffb73cfef03",
+  "transform": "extrait à 0.2 s, 3.6 s, mono 24 kHz, niveau égalisé, fondus",
+  "sha256": "c83a61a70b3707c69cfd25de46bf66c310b994f253079fdb10842437cfbe7baa"
+ },
+ {
+  "file": "goutte-1.mp3",
+  "license": "CC0-1.0 (domaine public)",
+  "author": "Joseph Sardin (BigSoundBank)",
+  "source": "https://bigsoundbank.com/drops-of-water-2-s1385.html",
+  "download": "https://bigsoundbank.com/UPLOAD/mp3/1385.mp3",
+  "original_sha256": "3a29e9a87cfcf8c7fec50447eea52ea7f8227eb0c5137096c6b5dda84519e343",
+  "transform": "extrait à 1.4 s, 0.9 s, mono 24 kHz, niveau égalisé, fondus",
+  "sha256": "45f4a7f7e19dada54c4c580af2af4c442155111533a5ac48dd363bbc1bd50841"
+ },
+ {
+  "file": "goutte-2.mp3",
+  "license": "CC0-1.0 (domaine public)",
+  "author": "Joseph Sardin (BigSoundBank)",
+  "source": "https://bigsoundbank.com/drops-metal-sink-s1383.html",
+  "download": "https://bigsoundbank.com/UPLOAD/mp3/1383.mp3",
+  "original_sha256": "797fd90e1df0074a9e283a5031c8c14e264e52a67a5c463160133165f0e88ab7",
+  "transform": "extrait à 0 s, 0.9 s, mono 24 kHz, niveau égalisé, fondus",
+  "sha256": "d197531b5e767c2d67f8b7468b415b1175d547b2bf62629ec467bd97d34a7b5f"
+ },
+ {
+  "file": "page.mp3",
+  "license": "CC0-1.0 (domaine public)",
+  "author": "Joseph Sardin (BigSoundBank)",
+  "source": "https://bigsoundbank.com/pages-that-turn-5-s2212.html",
+  "download": "https://bigsoundbank.com/UPLOAD/mp3/2212.mp3",
+  "original_sha256": "8478ff6c5df0fef0b9f5c10005bbf59d76685f0c267bde875ecc212422840cac",
+  "transform": "extrait à 0 s, 1.8 s, mono 24 kHz, niveau égalisé, fondus",
+  "sha256": "86708c6a8284cd8cd52b2afc5d2b8735b8775334ecb7ce11b9a645b00fa6e103"
+ },
+ {
+  "file": "toux.mp3",
+  "license": "CC0-1.0 (domaine public)",
+  "author": "Joseph Sardin (BigSoundBank)",
+  "source": "https://bigsoundbank.com/man-cough-s0488.html",
+  "download": "https://bigsoundbank.com/UPLOAD/mp3/0488.mp3",
+  "original_sha256": "0be2ac86803c65853612499b2ecc5c9f3cee626a98d47ccd729334be0cda41a6",
+  "transform": "extrait à 0 s, 1.3 s, mono 24 kHz, niveau égalisé, fondus",
+  "sha256": "55b0d91a5f08486475ffd5cb281acb98b0a690462a6c3e3a5dbe36e7419ba2a5"
+ },
+ {
+  "file": "grince.mp3",
+  "license": "CC0-1.0 (domaine public)",
+  "author": "Joseph Sardin (BigSoundBank)",
+  "source": "https://bigsoundbank.com/creaking-metallic-door-s0616.html",
+  "download": "https://bigsoundbank.com/UPLOAD/mp3/0616.mp3",
+  "original_sha256": "e608288047971a2be01f68f49810022b180e32ab9508a959e244afdfb84a3a3d",
+  "transform": "extrait à 0 s, 1.9 s, mono 24 kHz, niveau égalisé, fondus",
+  "sha256": "d59c7d9f1ce49325f11354c1fde3833a5b2802d1cda4aee7c52c46483186c28e"
+ },
+ {
+  "file": "enfants.mp3",
+  "license": "CC0-1.0 (domaine public)",
+  "author": "Joseph Sardin (BigSoundBank)",
+  "source": "https://bigsoundbank.com/children-in-the-street-s0370.html",
+  "derive": "audio/cc0-epilogue/enfants.mp3",
+  "transform": "extrait à 3 s, 6.0 s, mono 24 kHz, niveau égalisé, fondus",
+  "sha256": "a9c26171cca50441432fec8411d0e419335669ff449eb487dfccb418180d0a40"
+ },
+ {
+  "file": "grondement.mp3",
+  "license": "CC0-1.0 (domaine public)",
+  "author": "WuxiaScrub",
+  "source": "https://opengameart.org/content/rain-long-thunder",
+  "derive": "assets/sfx/thunder-distant.mp3",
+  "transform": "extrait à 0 s, 6.0 s, mono 24 kHz, niveau égalisé, fondus",
+  "sha256": "790f0cfe14668e00c5a3d728570192cc6bf26b975418f042e1c8f717141fb91a"
+ },
+ {
+  "file": "vent.mp3",
+  "license": "CC0-1.0 (domaine public)",
+  "author": "florianreichelt",
+  "source": "https://freesound.org/people/florianreichelt/sounds/459981/",
+  "derive": "audio/cc0-nature/amb_wind.ogg",
+  "transform": "extrait à 6 s, 13.0 s, mono 24 kHz, niveau égalisé, fondus",
+  "sha256": "43929f1f4854563f09765af37dfac381b5b2cc85759131360f48dce55d22dd06"
+ },
+ {
+  "file": "pas-etage.mp3",
+  "license": "CC0-1.0 (domaine public)",
+  "author": "Viliguis",
+  "source": "https://freesound.org/people/Viliguis/sounds/392303/",
+  "derive": "audio/cc0-janus/metal-step-0..2.wav",
+  "transform": "extrait à 0 s, 3.6 s, mono 24 kHz, niveau égalisé, fondus",
+  "sha256": "563db996f9026a6114dbabc7ea76dbc9053eb84205a687cd66065ee1a329f3ca"
+ }
+]
