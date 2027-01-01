@@ -94,7 +94,7 @@ def egout(k,rg):
     x,y,z=10.4,-24.9,202.0;w=np.linspace(0,2*np.pi,25)
     for r0,r1,z0,z1,m in((1.02,1.28,z-2.2,z+.55,'bprisons'),):
         for a,b in zip(w[:-1],w[1:]):
-            p=lambda r,t,q:(x+r*float(np.cos(t)),y+r*float(np.sin(t)),q);k.quad(m,p(r1,a,z1),p(r1,b,z1),p(r1,b,z0),p(r1,a,z0));k.quad(m,p(r0,a,z0),p(r0,b,z0),p(r0,b,z1),p(r0,a,z1));k.quad(m,p(r0,a,z1),p(r0,b,z1),p(r1,b,z1),p(r1,a,z1))
+            p=lambda r,t,q:(x+r*float(np.cos(t)),y+r*float(np.sin(t)),q);k.quad(m,p(r1,a,z0),p(r1,b,z0),p(r1,b,z1),p(r1,a,z1));k.quad(m,p(r0,a,z1),p(r0,b,z1),p(r0,b,z0),p(r0,a,z0));k.quad(m,p(r1,a,z1),p(r1,b,z1),p(r0,b,z1),p(r0,a,z1))
     k.cyl('noir',(x,y,z-2.1),(x,y,z-2.05),1.02,n=24)
     for u in np.arange(-.84,.9,.28): h=float(np.sqrt(1.0-u*u));k.cyl('rou',(x+u,y-h,z+.30),(x+u,y+h,z+.30),.028,n=8)
     for v in(-.4,.4): h=float(np.sqrt(1.0-v*v));k.cyl('rouf',(x-h,y+v,z+.33),(x+h,y+v,z+.33),.022,n=7)
@@ -115,7 +115,7 @@ def observateurs():
     for x0,x1,z0,z1,ya,yb in PAL:
         for x in np.linspace(x0+.6,x1-.6,3):
             for z in np.linspace(z0+.6,z1-.6,3): L+=[(float(x),float(ya+(yb-ya)*(z-z0)/(z1-z0)+h),float(z)) for h in(1.0,2.6)]
-    return L+[(0,-22,240),(0,-12,256),(20,-8,250),(-20,-8,250),(2,-15,192),(2,-22,203),(6,-22,203),(-3,-12,180),(0,9.6,120),(0,1.7,140),(0,5,126),(-10,7.6,-67)]
+    return L+[(8,-24.3,206),(10,-24.6,205.5),(0,-22,240),(0,-12,256),(20,-8,250),(-20,-8,250),(2,-15,192),(2,-22,203),(6,-22,203),(-3,-12,180),(0,9.6,120),(0,1.7,140),(0,5,126),(-10,7.6,-67)]
 LUNE=(-.52,.60,.62)
 def lumieres(g): g['monde'](None,0) if 0 else g['nuit'](.16,(.40,.46,.74));soleil(g);lampes8(g,geometrie.lum)
 def soleil(g,f=1.15):

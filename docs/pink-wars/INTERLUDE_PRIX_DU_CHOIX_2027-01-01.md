@@ -77,3 +77,8 @@ L'ancienne roche était un empilement de bosses horizontales toutes de la même 
 
 À ne pas changer sans relancer le parcours : `PAL` (paliers), prises, grappins et échelle. Les collisions sont inchangées ; sous chaque palier la roche porte franchement.
 Le réglage s'appelle `ROCHER` dans les zones (`TEINTE` existait déjà, avec un autre sens). Si le pied de la roche change, relancer `rivage_pc.py`.
+
+Avant / après : ![falaise](captures/prix-du-choix-falaise-avant-apres.jpg)
+
+- **Sol visible = sol réel** : le relief creusait les paliers jusqu'à 30 cm sous la collision. `sols.py` mesure l'écart ; il est de 3 à 5 cm en médiane. Un test vérifie les paliers, le passage à hauteur de tête, la bouche d'égout et le poids (moins de 175 000 triangles).
+- La bouche d'égout avait ses faces de béton à l'envers : invisibles en jeu, visibles dans Blender. Contrôler toute pièce faite à la main (`k.quad`) dans le jeu, pas seulement dans l'aperçu.
