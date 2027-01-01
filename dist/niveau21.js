@@ -235,7 +235,7 @@ function resetBodies(){
 }
 function pose(x,z,a,y){yaw=a;pitch=0;const p=game.player;Object.assign(p,{x,z,elevation:y??traversal.height(x,z,0,.3),yaw:a,grounded:true,verticalSpeed:0,crouched:false});Object.assign(game.planarVelocity,{x:0,z:0});}
 function stateWrite(){save(saveKey,JSON.stringify({phase:phase==='gallery'?'gallery':'surface',step,card,bulkhead,scanFound,noxPlan,egressOpened,exitReached,completed:exitReached,appels,vues:recit?.vues||[],etage:recit?.etage||0}));}
-function status(){const labels=['Suivre le signal de '+speaker+' au chaud-froid.','Explorer la mine. Comprendre ce qui est arrivé au poste de nuit.','Ouvrir le sas d’ORDRE au bout de la galerie ouest.','Rétablir l’alimentation du Secteur Zéro.','Écouter le relais avec '+speaker+' dans la salle Radio.',appels?'Copier les ordres et les schémas d’ORDRE au terminal des archives.':'Entendre les appels retenus, dans les archives.',fromCampaign&&!noxPlan?'Récupérer le plan de NOX-1 dans les archives.':'Revenir à la console radio et couper le relais avec '+speaker+'.',exitReached?'Les serres de Vesper ont répondu. Les rejoindre.':'Les appels sont partis. Monter les cinq étages et suivre la grotte jusqu’au jour.'];hud.setObjective({label:'LES SABLES MUETS',detail:labels[step]});}
+function status(){const labels=['Suivre le signal de '+speaker+' au chaud-froid.','Explorer la mine. Comprendre ce qui est arrivé au poste de nuit.','Ouvrir le sas d’ORDRE au bout de la galerie ouest.','Rétablir l’alimentation du Secteur Zéro.','Écouter le relais avec '+speaker+' dans la salle Radio.',appels?'Copier les ordres et les schémas d’ORDRE au terminal des archives.':'Entendre les appels retenus, dans les archives.',fromCampaign&&!noxPlan?'Récupérer le plan de NOX-1 dans les archives.':'Revenir à la console radio et couper le relais avec '+speaker+'.',exitReached?'Interlude réussi · les serres ont répondu. Appuie pour continuer.':'Les appels sont partis. Monter les cinq étages et suivre la grotte jusqu’au jour.'];hud.setObjective({label:'LES SABLES MUETS',detail:labels[step]});}
 function closeInterlude(){reading=false;if(finishPanel.open)finishPanel.close();stableReset();}
 async function advanceInterlude(vr=false){
  if(step!==7||!exitReached)return;
@@ -245,12 +245,23 @@ async function advanceInterlude(vr=false){
 }
 function showInterludeEnd(){
  if(step!==7||!exitReached||reading)return;
- reading=true;stableReset();document.exitPointerLock?.();
+ finAttendue=false;reading=true;stableReset();document.exitPointerLock?.();
  const mandatory=missionReturnURL(hero,{level:8,beat:'sables-muets',suit:game.nano?.profile?.equippedSuit,weapon:game.weaponIndex});if(mandatory){nextChapter.href=mandatory;nextChapter.textContent='Retour au refuge';}
  if(xr?.active){xr.showJournal({stamp:'INTERLUDE TERMINÉ',title:'Ils nous entendent',lines:[SABLES_SUCCESS,SABLES_NEXT],choices:[
   {label:'RETOUR AU REFUGE / CHAPITRE 09',action:()=>void advanceInterlude(true)},
   {label:'RESTER DANS LA GALERIE',action:()=>xr.closeJournal()}]},closeInterlude);
  }else{finishPanel.showModal();nextChapter.focus();}
+}
+function finishEscape(){
+ if(exitReached||step!==7||!egressOpened)return false;
+ exitReached=true;
+ // Success is persisted at arrival, independently of audio, held input and the debrief.
+ for(const id of ['marques','lampesfin','appel','reponse'])recit.jouer(id);
+ stateWrite();status();ping(true);
+ const mandatory=missionReturnURL(hero,{level:8,beat:'sables-muets',suit:game.nano?.profile?.equippedSuit,weapon:game.weaponIndex});if(mandatory){nextChapter.href=mandatory;nextChapter.textContent='Retour au refuge';}
+ finAttendue=recit.occupe;
+ if(!finAttendue)showInterludeEnd();
+ return true;
 }
 nextChapter.addEventListener('click',()=>{nextChapter.href=missionReturnURL(hero,{level:8,beat:'sables-muets',suit:game.nano?.profile?.equippedSuit,weapon:game.weaponIndex})||sablesChapter9URL(hero,location.search);});
 $('interlude-stay').onclick=closeInterlude;
@@ -270,7 +281,7 @@ function newGame(){
 function getGallery(){
  if(!loadingGallery)loadingGallery=Promise.all([
   import('./m21-hub.js?v=archives-2-pweis1'),import('./m21-blueprints.js?v=archive-3'),
-  import('./m21-archive-terminal.js?v=1'),import('./m21-upper-cave.js?v=sortie-1'),art.preparer('dessous'),
+  import('./m21-archive-terminal.js?v=1'),import('./m21-upper-cave.js?v=sortie-2-fin'),art.preparer('dessous'),
  ]).then(([m,b,terminal,cave])=>{
   if(!mine)mine=buildMine(T,under);
   upperCaveKit=cave;
@@ -436,7 +447,7 @@ async function checkpoint(wanted=null){
    initScene(under,'gallery');spawnPatrols();updateBroadcast();
    if(exitReached){const a=upperCaveKit.M21_UPPER_CAVE_EXIT;pose(a.x,a.z,P,a.y);}
    else if(egressOpened)pose(0,59.42,P,gallery.doors.egress.baseY);else if(step>=3)pose(0,34,P);else if(step===2)pose(9.42,9.52,-P/2);else pose(0,0,P);
-   if(step>=3)say(step===7?'Le relais est coupé. La sortie est en haut, au cinquième niveau.':'Secteur Zéro. Je reconnais les appels des patrouilles.');else recit.jouer('mine');
+   if(!exitReached&&step>=3)say(step===7?'Le relais est coupé. La sortie est en haut, au cinquième niveau.':'Secteur Zéro. Je reconnais les appels des patrouilles.');else if(!exitReached)recit.jouer('mine');
   }else{
    if(!art.pret('dehors')){$('fade').style.opacity=1;await art.preparer('dehors');await art.prechauffer({camera:cam,quoi:'dehors'});$('fade').style.opacity=0;}
    initScene(desert.scene,'surface');pose(SABLES_START.x,SABLES_START.z,-Math.atan2(SABLES_SHAFT.x-SABLES_START.x,-(SABLES_SHAFT.z-SABLES_START.z))+.29);
@@ -445,6 +456,7 @@ async function checkpoint(wanted=null){
   lampAction.set(false);
   if(wind)wind.gain.setTargetAtTime(phase==='surface'?.18:.016,audio.currentTime,.25);
   $('pw-native-load').value=1;running=true;paused=false;skillMenu.setVisible(true);document.body.classList.remove('pw-shaded');$('shade').hidden=true;pauseUI.setVisible(true);hud.setVisible(true);hud.setCompanionAvailable(true);status();camera();snapActors(0,false,false,false);decorer(0);recovery.ouvrir(phase);if(!xr?.active)renderer.render(scene,cam);
+  if(exitReached)showInterludeEnd();
  }finally{switching=false;}
 }
 // Dehors, la recherche se fait au chaud-froid (aucun repère) ; dans la mine, le point de guidage mène à l'étape en cours.
@@ -462,7 +474,9 @@ function guideMine(){
  return but&&levelArrow([{id:'mine',...but}],{done:[],available:()=>true},p,yaw);
 }
 function near(){
- if(!running||paused||reading||hack||silence||finAttendue||mineReader.active)return null;const p=game.player;
+ if(!running||paused||reading)return null;
+ if(phase==='gallery'&&step===7&&exitReached)return ['cave-exit','Interlude réussi · Continuer'];
+ if(hack||silence||finAttendue||mineReader.active)return null;const p=game.player;
  if(phase==='surface')return shaftDist(p.x,p.z)<4.35?['descend','Descendre dans la mine']:null;
  if(phase!=='gallery')return null;
  const close=(x,z,r=1.77)=>Math.hypot(p.x-x,p.z-z)<r&&p.elevation<.68;
@@ -470,8 +484,8 @@ function near(){
  if(!card&&!scanFound&&scanNear(p))return ['wall-scan','Scanner la plaque sur la paroi'];
  if(!bulkhead&&close(MINE_GATE.x,MINE_GATE.z))return ['bulkhead','Déverrouiller le sas d’ORDRE'];
  if(!mine.clear)return null;
- const egress=gallery.doors.egress,exit=upperCaveKit?.M21_UPPER_CAVE_EXIT;
- if(exit&&Math.abs(p.elevation-exit.y)<.64&&Math.hypot(p.x-exit.x,p.z-exit.z)<1.9&&step===7)return exitReached?['cave-exit','Partir pour les serres']:recit.vu('appel')?recit.occupe?null:['answer','Tenir pour répondre']:null;
+ const egress=gallery.doors.egress;
+ if(upperCaveKit?.m21ReachedExit(p,{phase,step,egressOpened,doorOpen:gallery.isDoorOpen('egress')}))return ['answer','Répondre aux serres'];
  if(Math.abs(p.elevation-egress.baseY)<.73&&Math.hypot(p.x-egress.x,p.z-egress.z)<1.86&&!gallery.isDoorOpen('egress'))
   return ['door:egress',step===7?'Ouvrir la porte vers la grotte':'Examiner la porte de sortie haute'];
  for(const [id,d] of Object.entries(gallery.doors)){
@@ -497,7 +511,7 @@ function interact(){
  }else if(id==='cave-exit'){
   showInterludeEnd();
  }else if(id==='answer'){
-  startHack('answer');
+  finishEscape();
  }else if(id==='wall-scan'){
   if(mineReader.start(game.player)){showMineBeam();say('Je lis les anciennes marques. Reste près de la paroi.',2);}
  }else if(id==='badge'){
@@ -558,18 +572,17 @@ function showMineBeam(){
 function tickMineReader(dt){if(!mineReader.active)return;const outcome=mineReader.tick(dt,game.player);if(outcome){radioLine?.removeFromParent();$('radio-progress').hidden=true;if(outcome==='done'){scanFound=true;stateWrite();ping(true);say('Une trace de maintenance conduit au registre dans la galerie de droite. Le badge est encore là-bas.',5);}else say('Lecture interrompue. Approche-toi de la paroi.',2);return;}
  const a=companion?.root?.position||{x:game.player.x,y:game.player.elevation+1.4,z:game.player.z};const attr=radioLine.geometry.attributes.position;attr.setXYZ(0,a.x,a.y,a.z);attr.setXYZ(1,MINE_WALL_READER.wallX+(mineReader.progress-.5)*.8,MINE_WALL_READER.wallY-.18+mineReader.progress*.36,MINE_WALL_READER.wallZ-.035);attr.needsUpdate=true;$('radio-progress').value=mineReader.progress;
 }
-// Couper le relais et répondre aux serres se font en tenant l'action jusqu'au bout ; l'écoute se fait seule, à portée.
+// Couper le relais se fait en tenant l'action ; l'écoute se fait seule, à portée.
 const tenant=()=>!!xr?.active||tenue||contexteTenu||keys.has('KeyF');
-document.addEventListener('pointerdown',e=>{if(!e.target?.closest?.('.pw-hud-context'))return;contexteTenu=true;const id=near()?.[0];if(id==='answer'||id==='relay'&&step===6)interact();},true);
+document.addEventListener('pointerdown',e=>{if(!e.target?.closest?.('.pw-hud-context'))return;contexteTenu=true;const id=near()?.[0];if(id==='relay'&&step===6)interact();},true);
 for(const n of ['pointerup','pointercancel'])document.addEventListener(n,()=>{contexteTenu=false;},true);
 addEventListener('blur',()=>{contexteTenu=false;});
-const POINTS={listen:()=>gallery.stations.relay,cut:()=>gallery.stations.relay,answer:()=>upperCaveKit.M21_UPPER_CAVE_EXIT};
+const POINTS={listen:()=>gallery.stations.relay,cut:()=>gallery.stations.relay};
 function startHack(mode){
- const duree={listen:3.2,cut:4.6,answer:1.7}[mode];hack={mode,duree,left:duree,tenir:mode!=='listen'};$('radio-progress').hidden=false;$('radio-progress').value=0;
+ const duree={listen:3.2,cut:4.6}[mode];hack={mode,duree,left:duree,tenir:mode!=='listen'};$('radio-progress').hidden=false;$('radio-progress').value=0;
  if(mode==='listen')say('Je me branche. Il me faut quelques secondes.',3.4);
  else if(mode==='cut'){recit.vider();if(!recit.jouer('couper'))say('Tiens bon. Je pousse avec toi.',3);}
  ping(true);radioPulseAt=0;
- if(mode==='answer')return;
  if(!radioLine){
   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(6),3));
   radioLine=new T.Line(g,new T.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.65,toneMapped:false}));radioLine.frustumCulled=false;
@@ -581,21 +594,19 @@ function tickHack(dt){
  if(!hack)return;const q=POINTS[hack.mode](),p=game.player;
  if(Math.hypot(p.x-q.x,p.z-q.z)>4.1){hack=null;finirTenue();say('Liaison interrompue. Reviens.',2.4);return;}
  const rr=companion?.root;
- if(rr&&hack.mode!=='answer'){rr.position.lerp(new T.Vector3(q.x+.34,1.32,q.z-.38),Math.min(1,dt*6.5));
+ if(rr){rr.position.lerp(new T.Vector3(q.x+.34,1.32,q.z-.38),Math.min(1,dt*6.5));
   const attr=radioLine.geometry.attributes.position;attr.setXYZ(0,rr.position.x,rr.position.y,rr.position.z);attr.setXYZ(1,q.x+.93,1.19,q.z);attr.needsUpdate=true;
  }
  if(!hack.tenir||tenant())hack.left-=dt;
  else{hack.left=Math.min(hack.duree,hack.left+dt*.8);hack.repos=(hack.repos||0)+dt;if(hack.repos>6){hack=null;finirTenue();return;}}
  $('radio-progress').value=1-Math.max(0,hack.left)/hack.duree;
- if(hack.mode!=='answer'&&game.time>radioPulseAt){ping(hack.left<1);radioPulseAt=game.time+.40;}
+ if(game.time>radioPulseAt){ping(hack.left<1);radioPulseAt=game.time+.40;}
  if(hack.left>0)return;
  const mode=hack.mode;hack=null;finirTenue();ping(true);
  if(mode==='listen'){
   step=5;gallery.setRelay(true);blueprints.setPowered(true);gallery.setDoor('archive',true);syncSolids();recit.jouer('ecoute');
  }else if(mode==='cut'){
   step=7;updateBroadcast();art.liberer();recit.jouer('libres');
- }else{
-  exitReached=true;egressOpened=true;finAttendue=recit.jouer('reponse');if(!finAttendue)showInterludeEnd();
  }
  stateWrite();status();
 }
@@ -627,6 +638,7 @@ function scenes(p){
   if(!recit.occupe){if(Math.hypot(p.x+83,p.z-66)<15)recit.jouer('autocar');else if(Math.hypot(p.x+52,p.z-34)<25)recit.jouer('onze');}
   return;
  }
+ if(!exitReached&&upperCaveKit?.m21ReachedExit(p,{phase,step,egressOpened,doorOpen:gallery?.isDoorOpen('egress')})){finishEscape();return;}
  if(recit.occupe||hack||silence)return;
  if(p.z<31){
   if(p.x>5.6&&p.x<10.6&&p.z>7&&p.z<12.2)recit.jouer('lampes');
@@ -641,7 +653,6 @@ function scenes(p){
 }
 function openArchiveTerminal(){
  openFile='archive';reading=true;stableReset();document.exitPointerLock?.();
- const mandatory=missionReturnURL(hero,{level:8,beat:'sables-muets',suit:game.nano?.profile?.equippedSuit,weapon:game.weaponIndex});if(mandatory){nextChapter.href=mandatory;nextChapter.textContent='Retour au refuge';}
  if(xr?.active){
   const show=index=>{
    const args=archiveKit.archiveJournal(index,{change:show,copy(){copyArchive();xr.closeJournal();},close:()=>xr.closeJournal()});

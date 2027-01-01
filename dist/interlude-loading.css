@@ -1,0 +1,84 @@
+/* Interludes use the same cinematic covers as the campaign: single baked logo,
+   portrait/landscape files, real loading milestones, no extra WebGL resources. */
+.pw-interlude-cover[data-interlude-cover="sables"]{--pw-interlude-art:url('./art/chapters/interlude-sables-l.webp');--pw-interlude-portrait:url('./art/chapters/interlude-sables-portrait.webp')}
+.pw-interlude-cover[data-interlude-cover="signature"]{--pw-interlude-art:url('./art/chapters/interlude-signature.webp');--pw-interlude-portrait:url('./art/chapters/interlude-signature-portrait.webp')}
+.pw-interlude-cover[data-interlude-cover="counterattack"]{--pw-interlude-art:url('./art/chapters/interlude-ordre-contre-attaque.webp');--pw-interlude-portrait:url('./art/chapters/interlude-ordre-contre-attaque-portrait.webp')}
+.pw-interlude-cover[data-interlude-cover="prison"]{--pw-interlude-art:url('./art/chapters/interlude-prix-du-choix.webp');--pw-interlude-portrait:url('./art/chapters/interlude-prix-du-choix-portrait.webp')}
+#shade.pw-interlude-cover,#load.pw-interlude-cover{
+ background:#080b13 var(--pw-interlude-art) center top/cover no-repeat!important;
+ isolation:isolate;text-shadow:0 2px 6px #000b;
+}
+@media(orientation:portrait){
+ #shade.pw-interlude-cover,#load.pw-interlude-cover{background-image:var(--pw-interlude-portrait)!important}
+}
+#shade.sables-cover.pw-interlude-cover::before,#shade.sables-cover.pw-interlude-cover::after{display:none}
+#load.pw-interlude-cover[hidden],#shade.pw-interlude-cover[hidden]{display:none!important}
+#load.pw-interlude-cover{place-content:end center;align-items:end;justify-items:center;gap:8px;
+ padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(26px,calc(env(safe-area-inset-bottom) + 10px)) max(12px,env(safe-area-inset-left))}
+#load.pw-interlude-cover:before,#shade.pw-interlude-cover:before{
+ content:'';position:fixed;inset:55% 0 0;background:linear-gradient(180deg,transparent,#05070cd9);pointer-events:none;z-index:-1
+}
+/* The standard progress UI shows only artwork and progress until a real first render. */
+#shade.sables-cover.pw-interlude-cover .sables-cover-info:has(#start:disabled){
+ border:0;background:transparent;box-shadow:none;padding:0;width:min(460px,100%);text-shadow:0 1px 9px #000
+}
+#shade.sables-cover.pw-interlude-cover .sables-cover-info:has(#start:disabled)>p:not(#status),
+#shade.sables-cover.pw-interlude-cover .sables-cover-info:has(#start:disabled) #hero-select,
+#shade.sables-cover.pw-interlude-cover .sables-cover-info:has(#start:disabled) #start{
+ display:none
+}
+#shade.sables-cover.pw-interlude-cover .sables-cover-info:has(#start:disabled) .sables-cover-controls{order:3}
+#shade.sables-cover.pw-interlude-cover .sables-cover-info:has(#start:disabled){
+ display:flex;flex-direction:column;align-items:center;gap:8px
+}
+#shade.sables-cover.pw-interlude-cover .sables-cover-info:has(#start:disabled) #status{order:2;margin:0;font:12px/1.35 system-ui;color:#e9d3e8}
+#shade.sables-cover.pw-interlude-cover .sables-cover-info:has(#start:disabled) #pw-native-load{order:1}
+#shade.sables-cover.pw-interlude-cover .sables-cover-info:has(#start:disabled) a.button{
+ border:0;background:none;color:#b2bed4;text-decoration:none;padding:0;min-height:0;font:12px system-ui
+}
+/* Prison panel retains its briefing, compatibility/retry route, and actual start
+   button. Do not cover the picture while an unfinished load is displayed. */
+#shade.pw-interlude-cover[data-interlude-cover="prison"]{
+ place-items:end center;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))
+}
+#shade.pw-interlude-cover[data-interlude-cover="prison"]:has(>.pw-refuge-load:not([hidden]))>.panel{
+ visibility:hidden;pointer-events:none
+}
+#shade.pw-interlude-cover[data-interlude-cover="prison"]>.panel{
+ width:min(600px,100%);padding:clamp(10px,2.4vw,20px);background:#101622df;box-shadow:0 9px 28px #0007;border-radius:14px
+}
+#shade.pw-interlude-cover[data-interlude-cover="prison"]>.panel .kicker{
+ position:absolute;width:1px;height:1px;margin:0;padding:0;clip-path:inset(50%);overflow:hidden;white-space:nowrap
+}
+#shade.pw-interlude-cover[data-interlude-cover="prison"]>.panel h1{font-size:clamp(20px,3.8vw,32px);line-height:1.1;margin:0 0 6px}
+#shade.pw-interlude-cover[data-interlude-cover="prison"]>.panel p{font-size:clamp(12px,1.4vw,15px);margin:7px 0}
+#shade.pw-interlude-cover[data-interlude-cover="prison"]>.panel .primary{margin:8px 0;padding:11px 16px}
+#shade.pw-interlude-cover[data-interlude-cover="prison"]>.panel #status{font-size:11px}
+#load.pw-interlude-cover #load-text{color:#e9d3e8;font:12px/1.35 system-ui}
+#load.pw-interlude-cover #partir{min-height:42px}
+@media(max-height:460px) and (orientation:landscape){
+ #shade.pw-interlude-cover[data-interlude-cover="prison"]>.panel .chars,#shade.pw-interlude-cover[data-interlude-cover="prison"]>.panel #panel-small{display:none}
+}
+/* fracture.css decorates #shade .panel with !important; the full-size outer
+   Sables panel must never hide the cover behind a frosted blue rectangle. */
+#shade.sables-cover.pw-interlude-cover>.sables-cover-panel{
+ background:transparent!important;border:0!important;border-radius:0!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important
+}
+#shade.sables-cover.pw-interlude-cover>.sables-cover-panel{
+ padding-bottom:max(36px,8vh,calc(env(safe-area-inset-bottom) + 10px))
+}
+#load.pw-interlude-cover[data-interlude-cover="counterattack"]{
+ padding-bottom:max(36px,8vh,calc(env(safe-area-inset-bottom) + 10px))
+}
+.pw-interlude-cover .pw-interlude-statusrow{
+ display:flex;align-items:baseline;justify-content:space-between;gap:10px;
+ width:min(340px,80vw);font:12px/1.35 system-ui;color:#e9d3e8;
+}
+.pw-interlude-cover .pw-interlude-statusrow>span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap;flex-shrink:0}
+#shade.sables-cover.pw-interlude-cover .sables-cover-info:has(#start:disabled) .pw-interlude-statusrow{order:2}
+#shade.sables-cover.pw-interlude-cover .sables-cover-info:has(#start:disabled) .pw-interlude-statusrow #status{display:block;text-align:left;margin:0}
+#shade.sables-cover.pw-interlude-cover::after{
+ display:block;position:fixed;inset:55% 0 0;background:linear-gradient(180deg,transparent,#05070cd9);pointer-events:none;z-index:-1
+}
+#shade.sables-cover.pw-interlude-cover .sables-cover-info:has(#start:disabled) .pw-interlude-statusrow #status{order:0}

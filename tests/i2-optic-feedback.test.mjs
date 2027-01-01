@@ -27,13 +27,15 @@ test('active station follows the objective sequence, not the physical order of m
  items[0].used=true;assert.equal(i2CurrentControl(items),'X');
  items[2].used=true;assert.equal(i2CurrentControl(items),null);
 });
-test('only the existing contact decisions feed the view',()=>{
+test('surveillance decisions feed the view: sight, sound and nearby reinforcement remain distinct',()=>{
  const s=file(new URL('../dist/i2-play.js',import.meta.url),'utf8');
- assert.match(s,/threat=Math\.max\(threat,p\.low\?\.42:\.81\);d\.opticCue='sight'/);
- assert.match(s,/threat=Math\.max\(threat,\.46\);d\.opticCue\?\?='sound'/);
- assert.match(s,/alertness\+dt\*\(threat\|\|-\.45\)/);
- assert.match(s,/s\.off\?5:10/);
+ const logic=file(new URL('../dist/i2-surveillance.js',import.meta.url),'utf8');
+ assert.match(s,/stepI2Surveillance\(\{drones,p,dt,clock,grid,off:s.off/);
+ assert.match(logic,/d.opticCue='sight'/);
+ assert.match(logic,/d.opticCue='sound'/);
+ assert.match(logic,/off\?5:10/);
  assert.match(s,/d\.lure=clock\+7/);
+ assert.equal(i2OpticState({opticCue:'reinforcement'},1),I2_OPTIC.alert);
 });
 test('the 3D scan and radar consume one shared footprint, not independent cosmetic ray casts',()=>{
  const level=file(new URL('../dist/i2-play.js',import.meta.url),'utf8');

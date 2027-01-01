@@ -51,7 +51,7 @@ body.i2-look-active{touch-action:none;overscroll-behavior:none}
 #load{background:#0b0f18 url('art/chapters/interlude-signature.webp?v=20261226-cinema-hd-2') center top/cover no-repeat;align-items:end;align-content:end;justify-items:center;padding:12px 18px max(16px,env(safe-area-inset-bottom));text-shadow:0 2px 6px #000;}
 @media(orientation:portrait){#load{background-image:url('art/chapters/interlude-signature-portrait.webp?v=20261226-cinema-hd-2')}}
 
-</style></head><body>
+</style><link rel="preload" as="image" media="(orientation:landscape)" href="./art/chapters/interlude-signature.webp"><link rel="preload" as="image" media="(orientation:portrait)" href="./art/chapters/interlude-signature-portrait.webp"><link rel="stylesheet" href="./interlude-loading.css?v=interludes-20270101"></head><body>
 <canvas id="world"></canvas><header><span>PINK WARS / INTERLUDE II</span><b id="zone-title">I2 · La signature</b></header>
 <div id="panel"><button type="button" id="restart" hidden>Reprendre</button><button type="button" id="pause-shield" hidden aria-pressed="false">Bouclier</button></div>
 <output id="state"></output><button type="button" id="use" hidden>F · Agir</button>
@@ -64,5 +64,5 @@ body.i2-look-active{touch-action:none;overscroll-behavior:none}
 <a id="back" href="index.html?screen=chapters&amp;interlude=2">Carte Histoire</a>
 </div></article></section>
 <dialog id="result" aria-label="Compte rendu de la mission"></dialog>
-<div id="load"></div>
-<script type="module" src="./i2-progress-entry.js?v=i2-right-6-pweis-quais-1-horloge-1-pas-1-cycle-1-motion-committed-2"></script></body></html>
+<div id="load" class="pw-interlude-cover" data-interlude-cover="signature" aria-label="Chargement · La Signature"></div>
+<script type="module" src="./i2-progress-entry.js?v=i2-right-6-pweis-quais-1-horloge-1-pas-1-cycle-1-motion-committed-2-surveillance-motion-3"></script></body></html>

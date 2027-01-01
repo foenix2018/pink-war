@@ -10,7 +10,7 @@ export const I2_OPTIC=Object.freeze({
 });
 export function i2OpticState(drone,clock){
  if(drone.down)return I2_OPTIC.off;
- if(drone.opticCue==='sight')return I2_OPTIC.alert;
+ if((drone.opticCue==='sight'||drone.opticCue==='reinforcement'))return I2_OPTIC.alert;
  if(drone.opticCue==='sound')return I2_OPTIC.sound;
  if(drone.target&&drone.lure>clock)return I2_OPTIC.lure;
  return I2_OPTIC.patrol;

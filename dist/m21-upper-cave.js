@@ -19,6 +19,12 @@ export function m21UpperCaveFloor(x,z){
  const p=section(z);
  return p&&Math.abs(x-p[1])<=p[3]+.36?p[2]:null;
 }
+/** The entire final balcony is the exit, not a narrow point in its centre. */
+export function m21ReachedExit(p,{phase,step,egressOpened,doorOpen}={}){
+ if(phase!=='gallery'||step!==7||!egressOpened||!doorOpen||!p||![p.x,p.z,p.elevation].every(Number.isFinite)||p.z<84.9)return false;
+ const floor=m21UpperCaveFloor(p.x,p.z);
+ return floor!=null&&Math.abs(p.elevation-floor)<.64;
+}
 export function m21UpperCaveHeights(x,z){
  const y=m21UpperCaveFloor(x,z);
  return y==null?[]:[y];

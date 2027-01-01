@@ -7,7 +7,7 @@ import {i2ServiceProgress,i2ServiceShutter} from './i2-service-kit.js';
 // Interlude II: scene kit only. The original grid, patrol AI, collisions and story are owned by i2-play.js.
 import {I2_THEME,I2_MATERIALS,decorateTile} from './i2-dressing.js?v=i2-postal-final-1';
 import {installProbeS19V3,S19_V3_ASSET} from './probe-s19-v3.js';
-import {i2OpticState,i2OpticOpacity,i2CurrentControl} from './i2-optic-feedback.js';
+import {i2OpticState,i2OpticOpacity,i2CurrentControl} from './i2-optic-feedback.js?v=surveillance-2';
 
 import {i2StationSpec,i2StationState} from './i2-station-kit.js';
 
@@ -244,6 +244,11 @@ export function createWorld(T,host,onBuild){
   geo.setAttribute('uv',new T.BufferAttribute(uv,2));
   d.cone=new T.Mesh(geo,new T.MeshBasicMaterial({alphaMap:softScan(),transparent:true,opacity:.155,side:T.DoubleSide,depthWrite:false,toneMapped:false,blending:T.AdditiveBlending}));
   d.cone.frustumCulled=false;group.add(d.cone);d.scanFootprint=new Float32Array(23*2);
+  // One reusable game-space tracer per S-19, not a new allocation per impact.
+  const tracerGeo=new T.BufferGeometry();tracerGeo.setAttribute('position',new T.BufferAttribute(new Float32Array(6),3).setUsage(T.DynamicDrawUsage));
+  d.tracer=new T.Line(tracerGeo,new T.LineBasicMaterial({color:0xff3345,transparent:true,opacity:0,depthWrite:false,toneMapped:false,blending:T.AdditiveBlending}));
+  d.tracer.visible=false;d.tracer.frustumCulled=false;group.add(d.tracer);
+ 
  }
  function build(grid,sector,drones,items){
   if(group){
@@ -320,7 +325,7 @@ export function createWorld(T,host,onBuild){
   }
   if(!sector){trainFar=(grid.length-1)*3;makeTrain();}
   for(const item of items)makeStation(item,sector);
-  for(const d of drones){makeDrone(d);dynamicRay.push(d.cone);}
+  for(const d of drones){makeDrone(d);dynamicRay.push(d.cone,d.tracer);}
   lights=Array.from({length:3},()=>{const l=new T.PointLight(0xffaa64,0,10,1.7);group.add(l);return l;});
   glows=lights.map(()=>{
    const material=new T.SpriteMaterial({map:softHalo(),transparent:true,opacity:.23,depthWrite:false,depthTest:true,toneMapped:false,blending:T.AdditiveBlending});
@@ -387,6 +392,8 @@ export function createWorld(T,host,onBuild){
   }
   for(const d of drones){
    d.o.position.set(d.x,1.84+.12*Math.sin(t*3),d.z);d.o.rotation.y=d.angle;d.cone.visible=d.o.visible=!d.down;
+   const shot=d.shot,age=shot?t-shot.at:Infinity;d.tracer.visible=!d.down&&age>=0&&age<.15;
+   if(d.tracer.visible){const a=d.tracer.geometry.attributes.position;a.setXYZ(0,d.x,d.o.position.y,d.z);a.setXYZ(1,shot.x,shot.y,shot.z);a.needsUpdate=true;d.tracer.material.opacity=.95*(1-age/.15);}
    if(d.down)continue;
    const mode=i2OpticState(d,t),opacity=i2OpticOpacity(mode,t,off);
    if(mode!==d.opticMode){
