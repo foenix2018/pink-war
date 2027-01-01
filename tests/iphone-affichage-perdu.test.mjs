@@ -40,7 +40,7 @@ test('en vol, le refuge est mis au repos : programmes gardés, textures rendues 
 test('embarquement : le refuge rend sa mémoire avant que la vallée et l’engin ne se chargent, et la reprend vers le sas',()=>{
  const p=lire('planque.js'),corps=p.slice(p.indexOf('function preparerSortie(){'),p.indexOf('function quitterZoneB('));
  assert.ok(corps.indexOf('mettreAuRepos(')>0&&corps.indexOf('mettreAuRepos(')<corps.indexOf('ouvrirSortie()'),'le repos vient avant le chargement');
- assert.match(p,/function refugeRevient\(\)\{return !!refugeAuRepos&&\(!refugeCache\|\|/);
+ assert.match(p,/function refugeRevient\(\)\{return !!refugeAuRepos&&(!refugeCacheC&&)?\(!refugeCache\|\|/);
  // Deux repos de suite (hangar puis sortie) : ce que le premier devait renvoyer n’est pas oublié.
  const t=()=>new T.DataTexture(new Uint8Array(4),1,1),a=t(),b=t(),la=new Set([a,b]),objet=x=>{x.addEventListener('dispose',()=>la.delete(x));return new T.Mesh(new T.BoxGeometry(),new T.MeshStandardMaterial({map:x}));};
  const venues=[],renderer={properties:{get:x=>({__webglTexture:la.has(x)&&{}})},initTexture:x=>venues.push(x)},A=objet(a),B=objet(b);

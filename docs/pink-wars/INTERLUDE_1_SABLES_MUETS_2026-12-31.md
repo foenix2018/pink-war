@@ -83,3 +83,12 @@ Refaire les textures de téléphone après chaque cuisson : `python tools/blende
 
 ### Limites
 Rendu logiciel seulement : aucun iPhone, PC, casque ni manette physique ; aucune cadence mesurée ; équilibre des combats non jugé à la main.
+
+## Pièces de décor retrouvées (1er janvier 2027)
+
+Le tri de visibilité de l'atelier écartait à tort des faces pourtant visibles du joueur : vêtements pendus et crochets de la salle des pendus, lampes, rails, coudes de tuyaux, garde-corps et voyants du Cœur. Les cinq zones (portes, salles, Cœur, mine, grotte) ont été recuites avec le tri corrigé.
+
+Avant (lignes 1 et 3) / après (lignes 2 et 4) : ![pièces retrouvées](captures/sables-muets-pieces-retrouvees.jpg)
+
+- Triangles dessinés, iPhone émulé, vue la plus chargée essayée (le Cœur) : 177 000 → 456 000. Textures : nombre et dimensions inchangés.
+- Parcours complet joué en iPhone émulé, sans blocage ni erreur. Aucun iPhone réel essayé.

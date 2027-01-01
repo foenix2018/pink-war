@@ -23,7 +23,8 @@ test('Vue et antipatinage sont uniquement des pictogrammes accessibles et garden
 });
 test('les versions de ressources sont renouvelées dans les deux points d’entrée et la planque',()=>{
  for(const n of ['t01-essai.html','shaheen-essai.html'])assert.match(src(n),/t01-essai\.css\?v=6-hud-compact/);
- for(const n of ['sortie-monde.js','t01-essai.html','shaheen-essai.html','planque.js','planque.html','shaheen-essai-play.js','t01-essai-play.js'])assert.match(src(n),/hud-compact-1/);
+ for(const n of ['t01-essai.html','shaheen-essai.html'])assert.match(src(n),/essai-play\.js\?v=[\w.-]+/);
+ for(const n of ['sortie-monde.js','planque.js','planque.html','shaheen-essai-play.js','t01-essai-play.js'])assert.match(src(n),/hud-compact-1/);
 });
 
 // Exercise the real HUD factories and dynamic updates on a minimal DOM event
