@@ -2,7 +2,7 @@
 import os
 from zones.enceinte import *
 from zones.roc import *
-PLAN=(.5,1.6);CENTRE=(0.,24.,-40.);DMAX=14;SALE=.55;MOUILLE=.06;EXPO=2.9;COUPE=3.;POSE=0;KVU=4;VOISINS=3;VOISINS_ROLES=('roche',)
+PLAN=(.5,1.6);CENTRE=(0.,24.,-40.);DMAX=14;SALE=.55;MOUILLE=.06;EXPO=2.9;COUPE=12.;COUPELOIN=14.;POSE=0;KVU=4;VOISINS=3;VOISINS_ROLES=('roche',)
 GARDE=('noir','toit','bfac')
 def lis_(a,b,x): t=np.clip((x-a)/(b-a),0,1);return t*t*(3-2*t)
 def front(X):   # pied de la falaise côté large : le cap s'évase de part et d'autre du mur
@@ -101,6 +101,7 @@ def geometrie():
     rochers(k,'blocf',[(s*float(x),-32.9+float(rg.uniform(-.6,1.)),float(front(np.array(s*x)))-7.5-float(rg.uniform(0,13)),float(rg.uniform(1.2,4.2))) for s in(-1,1) for x in np.linspace(42,112,46)],rg)
     geometrie.lum=list(LUM);return k.fin()
 CAM=[(-15.5-6*q,5.5+10*q,-97-14*q) for q in(0,.5,1)]+[(-7-7*q,16+18*q,-108-34*q) for q in(0,.25,.5,.75,1)]
+def loin(c): return np.zeros(len(c),bool)
 def observateurs(): return [(x+a,y+b,z) for x,y,z in CAM for a in(-2.5,2.5) for b in(-.8,1.6)]
 def contexte():
     import zones.quai as q
