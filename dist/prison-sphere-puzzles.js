@@ -1,7 +1,7 @@
 // Manual sphere command in four authored, fictional compartment routes.
 // Only an explicit action at a terminal arms success; the player fields and
 // checkpoint are never advanced by distance or time alone.
-import {COAST_DONE} from './prison-state.js?v=v73-nav-v78-shaheen-v91';
+import {COAST_DONE} from './prison-state.js?v=coups-1';
 const RULES=Object.freeze({
  'vent-hatch':{stage:0,next:1,door:'Door_Vent',authorize:'roof',label:'Déverrouiller la trappe',hint:'Approche-toi de la trappe de maintenance.',action:'Impulsion PINK · ouvrir la trappe'},
  surveillance:{stage:2,next:3,door:'Door_Surveillance',authorize:'surveillance-console',label:'Isoler la surveillance',hint:'Rejoins le poste de surveillance. Confie le passage à CAR-14.',action:'Brouillage PINK · isoler la surveillance'},
@@ -20,6 +20,13 @@ export function normalizeSpherePuzzleProgress(state){
 }
 export function spherePuzzleSolved(state,id){
  const r=RULES[id];return !!r&&(state.stage>=r.next||!!r.key&&state.stage>=r.stage&&state.spherePuzzleSolved?.[r.key]===true);
+}
+// Coffret PINK de chaque énigme (fenêtre lumineuse modélisée dans Blender, tournée vers +z) : la sphère se place devant et le regarde.
+export const COFFRETS=Object.freeze({'vent-hatch':[1.44,9.1,112.34],surveillance:[5.06,11.62,94.86],'sewer-in':[2.62,.98,68.34],'sewer-out':[-2.62,3.54,29.34]});
+const doux=(r,l)=>{const t=Math.max(0,Math.min(1,1-r/l));return t*t*(3-2*t);};
+export function poseDevantCoffret(id,pose,restant){
+ const c=COFFRETS[id];if(!c)return pose;const k=doux(restant,.34),g=doux(restant,.6),face=[c[0],c[1],c[2]+.56],position=pose.position.map((v,i)=>v+(face[i]-v)*k);
+ const vers=c.map((v,i)=>v-position[i]),l=Math.hypot(...vers)||1,d=pose.direction.map((v,i)=>v*(1-g)+vers[i]/l*g),n=Math.hypot(...d);return {position,direction:n>.05?d.map(v=>v/n):vers.map(v=>v/l)};
 }
 export function requiredSpherePuzzle(state){
  if(state.completed||state.approach<2||state.coast<COAST_DONE)return null;

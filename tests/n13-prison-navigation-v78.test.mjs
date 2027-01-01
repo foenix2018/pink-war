@@ -37,5 +37,5 @@ test('V73 actual prison navigation stays exact through hatch, cell rescue, isola
   assert.equal(fast.navigation.solid.length,121*121);
  }
  const entry=readFileSync(new URL('../dist/interlude-prix-du-choix.html',import.meta.url),'utf8');
- assert.match(entry,/prison-play\.js\?v=1-nav-v78/);
+ assert.match(entry,/prison-play\.js\?v=4-falaise/);
 });

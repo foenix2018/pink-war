@@ -64,7 +64,7 @@ body.pw-shaded .pw-hud,body.pw-shaded #hud,body.pw-shaded .pw-minimal-action{vis
 <link rel="stylesheet" href="mobile-controls-v7.css?v=3.76.0"><link rel="stylesheet" href="fracture.css?v=3.76.0">
 <script defer src="./pw-identity.js?v=3.92.0"></script>
 <link rel="stylesheet" href="./doto.css?v=notes-20261205">
-<style>#shade .panel{backdrop-filter:none}.pw-hud [data-m02=pause]{display:none!important} #subtitle{z-index:4}@media(pointer:coarse) and (orientation:landscape){#subtitle{top:max(63px,calc(env(safe-area-inset-top) + 52px));bottom:auto;font-size:12px;width:min(560px,66vw);padding:7px 12px}}body.prison-stealth #timer{top:max(47px,calc(env(safe-area-inset-top) + 43px));width:min(230px,48vw);z-index:5}body.prison-stealth #subtitle{top:max(91px,calc(env(safe-area-inset-top) + 83px));bottom:auto}body.prison-extraction #crosshair,body.prison-extraction #prompt,body.prison-extraction #notice,body.prison-extraction #timer,body.prison-extraction #m02-touch-controls,body.prison-extraction .pw-minimal-action{display:none!important}</style></head>
+<style>#shade .panel{backdrop-filter:none}.pw-hud [data-m02=pause]{display:none!important} #subtitle{z-index:4}@media(pointer:coarse) and (orientation:landscape){#subtitle{top:max(63px,calc(env(safe-area-inset-top) + 52px));bottom:auto;font-size:12px;width:min(560px,66vw);padding:7px 12px}}body.prison-stealth #timer{top:max(47px,calc(env(safe-area-inset-top) + 43px));width:min(230px,48vw);z-index:5}body.prison-stealth #subtitle{top:max(91px,calc(env(safe-area-inset-top) + 83px));bottom:auto}@media(pointer:coarse) and (orientation:landscape){body.prison-sphere-control #timer{top:max(47px,calc(env(safe-area-inset-top) + 43px));width:min(230px,48vw);z-index:5}body.prison-sphere-control #subtitle{top:max(91px,calc(env(safe-area-inset-top) + 83px))}}body.prison-extraction #crosshair,body.prison-extraction #prompt,body.prison-extraction #notice,body.prison-extraction #timer,body.prison-extraction #m02-touch-controls,body.prison-extraction .pw-minimal-action{display:none!important}</style></head>
 <body>
 <canvas id="game"></canvas>
 <div id="damage"></div>
@@ -79,7 +79,7 @@ body.pw-shaded .pw-hud,body.pw-shaded #hud,body.pw-shaded .pw-minimal-action{vis
 <div id="shade"><div class="panel">
   <div class="kicker">PINK WARS / ACTE IV · LES ENFANTS DE LA TRANSCENDANCE · INTERLUDE · 13 / 14</div>
   <h1 id="panel-title">LE PRIX <em>DU CHOIX</em></h1>
-  <p id="panel-text">GHJU est retenue par ORDRE dans le centre de détention. Avec Cara et Gaby, LYLU rejoint la prison par la falaise maritime, franchit les rebords et gagne la toiture, de nuit.</p>
+  <p id="panel-text">GHJU est enfermée au bout de la frontière de Vesper, dans une prison où parler est puni. LYLU part la chercher de nuit, par la falaise, avec Cara et Gaby.</p>
   <p class="small" id="panel-small">LYLU · F / R1 pour interagir · points de contrôle · commandes tactiles et manette.</p>
   <div class="chars"><span>LYLU · CAR-14 + GAB-1</span></div>
   <button id="start" class="primary" disabled>CHARGEMENT…</button>
@@ -87,4 +87,4 @@ body.pw-shaded .pw-hud,body.pw-shaded #hud,body.pw-shaded .pw-minimal-action{vis
   <a href="./interlude-prix-du-choix.html?character=lylu&renderer=webgl" id="compat" style="display:inline-block;color:#c9a6ff;font-size:13px;margin-bottom:12px">Mode compatibilité WebGL (si écran noir)</a>
   <a href="./index.html" style="color:#ff8cbe;font-size:13px">RETOUR AU MENU</a><div id="status" class="small">Clavier / souris, manette, tactile · rendu WebGPU avec repli WebGL</div>
 </div></div>
-<script type="module">import {createRefugeLoadingProgress} from "./refuge-loading-progress.js?v=1";const ui=createRefugeLoadingProgress(document.getElementById("shade"),{label:"Chargement de la prison…"});import("./prison-play.js?v=1-nav-v78-security-v93-sphere-v95-audio-v97-goeland1").then(m=>m.boot(ui)).catch(e=>{ui.fail("Impossible de charger l’interlude : "+e.message);console.error(e)});</script></body></html>
+<script type="module">import {createRefugeLoadingProgress} from "./refuge-loading-progress.js?v=1";const ui=createRefugeLoadingProgress(document.getElementById("shade"),{label:"Chargement de la prison…"});import("./prison-play.js?v=4-falaise").then(m=>m.boot(ui)).catch(e=>{ui.fail("Impossible de charger l’interlude : "+e.message);console.error(e)});</script></body></html>

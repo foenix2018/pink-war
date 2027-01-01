@@ -1,0 +1,18 @@
+{
+  "file": "shaheen-idle-v3.mp3",
+  "license": "CC0-1.0",
+  "sources": [
+    {
+      "file": "loop-rotor.ogg",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "source": "https://kenney.nl/assets/sci-fi-sounds"
+    }
+  ],
+  "originalLayers": "Original periodic turbine, moving air, shaft harmonics, matching spool ignition tone. CC0 dedication, no music.",
+  "durationSeconds": 5.0,
+  "sampleRate": 32000,
+  "channels": 1,
+  "transform": "Loop crossfaded on decode; one buffer, four independent Web Audio sources, pedal-dependent speed/gain/filter.",
+  "sha256": "68149fce60a8503da5bd40ad25a5af071ae626aca0c59fb2939d9b310453562b"
+}

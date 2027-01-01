@@ -1,3 +1,4 @@
+import {mettreAuRepos} from './sortie-memoire.js?v=3';
 import {ZC_DATA} from './aegis-zone-c-data.js?v=3';
 import {ZC_STATIONS,zcPoint,zcLocal} from './aegis-zone-c-layout.js?v=3';
 import {readBlenderAsset} from './goeland.js?v=1';
@@ -71,7 +72,7 @@ function createZoneCWorkers(T,root,{low,nav,now=()=>new Date()}){
  }
  return {tick,stats:()=>({ready:actors.length,visible:actors.filter(z=>z.a.root.visible).length,phase:status}),dispose(){disposed=true;for(const z of actors){z.a.root.removeFromParent();z.a.dispose();}actors=[];}};
 }
-export function createZoneC(T,{outer,low=false,nav=()=>null,load=readBlenderAsset,onStatus=()=>{},now=()=>new Date()}){
+export function createZoneC(T,{outer,low=false,nav=()=>null,load=readBlenderAsset,renderer=null,onStatus=()=>{},now=()=>new Date()}){
  const airlock=createZoneCAirlock(outer);if(!airlock)return null;
  const root=new T.Group();root.name=LABEL;root.position.set(ZC_DATA.origin.x,ZC_DATA.origin.y,ZC_DATA.origin.z);root.rotation.y=ZC_DATA.origin.yaw;root.userData.toujoursVu=true;root.userData.planqueVivant=true;root.visible=false;
  const peopleRoot=new T.Group();peopleRoot.name=LABEL+' / résidents';const lights=new T.Group();lights.name=LABEL+' / éclairage';root.add(lights);
@@ -80,23 +81,51 @@ export function createZoneC(T,{outer,low=false,nav=()=>null,load=readBlenderAsse
  for(const row of [34.1,48.4])for(const h of [2.72,5.87])for(const u of [8.12,12.87,17.63]){const s=row+3.1,l=new T.PointLight(0xffcd85,54,7,2);l.position.set(-u,h,s);l.visible=false;lights.add(l);lightList.push({l,u,s,h});}
  const workers=createZoneCWorkers(T,peopleRoot,{low,nav,now});
  let model=null,loading=null,failure=false,disposed=false,bytes=0,triangles=0,animated=[],lastUpdate=0;
+ // La copie GLB sur le processeur reste vivante : ni les feuilles du sas, ni les
+ // positions des habitants, ni les matrices d'animation ne sont reconstruites.
+ // Le chargeur glTF conserve les attributs et images; après un dispose GPU,
+ // Three les renvoie automatiquement à l'identique au prochain dessin.
+ let invisibleSince=null,gpuRest=null,gpuAsleep=false,gpuEvictions=0,retryAt=0,warmStamp=-Infinity;
+ function releaseGPU(){if(!model||gpuAsleep)return;gpuRest=mettreAuRepos(model,renderer,gpuRest);gpuAsleep=true;gpuEvictions++;}
+ function wakeGPU(t){
+  gpuAsleep=false;if(!gpuRest)return;
+  // Au seuil, restituer une texture par image avant les futurs dessins.
+  // Les géométries et textures visibles se réallouent de toute façon au rendu.
+  if(t===warmStamp)return;warmStamp=t;
+  if(!gpuRest.reprendre(renderer,1))gpuRest=null;
+ }
+
  function ensure(){if(model)return Promise.resolve(true);if(loading)return loading;failure=false;
   loading=load(new URL('./assets/aegis-zone-c/zone-c'+(low?'-compact':'')+'.glb.gz?v=3',import.meta.url)).then(({root:asset,byteLength})=>{
    if(disposed){disposeModel(asset);return false;}
    let count=0;asset.traverse(o=>{if(o.isMesh){count+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;o.castShadow=false;o.receiveShadow=!low;o.userData.noWorldShadow=true;}});
    if(count!==(low?356330:481345)||!airlock.attach(asset)){disposeModel(asset);throw Error('Paquet Zone C non conforme');}
    animated=ZC_DATA.animated.map(d=>({d,node:asset.getObjectByName(d.name)||asset.getObjectByName(d.name.replace('+','_'))}));if(animated.some(a=>!a.node)){disposeModel(asset);throw Error('Animation Zone C manquante');}
-   model=asset;bytes=byteLength;triangles=count;root.add(asset);updateSign(outer);onStatus('Zone C · installation prête');return true;
+   model=asset;bytes=byteLength;triangles=count;root.add(asset);invisibleSince=null;retryAt=0;updateSign(outer);onStatus('Zone C · installation prête');return true;
   }).catch(e=>{failure=true;console.warn('Zone C / sas reste fermé',e.message);onStatus('Zone C non chargée. Sas sécurisé ; réessaie.');return false;}).finally(()=>{loading=null;});return loading;
  }
  async function control(id){const st=ZC_STATIONS.find(q=>q.id===id);if(!st)return false;if(!model){onStatus('Zone C · chargement du refuge agricole…');if(!await ensure())return false;}return airlock.request(st.zcDoor);}
  function update(dt,t,p,camera,wide=false){if(!p)return;const q=zcLocal(p),v=camera?zcLocal(camera):q,s=airlock.snapshot();
-  root.visible=!!model&&(wide||(q.s>-5&&q.s<69&&Math.abs(q.u)<26)||(v.s>-5&&v.s<69&&Math.abs(v.u)<26));peopleRoot.visible=root.visible;
-  if(!root.visible){for(const x of lightList)x.l.visible=false;workers.tick(dt,t,p,false);return;}
+  const inView=wide||(q.s>-5&&q.s<69&&Math.abs(q.u)<26)||(v.s>-5&&v.s<69&&Math.abs(v.u)<26);
+  // Reprise d'une sauvegarde dans C : les portes et le décor doivent exister
+  // même si aucune commande d'ouverture n'a été exécutée dans cette session.
+  if(!model&&!loading&&q.s>0&&q.s<69&&Math.abs(q.u)<26&&t>=retryAt){retryAt=t+5;void ensure();}
+  root.visible=!!model&&inView;peopleRoot.visible=root.visible;
+  if(!root.visible){
+   for(const x of lightList)x.l.visible=false;workers.tick(dt,t,p,false);
+   if(low&&renderer?.isWebGLRenderer&&model){
+    // Même test spatial que l'occultation existante, pour ne jamais effacer
+    // le décor vu de l'autre côté d'une porte ouverte. Pas de changement de sas.
+    if(invisibleSince==null||t<invisibleSince)invisibleSince=t;
+    if(t-invisibleSince>=6)releaseGPU();
+   }
+   return;
+  }
+  invisibleSince=null;wakeGPU(t);
   const nearest=lightList.map(x=>({x,d:Math.hypot(x.u-q.u,x.s-q.s,(x.h-q.h-1.6)*.8)})).sort((a,b)=>a.d-b.d);const chosen=new Set(nearest.slice(0,low?5:7).filter(x=>x.d<24).map(x=>x.x));for(const x of lightList)x.l.visible=chosen.has(x);
   for(const {d,node}of animated){if(d.type==='fan')node.rotation.z=t*d.speed;else if(d.type==='mist'){const phase=(t+d.phase)%18;node.visible=phase<5.6;if(node.visible)node.position.y=-.12*(phase%1.0);}}
   const step=Math.min(.10,Math.max(0,t-lastUpdate||dt));lastUpdate=t;workers.tick(step,t,p,q.s>10.2&&q.s<65);
  }
  function isolated(p,camera,wide){if(wide||!model||!p||!camera)return false;const a=zcLocal(p),b=zcLocal(camera),s=airlock.snapshot();return a.s>10.5&&b.s>9.6&&a.s<66.4&&b.s<68&&Math.abs(a.u)<22.4&&Math.abs(b.u)<25&&(s.inner.open<=.004||s.outer.open<=.004);}
- return {root,peopleRoot,airlock,control,update,isolated,ensure,stats:()=>({loaded:!!model,loading:!!loading,failed:failure,bytes,triangles,visible:root.visible,airlock:airlock.snapshot(),workers:workers.stats(),animations:animated.length,lights:lightList.filter(x=>x.l.visible).length}),dispose(){disposed=true;workers.dispose();disposeModel(model);root.removeFromParent();peopleRoot.removeFromParent();}};
+ return {root,peopleRoot,airlock,control,update,isolated,ensure,stats:()=>({loaded:!!model,loading:!!loading,failed:failure,bytes,triangles,visible:root.visible,airlock:airlock.snapshot(),workers:workers.stats(),animations:animated.length,gpu:{repos:gpuAsleep,evictions:gpuEvictions,texturesRestantes:gpuRest?.file?.length??0},lights:lightList.filter(x=>x.l.visible).length}),dispose(){disposed=true;workers.dispose();disposeModel(model);root.removeFromParent();peopleRoot.removeFromParent();}};
 }

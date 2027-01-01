@@ -21,7 +21,7 @@ const RELIEF={sable:1.1,gres:1.1,sol:.16,beton:.85,platre:.6,metal:.35,asphalte:
 const CHAPITRE1=new Set(['brique','brique2','parpaing','pierre','rouille','tole','pave','planche','mousse','tissu']);
 const CREUSET=new Set(['roche','refract','larmee']),JANUS=new Set(['hangar','voile','bac','rivet','dallec','laquep','volet']),SABLES=new Set(['sable','gres']);
 const MOUILLES=new Set(['asphalte','gravier','pave','sol','beton','hangar']);
-const DOSSIER={m21:new URL('./assets/m21/',import.meta.url),montagne:new URL('./assets/montagne/',import.meta.url),m18:new URL('./assets/m18/',import.meta.url),m01:new URL('./assets/m01/',import.meta.url),creuset:new URL('./assets/creuset/',import.meta.url),m02:new URL('./assets/m02/',import.meta.url),planque:new URL('./assets/planque/',import.meta.url),stand:new URL('./assets/stand/',import.meta.url),epilogue:new URL('./assets/epilogue/',import.meta.url),m03:new URL('./assets/m03-nuit/',import.meta.url),vallee:new URL('./assets/vallee/',import.meta.url),'m19-ile':new URL('./assets/m19-ile/',import.meta.url),'m19-citadelle':new URL('./assets/m19-citadelle/',import.meta.url),m08:new URL('./assets/m08-janus/',import.meta.url)};
+const DOSSIER={prison:new URL('./assets/prison-b/',import.meta.url),m21:new URL('./assets/m21/',import.meta.url),montagne:new URL('./assets/montagne/',import.meta.url),m18:new URL('./assets/m18/',import.meta.url),m01:new URL('./assets/m01/',import.meta.url),creuset:new URL('./assets/creuset/',import.meta.url),m02:new URL('./assets/m02/',import.meta.url),planque:new URL('./assets/planque/',import.meta.url),stand:new URL('./assets/stand/',import.meta.url),epilogue:new URL('./assets/epilogue/',import.meta.url),m03:new URL('./assets/m03-nuit/',import.meta.url),vallee:new URL('./assets/vallee/',import.meta.url),'m19-ile':new URL('./assets/m19-ile/',import.meta.url),'m19-citadelle':new URL('./assets/m19-citadelle/',import.meta.url),m08:new URL('./assets/m08-janus/',import.meta.url)};
 const dossierDe=role=>SABLES.has(role)?DOSSIER.m21:JANUS.has(role)?DOSSIER.m08:CREUSET.has(role)?DOSSIER.creuset:CHAPITRE1.has(role)?DOSSIER.m01:DOSSIER.m18;
 const linear=v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4;
 const matiere=g=>g.role==='peint'?'metal':g.role;
@@ -266,7 +266,7 @@ export function createM18Rendu(T,root,{compact=false,dossier='m18',renderer=null
     if(lv)vive(material,{texture:plan?lv:null,rapport:h.KV/h.K,force});
    }
    compacte(material,h.pw,{projete:projete&&!!material.map,teinte,rugosite});
-   if((ile&&ILE[matiere(g)]||g.role==='sable')&&material.map)deuxEchelles(material);
+   if((ile&&ILE[matiere(g)]||g.role==='sable'||dossier==='prison'&&g.role==='roche')&&material.map)deuxEchelles(material);
    for(const [k,v] of Object.entries(g.arrays)){
     if(k==='normal'&&material.isMeshBasicMaterial||k==='uv1'&&g.t!=='plan'||k==='uv'&&!material.map)continue;
     const a=attributs[k]=new T.BufferAttribute(v,k.startsWith('uv')?2:4,k!=='uv');

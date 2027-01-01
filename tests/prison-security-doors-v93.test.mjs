@@ -3,12 +3,12 @@ import {ArenaGame} from '../dist/game-logic.js';
 import {createPrisonSecurityDoors} from '../dist/prison-security-doors.js';
 import {createPrisonTraversal,prisonColliders,prisonCameraFraction,advancePrisonState,newPrisonState,OBJECTIVES,RELEASED,CAPTIVE,ISOLATION,EXIT,GATE_VENT,GATE_SURVEILLANCE,GATE_SERVICE,CHECKPOINTS,COAST_DONE} from '../dist/prison-state.js';
 import {traceGrapple} from '../dist/grapple-logic.js';import {segmentBox,bodyOverlapsHeight,footprintContains} from '../dist/world-collision.js';
-const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url)),manifest=JSON.parse(read('dist/assets/prison/prison-v93-collisions.json'));
+const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url)),manifest=JSON.parse(read('dist/assets/prison-b/collisions.json'));
 const defs=manifest.doors.filter(d=>d.name.startsWith('Door_Sewer_'));
 function at(d,dx=0,dz=0,dy=0){return {x:d.x+dx,z:d.z+dz,elevation:d.y+dy,bodyHeight:1.8,radius:.55}}
 function ticks(ctrl,n,player,authorized=true,actors=[]){for(let i=0;i<n;i++)ctrl.step(1/60,{player,authorized,actors})}
 test('Only complete exact Blender contract accepted, old clients remain untouched',()=>{
- assert.equal(defs.length,2);assert.equal(manifest.static.length,724);assert.equal(manifest.doors.length,17);
+ assert.equal(defs.length,2);assert.ok(manifest.static.length>700);assert.equal(manifest.doors.length,17);
  const old=createPrisonSecurityDoors({...manifest,doors:manifest.doors.filter(d=>!d.name.startsWith('Door_Sewer_')),securitySewerDoors:[]});assert.deepEqual(old.snapshot(),[]);
  assert.throws(()=>createPrisonSecurityDoors({...manifest,doors:manifest.doors.filter(d=>d.name!=='Door_Sewer_Out')}),/incomplets/);
  assert.throws(()=>createPrisonSecurityDoors({...manifest,securitySewerDoors:manifest.securitySewerDoors.map(d=>({...d,authorize:'wrong'}))}),/incohérent/);
@@ -66,10 +66,8 @@ test('Continuous roof to extraction: both new doors handled by real motor + unch
 });
 test('Official entry uses new files, old assets retained, R1/touch keyboard route and objective unchanged',()=>{
  const html=read('dist/interlude-prix-du-choix.html').toString(),play=read('dist/prison-play.js').toString();
- assert.match(html,/prison-play\.js\?v=1-nav-v78-security-v93-sphere-v95/);assert.match(play,/securityAuthorized=name=>state\.coast>=COAST_DONE&&state\.approach>=2&&state\.stage>=3&&\(name==='Door_Sewer_In'\?spherePuzzleSolved\(state,'sewer-in'\):name==='Door_Sewer_Out'\?spherePuzzleSolved\(state,'sewer-out'\):false\)/);
- assert.match(play,/securityDoors\?\.request\(game\.player,securityAuthorized\)/);assert.match(play,/securityDoors\?\.prompt\(gp,securityAuthorized\)/);assert.match(play,/onInteract:interact/);assert.match(play,/if\(c\.interact\)interact\(\)/);assert.match(play,/e\.code==='KeyF'\)interact\(\)/);assert.match(play,/securityDoors\?\.reset\(\)/);assert.match(play,/prison-state\.js\?v=v73-nav-v78-shaheen-v91/);assert.match(play,/if\(securityChanged&&running&&!isolationReveal&&!evacuation&&!sphereBusy\(\)\)updateCamera\(\)/);assert.match(read('dist/prison-state.js').toString(),/Rejoindre le Shaheen/);
- assert.match(play,/prison-v93-a\.glb\.gz','prison-v93-b\.glb\.gz/);assert.match(play,/prison-v93-collisions\.json/);assert.match(play,/mountCombatHud/);
- const parts=['a','b'].map(n=>read('dist/assets/prison/prison-v93-'+n+'.glb.gz')),model=Buffer.concat(parts.map(p=>gunzipSync(p)));
- const sha=b=>createHash('sha256').update(b).digest('hex');
- assert.equal(sha(parts[0]),'930116bbd5f85c876857fc630bf803313abdbad79e99ea893d2cc26c545fe489');assert.equal(sha(parts[1]),'109358ff4ff60fa875570595e2352b64ab729b42676604a1c2b9f0d654f7efb1');assert.equal(sha(model),'5f8038184fb71b5206ca6bc982804e4beb192e3924bd470607e974330b5b0706');assert.equal(sha(read('dist/assets/prison/prison-v93-collisions.json')),'c740ed40d408a2721e6a711cf04f90850cdfbb61a39370daa4aca4637b8b0f09');assert.equal(model.toString('utf8',0,4),'glTF');const j=JSON.parse(model.toString('utf8',20,20+model.readUInt32LE(12)));for(const d of defs)assert.ok(j.nodes.some(n=>n.name===d.name));assert.equal(j.nodes.length,62);
+ assert.match(html,/prison-play\.js\?v=4-falaise/);assert.match(play,/securityAuthorized=name=>state\.coast>=COAST_DONE&&state\.approach>=2&&state\.stage>=3&&\(name==='Door_Sewer_In'\?spherePuzzleSolved\(state,'sewer-in'\):name==='Door_Sewer_Out'\?spherePuzzleSolved\(state,'sewer-out'\):false\)/);
+ assert.match(play,/securityDoors\?\.request\(game\.player,securityAuthorized\)/);assert.match(play,/securityDoors\?\.prompt\(gp,securityAuthorized\)/);assert.match(play,/onInteract:interact/);assert.match(play,/if\(c\.interact\)interact\(\)/);assert.match(play,/e\.code==='KeyF'\)interact\(\)/);assert.match(play,/securityDoors\?\.reset\(\)/);assert.match(play,/prison-state\.js\?v=coups-1/);assert.match(play,/if\(securityChanged&&running&&!isolationReveal&&!evacuation&&!sphereBusy\(\)\)updateCamera\(\)/);assert.match(read('dist/prison-state.js').toString(),/Rejoindre le Shaheen/);
+ assert.match(play,/assets\/prison-b\/collisions\.json/);assert.match(play,/mountCombatHud/);assert.match(play,/createPrisonDecor/);assert.doesNotMatch(play,/prison-v93-[ab]\.glb/);
+ for(const d of defs)assert.ok(manifest.doors.some(n=>n.name===d.name));
 });

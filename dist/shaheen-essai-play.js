@@ -1,5 +1,7 @@
+import {compressValleyMaps} from './vallee-astc.mjs?v=1';
+import {createCabinSlot} from './shaheen-cockpit-slot.mjs?v=4';
 import {createHangarInterlock,createHangarTerrain,mapTransfer,parked,limitHangarShaheen,valleeAvecSas,PARK,VALLEY_GATE} from './hangar-drive-physics.js?v=grand-hall-1';
-import {makeHangarWorld,makeExteriorGate} from './hangar-drive-world.js?v=grand-hall-1';
+import {makeHangarWorld,makeExteriorGate} from './hangar-drive-world.js?v=vallee-astc-1';
 import {readHangarTrip,hangarReturnURL,finishHangarTrip,crossVehicleScene,hangarLoading} from './aegis-hangar-passage.js?v=grand-hall-1';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
@@ -36,6 +38,7 @@ const sun=new T.DirectionalLight(0xffa884,2.1),sky=new T.HemisphereLight(0xa890c
 const etape=(q,s)=>{$('load-bar').style.width=Math.round(q*100)+'%';writeText($('load-text'),s);launch?.stage(s);};
 const souffle=()=>new Promise(resolve=>setTimeout(resolve,0));
 function verifierContexte(){if(launch?.failed||renderer?.isWebGLRenderer&&renderer.getContext().isContextLost())throw Error('Contexte WebGL perdu pendant le démarrage.');}
+const cabine3D=createCabinSlot(T, readBlenderAsset,()=>document.getElementById('shaheen-cockpit'),()=>hud?.racine?.querySelector('[data-h=cadran]'));
 function dire(s){if(hote&&!active)return;lastNotice=s;noticeAge=temps+3.1;writeText($('shaheen-dit'),s);$('shaheen-dit').hidden=!s;}
 const hangarReady=()=>e.mode==='pied'&&e.pied.grounded!==false&&!e.transition&&!e.assistance&&(hote?hote.rentrer(e.pied,e):!!hangarMode&&parked('shaheen',e)&&Math.hypot(e.pied.x-e.x,e.pied.z-e.z)>9.6);
 function hangarPilot(){if(!hangarTrip)return;const m=hangarTrip.motion;if(m){e.mode='pilote';Object.assign(e.cabine,{x:0,z:-.04,y:SHAHEEN_FLOOR,yaw:0,vx:0,vz:0});Object.assign(e,{phase:m.phase,vx:m.vx,vz:m.vz,vy:m.vy,y:e.sol+Math.max(0,m.altitude||0)});resetMotorPanel(e,true);e.message='Franchissement du sas · garde les commandes.';}else if(hangarMode&&hangarTrip.player){const a=hangarTrip.player;Object.assign(e.pied,{x:a.x,z:a.z,y:terrain.solRoulant(a.x,a.z),yaw:a.yaw,vx:0,vz:0});}}
@@ -56,7 +59,7 @@ function action(k){
  if(Object.hasOwn(e.ouvrants,k)){controller.ouvrir(k);return;}
 }
 function releaseLook(){orbit.reset();pointer=null;dx=dy=0;}
-function reset(){keys.clear();releaseLook();jumpPressed=crouchPressed=false;motorAudioQueue.length=0;hud?.reset();}
+function reset(){cabine3D.reset();keys.clear();releaseLook();jumpPressed=crouchPressed=false;motorAudioQueue.length=0;hud?.reset();}
 function flushMotorAudio(){while(motorAudioQueue.length&&(feel||temps-motorAudioQueue[0].at>1.25)){const a=motorAudioQueue.shift();if(feel&&temps-a.at<=1.25)feel.ignite(a.i,view,camera);}}
 function readInput(c,g,dt){
  const yaw=(c.lookX||0)*dt+dx*TOUCH_LOOK_YAW+orbit.step(dt)*TOUCH_LOOK_HOLD;
@@ -139,7 +142,7 @@ async function bootHote(){
  function monter(){if(!pied.actif)return;view=pied.vue;pied.monter();if(siege)e.spheres[partner]=1;siege=0;lookPitch=0;reset();}
  const guide=(h,s)=>{controller.avancer(h,{...s,externe:true});const q=e.pied;return e.assistance||e.mode!=='pied'?{x:q.x,z:q.z,y:q.y,yaw:q.yaw}:null;};
  return {
-  genre:'shaheen',camera:()=>pied.actif?pied.camera:camera,materiaux:()=>materiaux,habiller,
+  genre:'shaheen',cockpitDiagnostic:cabine3D.diagnostic,apresRendu(dt){return cabine3D.draw(renderer,dt,inp,e,view);},libererCockpit:cabine3D.release,camera:()=>pied.actif?pied.camera:camera,materiaux:()=>materiaux,habiller,
   montrerTout(oui){if(oui){const f=o=>{if(o===person?.root)return;if(!o.visible){caches.push(o);o.visible=true;}for(const q of o.children)f(q);};f(craft.root);}else{for(const o of caches)o.visible=false;caches.length=0;}},
   entrer({joueur,spheres,equipement}){
    reset();paused=false;view=readPreferredView();controller.reinit();resetMotorPanel(e);Object.assign(e.spheres,{gaby:spheres?.gaby?1:0,cara:spheres?.cara?1:0});
@@ -148,7 +151,7 @@ async function bootHote(){
    e.ouvrants.rampe=e.cibles.rampe=1;controller.action();
    if(!feel)void import('./shaheen-feel.js?v=5-allumage-moteurs').then(({createShaheenFeel})=>{feel??=createShaheenFeel(T,{scene,craft,ground:solTerrain,renderer,compact,enabled:true});feel.reset(e);if(!active||paused)feel.pause();else feel.unlock();}).catch(err=>console.warn('SHAHEEN / effets optionnels ignorés',err));else{feel.reset(e);feel.resume();}
   },
-  sortir(){if(pause.isOpen)pause.hide();monter();active=false;paused=false;reset();feel?.pause();hud.racine.hidden=true;pause.setVisible(false);$('shaheen-dit').hidden=true;const c=document.getElementById('shaheen-cockpit');if(c)c.hidden=true;return {spheres:{gaby:!!e.spheres.gaby,cara:!!e.spheres.cara},joueur:{x:e.pied.x,z:e.pied.z,yaw:e.pied.yaw},aPied:e.mode==='pied'};},
+  sortir(){cabine3D.release();if(pause.isOpen)pause.hide();monter();active=false;paused=false;reset();feel?.pause();hud.racine.hidden=true;pause.setVisible(false);$('shaheen-dit').hidden=true;const c=document.getElementById('shaheen-cockpit');if(c)c.hidden=true;return {spheres:{gaby:!!e.spheres.gaby,cara:!!e.spheres.cara},joueur:{x:e.pied.x,z:e.pied.z,yaw:e.pied.yaw},aPied:e.mode==='pied'};},
   image(dt){
    const gps=navigator.getGamepads?.()||[],c=pad.read(dt,keys,gps,{focused:!document.hidden});if(c.pause&&!prevPause)action('pause');prevPause=!!c.pause;if(paused||document.hidden)return false;
    temps+=dt;const before={...e};hote.porte.step(dt,e,e.mode==='pied'?e.pied:null);if(hangarReady()){hote.sortir();return false;}
@@ -161,7 +164,7 @@ async function bootHote(){
     if(c.interact)action('interact');if(c.companion)action(partner);if(c.next)action('vue');
     const g=[...gps].find(q=>q?.connected);inp=readInput(c,g,dt);controller.avancer(dt,inp);if(e.mode==='pied')descendre();
    }
-   if(e.mode==='pied'&&e.phase==='sol'&&motorCount(e)>0)resetMotorPanel(e);e.proche=e.mode!=='pied'||controller.proche();if(hote.limiter(before,e,terrain))dire('Trop haut pour la porte · descends sous le linteau.');feel?.before(e,dt);craft.poser(e,dt,inp,view);if(!pied.actif)placerCamera();feel?.after(e,view,pied.actif?pied.camera:camera,dt);flushMotorAudio();if(!pied.actif)hud.maj(e,view,hote.abrite(e.mode==='pied'?e.pied:e)?'Hangar AEGIS':lieuMassif(e.mode==='pied'?e.pied.x:e.x,e.mode==='pied'?e.pied.z:e.z)||'Vallée AEGIS · vol libre');
+   if(e.mode==='pied'&&e.phase==='sol'&&motorCount(e)>0)resetMotorPanel(e);e.proche=e.mode!=='pied'||controller.proche();if(hote.limiter(before,e,terrain))dire('Trop haut pour la porte · descends sous le linteau.');feel?.before(e,dt);craft.poser(e,dt,inp,view);if(!pied.actif)placerCamera();feel?.after(e,view,pied.actif?pied.camera:camera,dt,inp);flushMotorAudio();if(!pied.actif)hud.maj(e,view,hote.abrite(e.mode==='pied'?e.pied:e)?'Hangar AEGIS':lieuMassif(e.mode==='pied'?e.pied.x:e.x,e.mode==='pied'?e.pied.z:e.z)||'Vallée AEGIS · vol libre');
    if(massif()&&e.mode==='pilote'&&!dansCarte(e.x,e.z,MARGE+6)&&temps>noticeAge)dire('Limite du massif · fais demi-tour.');
    if(e.message&&e.message!==lastNotice)dire(e.message);if(temps>noticeAge)$('shaheen-dit').hidden=true;return true;
   },
@@ -198,9 +201,9 @@ rendu=createM18Rendu(T,rel,{compact,dossier:'vallee',renderer,economie:safeBoot,
  }else{
   [,,,_relief,craft]=await Promise.all([rendu.zone('vallee'),rendu.zone('antre'),paysage(),readBlenderAsset(reliefURL),monterShaheen(T,scene)]);
  }
- verifierContexte();scene.add(_relief.root);paysage.mat(_relief.root);_relief.root.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}});
+ verifierContexte();await compressValleyMaps(T,_relief.root,renderer,'relief');verifierContexte();scene.add(_relief.root);paysage.mat(_relief.root);_relief.root.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}});
  const zone=rendu.zones.get('vallee');scene.environment=zone.env;scene.environmentIntensity=zone.KE;
-await makeExteriorGate(scene,lock);
+await makeExteriorGate(scene,lock,{T,renderer});
  }
  etape(.67,'Personnage · '+hero.toUpperCase()+' · '+(suit==='civil'?'tenue civile':'tenue '+suit)+'…');person=await createT01Person(scene,{hero,stage:suit,mobile});verifierContexte();craft.personne(person);
  if(p.get('gaby')==='0')e.spheres.gaby=0;if(p.get('cara')==='0')e.spheres.cara=0;
@@ -208,7 +211,7 @@ await makeExteriorGate(scene,lock);
  pause=createPauseMenu({title:'SHAHEEN — essai vallée',canOpen:()=>active,view:{getView:()=>view,onSelect:n=>{view=n;savePreferredView(n);},canChange:()=>true},onPause(){paused=true;reset();feel?.pause();},onResume(){paused=false;feel?.resume();},onHome:()=>{if(hangarTrip){rentrerHangar();return;}reset();feel?.pause();location.href=retour();},onVR:()=>{throw Error('Essai Shaheen disponible sur écran.');}});
  {const b=document.querySelector('dialog.fracture-pause [data-pause-action="home"]');if(b){b.textContent=hangarTrip?(hangarMode?'Revenir à la planque (à pied)':'Rentrer par la porte du hangar'):'Retour à la planque';const d=document.createElement('button');d.type='button';d.textContent='Replacer au départ';d.onclick=()=>{controller.reinit();resetMotorPanel(e);hangarPilot();feel?.reset(e);pause.hide();};b.before(d);}}
  resize();addEventListener('resize',resize);ecouter(fluide.canvas||$('world'));
- for(const name of ['pointerdown','touchstart','keydown'])addEventListener(name,()=>feel?.unlock(),{capture:true,passive:true});addEventListener('pagehide',ev=>{if(ev.persisted)feel?.pause();else feel?.dispose();});
+ for(const name of ['pointerdown','touchstart','keydown'])addEventListener(name,()=>feel?.unlock(),{capture:true,passive:true});addEventListener('pagehide',ev=>{if(ev.persisted){feel?.pause();cabine3D.reset();}else{feel?.dispose();cabine3D.release();}});
  const pad=createPinkWarsInput();let prevPause=false;
  etape(.86,'Préparation du premier affichage…');await souffle();verifierContexte();
  craft.poser(e,.01,{},view);placerCamera();ambiance();
@@ -221,7 +224,7 @@ await makeExteriorGate(scene,lock);
  // Les effets décoratifs et les sept téléchargements audio ne conditionnent
  // plus le lancement. En mode sûr, ils ne sont pas démarrés.
  if(!safeBoot)setTimeout(async()=>{try{const {createShaheenFeel}=await import('./shaheen-feel.js?v=5-allumage-moteurs');if(!active)return;feel=createShaheenFeel(T,{scene,craft,ground:solTerrain,renderer,compact,enabled:p.get('effects')!=='0'});feel.reset(e);if(paused||document.hidden)feel.pause();}catch(err){console.warn('SHAHEEN / effets optionnels ignorés',err);}},0);
- if(p.has('debug'))window.__SHAHEEN={hangar:()=>({trip:!!hangarTrip,local:!!hangarMode,near:hangarReady(),lock:lock?.snapshot(),return:retour()}),controller,craft,scene,hud,renderer,camera,snapshot:()=>({hero,suit,mode:e.mode,phase:e.phase,x:e.x,y:e.y,z:e.z,altitude:e.y-e.sol,yaw:e.yaw,speed:Math.hypot(e.vx,e.vz),pied:{...e.pied},cabine:{...e.cabine},transition:e.transition?{kind:e.transition.kind,progress:e.transition.progress}:null,ouvrants:{...e.ouvrants},moteurs:[...e.moteurs],assistance:e.assistance,notice:e.message,spheres:{...e.spheres},view,cameraVisual:e.mode==='pilote'?(view==='fps'?'cockpit-optique':'exterieur'):(view==='fps'?'fps':'third'),cockpit:!document.querySelector('#shaheen-cockpit')?.hidden,paused,feel:feel?.stats(),pose:craft.snapshot(),return:retour(),info:{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles}})};requestAnimationFrame(frame);
+ if(p.has('debug'))window.__SHAHEEN={cockpitDiagnostic:cabine3D.diagnostic,hangar:()=>({trip:!!hangarTrip,local:!!hangarMode,near:hangarReady(),lock:lock?.snapshot(),return:retour()}),controller,craft,scene,hud,renderer,camera,snapshot:()=>({hero,suit,mode:e.mode,phase:e.phase,x:e.x,y:e.y,z:e.z,altitude:e.y-e.sol,yaw:e.yaw,speed:Math.hypot(e.vx,e.vz),pied:{...e.pied},cabine:{...e.cabine},transition:e.transition?{kind:e.transition.kind,progress:e.transition.progress}:null,ouvrants:{...e.ouvrants},moteurs:[...e.moteurs],assistance:e.assistance,notice:e.message,spheres:{...e.spheres},view,cameraVisual:e.mode==='pilote'?(view==='fps'?'cockpit-optique':'exterieur'):(view==='fps'?'fps':'third'),cockpit:!document.querySelector('#shaheen-cockpit')?.hidden,paused,feel:feel?.stats(),pose:craft.snapshot(),return:retour(),info:{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles}})};requestAnimationFrame(frame);
  function frame(now){
   requestAnimationFrame(frame);const dt=Math.min(.09,Math.max(.001,fluide.tick(now)||1/60));temps+=dt;
   const gps=navigator.getGamepads?.()||[],c=pad.read(dt,keys,gps,{focused:!document.hidden});
@@ -229,7 +232,7 @@ await makeExteriorGate(scene,lock);
   const before={...e};if(lock){lock.step(dt,e,e.mode==='pied'?e.pied:null);if(hangarReady()){rentrerHangar();return;}}
   if(c.interact)action('interact');if(c.companion)action(partner);if(c.next)action('vue');
   const g=[...gps].find(q=>q?.connected),inp=readInput(c,g,dt);
-  try{controller.avancer(dt,inp);if(e.mode==='pied'&&e.phase==='sol'&&motorCount(e)>0)resetMotorPanel(e);e.proche=e.mode!=='pied'||controller.proche();if(hangarMode)limitHangarShaheen(before,e,terrain);crossing(before);feel?.before(e,dt);craft.poser(e,dt,inp,view);placerCamera();feel?.after(e,view,camera,dt);flushMotorAudio();ambiance();montagne?.suivre(camera,dt);if(!hangarMode&&compact)rendu.eloigner(camera.position,{pres:20,loin:55});hud.maj(e,view);if(e.message&&e.message!==lastNotice)dire(e.message);if(temps>noticeAge)$('shaheen-dit').hidden=true;renderer.render(scene,camera);}catch(err){if(!frame.warn){frame.warn=true;console.error('SHAHEEN / trame',err);}}
+  try{controller.avancer(dt,inp);if(e.mode==='pied'&&e.phase==='sol'&&motorCount(e)>0)resetMotorPanel(e);e.proche=e.mode!=='pied'||controller.proche();if(hangarMode)limitHangarShaheen(before,e,terrain);crossing(before);feel?.before(e,dt);craft.poser(e,dt,inp,view);placerCamera();feel?.after(e,view,camera,dt,inp);flushMotorAudio();ambiance();montagne?.suivre(camera,dt);if(!hangarMode&&compact)rendu.eloigner(camera.position,{pres:20,loin:55});hud.maj(e,view);if(e.message&&e.message!==lastNotice)dire(e.message);if(temps>noticeAge)$('shaheen-dit').hidden=true;renderer.render(scene,camera);cabine3D.draw(renderer,dt,inp,e,view);}catch(err){if(!frame.warn){frame.warn=true;console.error('SHAHEEN / trame',err);}}
  }
 }
 if(hote)return boot();
