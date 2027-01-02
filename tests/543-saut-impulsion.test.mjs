@@ -16,15 +16,15 @@ async function civil(id){
  return createCivilHero(new T.Scene(),{characterId:id,load:()=>loader.parseAsync(data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength),'')});
 }
 function arene(){const g=new ArenaGame([]);g.nextWave=999;g.toSpawn=0;g.enemies=[];return g;}
-async function saut(id,course){
+async function saut(id,course,images=75){
  const hero=await civil(id),game=arene(),os={};
  hero.root.traverse(o=>{if(o.isBone)os[o.name]??=o;});
  for(const n of ['Pelvis','Foot_L','Foot_R'])assert.ok(os[n],`os ${n}`);
  const pas=jump=>{game.step(dt,{z:course?-1:0,sprint:course,jump,jumpPressed:jump});const p=game.player,v=game.playerVelocity,s=Math.hypot(v.x,v.z);
   hero.update(game.time,dt,{position:p,yaw:0,speed:s,moving:s>.1,sprint:course&&s>.1,velocity:v,ground:()=>0,visible:true});hero.root.updateMatrixWorld(true);
-  const w=n=>os[n].getWorldPosition(V()),g=w('Foot_L'),d=w('Foot_R'),h=w('Pelvis');return {air:!p.grounded,y:p.elevation,h:h.y,bas:Math.min(g.y,d.y),ecart:g.z-d.z};};
+  const w=n=>os[n].getWorldPosition(V()),g=w('Foot_L'),d=w('Foot_R'),h=w('Pelvis');return {air:!p.grounded,y:p.elevation,h:h.y,bas:Math.min(g.y,d.y),haut:Math.max(g.y,d.y),ecart:g.z-d.z};};
  for(let i=0;i<90;i++)pas(false);
- const avant=pas(false),S=[];for(let i=0;i<75;i++)S.push(pas(i===0));
+ const avant=pas(false),S=[];for(let i=0;i<images;i++)S.push(pas(i===0));
  hero.releaseRenderResources();return {avant,S};
 }
 for(const id of ['ghju','lylu']){
@@ -46,6 +46,12 @@ for(const id of ['ghju','lylu']){
   assert.ok(pas>=1,'la course reprend au sol');
  });
 }
+for(const id of ['ghju','lylu'])test(`${id} en civil : la course reste normale longtemps après le saut`,async()=>{
+  const {S}=await saut(id,true,420),sol=S.slice(70);
+  for(const s of sol)assert.ok(s.h-s.haut>.2,`jambes renversées : pied à ${(s.haut-s.h).toFixed(2)} m du bassin`);
+  let pas=0;for(let i=1;i<sol.length;i++)if(Math.sign(sol[i].ecart)!==Math.sign(sol[i-1].ecart))pas++;
+  assert.ok(pas>=12,`${pas} pas en ${(sol.length/60).toFixed(1)} s`);
+});
 test('la caméra d’épaule attend l’impulsion ; la vue FPS, elle, suit sans délai',()=>{
  const mesure=epaule=>{const g=arene(),cam=new T.PerspectiveCamera(),r=[];
   for(let i=0;i<70;i++){const j=i===20;g.step(dt,{jump:j,jumpPressed:j});const p=g.player,s=visualStance(cam,p,g.time,{standing:1.4,drop:.44});

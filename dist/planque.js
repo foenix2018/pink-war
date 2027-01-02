@@ -118,7 +118,7 @@ import {heroFlightFlags,createHeroCapabilityAudio} from './hero-capabilities.js'
 import {installPinkWarsSoldier} from './level2-player.js';
 import {setScreenMusic} from './menu-music.js';
 import {GAME_VERSION} from './launch-ui.js';
-import {createCivilHero} from './lylu-civil-hideout.js?v=saut-1';
+import {createCivilHero} from './lylu-civil-hideout.js?v=saut-2';
 import {strikePhase,sessionBlow} from './lylu-civil-motion.js?v=civil-mocap-1-bag-1';
 import {createMeleeLimbFX,createWorldStrikeFX} from './melee-limb-fx.js?v=3-flow';
 import {meleeCombo} from './armor-combat.js';

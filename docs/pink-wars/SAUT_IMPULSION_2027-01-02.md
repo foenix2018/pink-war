@@ -18,3 +18,6 @@ Demande : « Le mouvement saut sur place est très rigide et n'a aucune impulsio
 
 ## Vérifications
 Test `543-saut-impulsion`, test `368-hero-jump` adapté (les bottes touchent le sol affiché pendant l'impulsion). Images fixes en rendu logiciel ; aucun essai sur iPhone ni manette.
+
+## Correctif : jambes renversées après un saut en courant
+L'allure civile était mise en pause en l'air avec une vitesse d'animation de 0. Three.js la considère alors comme arrêtée (`isRunning()` faux) : la course ne repartait pas à la réception, et la correction des appuis s'additionnait à elle-même à chaque image. La pause vaut désormais 0,0001 et l'allure courante est toujours relancée. **Ne pas remettre 0.** Le test suit la course 7 s après le saut.

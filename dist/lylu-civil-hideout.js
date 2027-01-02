@@ -205,12 +205,14 @@ export async function createCivilHero(scene,{characterId='lylu',load,maxTextureE
    motion=preview|| (interact?'action':moving?(sprint?'run':'walk'):'idle');
    play(name,false);sourceWeight+=(Number(moving)-sourceWeight)*(1-Math.exp(-step*9));
    if(toucher&&saut&&civilCycle(name)&&current){const [cycles,offset]=civilCycle(name),u=(saut.lead===0?0:.5)/cycles+offset;current.time=(u-Math.floor(u))*current.getClip().duration;}
-   if(enLair&&followCampaign&&source&&!preview&&!blow&&!interact){travelHeading.rate(step,0,1,1,1);current?.setEffectiveTimeScale(0);}
+   // Presque figée, jamais à zéro : Three.js considère une vitesse nulle comme « arrêtée ». La course ne repartait plus à la
+   // réception et la correction des appuis s'additionnait à chaque image, jusqu'à renverser les jambes.
+   if(enLair&&followCampaign&&source&&!preview&&!blow&&!interact){travelHeading.rate(step,0,1,1,1);current?.setEffectiveTimeScale(.0001);}
    else if(nativeGround&&current&&moving&&civilCycle(name)){
      const cycles=civilCycle(name)[0],nominal=mocapSpeed.get(name)||1.6,duration=current.getClip().duration;
      const freq=travelHeading.rate(step,speed,nominal,duration,cycles,{crouched,back:/Back$/.test(name)?1:0});
      // Keep the outgoing and incoming supports synchronized for the fade.
-     for(const [n,a] of actions){const c=civilCycle(n);if(c&&a.isRunning())a.setEffectiveTimeScale(clamp(freq*a.getClip().duration/c[0],.06,2.5));}
+     for(const [n,a] of actions){const c=civilCycle(n);if(c&&(a===current||a.isRunning()))a.setEffectiveTimeScale(clamp(freq*a.getClip().duration/c[0],.06,2.5));}
    }else if(current&&moving&&!preview&&!interact){const nominal=mocapSpeed.get(name)||(name.startsWith('civil_run')?4.2:name.startsWith('civil_crouch')?1.2:1.6);current.setEffectiveTimeScale(clamp(speed/nominal,.35,1.75));}
    else{travelHeading.rate(step,0,1,1,1);current?.setEffectiveTimeScale(blow?0:preview?fitnessRate:1);}
    if(blow&&current)current.time=strike;
