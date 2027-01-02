@@ -1,8 +1,8 @@
 import {fetchPinkBinary} from './pink-binary-payload.js';
 
-const url=new URL('./assets/aegis-blender/portes.glb.gz',import.meta.url);
-export const DOOR_GLB_BYTES=59684;
-export const BLENDER_DOOR_PARTS=Object.freeze(['DoorPane','DoorFrame','DoorSeal','DoorLight','DoorGrip','DoorGripInlay']);
+const url=new URL('./assets/aegis-blender/portes.glb.gz?v=joint-1',import.meta.url);
+export const DOOR_GLB_BYTES=63324;
+export const BLENDER_DOOR_PARTS=Object.freeze(['DoorPane','DoorFrame','DoorSeal','DoorLight','DoorGrip','DoorGripInlay','DoorEntryHeadSeal']);
 export async function loadAegisDoorKit({read=fetchPinkBinary}={}){
  const [{GLTFLoader},bytes]=await Promise.all([
   import('./vendor/s19-gltf-loader.js'),

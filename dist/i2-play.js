@@ -12,7 +12,8 @@ import {updateCampaignOptics} from './campaign-optics.js?v=1';
 import {TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
 // INTERLUDE II — La signature, sur le moteur commun (héros GHJU / LYLU réel, caméra FPS / 3P, HUD et pause communs).
 // La logique d'infiltration, les dialogues et les dossiers viennent de signature-story.js ; le monde de i2-world.js.
-import {zones,topics,evidence,needsWeaponLowering,lowerWeapon} from './signature-story.js?v=gold-v3';
+import {playSignatureFilm,isSignatureFilmOpen} from './i2-signature-film.js?v=i2-memoire-long-2';
+import {zones,topics,evidence,needsWeaponLowering,lowerWeapon} from './signature-story.js?v=gold-v4-mara-2';
 import {signatureChapter13URL} from './m21-campaign-route.js?v=interludes-123-1';
 import {createWorld} from './i2-world.js?v=i2-postal-final-1-optique-2';
 import * as T from './vendor/three.webgpu.min.js';
@@ -177,7 +178,10 @@ function ask(i,j=0){
  const [title,list]=i<4?topics[i]:[evidence[i-4][0],[evidence[i-4].slice(1)]],q=list[j];
  const reply=(a,b,tone)=>{s.tone.push(tone);
  modal(7,'MARA VOSS　 /　 '+title, a,b,[ [j+1<list.length?'Poursuivre':'Revenir aux questions',()=>{
- if(j+1<list.length)ask(i,j+1);else{s.questions.push(i);save();talk()}}] ])};
+ if(j+1<list.length)ask(i,j+1);else{
+ // The answer has been completed by the player, never by the film. Do not alter tone or story flags in the film.
+ s.questions.push(i);save();if(i===2){clear();playSignatureFilm({done:()=>{clear();lastTime=0;talk()}})}else talk();
+ }}] ])};
  modal(i>3?4:6,'DOSSIER　 /　 '+title,q[0],q[1].includes(' — ')?q[1]:'MARA — '+q[1],[[q[2],()=>reply(q[2],q[3],1)],['Laisser le silence s’installer',()=>reply('…',(i===2&&j===2?'':'Mara attend, puis reprend.\n\n')+q[3],0)]])
 }
 function decide(){
@@ -377,6 +381,7 @@ async function boot(){
  globalThis.__pwI2Loading?.set(.88,"Premier rendu…");
  function tick(now){
   requestAnimationFrame(tick);
+  if(isSignatureFilmOpen()){lastTime=now;return;} // decoder only; do not render WebGL behind the film
   try{
    const elapsed=(now-(lastTime||now-16))/1000;lastTime=now;
    const dt=frameDelta(Math.max(.001,elapsed)); // One campaign clock; ArenaGame subdivides long physics steps.

@@ -90,6 +90,9 @@ export function createHideoutDoors(layout,materials,{low=false,doorKit}={}){
  ].map(([geometry,material])=>{const mesh=new T.InstancedMesh(geometry,material,count);mesh.frustumCulled=false;mesh.castShadow=!material.isMeshBasicMaterial;mesh.receiveShadow=true;root.add(mesh);return mesh;});
  const handleFrame=doorKit?.DoorGrip??merge([box([.10,.023,.025],[0,.098,0]),box([.10,.023,.025],[0,-.098,0]),box([.018,.17,.025],[-.041,0,0]),box([.018,.17,.025],[.041,0,0])]);
  const handles=[[handleFrame,materials.get('Métal brossé')],[doorKit?.DoorGripInlay??box([.066,.17,.012],[0,0,0]),materials.get('Cuir et joints')]].map(([g,m])=>{const mesh=new T.InstancedMesh(g,m,count*2);mesh.frustumCulled=false;root.add(mesh);return mesh;});
+ // A Blender-authored lip closes the rounded bead where this particular entrance's leaves meet.
+ const entranceSeal=doorKit?.DoorEntryHeadSeal?new T.InstancedMesh(doorKit.DoorEntryHeadSeal,materials.get('Cuir et joints'),2):null;
+ if(entranceSeal){entranceSeal.frustumCulled=false;entranceSeal.receiveShadow=true;root.add(entranceSeal);}
  // Fix the side rails to the wall, not to the sliding leaves. These
  // housings occupy at most 43 mm of the 110 mm shared bathroom/WC pier.
  const pockets=state.states.filter(d=>d.retract==='pocket');
@@ -125,13 +128,16 @@ export function createHideoutDoors(layout,materials,{low=false,doorKit}={}){
   }
   if(previous.length===keys.length&&keys.every((v,i)=>v===previous[i]))return;
   previous=keys.slice();
-  let i=0,handleIndex=0;
+  let i=0,handleIndex=0,entryIndex=0;
   for(let j=0;j<shown.length;j+=2){
    const d=shown[j],leaf=shown[j+1];
    const exposed=Math.max(.0001,leaf.height/2.6),isPocket=d.retract==='pocket';
    const width=isPocket?2*(d.axis==='x'?leaf.hz:leaf.hx):d.width/2;
-   transform.position.set(leaf.x,leaf.y+1.29*exposed,leaf.z);transform.rotation.y=d.axis==='x'?Math.PI/2:0;transform.scale.set(width,exposed,1);transform.updateMatrix();
-   for(const mesh of parts)mesh.setMatrixAt(i,transform.matrix);parts[3].setColorAt(i,tint.copy(closedTint).lerp(openTint,d.open));
+   // Entrance only: align the existing Blender leaf to the 2.60m physical track.
+   // Preserve the shared leaf kit and original scale of every other refuge door.
+   const entrance=d.id==='aegis-apartment';
+   transform.position.set(leaf.x,leaf.y+(entrance?1.30:1.29)*exposed,leaf.z);transform.rotation.y=d.axis==='x'?Math.PI/2:0;transform.scale.set(width,exposed*(entrance?2.60/2.53:1),1);transform.updateMatrix();
+   for(const mesh of parts)mesh.setMatrixAt(i,transform.matrix);if(entrance&&entranceSeal)entranceSeal.setMatrixAt(entryIndex++,transform.matrix);parts[3].setColorAt(i,tint.copy(closedTint).lerp(openTint,d.open));
    // The grip travels with the leading edge and disappears behind the
    // fixed side channel; no shrinking grip or residual floating handles.
    const inset=d.width*.075;
@@ -146,10 +152,11 @@ export function createHideoutDoors(layout,materials,{low=false,doorKit}={}){
    i++;
   }
   for(const mesh of parts){mesh.count=i;mesh.instanceMatrix.needsUpdate=true;}
+  if(entranceSeal){entranceSeal.count=entryIndex;entranceSeal.instanceMatrix.needsUpdate=true;}
   for(const mesh of handles){mesh.count=handleIndex;mesh.instanceMatrix.needsUpdate=true;}
   if(parts[3].instanceColor)parts[3].instanceColor.needsUpdate=true;
  }
  const panelArt=createDoorPanelArt(T,state.states,{low});root.add(panelArt.root);
  sync();
- return{...state,root,panels:panelArt.snapshot,panelTarget:(p,yaw)=>doorPanelTarget(state.states,p,yaw),applyDoorCamera:low?sync:null,update(dt,player,options){state.update(dt,player,options);if(!low)sync();panelArt.update();},dispose(){root.removeFromParent();panelArt.dispose();pocketRails?.geometry.dispose();for(const mesh of [...parts,...handles]){mesh.dispose();mesh.geometry.dispose();}pane.map.dispose();pane.dispose();lightMaterial.dispose();}};
+ return{...state,root,panels:panelArt.snapshot,panelTarget:(p,yaw)=>doorPanelTarget(state.states,p,yaw),applyDoorCamera:low?sync:null,update(dt,player,options){state.update(dt,player,options);if(!low)sync();panelArt.update();},dispose(){root.removeFromParent();panelArt.dispose();pocketRails?.geometry.dispose();for(const mesh of [...parts,...handles,...(entranceSeal?[entranceSeal]:[])]){mesh.dispose();mesh.geometry.dispose();}pane.map.dispose();pane.dispose();lightMaterial.dispose();}};
 }

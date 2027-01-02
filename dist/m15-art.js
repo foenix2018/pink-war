@@ -26,7 +26,7 @@ import {createC01Facade} from './m15-facade-c01.js?v=ciel';
 import {createBlueLab} from './m15-blue-lab.js?v=99-clinical';
 import {buildAlpineStation,alpineActualHeight} from './m15-alpine-station.js';
 import {Assembly,matrix} from './geo.js';
-import {createFamilyMemory} from './m15-family-memory.js?v=99-clinical';
+import {createFamilyMemory} from './m15-family-memory.js?v=99-clinical-archive-v2';
 import {mountV103Architecture} from './m15-v103-architecture.js';
 import {isV103Opened} from './m15-v103-architecture-spec.js';
 import {mountN15Clinical} from './m15-clinical-v102.js?v=102b';

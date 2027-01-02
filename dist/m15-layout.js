@@ -119,7 +119,7 @@ export const OBJECTIVE_STATIONS=INTERACTIONS.map(it=>{
 });
 export const FIELD_STATIONS=OBJECTIVE_STATIONS.filter(s=>!s.station&&!automaticStage(15,s.id)).map(s=>({id:'m15-console-'+s.id,kind:s.mount?'commande sur support':'console de mission',x:s.x,z:s.z,y:s.y+(s.mount ? .88:0),hx:s.mount ? .32:.36,hz:s.mount ? .28:.36,height:s.mount ? .64:1.75,navPad:s.mount ? .08:.35}));
 export const STAGES=[...INTERACTIONS.map((p,i)=>({...p,checkpoint:i?{...INTERACTIONS[i-1],yaw:0}:START})),{id:'fin',label:'Laboratoire évacué',checkpoint:INTERACTIONS.at(-1)}];
-export const HOLDS={gate:15,'security-scan':20,'lab-scan':24,'archive-copy':25,'archive-decode':24,'pod-a':12,'pod-b':12,'pod-c':18,'pod-d':18,truth:35,upload:35,destruct:20,purge:30,arena:45,'wave-b':40,extract:25};
+export const HOLDS={gate:15,'security-scan':20,'lab-scan':24,'archive-copy':25,'archive-decode':24,'pod-a':12,'pod-b':12,'pod-c':18,'pod-d':18,truth:335,upload:35,destruct:20,purge:30,arena:45,'wave-b':40,extract:25};
 export const EXPLORATION_LOGS=[
  {id:'intel-ridge',log:'ridge',x:-174,z:38,y:8,label:'Registre du poste de montagne',radius:3},
  {id:'intel-maintenance',log:'maintenance',x:-174,z:-48,y:18,label:'Carnet de maintenance B2',radius:3},

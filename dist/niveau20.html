@@ -1282,6 +1282,8 @@ body.m20-film-open .fracture-session-actions,body.m20-film-open #quality{visibil
    try{const {patchM20ValleyBudget}=await import('./m20-v114-valley-budget.js?v=1');files=patchM20ValleyBudget(files);}catch(e){console.warn('Convergence : rendu extérieur original conservé',e);}
    // Continuity on the active decoded program; the original V50 pack remains immutable.
    const {patchM20Continuity}=await import('./m20-continuity.js?v=1');files=patchM20Continuity(files);
+   // Animatique narrative originale uniquement : compréhension avant le consentement, deuil après le geste.
+   try{const x=await import('./m20-veille-animatique.mjs?v=20270102-long');files=x.patchVeilleEntry(files);globalThis.__PW_M20_VEILLE_PLAYER__=x.createVeillePlayer();}catch(e){console.warn('Veille : parcours original conservé',e);}
    const loadSource=files['v32-campaign-entry.mjs'];
    const anchors=[["if(loading)return;loading=true;paused=true;valley=null;","if(loading)return;if(globalThis.__pwM20Loading?.progress===1||globalThis.__pwM20Loading?.root.dataset.loadingState==='error')globalThis.__pwM20Loading.reset();globalThis.__pwM20Loading?.show();globalThis.__pwM20Loading?.set(.30,'Préparation du moteur et du décor…');globalThis.__pwDiag?.phase?.('Préparation du moteur et du décor…');loading=true;paused=true;valley=null;"],
     ["status.textContent='Chargement de la vallée et des tourelles…';","status.textContent='Chargement de la vallée et des tourelles…';globalThis.__pwM20Loading?.set(.60,status.textContent);globalThis.__pwDiag?.phase?.(status.textContent);"],

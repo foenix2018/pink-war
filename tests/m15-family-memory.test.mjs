@@ -5,9 +5,9 @@ import {familyPhase,FAMILY_CONSOLE,PANE_REVEALS} from '../dist/m15-family-memory
 import {HOLDS,INTERACTIONS,OBJECTIVE_STATIONS,buildCollisions,PODS} from '../dist/m15-layout.js';
 
 test('M15 the archive phases fit the real truth hold and persist as a trace only when finished',()=>{
- assert.deepEqual([-1,0,13,16,24,28,34].map(t=>familyPhase(t,false)),['attente','parents','parents','signatures','signatures','reconnaissance','reconnaissance']);
+ assert.deepEqual([-1,0,159,161,174,176,334].map(t=>familyPhase(t,false)),['attente','parents','parents','signatures','signatures','reconnaissance','reconnaissance']);
  assert.equal(familyPhase(-1,true),'trace');
- assert.equal(HOLDS.truth,35);
+ assert.equal(HOLDS.truth,335);
  assert.ok(PANE_REVEALS[1]<PANE_REVEALS[2]&&PANE_REVEALS[2]<HOLDS.truth);
 });
 

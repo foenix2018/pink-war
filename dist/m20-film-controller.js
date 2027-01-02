@@ -1,5 +1,6 @@
 // Séquence narrative sous-titrée, sans doublage (direction validée le 29 décembre).
 // Le film de fin. La rue avant l'aube, le refuge vide, le toit, le matin, le titre ; puis, après le noir, les deux pixels.
+import {createTemoins,TEMOINS_DURATION} from './epilogue-temoins.js';
 import {createFirstMorning,morningStoryTime,DIALOGUE_EXTENSION,MORNING_DURATION} from './m20-first-morning.js?v=gold-v3';
 import {createEpilogueActes,mettreEnCarte} from './epilogue-actes.js';
 import {DUREES,SONS,texteA,noirA} from './epilogue-scenario.js?v=montre-1';
@@ -48,7 +49,7 @@ function effects(getContext){
   stop(){for(const src of playing){try{src.stop();}catch{}}playing.clear();}
  };
 }
-export const ACTES=Object.freeze(['rue','refuge','toit','matin','titre','pixels']);
+export const ACTES=Object.freeze(['rue','temoins','refuge','toit','matin','titre','pixels']);
 export const TITRE=8.2;
 const STYLE=`#m20-film [data-caption]{box-sizing:border-box;text-wrap:balance}
 #m20-film [data-caption].is-carton{background:none;left:10%;width:80%;bottom:auto;top:50%;transform:translateY(-50%);letter-spacing:.14em;font-size:clamp(15px,2.3vw,26px);color:#efe6ea}
@@ -64,7 +65,9 @@ export function createM20Film(T,{compact=false,reduced=false,gear={},getContext=
  let ready=false,disposed=false,mode='rue',time=0,lastText='',lastTon='',cue=0,morning=null,pixels=null,chamber=null;
  element.hidden=false;fade.style.opacity='1';caption.hidden=true;title.hidden=true;loading.hidden=false;
  const actes=createEpilogueActes(T,{compact,reduced,renderer}),prets=new Map(),finis=new Set();
+ const temoins=createTemoins(element,{reduced});
  const FAIRE={
+  temoins:()=>temoins.prepare(),
   rue:()=>actes.preparer('rue',essai),refuge:()=>actes.preparer('refuge',essai),matin:()=>actes.preparer('matin',essai),titre:()=>{},
   toit:async()=>{morning=createFirstMorning(T,{compact,reduced,gear,renderer,cue:jouer});await morning.ready;if(disposed)return;morning.tick(0,essai);await mettreEnCarte(renderer,morning.scene,essai);},
   pixels:async()=>{pixels=createDoors095(T,{compact,reduced});await pixels.ready;},
@@ -73,12 +76,13 @@ export function createM20Film(T,{compact=false,reduced=false,gear={},getContext=
  // Chaque acte se charge pendant que le précédent joue ; un acte qui échoue est sauté, le film continue.
  const preparer=nom=>{if(!prets.has(nom))prets.set(nom,Promise.resolve().then(FAIRE[nom]).then(()=>{finis.add(nom);},error=>{console.warn('Épilogue / acte sauté',nom,error);finis.add(nom);prets.set(nom,null);}));return prets.get(nom);},puis=(...noms)=>noms.reduce((p,n)=>p.then(()=>disposed?null:preparer(n)),Promise.resolve());
  // Ce qui part en mémoire et ce qui en sort quand un acte commence.
- const ENTREE={rue:()=>{puis('refuge','toit');},refuge:()=>actes.liberer('rue'),toit:()=>{actes.liberer('refuge');preparer('matin');},matin:()=>{morning?.dispose();preparer('pixels');},titre:()=>{actes.dispose();},pixels:()=>pixels?.play(),chamber:()=>{pixels?.dispose();chamber?.play();}};
+ const ENTREE={rue:()=>{puis('refuge','toit');},temoins:()=>actes.liberer('rue'),refuge:()=>{temoins.release();prets.delete('temoins');finis.delete('temoins');actes.liberer('rue');},toit:()=>{actes.liberer('refuge');preparer('matin');},matin:()=>{morning?.dispose();preparer('pixels');},titre:()=>{actes.dispose();},pixels:()=>pixels?.play(),chamber:()=>{pixels?.dispose();chamber?.play();}};
  const settled=preparer('rue').then(()=>{if(disposed)return;ready=true;loading.hidden=true;});
  void audio.ready();
  const suivant=()=>{mode=ACTES[ACTES.indexOf(mode)+1];time=0;cue=0;entre=false;};let entre=false;
  function tick(dt,ratio=2){
   camera.aspect=ratio;essai.aspect=ratio;
+  if(mode!=='temoins')temoins.hide();
   if(!ready||disposed||document.hidden){return {camera,scene:vide,music:false,ended:false};}
   let view=vide,music=false,ended=false,black=1,text='',ton='',endCard=false,fini=false;
   if(!entre){
@@ -86,12 +90,15 @@ export function createM20Film(T,{compact=false,reduced=false,gear={},getContext=
    loading.hidden=true;entre=true;ENTREE[mode]?.();if(attente===null&&mode!=='titre'){if(mode==='chamber'||mode==='pixels')return {camera,scene:vide,music:false,ended:true};suivant();return {camera,scene:vide,music:false,ended:false};}
   }
   const before=time;time+=dt;
+  if(mode==='rue'&&time>=43)preparer('temoins');
   if(mode==='toit'){
    const story=morningStoryTime(time);while(cue<morningCues.length&&morningCues[cue].at<=story)jouer(morningCues[cue++]);
    const s=morning.tick(dt,camera);black=s.black;view=morning.scene;
    if(s.signal)text='GAB-1 · SIGNAL ABSENT\nCAR-14 · SIGNAL ABSENT';
    if(s.dialogue){text=s.dialogue.who+' : '+s.dialogue.text;ton='is-dialogue';}
    music=story>=41.30+DIALOGUE_EXTENSION;fini=story>=MORNING_DURATION;
+  }else if(mode==='temoins'){
+   const s=temoins.tick(time);black=s.black;text=s.caption;ton='is-dialogue';fini=s.skip||time>=TEMOINS_DURATION;
   }else if(DUREES[mode]){
    while(cue<REPERES[mode].length&&REPERES[mode][cue].at<=time)jouer(REPERES[mode][cue++]);
    const s=actes.tick(mode,Math.min(time,DUREES[mode]),dt,camera),l=texteA(mode,time);if(s)view=s.scene;black=noirA(mode,time);
@@ -108,7 +115,7 @@ export function createM20Film(T,{compact=false,reduced=false,gear={},getContext=
   return res;
  }
  function close(resetOverlay=true){
-  if(disposed)return;disposed=true;audio.stop();actes.dispose();morning?.dispose();pixels?.dispose();chamber?.dispose();style.remove();
+  if(disposed)return;disposed=true;temoins.close();audio.stop();actes.dispose();morning?.dispose();pixels?.dispose();chamber?.dispose();style.remove();
   if(avant){renderer.shadowMap.enabled=avant.ombres;renderer.toneMapping=avant.courbe;renderer.toneMappingExposure=avant.pose;}
   if(!resetOverlay)return;element.hidden=true;fade.style.opacity='1';title.hidden=caption.hidden=true;loading.hidden=false;
  }

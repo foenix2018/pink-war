@@ -3,7 +3,7 @@ export const MEMORY_TEXTURE='./assets/m15-memoire/archives-heritiers.webp';
 export const FAMILY_CONSOLE=Object.freeze({id:'m15-family-console',kind:'console des souvenirs',x:-27.08,y:26,z:-110.95,hx:1.28,hz:.43,height:1.24,navPad:.07});
 const mix=(x,a,b)=>Math.max(a,Math.min(x,b));
 function ease(a,b,t){const u=mix((t-a)/(b-a),0,1);return u*u*(3-2*u);}
-export function familyPhase(t,seen){return seen?'trace':t<0?'attente':t<15.2?'parents':t<28?'signatures':'reconnaissance';}
+export function familyPhase(t,seen){return seen?'trace':t<0?'attente':t<160?'parents':t<176?'signatures':'reconnaissance';}
 export const FAMILY_PRINT=Object.freeze({
  width:.73,height:.466,tilt:-.145,zOffset:-.14,depth:.083
 });
@@ -20,7 +20,7 @@ export function familyDrawingGeometry(T){
  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
  g.setIndex(faces);g.computeVertexNormals();return g;
 }
-export const PANE_REVEALS=Object.freeze([0,13.3,14.4]);
+export const PANE_REVEALS=Object.freeze([0,160,168]);
 export function createFamilyMemory(T,{root,light,compact}){
  const stage=new T.Group();stage.name='N15 / archives familiales de la Phase Enfants';root.add(stage);
  const a=new Assembly(),geo=[],mats=[],textures=[],unit=new T.BoxGeometry(1,1,1);
@@ -196,7 +196,7 @@ export function createFamilyMemory(T,{root,light,compact}){
   for(const [i,{screen,mat,kind}] of displays.entries()){
    if(kind==='static')continue;
    const alpha=kind==='parent'
-    ?active?ease(.25,1.8,at)*(1-ease(12.9,16.9,at))*.94:0
+    ?active?ease(.25,1.8,at)*(1-ease(158,161,at))*.94:0
     :active?ease(PANE_REVEALS[i],PANE_REVEALS[i]+3,at)*.87:seen?.43:0;
    screen.visible=loaded&&alpha>.009;mat.opacity=alpha;
    if(kind==='rose'||kind==='bleu')mat.color.setHex(kind==='rose'?0xffc7de:0xbacfff);

@@ -5,7 +5,7 @@ import {createZoneProgression,stageCycleSeconds} from './campaign-zone-progressi
 import {m15WorldCollisions} from './m15-environment.js?v=cretes-1-103';
 import {WEAPONS,weaponAllowedForCharacter} from './game-logic.js';
 import {configureUnit} from './ligne9-mission.js';
-import * as L from './m15-layout.js?v=103';
+import * as L from './m15-layout.js?v=103-archive-v2';
 import {VEILLE_POST,posteBox} from './m15-veille.js';
 import {createNyxEncounter,nyxGeneratorCollisions,restoreNyxCheckpoint,NYX_STAGE} from './m15-nyx.js';
 import {NYX_ENTRY,NYX_APPROACH,enteredNyxLab,pastNyxReturn,nyxLabCollision} from './m15-nyx-lab-spec.js';
@@ -59,7 +59,7 @@ export function createM15Mission({game,characterId='ghju',hooks={},storage=globa
   if(nyxCleared&&pastNyxReturn(game.player)){nyx.clear();return true;}
   return false;
  }
- const api={get stage(){return stage;},get stageId(){return L.STAGES[stage].id;},get completed(){return completed;},get done(){return[...done];},get reads(){return[...reads];},get opened(){return done.has('gate')?[L.ACCESS_DOOR.id]:[];},get pending(){return[];},get n08(){return null;},get nyx(){return nyx.state();},get nyxGate(){const active=L.STAGES[stage].id===NYX_STAGE;return {active,ready:active&&nyxReady,cleared:active&&nyxCleared,open:doorOpen()};},get resonance(){return resonance;},get thermal(){return thermal.snapshot();},get hold(){return thermal.hold()??(hold&&hold.total>0?{name:hold.id,remaining:Math.max(0,hold.until-game.time),total:hold.total}:null);},groups:()=>Object.fromEntries([...groups].map(([id,units])=>[id,{deployed:units.length,alive:alive(id)}])),alive,
+ const api={get stage(){return stage;},get stageId(){return L.STAGES[stage].id;},get completed(){return completed;},get done(){return[...done];},get reads(){return[...reads];},get opened(){return done.has('gate')?[L.ACCESS_DOOR.id]:[];},get pending(){return[];},get n08(){return null;},get nyx(){return nyx.state();},get nyxGate(){const active=L.STAGES[stage].id===NYX_STAGE;return {active,ready:active&&nyxReady,cleared:active&&nyxCleared,open:doorOpen()};},get resonance(){return resonance;},get thermal(){return thermal.snapshot();},get hold(){return thermal.hold()??(hold&&hold.total>0?{name:hold.id,remaining:Math.max(0,hold.until-game.time),total:hold.total}:null);},finishTruth(){if(hold?.id!=='truth'||L.STAGES[stage].id!=='truth'||alive('truth')!==0)return false;hold=null;advance();return true;},groups:()=>Object.fromEntries([...groups].map(([id,units])=>[id,{deployed:units.length,alive:alive(id)}])),alive,
  start({resume=false}={}){let savedNyx=null,savedReady=false,savedCleared=false;done.clear();reads.clear();stage=0;completed=false;if(resume)try{const p=JSON.parse(storage?.getItem(key)||'null');if(p?.version===1&&Number.isInteger(p.stage)&&p.stage>=0&&p.stage<L.INTERACTIONS.length&&p.done?.length===p.stage&&p.done.every((id,i)=>id===L.INTERACTIONS[i].id)){stage=p.stage;if(L.STAGES[stage].id===NYX_STAGE){savedNyx=restoreNyxCheckpoint(p.nyx);savedReady=p.nyxReady===true;savedCleared=p.nyxCleared===true;}for(const id of p.done)done.add(id);for(const id of p.reads||[])if(L.EXPLORATION_LOGS.some(i=>i.log===id))reads.add(id);}}catch{}fresh(L.STAGES[stage].checkpoint);resumeNyx(savedNyx,savedReady,savedCleared);setStage(stage);
   // A return to a later checkpoint keeps the local objective, not the arrival briefing.
   if(stage===0)h.say('intro');

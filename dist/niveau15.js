@@ -77,17 +77,18 @@ import {createMissionXR,immersiveRendererPreferred} from './mission-xr.js';
 import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
-import * as L from './m15-layout.js?v=103';
+import * as L from './m15-layout.js?v=103-archive-v2';
 import {VEILLE_POST} from './m15-veille.js';
-import {createM15Art} from './m15-art.js?v=pweis-thermal-1-99-clinical-100-blender-102b-103';
-import {createM15Mission} from './m15-mission.js?v=rondes-4-veille-1-fluidite-1-103';
+import {createM15Art} from './m15-art.js?v=pweis-thermal-1-99-clinical-100-blender-102b-103-archive-v2';
+import {createM15Mission} from './m15-mission.js?v=rondes-4-veille-1-fluidite-1-103-archive-v2';
 import {makeGardenNavigationRaster as makeHeightfieldNavigationRaster} from './m09-terrain-navigation.js';
 import {createArrivalModelWarmup,createArrivalShaderWarmup,primeCampaignEnemyTemplates} from './campaign-encounter-performance.js';
 let arrivalWarmup=null;
 import {createNyxLabArt} from './m15-nyx-lab-art.js';
 import {NYX_ENTRY,NYX_APPROACH} from './m15-nyx-lab-spec.js';
 import {createM15NyxArt,playNyxCue} from './m15-nyx-art.js';
-import {linesFor,lineSeconds,logFor,LOGS,ENDING,familyTruthLineAt} from './m15-story.js?v=nox-radio-1-veille-1';
+import {createFamilyFilm} from './m15-quatre-enfants-film.js?v=2';
+import {linesFor,lineSeconds,logFor,LOGS,ENDING,familyTruthLineAt} from './m15-story.js?v=nox-radio-1-veille-1-archive-v2';
 import {createInvestigation} from './investigation-engine.js';
 import {ENQUETES} from './investigation-data.js';
 import {openVeille} from './investigation-ui.js';
@@ -158,26 +159,38 @@ function notice(message,seconds=3.6){$('notice').textContent=message;$('notice')
 function showStage(index,s){
  const total=L.STAGES.length-1;
  $('objective').textContent=Math.min(index+1,total)+'/'+total+' · '+s.label;$('hint').textContent=s.hint;
+ // The next objective remains available from the mission button; no new-objective
+ // banner or chime interrupts the player getting control back after the archive.
+ if(s.id==='data'&&familyActive){clearTimeout(window.__pwLigneObjective);document.body.classList.remove('pw-objective-open');return;}
  document.body.classList.add('pw-objective-open');clearTimeout(window.__pwLigneObjective);
  window.__pwLigneObjective=setTimeout(()=>document.body.classList.remove('pw-objective-open'),6500);
  if(index>0)cue('stage');
 }
 const subtitles=[];let subtitle=null;
-const comms=createHologramComms({getAudioContext:()=>audioCtx,soundEnabled:()=>enableAudio&&running&&!paused});
+const comms=createHologramComms({getAudioContext:()=>audioCtx,soundEnabled:()=>enableAudio&&running&&!paused&&mission?.hold?.name!=='truth'});
 let familyLine=null,familyActive=false;
+const familyFilm=createFamilyFilm({onPause:()=>pauseMission(),onSkip:()=>mission.finishTruth(),onLeave:()=>{
+ releaseAll();jumpQueued=crouchQueued=meleeQueued=chargeQueued=false;
+ if(started&&running&&!xr?.active&&!touchControls?.root)canvas.requestPointerLock?.().catch?.(()=>{});
+}});
 function say(id){
- if(id==='truth'){subtitles.length=0;subtitle=null;familyLine=null;return;}
+ if(id==='truth'){subtitles.length=0;subtitle=null;familyLine=null;comms.clear();
+  if(!xr?.active){releaseAll();jumpQueued=crouchQueued=meleeQueued=chargeQueued=false;document.exitPointerLock?.();cityBed?.mute();ambience?.pause?.();familyFilm.start();familyFilm.sync({time:0,line:null,paused:paused||!running,hidden:document.hidden});}
+  return;}
  for(const line of linesFor(id,characterId))subtitles.push(line);
 }
 function updateSubtitles(dt){
  const hold=mission?.hold,truth=hold?.name==='truth';
  if(truth){
   const line=reading?null:familyTruthLineAt(hold.total-hold.remaining);
+  const showing=familyFilm.sync({time:hold.total-hold.remaining,line,paused:paused||!running,hidden:document.hidden||!!xr?.active});
+  if(showing||(familyFilm.requested&&(paused||!running||document.hidden))){familyLine=null;subtitle=null;familyActive=true;comms.update(dt,{xr:false,hidden:true});if(subtitlePlane)subtitlePlane.visible=false;return;}
   if(line!==familyLine){familyLine=line;subtitle=line;if(line)drawSubtitle(line);}
   familyActive=true;comms.update(dt,{xr:!!xr?.active,hidden:!line});
   if(subtitlePlane)subtitlePlane.visible=!!(line&&xr?.active);
   return;
  }
+ if(familyFilm.requested)familyFilm.reset();
  if(familyActive){familyActive=false;familyLine=null;subtitle=null;}
  if(subtitle&&!reading){subtitle.left-=dt;if(subtitle.left<=0)subtitle=null;}
  if(!subtitle&&subtitles.length){const line=subtitles.shift();subtitle={...line,left:campaignVoiceSeconds(line,lineSeconds(line.text))};drawSubtitle(subtitle);}
@@ -265,7 +278,7 @@ function lookFrom(cp){yaw=cp.yaw||0;pitch=-.04;}
 
 // ---------- Mission presentation (rules in m15-mission.js) ----------
 function startMission(){
- playerCover.show(false);
+ familyFilm.reset();playerCover.show(false);
  subtitles.length=0;subtitle=null;comms.clear();for(const it of [...L.INTERACTIONS,...L.EXPLORATION_LOGS])art.markDone(it.id,false);
  mission.start({resume:params.get('resume')!=='0'});checkpointStarted=true;art.partner?.sync?.(game,mission.stage);lookFrom(game.player);missionTime=0;shotsFired=0;hits=0;
 }
@@ -277,7 +290,7 @@ function clearVisuals(){
  combatEffects?.reset();companion?.reset?.();
 }
 function interact(){
- if(!running)return;if(reading){closeDocument();return;}
+ if(!running)return;if(familyFilm.active){familyFilm.skip();return;}if(reading){closeDocument();return;}
 
  lastClues=[];const it=mission.interact();if(!it)return;
  if(it.kind==='veille'){audioReady();openPost();return;}
@@ -460,6 +473,11 @@ function gameTick(dt){
  const xc=xr?.active?xr.controls:null;
  const controls=xc?{moveX:xc.x,moveZ:xc.z,lookX:0,lookY:0,jump:xc.jump,jumpPressed:xc.jumpPressed,interact:xc.interact,aim:xc.aim,fire:xc.fire,sprint:xc.sprint,melee:xc.melee,charge:xc.charge}
   :pinkControls.read(dt,keys,navigator.getGamepads?.()||[],{focused:!document.hidden});
+ // The film is driven by the existing simulator; no world mutation, clock fast-forward or stage advance.
+ if(familyFilm.active&&!paused){if(controls.pause){pauseMission();return;}if(controls.interact){familyFilm.skip();return;}
+  if(!familyFilm.ready)return; // Wait for the first image while the GPU scene stays suspended.
+  game.step(dt,{x:0,z:0,yaw,moveYaw:yaw});missionTime+=dt;mission.update(dt);updateHUD();return;
+ }
  // Reading a document pauses the world; any action button closes it.
  if(reading){playerCover.show(false);if(controls.interact||controls.pause||controls.fire||controls.jump)closeDocument();updateHUD();return;}
  if(controls.companion)skillMenu?.setOpen(!skillMenu.isOpen);
@@ -539,7 +557,7 @@ function gameTick(dt){
  if(weapon.userData.index!==game.weaponIndex)weapon.userData.setVariant(game.weaponIndex);
  updateHUD();
 }
-const armorTouch=(kind,value)=>{if(kind==='sprint'){touchSprinting=!!value;return;}if(!running||paused)return;audioReady();if(kind==='melee')meleeQueued=true;else if(kind==='charge')chargeQueued=true;else if(kind==='reload')game.reload();else if(kind==='next')game.cycleWeapon();else if(kind==='interact')interact();else if(kind==='crouch')crouchQueued=true;};
+const armorTouch=(kind,value)=>{if(familyFilm.active)return;if(kind==='sprint'){touchSprinting=!!value;return;}if(!running||paused)return;audioReady();if(kind==='melee')meleeQueued=true;else if(kind==='charge')chargeQueued=true;else if(kind==='reload')game.reload();else if(kind==='next')game.cycleWeapon();else if(kind==='interact')interact();else if(kind==='crouch')crouchQueued=true;};
 let lastDevices='';
 const HOLD_LABEL={'thermal-gate':'DÉGIVRAGE DU SAS','thermal-lab-scan':'STABILISATION THERMIQUE B2','gen-a':'GÉNÉRATEUR A','gen-b':'GÉNÉRATEUR B','gen-c':'GÉNÉRATEUR C',breche:'DÉFENSE DE LA BRÈCHE',noyau:'NOYAU DE CONTRÔLE',resonance:'RÉSONANCE',assaut:'ASSAUT ORDRE',relais:'NEUTRALISATION DU RELAIS',extraction:'EMBARQUEMENT DES CIVILS',evacuation:'ÉVACUATION FINALE'};
 const deckById=new Map(L.DECKS.map(d=>[d.id,d]));
@@ -569,7 +587,7 @@ function updateHUD(){
 function animation(t,frame){
  if(recovering)return;
  if(!running||paused||reading||xr?.active||skillMenu?.isOpen||combatHud?.isOpen)suitLock.clear();
- if(started)setScreenMusic(running&&!paused&&!reading&&!skillMenu?.isOpen&&game?.state==='playing'?'gameplay':'paused',15,undefined,{game,dialogue:!!subtitle,finale:['arena','wave-b','extract'].includes(mission?.stageId)});
+ if(started)setScreenMusic(running&&!paused&&!reading&&!skillMenu?.isOpen&&mission?.hold?.name!=='truth'&&game?.state==='playing'?'gameplay':'paused',15,undefined,{game,dialogue:!!subtitle,finale:['arena','wave-b','extract'].includes(mission?.stageId)});
  if(xr?.active&&!frame)return;
  if(!xr?.active)requestAnimationFrame(animation);
  const dt=frameDelta(last?(t-last)/1000:1/60,!!xr?.active);last=t;
@@ -582,13 +600,14 @@ function animation(t,frame){
  }
  if(started){updateSubtitles(running||completed()?dt:0);updateLamp(dt);
   const area=areaForPlayer();
-  cityBed?.update(dt,{active:running&&enableAudio&&!paused,area,indoor:m15Shelter(game.player.x,game.player.z)>.7,player:game.player,yaw,done:mission?.done||[],resonance:!!mission?.resonance,stage:mission?.stageId,obstacles:collisions,trace:segmentBox});}
+  cityBed?.update(dt,{active:running&&enableAudio&&!paused&&mission?.hold?.name!=='truth',area,indoor:m15Shelter(game.player.x,game.player.z)>.7,player:game.player,yaw,done:mission?.done||[],resonance:!!mission?.resonance,stage:mission?.stageId,obstacles:collisions,trace:segmentBox});}
+ if(familyFilm.active)return; // Decoder and timed captions continue; suspend nonvisible rendering and props.
  arrivalPresentation?.sync(game,clock,(running||paused)&&!completed());
  const eye=xr?.active?renderer.xr.getCamera():camera;
  postProps?.update(mission?.done?.includes('truth'),clock,postLines());
  try{art.update(clock,dt,eye,game?.player);}catch(error){console.warn('M15 / décor animé désactivé',error);art.update=()=>{};}
  if(xr?.active){xr.update(dt,weaponFeel.state,weaponFeel.state.kick>.025?.075:0);xr.renderScope();}
- if(!framePending&&!recovering){
+ if(!framePending&&!recovering&&!familyFilm.active){
   sunShadows?.update(clock,game.player,{entities:[...visibleCampaignEnemies(game),game.player],heightAt:e=>game.surfaceHeight(e.x,e.z,game.time,(e.elevation||0)+.3)});
   try{updateCampaignOptics(T,renderer,scene,camera,{enabled:running&&!paused&&!recovering&&!reading&&!xr?.active,walls:game?.obstacles||[],floor:game?.player?.elevation});tightDrawCull?.begin(!xr?.active);const result=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
    if(result&&typeof result.then==='function'){framePending=true;result.then(()=>{framePending=false;}).catch(err=>{framePending=false;onRenderFailure(err);});}}
@@ -596,7 +615,7 @@ function animation(t,frame){
  }
 }
 function onRenderFailure(error){
- if(recovering)return;console.error('M15 / rendu',error);recovering=true;running=false;paused=true;shade.style.display='grid';
+ familyFilm.reset();if(recovering)return;console.error('M15 / rendu',error);recovering=true;running=false;paused=true;shade.style.display='grid';
  playerCover?.show(false);heroAudio.stop();cityBed?.mute();ambience?.pause?.();combatHud?.reset();touchControls?.reset();pinkControls.reset();fireInput.reset();
  document.body.classList.add('pw-shaded');shade.classList.remove('lost','ended');
  if(params.get('renderer')!=='webgl'&&rendererBackend(renderer)==='webgpu'){status.textContent='Rendu interrompu · reprise du point de contrôle en WebGL…';location.replace(campaignRecoveryURL(location.href,{checkpointStarted}));return;}
@@ -608,7 +627,7 @@ function resize(){
  const profile=graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu},activeQuality);
  renderer.setPixelRatio(renderPixelRatio(profile,devicePixelRatio,width,height));renderer.setSize(width,height,false);
 }
-function pauseMission(){playerCover.show(false);heroAudio.stop();cityBed?.mute();
+function pauseMission(){if(familyFilm.active){const h=mission?.hold;familyFilm.sync({time:h?h.total-h.remaining:null,line:null,paused:true});}playerCover.show(false);heroAudio.stop();cityBed?.mute();
  combatHud?.reset();touchSprinting=false;
  if(!running||paused)return;paused=true;running=false;ambience?.pause?.();heldFire=false;mouseAim=false;firePressQueued=false;fireInput.reset();
  touchControls?.reset();pinkControls.reset();keys.clear();jumpQueued=crouchQueued=meleeQueued=chargeQueued=false;resetFPSCameraMotion(camera);resetShoulderBoom(camera);resetCampaignHeroMotion(game);document.exitPointerLock?.();pauseMenu.show();
@@ -616,7 +635,7 @@ function pauseMission(){playerCover.show(false);heroAudio.stop();cityBed?.mute()
 function unpauseMission(){
  if(!paused)return;keys.clear();jumpQueued=crouchQueued=meleeQueued=chargeQueued=false;resetFPSCameraMotion(camera);resetShoulderBoom(camera);resetCampaignHeroMotion(game);touchControls?.reset();pinkControls.reset();paused=false;running=true;shade.style.display='none';pauseMenu.hide(false);
  audioReady();
- if(!touchControls?.root&&!xr?.active)canvas.requestPointerLock?.().catch?.(()=>{});
+ if(!touchControls?.root&&!xr?.active&&!familyFilm.requested)canvas.requestPointerLock?.().catch?.(()=>{});
 }
 async function startupPhase(step,label){
  bootStep=step;status.textContent=label;window.__pwDiag?.phase?.(step);
@@ -710,7 +729,7 @@ function begin(){
  audioReady();
  if(!touchControls?.root)canvas.requestPointerLock?.().catch?.(()=>{});
 }
-function retryMissionCheckpoint(){playerCover.show(false);shade.classList.remove('lost');subtitles.length=0;subtitle=null;comms.clear();mission.restoreCheckpoint();lookFrom(game.player);lastDevices='';begin();}
+function retryMissionCheckpoint(){familyFilm.reset();playerCover.show(false);shade.classList.remove('lost');subtitles.length=0;subtitle=null;comms.clear();mission.restoreCheckpoint();lookFrom(game.player);lastDevices='';begin();}
 startButton.addEventListener('click',()=>{
  if(bootFailed||recovering){location.replace(campaignRecoveryURL(location.href,{checkpointStarted}));return;}
  audioReady();
@@ -728,6 +747,7 @@ window.addEventListener('keydown',e=>{
  if(reading&&['Escape','KeyF','Space','Enter'].includes(e.code)){e.preventDefault();closeDocument();return;}
  if(e.code==='Escape'){e.preventDefault();if(paused)unpauseMission();else pauseMission();return;}
  if(!running)return;
+ if(familyFilm.active){if(e.code==='KeyF'&&!e.repeat){e.preventDefault();familyFilm.skip();}return;}
  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
  keys.add(e.code);if(e.repeat)return;
  if(e.code==='KeyJ'||e.code==='Space')jumpQueued=true;
@@ -744,16 +764,16 @@ window.addEventListener('keyup',e=>keys.delete(e.code));
 const releaseAll=()=>{keys.clear();heldFire=false;mouseAim=false;firePressQueued=false;fireInput.reset();pinkControls.reset();touchControls?.reset();};
 window.addEventListener('blur',releaseAll);
 window.addEventListener('pagehide',e=>{if(!e.persisted)cityBed?.dispose();});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll();cityBed?.mute();}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll();cityBed?.mute();if(familyFilm.requested&&running)pauseMission();}});
 window.addEventListener('contextmenu',e=>{if(e.target===canvas)e.preventDefault();});
 window.addEventListener('mousemove',e=>{
- if(!running||reading||document.pointerLockElement!==canvas)return;
+ if(!running||reading||familyFilm.active||document.pointerLockElement!==canvas)return;
  const sensitivity=aimSensitivity(weaponOptic(game.weapon)?.magnification,aimBlend);
  const goldPointer=campaignGoldPointer(yaw,pitch,e.movementX,e.movementY,sensitivity);yaw=goldPointer.yaw;pitch=goldPointer.pitch;
 });
 let dragPointer=null,dragX=0,dragY=0;
 window.addEventListener('pointerdown',e=>{
- if(!running||e.target!==canvas)return;
+ if(!running||familyFilm.active||e.target!==canvas)return;
  if(reading){closeDocument();return;}
  if(e.button===1&&e.pointerType==='mouse'){meleeQueued=true;e.preventDefault();return;}
  if(e.button!==0||e.pointerType!=='mouse')return;
