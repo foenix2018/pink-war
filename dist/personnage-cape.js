@@ -1,3 +1,4 @@
+import {installPWColorGrade} from './pw-color-grade.js';
 import {createStudioBloom} from './studio-bloom.js';
 import {createGlove} from './hands.js';
 import {poseUnarmedForInspection} from './hero-posing.js';
@@ -20,6 +21,7 @@ const $ = id => document.getElementById(id);
 const clamp = (n,a,b)=>Math.max(a,Math.min(b,n));
 const canvas = $('viewer');
 const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference:'high-performance' });
+installPWColorGrade(renderer,{three:T});
 renderer.outputColorSpace = T.SRGBColorSpace;
 renderer.toneMapping = T.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.16;

@@ -1,7 +1,8 @@
+import {inDormAnnex,DORM_ANNEX_DOORS} from './aegis-resident-annex-layout.js?v=1';
 // La planque : pièces calculées dans Blender (m18-rendu.js), posées dans l'ancien refuge à la place de ce qu'elles remplacent.
 import {lecteur} from './decor-compact.js';
 import {collectRefugeLamps} from './planque-lens.js?v=4-campaign';
-import {createM18Rendu} from './m18-rendu.js?v=optique-1-refuge-repos-3-rd3-c1-boot-budget2';
+import {createM18Rendu} from './m18-rendu.js?v=optique-1-refuge-repos-3-rd3-c1-boot-budget2-dortoir-est1';
 import {chargerVisibilite,createVisibles} from './decor-visible.js';
 import {viderPieces,reunirRestes,PLANQUE_VIVANT} from './planque-coupe.js';
 // `boite` : volume habitable (x0,y0,z0,x1,y1,z1) ; `plafond` : hauteur à partir de laquelle on ne garde rien en vue de plan ;
@@ -40,6 +41,13 @@ export function planqueZoneAt(x,y,z){
 }
 // Pièces à dessiner depuis un point. `ouverte(id)` : la porte est-elle au moins entrebâillée ?
 export function planqueVisibles(x,y,z,ouverte=()=>true){
+ // Beyond these new opaque walls, the old baked rooms are visible only
+ // through the actual openings. Do not change the existing visibility table.
+ if(inDormAnnex({x,y,z})){
+  const front=ouverte(DORM_ANNEX_DOORS[1].id),link=ouverte(DORM_ANNEX_DOORS[0].id);
+  if(!front&&!link)return new Set();
+  if(!front&&link)return new Set(['dortoir']);
+ }
  const ici=planqueZoneAt(x,y,z),vues=new Set(),passage=q=>q.portes?.some(ouverte);
  if(ici)vues.add(ici);
  if(APPARTEMENT.includes(ici)){
@@ -65,7 +73,7 @@ export function rangerPlafond(mesh,limite){
 }
 export function createPlanqueDecor(T,scene,{compact=false,renderer=null,economie=false,lampes=[],zones=PLANQUE_ZONES.map(z=>z.id),rdPortal=false,rdC=false,onAsset=null}={}){
  const root=new T.Group();root.name='Planque / décor Blender';scene.add(root);
- const rendu=createM18Rendu(T,root,{compact,dossier:'planque',renderer,economie,niveaux:compact,fusion:compact,rdPortal,rdC,onRefugeAsset:onAsset,geometryFiles:rdPortal&&rdC?{grotte:'grotte-rdc.bin.gz'}:null}),pretes=new Set(),stats={blender:1,zones:0,triangles:0,ancien:null,get zone(){return courante;}};
+ const rendu=createM18Rendu(T,root,{compact,dossier:'planque',renderer,economie,residentAnnex:true,niveaux:compact,fusion:compact,rdPortal,rdC,onRefugeAsset:onAsset,geometryFiles:rdPortal&&rdC?{grotte:'grotte-rdc.bin.gz'}:null}),pretes=new Set(),stats={blender:1,zones:0,triangles:0,ancien:null,get zone(){return courante;}};
  let courante,plan=null,clarte=1;const oeil=new T.Vector3();const avant={env:null,force:1},ombres=[];
  async function charger(id){
   if(pretes.has(id))return;

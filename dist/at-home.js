@@ -1,3 +1,4 @@
+import {installPWColorGrade} from './pw-color-grade.js';
 import {showMissionInterruption} from './mission-outcome.js';
 import {createActivityExplosions} from './activity-explosions.js';
 import {installShadowReach} from './shadow-reach.js';
@@ -36,6 +37,7 @@ scene.background=null;scene.add(camera,new THREE.HemisphereLight(0xc3d8ed,0x2632
 const key=new THREE.DirectionalLight(0xdee9f0,2.1);key.position.set(2,5,3);scene.add(key);
 let renderer;try{renderer=new THREE.WebGLRenderer({canvas:$('at-home-world'),alpha:true,antialias:true,powerPreference:'high-performance'});}catch(error){showMissionInterruption({error,mission:'at-home',characterId:hero.id,checkpoint:false});throw error;}
 installShadowReach(renderer);
+installPWColorGrade(renderer,{three:THREE}); // The immersive XR compositor remains untouched.
 renderer.setClearColor(0x000000,0);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(innerWidth,innerHeight,false);
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
 const worldShadows=createWorldShadows(THREE,{scene,renderer,light:key,profile:{headset:true},direction:{x:-12,y:28,z:15}});

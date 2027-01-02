@@ -7,7 +7,7 @@ import * as T from './vendor/three.webgpu.min.js';
 import {createM15NyxArt} from './m15-nyx-art.js';
 import {createNyxLabArt} from './m15-nyx-lab-art.js';
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.04,70),r=new T.WebGPURenderer({antialias:true});
-document.body.appendChild(r.domElement);await r.init();
+document.body.appendChild(r.domElement);await r.init();await import('./pw-color-grade.js').then(m=>m.installPWColorGrade(r,{three:T})).catch(e=>console.warn('Pink Wars / étalonnage indisponible',e));
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();r.setPixelRatio(Math.min(1.6,devicePixelRatio));r.setSize(innerWidth,innerHeight)}
 onresize=resize;resize();
 scene.background=new T.Color(0x171628);scene.fog=new T.FogExp2(0x302a44,.053);

@@ -89,11 +89,11 @@ import {ArenaGame,WEAPONS,clamp,segmentBox} from './game-logic.js';
 import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
 import {frameDelta} from './frame-timing.js';
 import {installHudInputMode} from './hud-input-mode.js?v=pad-1';
-import {loadHideoutArt} from './hideout-art.js?v=n07-life2-radio-v26-zones-abc-rd-work-b03-n07-r1-tenues-1-boot-budget2';
-import {createPlanqueDecor} from './planque-decor.js?v=6-halos-campagne-optique-1-circulation-2-repos-3-rd2-c1-zc-tunnel-boot-budget2';
+import {loadHideoutArt} from './hideout-art.js?v=n07-life2-radio-v26-zones-abc-rd-work-b03-n07-r1-tenues-1-boot-budget2-dortoir-est1';
+import {createPlanqueDecor} from './planque-decor.js?v=6-halos-campagne-optique-1-circulation-2-repos-3-rd2-c1-zc-tunnel-boot-budget2-dortoir-est1';
 import {createRefugeLensFlares} from './planque-lens.js?v=4-campaign';
 import {createLightBudget} from './light-budget.js';
-import {planqueSolides,planqueVide} from './planque-solides.js?v=3-circulation';
+import {planqueSolides,planqueVide} from './planque-solides.js?v=3-circulation-dortoir-est2';
 import {createHideoutNavigation} from './hideout-navigation.js?v=refuge-raccords-1-rd5-z2-hangar2-b03-n07-r1-tenues-1';
 import {readHideoutProfile,saveHideoutProfile,nextHideoutChapter,chapterURL,hideoutRangeURL,isMissionRefugeArrival,serviceRefugeSuitShield,prepareHideoutDeparture,historyForHero,HIDEOUT_HISTORY,CHAPTER_ROUTES,missionWeaponSlots,armoryWeaponAvailable,isDorsalWeapon} from './hideout-state.js';
 import {arriveeSurface,valleeURL,confirmerArriveeVallee,storyIntroStep} from './vallee-route.js?v=arrival-receipt-3';
@@ -2110,7 +2110,7 @@ async function renderRefuge(){
  if(decor&&!safeRefuge&&!refugeFlaresFailed){
   try{
    refugeFlares??=createRefugeLensFlares(T,{mobile:mobileRefuge||refugeMacEconomy,trace:segmentBox});
-   refugeFlares.update({camera,zones:decor.rendu.zones,walls:art.layout.colliders,wallCandidates:refugeSpatial?.walls,doors:art.doorColliders,enabled:!rdIsolated&&firstFrameDone&&!opened&&!paused&&!leaving&&!refugeMenuOpen()&&!vr?.active&&!alerte&&!document.hidden&&['visit','third'].includes(view)});
+   refugeFlares.update({camera,zones:[...decor.rendu.zones.values(),art.annexFlareZone].filter(Boolean),walls:art.layout.colliders,wallCandidates:refugeSpatial?.walls,doors:art.doorColliders,enabled:!rdIsolated&&firstFrameDone&&!opened&&!paused&&!leaving&&!refugeMenuOpen()&&!vr?.active&&!alerte&&!document.hidden&&['visit','third'].includes(view)});
   }catch(error){refugeFlares?.dispose();refugeFlares=null;refugeFlaresFailed=true;console.warn('Refuge / effet optique ignoré',error);}
  }
 }

@@ -1215,7 +1215,25 @@ const V=[["centre",-2.425,-10.85,0.425,0.25,0.0,0.6],
 ["quai",26.375,31.8,0.025,0.15,-9.2,1.8],
 ["quai",20.75,22.975,0.1,0.025,-8.15,0.49],
 ["quai",20.525,22.125,0.025,0.075,-9.2,1.8]];
-export const planqueSolides=(pieces)=>V.filter(v=>pieces.includes(v[0])).map(([piece,x,z,hx,hz,y,height])=>({kind:'planque-objet',piece,x,z,hx,hz,y,height}));
+// The annex cut in m18-rendu/dormAnnexCuts removes these four exact
+// baked props: old lower-dorm bench, its two wall panels, and the courtyard
+// bracket across the new front door. Their measured historical envelopes
+// would otherwise remain invisible blockers. Retain all other old volumes.
+const ANNEX_RETIRE_SOLIDS=new Set([
+ 'dortoir|-3.875|6.4|0.225|0.85|-4.6|0.46',
+ 'dortoir|-3.625|8.825|0.025|0.975|-3.47|0.67',
+ 'dortoir|-3.675|9.075|0.025|0.125|-3.21|0.41',
+ 'cour|13.4|13.525|1.2|0.325|-4.6|1.8'
+]);
+// A thin courtyard trim extends west of the actual cut (x=11.17). Keep
+// its real western remainder [10.95,11.17], not the removed doorway portion.
+const ANNEX_FRONT_TRIM='cour|11.575|13.225|0.625|0.025|-3.55|0.05';
+function annexBakedSolid(v){
+ const key=v.join('|');
+ if(ANNEX_RETIRE_SOLIDS.has(key))return null;
+ return key===ANNEX_FRONT_TRIM?['cour',11.06,13.225,.11,.025,-3.55,.05]:v;
+}
+export const planqueSolides=(pieces)=>V.filter(v=>pieces.includes(v[0])).map(annexBakedSolid).filter(Boolean).map(([piece,x,z,hx,hz,y,height])=>({kind:'planque-objet',piece,x,z,hx,hz,y,height}));
 
 // Volumes de l'ancien décor dont l'objet a disparu (tools/blender/planque/vides.py) : ils deviendraient des murs invisibles.
 const VIDES=[["ouest","AEGIS / banquette",-9.22,5.07]];

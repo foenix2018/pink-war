@@ -1,3 +1,4 @@
+import {installPWColorGrade,PW_GRADE_DECLARATIONS} from './pw-color-grade.js';
 import * as Three from './vendor/three.webgpu.min.js';
 import {celEnabled,setRenderStyle} from './cel-style.js';
 // Same bands + full-frame five-tap ink pass as the approved Stand V2.
@@ -27,7 +28,7 @@ const ink=`
    outgoingLight=pwLit+totalEmissiveRadiance;
  }
 `;
-const fs=`varying vec2 coord;uniform sampler2D picture;uniform vec2 px;
+const fs=PW_GRADE_DECLARATIONS+`varying vec2 coord;uniform sampler2D picture;uniform vec2 px;
  vec3 pwRead(vec2 uv){return texture2D(picture,uv).rgb;}
  float pwLum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
  void main(){
@@ -44,7 +45,7 @@ const fs=`varying vec2 coord;uniform sampler2D picture;uniform vec2 px;
   vec3 stepped=clamp(c+(q-l)*.65,0.,1.);
   float energy=smoothstep(.43,.88,bright)*smoothstep(.10,.51,bright-l);
   stepped=mix(stepped,c,.85*energy);
-  gl_FragColor=vec4(mix(stepped,vec3(.021,.017,.041),.88*edge),1.);
+  gl_FragColor=vec4(pwGradeSRGB(mix(stepped,vec3(.021,.017,.041),.88*edge),pwGradeLut,pwGradeStrength),1.);
  }`;
 function bindGL(material,actor){
  if(!material?.isMeshStandardMaterial||material.transparent&&material.opacity<.85||glMaterials.has(material))return;
@@ -66,11 +67,12 @@ function scanGL(root,actor=false,includeHidden=false,watch=null){
  if(root.isMesh)for(const m of Array.isArray(root.material)?root.material:[root.material])bindGL(m,actor);
  for(const child of root.children??[])scanGL(child,actor,includeHidden,watch);
 }
-function createGLPass(T,renderer,raw,{direct=false}={}){
+function createGLPass(T,renderer,raw,{direct=false,grade}={}){
  const stage=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,0,1),size=new T.Vector2(),px=new T.Vector2();
+ stage.userData.pwDisplayPass=true;
  const picture={value:null};
  const material=new T.ShaderMaterial({depthWrite:false,depthTest:false,blending:T.NoBlending,toneMapped:false,
-  uniforms:{picture,px:{value:px}},vertexShader:'varying vec2 coord;void main(){coord=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:fs});
+  uniforms:{picture,px:{value:px},...grade.uniforms},vertexShader:'varying vec2 coord;void main(){coord=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:fs});
  const mesh=new T.Mesh(new T.PlaneGeometry(2,2),material);mesh.frustumCulled=false;stage.add(mesh);
  let target=null,validateTarget=false;
  function resize(){
@@ -107,17 +109,20 @@ function createGLPass(T,renderer,raw,{direct=false}={}){
   if(direct){
    // A tile GPU need not copy the default framebuffer; render once directly to
    // the sampled display-encoded target. The five ink taps are unchanged.
-   try{bindTarget();original(scene,view,...args);}
+   try{bindTarget();grade.bypass(()=>original(scene,view,...args));}
    finally{renderer.setRenderTarget(null);}
-   return raw(stage,camera);
+   const reset=renderer.info?.autoReset;if(renderer.info)renderer.info.autoReset=false;
+   try{const result=raw(stage,camera);grade.recordFused();return result;}finally{if(renderer.info)renderer.info.autoReset=reset;}
   }
-  const result=original(scene,view,...args);
-  renderer.copyFramebufferToTexture(picture.value);raw(stage,camera);return result;
+  const result=grade.bypass(()=>original(scene,view,...args));
+  renderer.copyFramebufferToTexture(picture.value);
+  const reset=renderer.info?.autoReset;if(renderer.info)renderer.info.autoReset=false;
+  try{raw(stage,camera);grade.recordFused();return result;}finally{if(renderer.info)renderer.info.autoReset=reset;}
  },dispose(){if(target)target.dispose();else picture.value?.dispose();mesh.geometry.dispose();material.dispose();}};
 }
 // Native WebGPU / Three's WebGL backend: same stylised colour + emissive protection,
 // with depth-derived bands instead of GLSL material injection.
-function createNativePass(T,renderer,scene,camera){
+function createNativePass(T,renderer,scene,camera,grade){
  const S=T.TSL,texel=S.uniform(new T.Vector2(1,1)),inverse=S.uniform(new T.Matrix4()),light=S.uniform(new T.Vector3()),size=new T.Vector2();
  const pass=S.pass(scene,camera,{samples:0}),image=pass.getTextureNode('output'),depth=pass.getTextureNode('depth'),u=S.screenUV;
  const c=image.rgb,lum=S.vec3(.2126,.7152,.0722),l=c.dot(lum);
@@ -132,16 +137,16 @@ function createNativePass(T,renderer,scene,camera){
  let maxCol=c;
  for(const [x,y] of [[1,0],[-1,0],[0,1],[0,-1]])maxCol=S.max(maxCol,image.sample(u.add(texel.mul(S.vec2(x*1.3,y*1.3))).clamp(.001,.999)).rgb);
  const contrast=maxCol.sub(c),edge=S.smoothstep(.115,.34,contrast.r.max(contrast.g.max(contrast.b))).mul(S.float(1).sub(S.smoothstep(.36,.8,bright)));
- const post=new T.PostProcessing(renderer);post.outputNode=S.vec4(S.mix(stepped,S.vec3(.021,.017,.041),edge.mul(.88)),image.a);
+ const post=new T.PostProcessing(renderer),linearOutput=S.vec4(S.mix(stepped,S.vec3(.021,.017,.041),edge.mul(.88)),image.a);post.outputNode=linearOutput;
  return {scene,camera,render(async){
   renderer.getDrawingBufferSize(size);texel.value.set(1/Math.max(1,size.x),1/Math.max(1,size.y));
   inverse.value.copy(camera.projectionMatrixInverse);light.value.set(-.44,.81,.39).transformDirection(camera.matrixWorldInverse);
-  return async?post.renderAsync():post.render();
+  grade.nativePost(post,linearOutput,true);grade.recordFused();return grade.bypass(()=>async?post.renderAsync():post.render());
  },dispose(){post.dispose();pass.dispose();}};
 }
 export function installCelRenderer(renderer,{three=Three,refugeMobile=false}={}){
  if(!renderer||renderer.pwCelRenderer||!renderer.domElement?.ownerDocument)return renderer?.pwCelRenderer;
- const webgl=!!renderer.isWebGLRenderer,T=three,raw=renderer.render.bind(renderer),rawAsync=renderer.renderAsync?.bind(renderer),release=renderer.dispose?.bind(renderer);
+ const webgl=!!renderer.isWebGLRenderer,T=three,grade=installPWColorGrade(renderer,{three:T}),raw=renderer.render.bind(renderer),rawAsync=renderer.renderAsync?.bind(renderer),release=renderer.dispose?.bind(renderer);
  let busy=false,disposed=false,pass=null,stamp=-Infinity,lastScene=null,frames=0,failed=false,wasEnabled=false,prepared=false,copyFallback=false,preferDirect=true;
  const directGL=webgl&&refugeMobile&&String(T.REVISION)==='180'&&!!T.WebGLRenderTarget&&!!renderer.setRenderTarget;
  const glPasses=new Map(),hooks=new Map();
@@ -151,7 +156,7 @@ export function installCelRenderer(renderer,{three=Three,refugeMobile=false}={})
   const added=e=>scanGL(e.child,actor,true,watchMaterialTree),removed=e=>unwatchMaterialTree(e.child);
   node.addEventListener('childadded',added);node.addEventListener('childremoved',removed);hooks.set(node,{added,removed});
  }
- function glPass(direct){if(!glPasses.has(direct))glPasses.set(direct,createGLPass(T,renderer,raw,{direct}));return glPasses.get(direct);}
+ function glPass(direct){if(!glPasses.has(direct))glPasses.set(direct,createGLPass(T,renderer,raw,{direct,grade}));return glPasses.get(direct);}
  const main=(s,c)=>!disposed&&!busy&&!failed&&celEnabled()&&s?.isScene&&c?.isPerspectiveCamera&&!renderer.xr?.isPresenting&&!renderer.getRenderTarget?.()&&!renderer.getScissorTest?.();
  const clear=()=>{if(webgl){for(const p of glPasses.values())p.dispose();glPasses.clear();}else pass?.dispose();pass=null;lastScene=null;stamp=-Infinity;};
  function recovery(error){
@@ -181,7 +186,7 @@ export function installCelRenderer(renderer,{three=Three,refugeMobile=false}={})
    }finally{ON.value=0;busy=false;}
   }
   try{
-   if(!pass||pass.scene!==s||pass.camera!==c){clear();pass=createNativePass(T,renderer,s,c);}
+   if(!pass||pass.scene!==s||pass.camera!==c){clear();pass=createNativePass(T,renderer,s,c,grade);}
    const result=pass.render(async);
    if(result?.then)return Promise.resolve(result).catch(e=>{recovery(e);return original(s,c,...args);}).finally(()=>{busy=false;});
    busy=false;return result;

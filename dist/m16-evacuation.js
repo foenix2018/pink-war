@@ -1,3 +1,4 @@
+import {installPWColorGrade} from './pw-color-grade.js';
 import {loadGoelandFlight,spinGoeland} from './goeland.js?v=1';
 // Séquence narrative sous-titrée, sans doublage (direction validée le 29 décembre).
 import * as T from './vendor/three.webgpu.min.js';
@@ -157,6 +158,7 @@ function frame(now){
 async function boot(){
  try{
   renderer=new WebGLRenderer({canvas:$('world'),antialias:!mobile,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:capture});
+  installPWColorGrade(renderer,{three:T});
   renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.13;
   renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();finish();});
   camera=new T.PerspectiveCamera(50,1,.05,1100);scene=new T.Scene();scene.background=new T.Color(0x202b3e);scene.fog=new T.FogExp2(0x48566b,.0042);scene.add(camera);resize();

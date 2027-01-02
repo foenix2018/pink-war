@@ -1,3 +1,4 @@
+import {DORM_ANNEX_BUNKS} from './aegis-resident-annex-layout.js?v=1';
 // Local wall clock, with no server time, no new geometry, and no extra actors.
 import {RESIDENT_BUNKS,RESIDENT_DECK} from './aegis-lylu-dorm-layout.js?v=3';
 import {REFUGE_DINING_CHAIRS} from './aegis-refuge-layout.js?v=forum-v1';
@@ -9,10 +10,17 @@ export function refugeDayPeriod(date=new Date()){
 // Correspond to the actual Blender dormitory (tools/blender/planque/zones/dortoir.py):
 // four 2.22 m bunk beds, lower frames .34 m and upper frames 1.38 m,
 // blanket top +.235 m and pillow centered at z-.84 m. Lower beds are filled first.
-export const REFUGE_SLEEP_SLOTS=Object.freeze([0,1].flatMap(tier=>RESIDENT_BUNKS.map(b=>Object.freeze({
+const ORIGINAL_SLEEP_SLOTS=Object.freeze([0,1].flatMap(tier=>RESIDENT_BUNKS.map(b=>Object.freeze({
  slot:'lit-'+b.n+'-'+(tier?'haut':'bas'),role:'sleep',bed:b.n,tier,x:b.x,z:b.z,
  y:RESIDENT_DECK.y+(tier?1.38:.34)+.235,headZ:b.z-.84,yaw:0,depth:2.12,width:.94
 }))));
+const annexSleep=Object.freeze([0,1].flatMap(tier=>DORM_ANNEX_BUNKS.map(b=>Object.freeze({
+ slot:'annexe-lit-'+b.n+'-'+(tier?'haut':'bas'),role:'sleep',bed:b.n,tier,x:b.x,z:b.z,y:b.y+(tier?b.upper:b.lower),headZ:b.headZ,yaw:0,depth:2.12,width:.94,stand:b.stand
+}))));
+export const REFUGE_SLEEP_SLOTS=Object.freeze([
+ ...ORIGINAL_SLEEP_SLOTS.slice(0,4).flatMap((slot,i)=>[slot,annexSleep[i]]),
+ ...annexSleep.slice(4,DORM_ANNEX_BUNKS.length),...ORIGINAL_SLEEP_SLOTS.slice(4),...annexSleep.slice(DORM_ANNEX_BUNKS.length)
+]);
 const mealChairs=REFUGE_DINING_CHAIRS.filter(c=>c.table?.startsWith('repas-'));
 // Spread the room across actual tables instead of stacking everyone at the first one.
 const MEALS=Object.freeze(Array.from(new Set(mealChairs.map(c=>c.table))).sort((a,b)=>[0,2,3,1,4].indexOf(Number(a.at(-1)))-[0,2,3,1,4].indexOf(Number(b.at(-1)))).flatMap((t,i)=>{const c=mealChairs.filter(c=>c.table===t),j=(i%2)*2;return [c[j],c[j+1]];}).concat(mealChairs).filter((c,i,a)=>a.indexOf(c)===i).map(c=>Object.freeze({

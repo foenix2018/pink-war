@@ -1,3 +1,4 @@
+import {installPWColorGrade} from './pw-color-grade.js';
 import {createTouchOrbit, TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-edge-v56';
 import {graphicsProfile,renderPixelRatio} from './renderer-policy.js';
 import {installRenderBudget} from './render-budget.js?v=fluidite-tous-1';
@@ -20,6 +21,7 @@ try{
  }else renderer=new WebGLRenderer({canvas,antialias:profile.antialias,preserveDrawingBuffer:q.has('clean')});
  if(renderer.debug)renderer.debug.checkShaderErrors=false;
  installShadowReach(renderer);
+ installPWColorGrade(renderer,{three:T});
  installRenderBudget(renderer,q.has('still')?{...profile,adaptive:false}:profile);
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.09;
  renderer.shadowMap.enabled=!compact&&shadowsEnabled();renderer.shadowMap.type=T.PCFShadowMap;

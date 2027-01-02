@@ -1,3 +1,4 @@
+import {installPWColorGrade} from './pw-color-grade.js';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {makeOrdreDefenses} from './ordre-defense-models.js?v=4';
@@ -11,7 +12,8 @@ try{
  backend='webgl2';const replacement=canvas.cloneNode();canvas.replaceWith(replacement);canvas=replacement;
  renderer=new WebGLRenderer({canvas,antialias:true});
 }
-renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.17;
+renderer.toneMapping=T.ACESFilmicToneMapping;
+installPWColorGrade(renderer,{three:T});renderer.toneMappingExposure=1.17;
 const scene=new T.Scene();scene.background=new T.Color(0x111d2b);scene.fog=new T.FogExp2(0x111d2b,.049);
 const camera=new T.PerspectiveCamera(42,1,.05,30);
 const rig=makeOrdreDefenses(T);scene.add(rig.root);

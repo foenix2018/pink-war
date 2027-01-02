@@ -7,7 +7,7 @@ import * as T from './vendor/three.webgpu.min.js';
 import {makePrimeArt} from './m20-prime-art.js';
 import {PRIME_RINGS,PRIME_FEEDS} from './m20-prime-rules.js';
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.04,70),r=new T.WebGPURenderer({antialias:true});
-document.body.appendChild(r.domElement);await r.init();
+document.body.appendChild(r.domElement);await r.init();await import('./pw-color-grade.js').then(m=>m.installPWColorGrade(r,{three:T})).catch(e=>console.warn('Pink Wars / étalonnage indisponible',e));
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();r.setPixelRatio(Math.min(1.6,devicePixelRatio));r.setSize(innerWidth,innerHeight)}
 onresize=resize;resize();
 scene.background=new T.Color(0x171628);scene.fog=new T.FogExp2(0x302a44,.028);

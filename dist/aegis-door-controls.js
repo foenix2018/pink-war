@@ -2,7 +2,7 @@ import {createDoorReaderBank} from './aegis-door-reader-runtime.js?v=1';
 
 // Jambs with physical controls. No controls on the travel-only range or
 // mission doors: those continue to require their existing departure flow.
-const jambs={dortoir:1,bain:1,armurerie:1,tenues:1,atelier:1,gym:1,'aegis-apartment':1};
+const jambs={dortoir:1,bain:1,armurerie:1,tenues:1,atelier:1,gym:1,'aegis-apartment':1,'aegis-resident-annex-link':1,'aegis-resident-annex-front':1};
 export const doorPanelFrame=(d,face)=>{
  if(!Object.hasOwn(jambs,d.id))return null;
  const along=(d.width/2+.35)*jambs[d.id],y=d.y??0;

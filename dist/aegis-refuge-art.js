@@ -1,3 +1,4 @@
+import {isDormAnnexId,isDormAnnexDoor,avoidDormAnnexThreshold,DORM_ANNEX_LIGHTS} from './aegis-resident-annex-layout.js?v=1';
 import {dressArchiveApproach} from './aegis-archive-approach.js';
 import {avoidResidentThreshold} from './aegis-lylu-dorm-layout.js?v=1';
 import {furnishLyluDorm} from './aegis-lylu-dorm-art.js?v=5';
@@ -118,7 +119,7 @@ export function createRefugeArt(T,materials,{low=false,renderer=null,finishes,ap
   s.name='AEGIS / plaque '+title;s.rotation.y=yaw;s.position.set(x,y,z);signs.push(s);root.add(s);
  }
  for(const deck of REFUGE_DECKS.slice(1)){
-  if(deck.id.startsWith('rd-'))continue;
+  if(deck.id.startsWith('rd-')||isDormAnnexId(deck.id))continue;
   const {x1,x2,z1,z2,y}=deck,w=x2-x1,d=z2-z1,x=(x1+x2)/2,z=(z1+z2)/2;
   slab(concrete,x,y-.25,z,w,.45,d);
   box(steel,x,y-.30,z2,w,.17,.22);
@@ -676,7 +677,7 @@ export function createRefugeArt(T,materials,{low=false,renderer=null,finishes,ap
  }
  fixture(-19.8,service+3.33,30.05,3.45,0xace2f7,cyan,true);
  for(const d of REFUGE_DOORS){
-  if(d.id==='aegis-apartment')continue;
+  if(d.id==='aegis-apartment'||isDormAnnexDoor(d.id))continue;
   const hasSas=!!sasBlender&&SAS_DOOR_IDS.includes(d.id);
   if(!hasSas)for(const side of [-1,1]){
    const x=d.x+side*(d.width*.5+.04);
@@ -715,7 +716,7 @@ export function createRefugeArt(T,materials,{low=false,renderer=null,finishes,ap
  // and had no matching physical colliders. Integrate the load into existing
  // solid wall sections instead; overhead fixtures remain clear of the doors.
  for(let x=-24;x<26;x+=6){
-  box(steel,avoidResidentThreshold(x),social+1.94,13.015,.19,3.87,.25);
+  box(steel,avoidDormAnnexThreshold(avoidResidentThreshold(x)),social+1.94,13.015,.19,3.87,.25);
   fixture(x,social+3.54,13.27,2.4,0xffd5a5,warm,true);
  }
  for(const d of REFUGE_DOORS.filter(d=>d.y===service&&d.z===32.8&&d.id!=='aegis-range')){
@@ -796,7 +797,7 @@ export function createRefugeArt(T,materials,{low=false,renderer=null,finishes,ap
  // Rim beams are tied into the existing deck thickness, with bolted splice
  // plates and support brackets outside the walkable volume.
  for(const deck of REFUGE_DECKS.slice(1)){
-  if(deck.id.startsWith('rd-'))continue;
+  if(deck.id.startsWith('rd-')||isDormAnnexId(deck.id))continue;
   const {x1,x2,z1,z2,y}=deck,w=x2-x1;
   for(const z of [z1+.09,z2-.09]){
    box(steel,(x1+x2)/2,y-.31,z,w,.20,.15);
@@ -1067,7 +1068,7 @@ export function createRefugeArt(T,materials,{low=false,renderer=null,finishes,ap
  root.add(lanterns.root);
  const lights=Array.from({length:low?3:5},()=>{const l=new T.PointLight(0xffcea5,0,15,2);root.add(l);return l;});
  const cutawayLights=[{x:-7,y:social+2.9,z:45,color:0xffd0af,intensity:80},{x:0,y:social+3,z:32.3,color:0xf7a4ae,intensity:21},{x:19,y:social+2.6,z:24,color:0xffd0a0,intensity:68},{x:-18,y:social+3,z:22,color:0xffb98a,intensity:70},{x:-9,y:service+3.1,z:31,color:0xffd0ac,intensity:65}];
- lamps.push(...UPPER_WORK_LIGHTS);
+ lamps.push(...UPPER_WORK_LIGHTS,...DORM_ANNEX_LIGHTS);
  const ranked=lamps.map(info=>({info,range:0}));let nextLights=-Infinity,cutaway=false;
  function update(t,player,complete){
   lanterns.update(t,player);

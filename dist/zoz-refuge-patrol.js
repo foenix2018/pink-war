@@ -5,7 +5,7 @@ import {solidCollider,footprintContains,colliderYaw} from './world-collision.js'
 import {FLOOR,ZOZ_DOCK,inCourt} from './zoz-cour.js?v=dock2';
 const H=1.48,R=.42,HOME={x:ZOZ_DOCK.x,z:ZOZ_DOCK.z,elevation:FLOOR};
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-const publicIds=new Set(['bibliotheque','briefing','cour','lounge','canteen','stand-access','arsenal','equipement','logistique','depart','resident-hall','resident-lockers','resident-dorm','resident-sanitary','resistance-school','resistance-office','resistance-archives','resistance-maintenance','archives-etage-un','archives-etage-deux','forum-bar']);
+const publicIds=new Set(['bibliotheque','briefing','cour','lounge','canteen','stand-access','arsenal','equipement','logistique','depart','resident-hall','resident-lockers','resident-dorm','resident-annex-west','resident-annex-east','resident-annex-link','resident-annex-vestibule','resident-sanitary','resistance-school','resistance-office','resistance-archives','resistance-maintenance','archives-etage-un','archives-etage-deux','forum-bar']);
 const permitted=p=>!(Math.abs(p.elevation)<.55&&p.z<11.95)&&!(p.elevation>1&&p.elevation<5.2&&p.x<14.8&&p.z<17);
 export function createZozRefugePatrol(layout,{residents=[],doorStates=()=>[],doorBodies=()=>[],openDoor=()=>{},random=Math.random}={}){
  const people=[...residents,...REFUGE_STAFF],traversal=createRefugeTraversal(),doors=layout.doors||[];

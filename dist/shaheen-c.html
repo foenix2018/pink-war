@@ -192,7 +192,9 @@ async function start(){
   load(),import(moduleFile('instruments','./shaheen-c-instruments.js?v=2')),import(moduleFile('stand','./shaheen-c-stand.js?v=3'))]);
  const loadSound=async()=>assets?Uint8Array.from(atob(assets.pulse),v=>v.charCodeAt(0)).buffer:
    (await fetch('./audio/kenney/lance.wav')).arrayBuffer();
- const canvas=$('ship'),renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();interruptViewer(Error('Contexte WebGL perdu'));});
+ const canvas=$('ship'),renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});
+ if(!assets)await import('./pw-color-grade.js').then(m=>m.installPWColorGrade(renderer,{three:T})).catch(e=>console.warn('Pink Wars / étalonnage indisponible',e));
+ canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();interruptViewer(Error('Contexte WebGL perdu'));});
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,80);
  const chase=new T.PerspectiveCamera(42,1,.1,250),front=chase.clone();

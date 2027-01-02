@@ -1,3 +1,4 @@
+import {installPWColorGrade} from './pw-color-grade.js';
 import {graphicsProfile,renderPixelRatio} from './renderer-policy.js';
 // Silhouette holographique du terminal d’atelier : le vrai modèle du jeu (arme, héroïne en tenue) rendu en bleu sur
 // noir — cœur sombre et contour lumineux (matcap), arêtes vives nettes et arêtes cachées en transparence, comme un plan
@@ -22,6 +23,7 @@ export function createTerminalView({T,WebGLRenderer,canvas,loadWeapons,loadHero}
  // not compete with the active refuge for a full Retina framebuffer.
  const preview={...caps,pixelRatioCap:caps.phone?1:1.35,maxPixels:caps.phone?320000:720000};
  const renderer=new WebGLRenderer({canvas,antialias:caps.antialias,alpha:true,powerPreference:caps.phone?'default':'high-performance'});
+ const grade=installPWColorGrade(renderer,{three:T});
  renderer.setClearColor(0x000000,0);renderer.outputColorSpace=T.SRGBColorSpace;
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(28,1,.01,40);
  const fill=new T.MeshMatcapMaterial({matcap:rimMatcap(T),polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
@@ -155,9 +157,11 @@ void main(){float k=radius>0.?mix(${floor.toFixed(2)},1.,1.-smoothstep(radius*.7
   const fit=Math.max(1,1.15/camera.aspect);
   const y=yaw+sway,d=distance*fit*(compact?.8:1);
   camera.position.set(focus.x+Math.sin(y)*Math.cos(pitch)*d,focus.y+Math.sin(pitch)*d,focus.z+Math.cos(y)*Math.cos(pitch)*d);camera.lookAt(focus);
-  renderer.autoClear=false;renderer.clear();
-  camera.layers.set(0);scene.overrideMaterial=fill;renderer.render(scene,camera);
-  camera.layers.set(LINES);scene.overrideMaterial=null;renderer.render(scene,camera);
+  // Fill and edge layers form a single final display image, not two grades.
+  const layers=()=>{renderer.autoClear=false;renderer.clear();
+   camera.layers.set(0);scene.overrideMaterial=fill;renderer.render(scene,camera);
+   camera.layers.set(LINES);scene.overrideMaterial=null;renderer.render(scene,camera);};
+  grade.composite(layers);
  }
  // Projection des points des pièces dans le repère du canevas (pixels CSS) ; `facing` < 0 = côté caché.
  function project(){

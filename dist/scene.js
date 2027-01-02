@@ -444,10 +444,14 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     if (lost) return;
     updateCampaignOptics(T,renderer,scene,camera,{enabled:false});
     camera.updateMatrixWorld(true); moon.update(camera); stereo.update(camera);lightBlade();
-    renderer.setScissorTest(true);
-    renderer.setViewport(0,0,innerWidth/2,innerHeight); renderer.setScissor(0,0,innerWidth/2,innerHeight); renderer.render(scene,stereo.cameraL);
-    renderer.setViewport(innerWidth/2,0,innerWidth/2,innerHeight); renderer.setScissor(innerWidth/2,0,innerWidth/2,innerHeight); renderer.render(scene,stereo.cameraR);
-    renderer.setScissorTest(false); renderer.setViewport(0,0,innerWidth,innerHeight);
+    const drawEyes=()=>{
+      renderer.setScissorTest(true);
+      try{
+        renderer.setViewport(0,0,innerWidth/2,innerHeight); renderer.setScissor(0,0,innerWidth/2,innerHeight); renderer.render(scene,stereo.cameraL);
+        renderer.setViewport(innerWidth/2,0,innerWidth/2,innerHeight); renderer.setScissor(innerWidth/2,0,innerWidth/2,innerHeight); renderer.render(scene,stereo.cameraR);
+      }finally{renderer.setScissorTest(false); renderer.setViewport(0,0,innerWidth,innerHeight);}
+    };
+    if(renderer.pwColorGrade)renderer.pwColorGrade.composite(drawEyes,{scissor:true});else drawEyes();
   }
   async function recover({quality:nextQuality=quality,range=rangeActive}={}) {
     if (recovery) return recovery;

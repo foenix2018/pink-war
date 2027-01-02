@@ -1,3 +1,4 @@
+import {installPWColorGrade} from './pw-color-grade.js';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {HUMAN_BODIES, HUMAN_ORDRE, HUMAN_CIVIL, loadHumanBody, loadHumanClips, createHumanActor} from './human-actor.js?v=melee-1';
@@ -7,6 +8,7 @@ import {makeJanusEquipment} from './m08-guard-equipment.js';
 const params = new URLSearchParams(location.search);
 const canvas = document.getElementById('c'), info = document.getElementById('info'), bar = document.getElementById('bar');
 const renderer = new WebGLRenderer({canvas, antialias: true, preserveDrawingBuffer: true});
+installPWColorGrade(renderer,{three:T});
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;

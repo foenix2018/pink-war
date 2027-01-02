@@ -1,3 +1,4 @@
+import {installPWColorGrade} from './pw-color-grade.js';
 import {makePrimeArt} from './m20-prime-art.js?v=m20-prime-arena-v2';
 import {createPrimeEncounter,primeColliders} from './m20-prime-rules.js?v=m20-prime-arena-v2';
 import {primeArenaObstacles} from './m20-prime-arena.js?v=m20-prime-arena-v2';
@@ -7,7 +8,7 @@ const $=id=>document.getElementById(id),q=new URLSearchParams(location.search),m
 const timeout=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(Error('Délai graphique dépassé')),ms))]);let T,renderer,canvas=$('world');const status=s=>$('status').textContent=s;
 async function init(){if(gpu){try{status('Initialisation WebGPU…');T=await timeout(import('./vendor/three.webgpu.min.js'),10000);renderer=new T.WebGPURenderer({canvas,antialias:!mobile});await timeout(renderer.init(),7000);return;}catch(e){try{renderer?.dispose()}catch{}const c=canvas.cloneNode();canvas.replaceWith(c);canvas=c;}}
 status('Initialisation WebGL 2…');T=await timeout(import('./vendor/three.module.min.js'),10000);renderer=new T.WebGLRenderer({canvas,antialias:!mobile,preserveDrawingBuffer:true});}
-try{await init();renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1:1.6));renderer.setSize(innerWidth,innerHeight,false);
+try{await init();installPWColorGrade(renderer,{three:T});renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1:1.6));renderer.setSize(innerWidth,innerHeight,false);
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(65,innerWidth/innerHeight,.08,1400);
 status('Construction de la géométrie réelle M20…');const art=createM20Art(T,scene,{quality:mobile?'low':'normal',mobile,webgpu:!!renderer.backend?.isWebGPUBackend});await timeout(art.ready,12000);if(art.stats().scans.failed)console.warn('Un matériau M20 utilise sa texture de secours.');
 const primeArt=makePrimeArt(T,scene,{low:mobile}),prime=createPrimeEncounter({game:{time:0}});prime.enter();

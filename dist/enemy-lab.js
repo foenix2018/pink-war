@@ -1,3 +1,4 @@
+import {installPWColorGrade} from './pw-color-grade.js';
 import {OT01_DISPLAY} from './ot01-identity.js';
 import * as T from './vendor/three.module.min.js';
 import { createEnemyFactory } from './enemies.js';
@@ -6,7 +7,8 @@ import { WEAPONS } from './game-logic.js';
 import { loadRealLaserSample, playLaserShot } from './laser-sound.js';
 import { createSaberSound } from './saber-sound.js';
 const $=id=>document.getElementById(id),canvas=$('enemy-canvas');
-const renderer=new T.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+const renderer=new T.WebGLRenderer({canvas,antialias:true});
+installPWColorGrade(renderer,{three:T});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
 const scene=new T.Scene();scene.background=new T.Color(0x111a29);scene.fog=new T.Fog(0x111a29,8,30);

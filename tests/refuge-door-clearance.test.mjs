@@ -58,8 +58,8 @@ function walk(game,doors,d,start,end){
  }
  assert.fail(`${d.id}: stuck at ${p.x}, ${p.z}, ${p.elevation}`);
 }
-test('all 29 real refuge door openings preserve at least a 1.1 m body clearance',()=>{
- assert.equal(world.doors.length,29);
+test('all 31 real refuge door openings preserve at least a 1.1 m body clearance',()=>{
+ assert.equal(world.doors.length,31);assert.ok(world.doors.some(d=>d.id==="aegis-resident-annex-link"));assert.ok(world.doors.some(d=>d.id==="aegis-resident-annex-front"));
  for(const d of world.doors)assert.ok(allowedLanes(d).length,`blocked threshold ${d.id}`);
 });
 for(const d of world.doors)test(`${d.name} / ${d.id} : opening, walking and return for both heroes`,()=>{
@@ -83,5 +83,5 @@ test('local door controls retain the original interactive panel on both jamb fac
   const p={x:frame.x+.85*frame.rx,z:frame.z+.85*frame.rz,elevation:frame.y};
   assert.equal(doorPanelTarget([d],p,frame.yaw)?.door,d.id);
  }
- assert.equal(count,10);
+ assert.equal(count,14);
 });

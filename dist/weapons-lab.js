@@ -1,3 +1,4 @@
+import {installPWColorGrade} from './pw-color-grade.js';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {createCharacterKit} from './soldier.js';
@@ -18,6 +19,7 @@ let saber=null,audioLoad=null,novaRefill=false;
 const $=id=>document.getElementById(id),canvas=$('viewer');
 const quality=readMissionQuality(location.search),profile=compactAutoCanvas(graphicsProfile(navigator,quality,true),quality);
 const renderer=new WebGLRenderer({canvas,antialias:!profile.iphone});
+installPWColorGrade(renderer,{three:T});
 if(profile.iphone)installRenderBudget(renderer,profile);
 let drawW=0,drawH=0,drawDPR=0,framing=null;
 renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;

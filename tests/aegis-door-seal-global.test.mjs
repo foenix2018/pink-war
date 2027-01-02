@@ -40,8 +40,8 @@ function hit(root,d,x,y,side){
  const axis=d.axis==='x',p=new T.Vector3(d.x+(axis?side: x),d.y+y,d.z+(axis?-x:side)),v=new T.Vector3(axis?-side:0,0,axis?0:-side);return new T.Raycaster(p,v,0,2).intersectObject(root,true).length>0;
 }
 
-for(const low of [true,false])test((low?'Compact':'Blender natif')+' : 29 portes fermées des deux faces, ouvertes sans obstacle supplémentaire, refermées',()=>{
- let closed=0,open=0;assert.equal(layout.length,29);
+for(const low of [true,false])test((low?'Compact':'Blender natif')+' : 31 portes fermées des deux faces, ouvertes sans obstacle supplémentaire, refermées',()=>{
+ let closed=0,open=0;assert.equal(layout.length,31);assert.ok(layout.some(d=>d.id==="aegis-resident-annex-link"));assert.ok(layout.some(d=>d.id==="aegis-resident-annex-front"));
  for(const d of layout){
   const door=createHideoutDoors({doors:[d]},mat(),{low,doorKit:low?null:kit()});
   const synced=()=>{door.applyDoorCamera?.(null);door.root.updateMatrixWorld(true);};synced();

@@ -1,3 +1,4 @@
+import {installPWColorGrade} from './pw-color-grade.js';
 // WebXR passthrough uses the currently loaded gallery model; no export/CDN round-trip.
 export function galleryARMode({userAgent='', platform='', maxTouchPoints=0}={},supportsAR){
  if(/iPhone|iPad|iPod/i.test(userAgent)||platform==='MacIntel'&&maxTouchPoints>1)return 'quick-look';
@@ -46,6 +47,7 @@ export function createGalleryQuestAR(T,WebGLRenderer,{status,onEnd,onFailure=()=
    if(s.cleaned){await session.end();return false;}
    session.addEventListener('end',()=>restore(s),{once:true});
    const renderer=s.renderer=new WebGLRenderer({alpha:true,antialias:false,powerPreference:'high-performance'});
+   installPWColorGrade(renderer,{three:T}); // Only a non-XR display frame can be graded.
    let lost=false;
    const interrupt=async error=>{if(s.cleaned||lost)return;lost=true;renderer.setAnimationLoop(null);try{await s.session?.end();}catch{}restore(s);onFailure(error);};
    renderer.domElement.addEventListener('webglcontextlost',event=>{event.preventDefault();void interrupt(Error('Contexte WebGL de la réalité augmentée perdu'));});

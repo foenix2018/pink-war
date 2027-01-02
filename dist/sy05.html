@@ -53,7 +53,7 @@ try{
  let renderer,software=false;
  try{
   renderer=new T.WebGPURenderer({alpha:true,antialias:!mobile||full,forceWebGL:location.search.includes('webgl')});
-  await renderer.init();
+  await renderer.init();await import('./pw-color-grade.js').then(m=>m.installPWColorGrade(renderer,{three:T})).catch(e=>console.warn('Pink Wars / étalonnage indisponible',e));
   document.getElementById('api').textContent=renderer.backend.isWebGPUBackend?'WebGPU':'WebGL 2';
  }catch{
   const {canvasPreview}=await import('./p07-canvas.js');

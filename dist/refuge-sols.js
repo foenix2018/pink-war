@@ -20,7 +20,7 @@ const PIECES=Object.freeze({
  'aegis-command':'resin','aegis-intel':'resin','aegis-medical':'resin','aegis-engineering':'resin',
  bibliotheque:'resin',lounge:'resin',canteen:'resin',briefing:'concrete',cour:'stone',
  'stand-access':'concrete',arsenal:'concrete',equipement:'metal',logistique:'concrete',depart:'concrete',
- 'resident-dorm':'resin','resident-sanitary':'tile','resident-hall':'resin','resident-lockers':'resin',
+ 'resident-dorm':'resin','resident-annex-west':'resin','resident-annex-east':'resin','resident-annex-link':'resin','resident-annex-vestibule':'resin','resident-sanitary':'tile','resident-hall':'resin','resident-lockers':'resin',
  'resistance-school':'resin','resistance-office':'resin','resistance-archives':'resin','resistance-maintenance':'resin',
  'rd-passerelle':'grate','rd-labo':'resin','rd-grotte':'resin','rd-hall':'concrete','rd-b03':'concrete',
  'forum-bar':'metal','forum-bridge':'metal','appartement-etage':'metal','archives-etage-un':'metal','archives-etage-deux':'metal',stairs:'metal'

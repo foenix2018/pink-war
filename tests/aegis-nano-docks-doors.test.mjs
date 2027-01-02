@@ -34,7 +34,7 @@ test('six luminous field rings surround the authentic spheres, with separate clo
 
 test('both faces extend from solid jambs, the interaction is directional and excludes remote sas',()=>{
  const l=layout();replaceDockFoyer([],l);replaceHideoutBathroom([],l);extendAegisLayout(l);extendRefugeLayout(l);normalizeDistrictPlan(l);installGymFurniture(l);
- const nav=createHideoutNavigation(l),expected=new Set([...APARTMENT_WINGS.map(d=>d.id),'dortoir','bain',APARTMENT_DOOR.id]);
+ const nav=createHideoutNavigation(l),expected=new Set([...APARTMENT_WINGS.map(d=>d.id),'dortoir','bain',APARTMENT_DOOR.id,'aegis-resident-annex-link','aegis-resident-annex-front']);
  for(const d of l.doors){
   for(const s of [-1,1]){
    const f=doorPanelFrame(d,s);
@@ -56,7 +56,7 @@ test('both faces extend from solid jambs, the interaction is directional and exc
    assert.equal(doorPanelTarget([d],{...p,elevation:p.elevation-2},yaw),null);
   }
  }
- assert.equal(l.doors.filter(d=>doorPanelFrame(d,1)).length,7);
+ assert.equal(l.doors.filter(d=>doorPanelFrame(d,1)).length,9);
 });
 
 test('pressing the selected panel actuates the original collision leaves and does not unlock other doors',()=>{

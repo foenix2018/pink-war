@@ -1,6 +1,7 @@
 import {zcSurfaces,zcSupport} from './aegis-zone-c-layout.js?v=3';
 import {RADIO_OPERATORS} from './refuge-radio-life.js?v=26';
 import {RD_DECKS,RD_ROOMS,RD_STATIONS,RD_STAFF,RD_COLLIDERS,RD_NANO_DECKS} from './aegis-rd-layout.js?v=rd7-b03';
+import {DORM_ANNEX_DECKS,DORM_ANNEX_ROOMS,DORM_ANNEX_DOORS,DORM_ANNEX_STATIONS,DORM_ANNEX_BUNKS,DORM_ANNEX_WALLS,DORM_ANNEX_FIXTURES} from './aegis-resident-annex-layout.js?v=1';
 import {RESIDENT_DECK,RESIDENT_ROOMS,RESIDENT_DOORS,RESIDENT_BUNKS,RESIDENT_FIXTURES,RESIDENT_REST} from './aegis-lylu-dorm-layout.js?v=3';
 import {FORUM_BRIDGE_DECKS,FORUM_BRIDGE_STAIR,addForumBridgeColliders,forumStairAt,forumStairHeight} from './aegis-forum-bridge.js';
 import {addUpperGalleryLayout,upperGallerySurfaces} from './aegis-upper-gallery-layout.js?v=refuge-dortoir-lylu-1-raccords-3';
@@ -28,6 +29,7 @@ export const REFUGE_DECKS=Object.freeze([
  rect('bibliotheque',upper,10.35,17,26.85,25),
  rect('forum',social,-26.85,13,26.85,court),
  RESIDENT_DECK,
+ ...DORM_ANNEX_DECKS,
  rect('versant-resistance',social,left,court,right,back+.16),
  rect('services',service,-26.85,13,26.85,41.5),
  rect('palier-bas',service,19.875,41.5,26.85,50.7),
@@ -47,6 +49,7 @@ export const REFUGE_ROOMS=Object.freeze([
  room('depart','Sas de départ en mission',service,[20.2,20.8,26.8,32.8]),
  ...RD_ROOMS,
  ...RESIDENT_ROOMS,
+ ...DORM_ANNEX_ROOMS,
  ...RESISTANCE_ROOMS.map(r=>room(r.id,r.name,social,[r.left,front,r.right,back])),
 ]);
 const station=(id,name,action,x,z,y,room,radius=1.6)=>({id,name,action,x,z,y,elevation:y,room,radius});
@@ -67,12 +70,13 @@ export const REFUGE_STATIONS=Object.freeze([
  station('mission','Porte de départ','Choisir la prochaine mission',23.55,24.7,service,'depart',1.85),
  ...RD_STATIONS,
  RESIDENT_REST,
+ ...DORM_ANNEX_STATIONS,
  ...RESISTANCE_ROOMS.map(r=>({...station(r.id,r.name,r.action,...r.approach,social,r.id,1.25),copy:r.copy})),
 ]);
 export const REFUGE_ARRIVAL=Object.freeze({x:-19.8,z:35.65,elevation:service,yaw:0});
 // Inside the surface threshold, facing the door towards the service corridor.
 export const REFUGE_MISSION_ARRIVAL=Object.freeze({x:23.55,z:22.45,elevation:service,yaw:Math.PI});
-const stationAliases={'resident-rest':'rest',lounge:'rest','hub-archive':'archive','hub-weapons':'weapons','hub-outfits':'outfits',logistique:'charge-logistique',canteen:'rest',[CANTEEN_SERVICE_ID]:'rest'};
+const stationAliases={'resident-annex-rest-west':'rest','resident-annex-rest-east':'rest','resident-rest':'rest',lounge:'rest','hub-archive':'archive','hub-weapons':'weapons','hub-outfits':'outfits',logistique:'charge-logistique',canteen:'rest',[CANTEEN_SERVICE_ID]:'rest'};
 export const refugeStationAction=id=>stationAliases[id]||id;
 export const REFUGE_DOORS=Object.freeze([
  APARTMENT_DOOR,
@@ -86,6 +90,7 @@ export const REFUGE_DOORS=Object.freeze([
  {id:'aegis-mission-access',name:'Accès au sas de départ',x:23.55,z:32.8,y:service,width:2.9,axis:'z'},
  {id:'aegis-mission',name:'Sortie mission / surface',x:23.55,z:20.8,y:service,width:3.3,axis:'z',manual:true},
  ...RESIDENT_DOORS,
+ ...DORM_ANNEX_DOORS,
  ...RESISTANCE_ROOMS.map(r=>({id:'aegis-'+r.id,name:r.name,x:r.x,z:front,y:social,width:2.65,axis:'z'})),
 ]);
 // These dimensions drive both the visible enclosure and the physical bodies.
@@ -123,7 +128,13 @@ for(const [id,left,right] of [['range',-26.25,-13.35],['armory',-12.8,-2.1],['ou
  enclose(id,service,[left,20.8,right,32.8],door('aegis-'+id),{backDoor:id==='mission-access'?door('aegis-mission'):null});
 }
 for(const [id,y] of [['social',social],['service',service]]){
- wallZ(id+'-back',y,13,-26.85,26.85,{door:id==='social'?RESIDENT_DOORS[0]:null});
+ if(id==='social'){
+  const westDoor=RESIDENT_DOORS[0],eastDoor=DORM_ANNEX_DOORS[1];
+  // Split between the two independent doors. The exterior historical wall stays,
+  // except the real passage cut; the annex supplies the inner facing only.
+  wallZ(id+'-back-west',y,13,-26.85,3,{door:westDoor});
+  wallZ(id+'-back-east',y,13,3,26.85,{door:eastDoor});
+ }else wallZ(id+'-back',y,13,-26.85,26.85);
  wallX(id+'-west',y,-26.85,13,y===social?37:41.5);
  if(y===social){
   wallX(id+'-east-north',y,26.85,13,30.10);
@@ -135,7 +146,10 @@ for(const [id,y] of [['social',social],['service',service]]){
 // are used by both the meshes and the player collision tests.
 const d=RESIDENT_DECK;
 wallX('resident-ouest',social,d.x1,d.z1,d.z2);
-wallX('resident-est',social,d.x2,d.z1,d.z2);
+const linkDoor=DORM_ANNEX_DOORS[0],linkNear=linkDoor.z-linkDoor.width/2,linkFar=linkDoor.z+linkDoor.width/2;
+wallX('resident-est',social,d.x2,d.z1,linkNear);
+wallX('resident-est-sud',social,d.x2,linkFar,d.z2);
+part('resident-est-linteau',d.x2,linkDoor.z,social+2.65,.28,linkDoor.width,1.23);
 wallZ('resident-nord',social,d.z1,d.x1,d.x2);
 wallZ('resident-separation-dortoir',social,4.62,d.x1,d.x2,{door:RESIDENT_DOORS[1]});
 wallZ('resident-separation-casiers',social,10.05,d.x1,-8.22);
@@ -282,6 +296,10 @@ export function extendRefugeLayout(layout){
  layout.colliders.push({id:'lounge-tv-assembly',kind:'lounge-media',x:-22.85,z:28.81,y:-3.91,hx:.92,hz:.165,height:1.50});
  for(const r of RESISTANCE_ROOMS)for(const [i,[kind,x,z,w,d,height]] of r.props.entries())layout.colliders.push({id:r.id+'-'+kind+'-'+i,kind:'resistance-furniture',x,z,y:social,hx:w/2,hz:d/2,height});
  for(const a of REFUGE_STRUCTURE.filter(a=>a.id!=='rd-access-infill'))layout.colliders.push({id:a.id,kind:a.kind,x:a.x,z:a.z,y:a.y,hx:a.w/2,hz:a.d/2,height:a.h});
+ // The annex shell and furniture are Blender-authored, not rendered a second
+ // time by createRefugeArt. Navigation uses the exact authoring envelopes.
+ for(const a of DORM_ANNEX_WALLS)layout.colliders.push({id:a.id,kind:a.kind,x:a.x,z:a.z,y:a.y,hx:a.w/2,hz:a.d/2,height:a.h});
+ for(const a of DORM_ANNEX_FIXTURES)layout.colliders.push({id:a.id,kind:'resident-furniture',x:a.x,z:a.z,y:a.y,hx:a.w/2,hz:a.d/2,height:a.h,mantle:false,traversalFloor:true});
  for(const a of [...RESIDENT_BUNKS.map(b=>({...b,id:'resident-lit-'+b.n})),...RESIDENT_FIXTURES])
   layout.colliders.push({id:a.id,kind:'resident-furniture',x:a.x,z:a.z,y:social,hx:a.w/2,hz:a.d/2,height:a.h,mantle:false,traversalFloor:true});
  for(const a of [...REFUGE_DINING_CHAIRS,...ARCHIVE_CHAIRS])layout.colliders.push({id:a.id,kind:a.id.startsWith('archives-')?'archive-chair':'dining-chair',x:a.x,z:a.z,y:a.y,hx:a.w/2,hz:a.d/2,height:a.h});

@@ -1,3 +1,4 @@
+import {installPWColorGrade} from './pw-color-grade.js';
 import {installShadowUnit,applyShadowMaterials} from './shadow-unit-game.js';
 import * as T from './vendor/three.webgpu.min.js';
 import { WebGLRenderer } from './vendor/three.module.min.js';
@@ -15,6 +16,7 @@ const $ = id => document.getElementById(id);
 const clamp = (n,a,b)=>Math.max(a,Math.min(b,n));
 const canvas = $('viewer');
 const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference:'high-performance' });
+installPWColorGrade(renderer,{three:T});
 renderer.outputColorSpace = T.SRGBColorSpace;
 renderer.toneMapping = T.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.16;

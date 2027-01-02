@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {DORM_ANNEX_DECKS,isDormAnnexId} from '../dist/aegis-resident-annex-layout.js';
 import {REFUGE_DECKS} from '../dist/aegis-refuge-layout.js';
 import {floorMetricUV,refugeFloorCells} from '../dist/aegis-refuge-floors.js';
 import {refugeSurface} from '../dist/aegis-refuge-acoustics.js';
@@ -7,7 +8,8 @@ import {refugeSurface} from '../dist/aegis-refuge-acoustics.js';
 test('new finish cells exactly cover each existing traversable deck without overlap',()=>{
  const cells=refugeFloorCells();
  for(const deck of REFUGE_DECKS.slice(1)){
-  if(deck.id.startsWith('rd-')){assert.equal(cells.filter(c=>c.id===deck.id).length,0);continue;}
+  // RD and the new collective dormitory have real Blender deck surfaces.
+  if(deck.id.startsWith('rd-')||isDormAnnexId(deck.id)){assert.equal(cells.filter(c=>c.id===deck.id).length,0);continue;}
   const matches=cells.filter(c=>c.id===deck.id);
   assert.ok(matches.length);
   assert.ok(Math.abs(matches.reduce((sum,c)=>sum+(c.x2-c.x1)*(c.z2-c.z1),0)-(deck.x2-deck.x1)*(deck.z2-deck.z1))<1e-8);
@@ -16,6 +18,8 @@ test('new finish cells exactly cover each existing traversable deck without over
    for(const b of matches.slice(i+1))assert.ok(c.x2<=b.x1||b.x2<=c.x1||c.z2<=b.z1||b.z2<=c.z1);
   }
  }
+ assert.equal(DORM_ANNEX_DECKS.length,2);
+ assert.ok(DORM_ANNEX_DECKS.every(d=>REFUGE_DECKS.some(x=>x.id===d.id)));
  assert.ok(cells.length<200);
  assert.equal(new Set(cells.map(c=>c.y+'/'+c.finish)).size,14);
  assert.ok(cells.some(c=>c.id==='resident-refuge'&&c.finish==='bathTile'));

@@ -1,3 +1,4 @@
+import {dormAnnexCuts} from './aegis-resident-annex-layout.js?v=1';
 import {RD_C_OPENING,validateRDCourMask,clearRDCourIndices} from './aegis-rd-refuge-links.js?v=1';
 import {cutRefugeRDGroup} from './aegis-rd-portal.js';
 import {collectCampaignLamps} from './planque-lens.js?v=4-campaign';
@@ -69,7 +70,9 @@ export function lireZone(buffer,options){
   if(g.l!=null)out.uv1=new Uint16Array(buffer.slice(base+g.l,base+g.l+n*4));
   const index=new Uint32Array(buffer.slice(base+g.i,base+g.i+g.ni*4)),ids=n<65536?Uint16Array.from(index):index;
   const masked=options?.rdCour?clearRDCourIndices(ids,groupId,options.rdC):ids;
-  const cut=options?.rdCour&&options.rdC?cutRefugeRDGroup(out,masked,pw,[RD_C_OPENING]):options?.rdPortal?cutRefugeRDGroup(out,masked,pw):{arrays:out,index:masked};
+  let cut=options?.rdCour&&options.rdC?cutRefugeRDGroup(out,masked,pw,[RD_C_OPENING]):options?.rdPortal?cutRefugeRDGroup(out,masked,pw):{arrays:out,index:masked};
+  const annex=options?.residentAnnex?dormAnnexCuts(options.residentAnnex,groupId):[];
+  if(annex.length)cut=cutRefugeRDGroup(cut.arrays,cut.index,pw,annex);
   g.arrays=cut.arrays;g.nv=cut.arrays.position.length/4;g.ni=cut.index.length;
   g.morceaux=cut.index.length?(g.part?[cut.index]:decoupe(cut.arrays.position,cut.index,pw,options)):[];
   
@@ -197,7 +200,7 @@ const souffler=()=>new Promise(r=>setTimeout(r,0));
 // `niveaux` : chaque morceau garde deux listes de triangles plus légères, choisies par `eloigner` selon sa distance.
 // Panorama compressé du téléphone : un seul par ciel, quel que soit le nom demandé (ciel, ciel-m, ciel-1k, ciel-n…).
 export const cielTelephone=fichier=>fichier.replace(/-(m|1k)$/,'')+'-m';
-export function createM18Rendu(T,root,{compact=false,dossier='m18',renderer=null,economie=false,niveaux=false,fusion:fusion_=false,rdPortal=false,rdC=false,geometryFiles=null,onRefugeAsset=null}={}){
+export function createM18Rendu(T,root,{compact=false,dossier='m18',renderer=null,economie=false,niveaux=false,fusion:fusion_=false,rdPortal=false,rdC=false,geometryFiles=null,onRefugeAsset=null,residentAnnex=false}={}){
  const seul=dossier==='planque'||dossier==='stand',ile=dossier==='m19-ile',pas=r=>ile&&ILE[r]||(seul&&r==='larmee'?1.3:TILE[r]),ROOT=DOSSIER[dossier],astc=compact&&!!renderer?.isWebGLRenderer&&renderer.extensions.has('WEBGL_compressed_texture_astc'),saut=economie?1:0;
  // Only the refuge opts in; all campaign callers get exactly their original
  // promises, with no tracking, timing or loading changes.
@@ -224,7 +227,7 @@ export function createM18Rendu(T,root,{compact=false,dossier='m18',renderer=null
  async function zone(name){
   const group=new T.Group();group.name='Blender / '+name;root.add(group);
   const lumiere=s=>astc?petite(name+s+'-m'):load(name+s+(compact?'-m.webp':'.webp'));
-  const [buffer,lm,env]=await Promise.all([track(binary(geometryFiles?.[name]??(name+(rdPortal&&dossier==='planque'&&['cour','grotte'].includes(name)?'-rd':'')+'.bin.gz'),ROOT),name+' · géométrie'),lumiere('-lm'),astc?petite(name+'-env-m'):load(name+'-env.webp')]),h=lireZone(buffer,rdPortal&&dossier==='planque'&&name==='cour'?{rdCour:true,rdC}:undefined);let triangles=0;
+  const [buffer,lm,env]=await Promise.all([track(binary(geometryFiles?.[name]??(name+(rdPortal&&dossier==='planque'&&['cour','grotte'].includes(name)?'-rd':'')+'.bin.gz'),ROOT),name+' · géométrie'),lumiere('-lm'),astc?petite(name+'-env-m'):load(name+'-env.webp')]),h=lireZone(buffer,{...(rdPortal&&dossier==='planque'&&name==='cour'?{rdCour:true,rdC}:{}),...(residentAnnex&&dossier==='planque'?{residentAnnex:name}:{})});let triangles=0;
   // Lumière vive : seconde lightmap, chargée seulement si la zone en porte une.
   const force={value:1},lv=h.KV?await lumiere('-lv'):null;if(lv){lv.channel=1;lv.colorSpace=T.SRGBColorSpace;lv.anisotropy=2;}
   // Pièces mobiles (vantaux, portillons, cabine) : cuites avec leur zone, rangées chacune dans son groupe.

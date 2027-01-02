@@ -1,3 +1,4 @@
+import {installPWColorGrade} from './pw-color-grade.js';
 import {showMissionInterruption,dismissMissionInterruption} from './mission-outcome.js';
 import {menuPadRegister} from './menu-pad-navigation.js';
 import {OT01_CODE,canonicalOT01Name} from './ot01-identity.js';
@@ -22,7 +23,7 @@ const arButton = $('ar-launch'), modelViewer = $('model');
 const gallerySafe=new URLSearchParams(location.search).get('safe')==='1';
 const galleryProfile={...graphicsProfile(navigator,gallerySafe?'low':'high',true),preserveFrameEffects:true};
 const renderer = new WebGPURenderer({canvas, antialias: galleryProfile.antialias, alpha: false, forceWebGL:true});
-const rendererReady=renderer.init().then(()=>{installShadowReach(renderer);installRenderBudget(renderer,galleryProfile);});
+const rendererReady=renderer.init().then(()=>{installPWColorGrade(renderer,{three:T});installShadowReach(renderer);installRenderBudget(renderer,galleryProfile);});
 const galleryBuildVersion='armurerie-gold-optics-20261228';
 renderer.outputColorSpace=T.SRGBColorSpace;
 renderer.toneMapping=T.ACESFilmicToneMapping;
@@ -561,6 +562,7 @@ async function initGalleryThumbStage(){
   canvas:thumbCanvas,forceWebGL:true,antialias:false,alpha:false,preserveDrawingBuffer:true
  });
  await thumbRenderer.init();
+ const mainGrade=globalThis.__PW_COLOR_GRADE;installPWColorGrade(thumbRenderer,{three:T});if(mainGrade)globalThis.__PW_COLOR_GRADE=mainGrade;
  thumbRenderer.setPixelRatio(1);
  thumbRenderer.setSize(224,224,false);
  thumbRenderer.outputColorSpace=T.SRGBColorSpace;
