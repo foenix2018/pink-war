@@ -25,7 +25,8 @@ test('desktop and intended explicit WebXR playback retain existing art policy',(
 test('compact stage uses base fixtures, no timed display payload and a static outdoor backdrop',()=>{
  const source=f=>readFileSync(new URL('../dist/'+f,import.meta.url),'utf8');
  assert.match(source('hideout-art.js'),/optionalDecor=\(load,options\)=>compactBoot\?Promise.resolve\(null\)/);
- assert.match(source('hideout-art.js'),/compactBoot\?textureQueue\.then\(load\)/);
+ assert.match(source('hideout-art.js'),/createRefugeBootMaps\(T,\{[^}]*compact:compactBoot/);
+ assert.match(source('refuge-boot-assets.js'),/compact\?queue\.then\(get\):get\(\)/);
  assert.match(source('planque.js'),/if\(stagedRefuge&&!compactAppleRefuge\)setTimeout/);
  assert.match(source('planque.js'),/compactAppleRefuge&&\['weapons','workshop','robots','outfits'\].+art.startShowcase/);
  assert.match(source('planque.js'),/const panoramicOnly=\(compactAppleRefuge\|\|/);

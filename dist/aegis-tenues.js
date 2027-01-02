@@ -3,6 +3,7 @@
 import * as T from './vendor/three.webgpu.min.js';
 import {HUMAN_BODIES,humanLite} from './human-actor.js?v=melee-1-rd-work';
 import {compressee} from './m18-rendu.js';
+import {createAssetLimiter} from './aegis-load-budget.js';
 
 export const TENUES=Object.freeze({
  uniforme:Object.freeze({nom:'Uniforme de travail AEGIS',service:true,pieces:Object.freeze(['uniforme','bas-service','mains'])}),
@@ -26,21 +27,22 @@ export function gardeRobe(id,jour=0){
 }
 export const jourDe=d=>Math.floor((d.getTime()-d.getTimezoneOffset()*60000)/864e5);
 
-export function createTenues({lite=humanLite(),renderer=null,charger=null}={}){
+export function createTenues({lite=humanLite(),renderer=null,charger=null,compact=lite}={}){
  const ROOT=new URL('./assets/tenues/',import.meta.url),astc=lite&&!!renderer?.isWebGLRenderer&&renderer.extensions.has('WEBGL_compressed_texture_astc');
  const modeles=new Map(),images=new Map(),matieres=new Map(),formes=new Map(),portees=new WeakMap();let perdu=false;
+ const budget=compact?createAssetLimiter({limit:2}):null,charge=task=>budget?budget.run(task):Promise.resolve().then(task);
  const glb=charger??(async s=>{const {GLTFLoader}=await import('./vendor/s19-gltf-loader.js');return new GLTFLoader().loadAsync(new URL('tenues-'+s+(lite?'-lite':'')+'.glb',ROOT).href);});
- const modele=s=>{if(!modeles.has(s))modeles.set(s,glb(s).then(g=>{
+ const modele=s=>{if(!modeles.has(s))modeles.set(s,charge(()=>glb(s)).then(g=>{
   const os=g.asset?.extras?.os??g.parser?.json?.asset?.extras?.os,p=new Map();g.scene.traverse(o=>{if(o.isMesh)p.set(o.name,o.geometry);});
   if(!os||p.size<9)throw Error('Tenues illisibles');return {os,p};
  }));return modeles.get(s);};
  function image(nom,couleur){
-  if(!images.has(nom))images.set(nom,(async()=>{
+  if(!images.has(nom))images.set(nom,charge(async()=>{
    let t;if(charger)t=new T.DataTexture(new Uint8Array([200,200,200,255]),1,1);
    else if(astc)t=await compressee(T,nom,new URL('lite/',ROOT));
    else{t=await new T.TextureLoader().loadAsync(new URL((lite?'lite/':'')+nom+'.webp',ROOT).href);t.flipY=false;t.anisotropy=lite?2:6;}
    t.colorSpace=couleur?T.SRGBColorSpace:T.NoColorSpace;t.needsUpdate=true;return t;
-  })());return images.get(nom);
+  }));return images.get(nom);
  }
  async function matiere(piece,sexe,corps){
   const nom=IMAGE[piece]??piece,peau=nom==='peau',cle=peau?'peau|'+corps:nom;
@@ -84,6 +86,6 @@ export function createTenues({lite=humanLite(),renderer=null,charger=null}={}){
   })().catch(e=>{d.demande=null;throw e;});
  }
  return {habiller,porte:a=>portees.get(a)?.tenue??null,precharger:(sexes=['h','f'])=>Promise.all(sexes.map(modele)),
-  stats:()=>({lite,astc,images:images.size,formes:formes.size,matieres:matieres.size}),
-  dispose(){perdu=true;for(const g of formes.values())g.dispose();for(const p of matieres.values())p.then(m=>m.dispose(),()=>{});for(const p of images.values())p.then(t=>t.dispose(),()=>{});for(const p of modeles.values())p.then(m=>m.p.forEach(g=>g.dispose()),()=>{});formes.clear();matieres.clear();images.clear();modeles.clear();}};
+  stats:()=>({lite,astc,images:images.size,formes:formes.size,matieres:matieres.size,loadBudget:budget?.stats()??null}),
+  dispose(){perdu=true;budget?.close();for(const g of formes.values())g.dispose();for(const p of matieres.values())p.then(m=>m.dispose(),()=>{});for(const p of images.values())p.then(t=>t.dispose(),()=>{});for(const p of modeles.values())p.then(m=>m.p.forEach(g=>g.dispose()),()=>{});formes.clear();matieres.clear();images.clear();modeles.clear();}};
 }

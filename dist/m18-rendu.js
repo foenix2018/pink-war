@@ -197,13 +197,17 @@ const souffler=()=>new Promise(r=>setTimeout(r,0));
 // `niveaux` : chaque morceau garde deux listes de triangles plus légères, choisies par `eloigner` selon sa distance.
 // Panorama compressé du téléphone : un seul par ciel, quel que soit le nom demandé (ciel, ciel-m, ciel-1k, ciel-n…).
 export const cielTelephone=fichier=>fichier.replace(/-(m|1k)$/,'')+'-m';
-export function createM18Rendu(T,root,{compact=false,dossier='m18',renderer=null,economie=false,niveaux=false,fusion:fusion_=false,rdPortal=false,rdC=false,geometryFiles=null}={}){
+export function createM18Rendu(T,root,{compact=false,dossier='m18',renderer=null,economie=false,niveaux=false,fusion:fusion_=false,rdPortal=false,rdC=false,geometryFiles=null,onRefugeAsset=null}={}){
  const seul=dossier==='planque'||dossier==='stand',ile=dossier==='m19-ile',pas=r=>ile&&ILE[r]||(seul&&r==='larmee'?1.3:TILE[r]),ROOT=DOSSIER[dossier],astc=compact&&!!renderer?.isWebGLRenderer&&renderer.extensions.has('WEBGL_compressed_texture_astc'),saut=economie?1:0;
- const petite=(f,d=ROOT)=>compressee(T,f,d,saut);
+ // Only the refuge opts in; all campaign callers get exactly their original
+ // promises, with no tracking, timing or loading changes.
+ const observer=dossier==='planque'&&typeof onRefugeAsset==='function'?onRefugeAsset:null;
+ const track=(promise,name)=>observer?promise.then(result=>{try{observer({name,ok:true});}catch{}return result;},error=>{try{observer({name,ok:false});}catch{}throw error;}):promise;
+ const petite=(f,d=ROOT)=>track(compressee(T,f,d,saut),f+'.pwt.gz');
  // Pile de matières du lieu : chargée une fois, partagée par toutes les pièces.
  const roles=astc&&fusion_&&PILES[dossier]||null;let pileMaps=null;
  const empiler=()=>pileMaps??=Promise.all(roles.map(r=>petite(`mat-${r}-m`,dossierDe(r)))).then(L=>pile(T,L));
- const loader=new T.TextureLoader(),shared=new Map(),zones=new Map(),load=(f,d=ROOT)=>loader.loadAsync(decorAssetURL(f,d).href);
+ const loader=new T.TextureLoader(),shared=new Map(),zones=new Map(),load=(f,d=ROOT)=>track(loader.loadAsync(decorAssetURL(f,d).href),f);
  const white=new T.DataTexture(new Uint8Array([255,255,255,255]),1,1);white.channel=1;white.needsUpdate=true;const rameaux=new Map();
  const macro=dossier!=='m18'?(astc?petite('mat-macro',DOSSIER.m01):load('mat-macro.webp',DOSSIER.m01)).then(t=>{t.wrapS=t.wrapT=T.RepeatWrapping;return t;}):Promise.resolve(null);
  async function surface(role){
@@ -220,7 +224,7 @@ export function createM18Rendu(T,root,{compact=false,dossier='m18',renderer=null
  async function zone(name){
   const group=new T.Group();group.name='Blender / '+name;root.add(group);
   const lumiere=s=>astc?petite(name+s+'-m'):load(name+s+(compact?'-m.webp':'.webp'));
-  const [buffer,lm,env]=await Promise.all([binary(geometryFiles?.[name]??(name+(rdPortal&&dossier==='planque'&&['cour','grotte'].includes(name)?'-rd':'')+'.bin.gz'),ROOT),lumiere('-lm'),astc?petite(name+'-env-m'):load(name+'-env.webp')]),h=lireZone(buffer,rdPortal&&dossier==='planque'&&name==='cour'?{rdCour:true,rdC}:undefined);let triangles=0;
+  const [buffer,lm,env]=await Promise.all([track(binary(geometryFiles?.[name]??(name+(rdPortal&&dossier==='planque'&&['cour','grotte'].includes(name)?'-rd':'')+'.bin.gz'),ROOT),name+' · géométrie'),lumiere('-lm'),astc?petite(name+'-env-m'):load(name+'-env.webp')]),h=lireZone(buffer,rdPortal&&dossier==='planque'&&name==='cour'?{rdCour:true,rdC}:undefined);let triangles=0;
   // Lumière vive : seconde lightmap, chargée seulement si la zone en porte une.
   const force={value:1},lv=h.KV?await lumiere('-lv'):null;if(lv){lv.channel=1;lv.colorSpace=T.SRGBColorSpace;lv.anisotropy=2;}
   // Pièces mobiles (vantaux, portillons, cabine) : cuites avec leur zone, rangées chacune dans son groupe.

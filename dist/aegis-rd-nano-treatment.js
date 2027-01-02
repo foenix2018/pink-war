@@ -316,7 +316,7 @@ export async function attachTreatment(T,rdRoot,{loadAsset,position=TREATMENT_PLA
   if(frameBudget<step&&!changed)return true;advance(frameBudget);frameBudget=0;if(phase==='waiting')active=false;if(show||changed||!active)apply(values());return active;
  }
  function snapshot(){return {...values(),loaded:!disposed,triangles:merged.triangles,vertices:merged.vertices,batches:merged.batches,bytes:loaded?.byteLength??null,placement:{position:[...position],yaw,scale},cycles:phaseCount,stockedBlocks:stocked(),totalBlocks,removedBlocks,inTransitBlocks:transit.size,collectionHold,awaitingPickup:phase==='waiting'&&fullBatch(),bayInventory:slots.map((item,i)=>item?{id:item.id,type:item.type,mass:item.mass,position:rackPosition(i).toArray()}:null),reservedBays:reservations.map(item=>item?.id??null),visualLedger:{massIn,gridImported,recoveredEnergy,wasteRemoved,substrateExported,energyDispatched}};}
- return {root,update,snapshot,fullBatch,takeBlock,returnBlock,commitBlock,rackPosition,setCollectionHold,serializeStock,restoreStock,inTransitTokens,storedBlockVisual,get stockedBlocks(){return stocked();},get totalBlocks(){return totalBlocks;},setActive(on){return update(0,on,{visible});},dispose(){
+ return {root,update,snapshot,fullBatch,takeBlock,returnBlock,commitBlock,rackPosition,setCollectionHold,serializeStock,restoreStock,inTransitTokens,storedBlockVisual,get stockedBlocks(){return stocked();},get collectionHold(){return collectionHold;},get totalBlocks(){return totalBlocks;},setActive(on){return update(0,on,{visible});},dispose(){
   if(disposed)return;disposed=true;root.removeFromParent();fx.dispose();for(const g of merged.geometries)g.dispose();for(const m of merged.materials)m.dispose();for(const t of merged.textures)t.dispose();
  }};
 }

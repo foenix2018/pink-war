@@ -1,7 +1,8 @@
 /** AEGIS / N-07: atomic Blender room installation, timed security access. */
 import {rdPoint,rdLocal,RD_ORIGIN} from './aegis-rd-layout.js';
+import {runAssetTasks} from './aegis-load-budget.js';
 import {nanoStaffWorking} from './nano-techniciens.js';
-import {attachTreatment} from './aegis-rd-nano-treatment.js';
+import {attachTreatment} from './aegis-rd-nano-treatment.js?v=zoneb-1';
 
 export const NANO_ROOM_ASSET=new URL('./assets/aegis-rd/nano-treatment-room.glb.gz?v=n07-room1',import.meta.url);
 export const NANO_PORTAL_ASSET=new URL('./assets/aegis-rd/nano-treatment-portal.glb.gz?v=n07-cut1',import.meta.url);
@@ -92,13 +93,13 @@ function restoreOriginals(originals){
  * author-named aperture replacements. Only then edits the actual refuge.
  * Failure leaves the existing rock and collisions untouched.
  */
-export async function loadNanoRoom(T,rdRoot,{loadAsset,low=false,renderer=null,clock=()=>new Date()}={}){
+export async function loadNanoRoom(T,rdRoot,{loadAsset,low=false,renderer=null,clock=()=>new Date(),onProgress=null}={}){
  if(typeof loadAsset!=='function')throw new Error('N-07 : chargeur Blender obligatoire');
  const staging=new T.Group();
- const outputs=await Promise.allSettled([
-  Promise.resolve().then(()=>loadAsset(NANO_ROOM_ASSET)),Promise.resolve().then(()=>loadAsset(NANO_PORTAL_ASSET)),
-  attachTreatment(T,staging,{loadAsset,low})
- ]);
+ const outputs=await runAssetTasks([
+  ()=>loadAsset(NANO_ROOM_ASSET),()=>loadAsset(NANO_PORTAL_ASSET),
+  ()=>attachTreatment(T,staging,{loadAsset,low})
+ ],{limit:low?2:3,settled:true,onProgress});
  const room=outputs[0].status==='fulfilled'?rootOf(outputs[0].value):null;
  const portal=outputs[1].status==='fulfilled'?rootOf(outputs[1].value):null;
  const machine=outputs[2].status==='fulfilled'?outputs[2].value:null;
@@ -189,7 +190,7 @@ export async function loadNanoRoom(T,rdRoot,{loadAsset,low=false,renderer=null,c
   }
   function stats(){return{loaded:!disposed,door:door.snapshot(),near,lights:lights.visible,room:roomStats,portal:portalStats,machine:machine.snapshot(),removed:originalNodes.map(q=>q.node.name),bytes:{room:outputs[0].value?.byteLength??null,portal:outputs[1].value?.byteLength??null}};}
   applyLeaves(0);updateStatus(door.snapshot().working,false,0);
-  return{root:room,portal,machine,lights,colliders:leaves.map(l=>l.body),doorDescriptor,update,stats,dispose(){
+  return{root:room,portal,machine,lights,get near(){return near;},colliders:leaves.map(l=>l.body),doorDescriptor,update,stats,dispose(){
    if(disposed)return;disposed=true;abandon();
   }};
  }catch(error){abandon();throw error;}

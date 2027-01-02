@@ -26,7 +26,7 @@ import {attachGalleyExhaust,GALLEY_EXHAUST_ID} from './aegis-canteen-exhaust.js'
 import {createForumWelcome} from './aegis-forum-welcome.js?v=accueil-2-rd3';
 import {createCanteenArt} from './aegis-canteen-art.js?v=blender-1';
 import {createCourTree} from './aegis-cour-tree.js?v=vie-2';
-import {AEGIS_LIFE,createRefugeLife,refugeLifePhase} from './aegis-refuge-life.js?v=nano-techniciens-1-tenues-1';
+import {AEGIS_LIFE,createRefugeLife,refugeLifePhase} from './aegis-refuge-life.js?v=nano-techniciens-1-tenues-boot-budget-1';
 import {bevelBox} from './geo.js';
 import {REFUGE_VENTS} from './aegis-refuge-acoustics.js?v=rd3';
 import {createMapInfoPanel} from './world-info-panel.js';

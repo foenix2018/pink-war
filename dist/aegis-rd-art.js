@@ -1,5 +1,6 @@
-import {loadNanoLogisticsArt} from './aegis-rd-nano-logistics.js?v=n07-collecte-1';
-import {loadNanoRoom} from './aegis-rd-nano-room.js?v=n07-recovery-1';
+import {runAssetTasks} from './aegis-load-budget.js';
+import {loadNanoLogisticsArt} from './aegis-rd-nano-logistics.js?v=n07-collecte-1-zoneb-1';
+import {loadNanoRoom} from './aegis-rd-nano-room.js?v=n07-boot-budget-1-zoneb-1';
 import {partitionRDAirlockVisibility} from './aegis-rd-entrance-budget.js?v=2-nano';
 import {chargerBaie,chargerChasseur,garerChasseur} from './shaheen-c-hangar.js?v=1';
 import {mettreAuRepos} from './sortie-memoire.js?v=3';
@@ -13,21 +14,21 @@ import {createRDHangar} from './aegis-rd-hangar.js?v=grand-hall-1';
 import {RD_ORIGIN,rdPoint,rdLabPoint,rdLocal} from './aegis-rd-layout.js?v=rd7-b03';
 import {fetchGoeland,readBlenderAsset as readRDAsset} from './goeland.js?v=1';
 import {installHangarGoeland} from './goeland-hangar.js?v=grand-hall-1';
-export async function loadAegisRD(T,{low=false,renderer=null}={}){
+export async function loadAegisRD(T,{low=false,renderer=null,onProgress=null}={}){
  const url=new URL('./assets/aegis-rd/aile-rd.glb.gz?v=grand-hall-1',import.meta.url);
  // Installation atomique du banc et de ses collisions. Une panne de son GLB
  // laisse le reste du laboratoire, le passage et le hangar utilisables.
- const [{root,byteLength},t01,cAsset,craft,apron,shaheenConsole,hallAsset,baie,jet]=await Promise.all([
-  readRDAsset(url),
-  loadT01(T,async url=>(await readRDAsset(url)).root).catch(error=>{console.warn('AEGIS T-01 indisponible',error);return null;}),
-  readRDAsset(new URL('./assets/aegis-rd/porte-c.glb.gz?v=1',import.meta.url)).catch(error=>{console.warn('AEGIS porte C conservée fermée dans le mur',error);return null;}),
-  fetchGoeland(),
-  readRDAsset(new URL('./assets/aegis-rd/hangar-02.glb.gz?v=1',import.meta.url)).catch(error=>{console.warn('Fronton d’origine conservé',error);return null;}),
-  readRDAsset(new URL('./assets/aegis-rd/pupitre-shaheen.glb.gz?v=1',import.meta.url)).catch(error=>{console.warn('Pupitre SHAHEEN indisponible',error);return null;}),
-  readRDAsset(new URL('./assets/aegis-rd/grand-hall.glb.gz?v=2',import.meta.url)).catch(error=>{console.warn('Grand hall indisponible · sortie conservée fermée',error);return null;}),
-  chargerBaie().catch(e=>{console.warn('B03 / atelier indisponible',e);return null;}),
-  chargerChasseur().catch(e=>{console.warn('B03 / chasseur indisponible',e);return null;})
- ]);
+ const [{root,byteLength},t01,cAsset,craft,apron,shaheenConsole,hallAsset,baie,jet]=await runAssetTasks([
+  ()=>readRDAsset(url),
+  ()=>loadT01(T,async url=>(await readRDAsset(url)).root).catch(error=>{console.warn('AEGIS T-01 indisponible',error);return null;}),
+  ()=>readRDAsset(new URL('./assets/aegis-rd/porte-c.glb.gz?v=1',import.meta.url)).catch(error=>{console.warn('AEGIS porte C conservée fermée dans le mur',error);return null;}),
+  ()=>fetchGoeland(),
+  ()=>readRDAsset(new URL('./assets/aegis-rd/hangar-02.glb.gz?v=1',import.meta.url)).catch(error=>{console.warn('Fronton d’origine conservé',error);return null;}),
+  ()=>readRDAsset(new URL('./assets/aegis-rd/pupitre-shaheen.glb.gz?v=1',import.meta.url)).catch(error=>{console.warn('Pupitre SHAHEEN indisponible',error);return null;}),
+  ()=>readRDAsset(new URL('./assets/aegis-rd/grand-hall.glb.gz?v=2',import.meta.url)).catch(error=>{console.warn('Grand hall indisponible · sortie conservée fermée',error);return null;}),
+  ()=>chargerBaie().catch(e=>{console.warn('B03 / atelier indisponible',e);return null;}),
+  ()=>chargerChasseur().catch(e=>{console.warn('B03 / chasseur indisponible',e);return null;})
+ ],{limit:low?2:9,onProgress:onProgress?info=>onProgress({...info,phase:'RD'}):null});
  const sas=hallAsset?.root??null;for(const a of [root,sas])a?.traverse(o=>{if(typeof o.userData?.name==='string')o.name=o.userData.name;});
  // Le grand hall remplace la cloison et la roche du fond. S'il manque, l'aile reste close.
  const sasOK=!!baie&&!!sas?.getObjectByName('RD_Hangar_Outer');
@@ -51,7 +52,7 @@ export async function loadAegisRD(T,{low=false,renderer=null}={}){
  const updateDoorStatus=()=>{const s=airlock.snapshot();for(const id of ['a','b'])for(const m of statusMaterials[id]){const color=s[id].open>.96?'#55e9c2':s.pending===id||s[id].requested!==s[id].open?'#ffbf6a':'#ee283e';m.emissive.set(color);m.color?.set(color);}};
 
  root.userData.toujoursVu=true;root.userData.planqueVivant=true;
- const nanoRoom=await loadNanoRoom(T,root,{loadAsset:readRDAsset,low,renderer}).catch(error=>{console.warn("AEGIS N-07 indisponible : roche conservée",error);return null;});
+ const nanoRoom=await loadNanoRoom(T,root,{loadAsset:readRDAsset,low,renderer,onProgress:onProgress?info=>onProgress({...info,phase:'N-07'}):null}).catch(error=>{console.warn("AEGIS N-07 indisponible : roche conservée",error);return null;});
  const nanoLogisticsArt=nanoRoom?await loadNanoLogisticsArt(T,root,{loadAsset:readRDAsset,low}).catch(error=>{console.warn('AEGIS N-07 logistique indisponible',error);return null;}):null;
  let meshes=0,triangles=0;const indicators=[];
  root.traverse(o=>{if(o.isMesh){

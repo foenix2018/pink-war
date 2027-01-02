@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {canLoadRefugeExterior,refugeRecoveryURL,refugeStartupPolicy,beginRefugeMobileBoot} from '../dist/refuge-startup.js';
+import {canLoadRefugeExterior,refugeRecoveryURL,refugeStartupPolicy,beginRefugeMobileBoot,createRefugeBootTrace} from '../dist/refuge-startup.js';
 const cam=(z,y=1.6)=>({position:{z,y}});
 test('portable refuge starts with fewer pixels, no AA and no auxiliary assets on its initial image',()=>{
  const p={phone:true,pixelRatioCap:1.15,maxPixels:3000000,antialias:true,shadows:true};
@@ -73,4 +73,53 @@ test('Apple and recovery boots do not pre-upload invisible rooms or warm Cel bef
  assert.match(src,/const idle=performance.now\(\)-lastRefugeProgress/);
  assert.match(src,/if\(idle>90000&&!safeRefuge\)autoRefugeRecovery/);
  assert.doesNotMatch(src,/mobileRecoveryWait=setTimeout/);
+});
+
+
+test('refuge diagnostic in Apple compact mode reports completed frames and avoids synchronous pixel reads',()=>{
+ const apple={ios:true,phone:true,pixelRatioCap:2,maxPixels:2000000};
+ assert.equal(refugeStartupPolicy(apple).diagnosticNoReadback,true);
+ assert.equal(refugeStartupPolicy({...apple,ios:false}).diagnosticNoReadback,false);
+ assert.equal(refugeStartupPolicy({...apple,ios:false},{safe:true}).diagnosticNoReadback,true);
+ let ms=100;const q=createRefugeBootTrace(()=>ms);
+ q.mark('Fetch');ms+=1200;q.mark('Surfaces');ms+=600;q.mark('Surfaces');ms+=300;
+ assert.deepEqual(q.snapshot().history,[{step:'Fetch',ms:1200}]);assert.equal(q.snapshot().phaseMs,900);
+ assert.ok(q.lines(null).some(x=>x.includes('aucune image 3D terminée')));
+ q.presented();const r={info:{memory:{geometries:22,textures:11},render:{calls:40,triangles:420},programs:[{}]}};
+ const lines=q.lines(r,{compact:true,ready:true});assert.ok(lines.some(x=>x.includes('1 images terminées')));assert.ok(lines.some(x=>x.includes('22 géométries')));assert.ok(lines.some(x=>x.includes('40 appels')));assert.ok(lines.some(x=>x.includes('lectures synchrones')));
+ for(let i=0;i<20;i++){ms++;q.mark('part '+i);}assert.equal(q.snapshot().history.length,6);
+ const src=readFileSync(new URL('../dist/planque.js',import.meta.url),'utf8');
+ assert.match(src,/noReadback:startup.diagnosticNoReadback/);
+ assert.match(src,/renderer.render\(scene,camera\);refugeBootTrace.presented\(\);/);
+});
+
+
+test('startup interruption window stays active through the first seconds of post-ready resident loading',()=>{
+ const m=new Map(),storage={getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};let clock=0;
+ const marker='pink-wars-refuge-current-boot:ghju';
+ const b=beginRefugeMobileBoot(storage,'ghju',{now:1000,clock:()=>clock});
+ b.ready();assert.equal(m.get(marker),'1000');clock=5000;
+ for(let i=0;i<60;i++)assert.equal(b.frame(),false);assert.equal(m.get(marker),'1000');
+ const interrupted=beginRefugeMobileBoot(storage,'ghju',{now:9000,clock:()=>clock});
+ assert.equal(interrupted.recover,true);
+ const stable=beginRefugeMobileBoot(storage,'ghju',{now:20000,clock:()=>clock});
+ stable.ready();clock+=10001;for(let i=0;i<23;i++)assert.equal(stable.frame(),false);
+ assert.equal(stable.frame(),true);assert.equal(m.has(marker),false);
+ const exit=beginRefugeMobileBoot(storage,'ghju',{now:35000,clock:()=>clock});exit.ready();exit.clear();assert.equal(m.has(marker),false);
+ const src=readFileSync(new URL('../dist/planque.js',import.meta.url),'utf8');
+ assert.match(src,/mobileBoot\?\.ready\(\);\$\('retry'\)/);
+ assert.match(src,/if\(!document.hidden\)mobileBoot\?\.frame\(\)/);
+ assert.match(src,/window.addEventListener\('pagehide',\(\)=>mobileBoot\?\.clear\(\)/);
+});
+
+
+test('large baked rooms report completed asset progress only in the refuge, so watchdog sees actual progress without changing mission loading',()=>{
+ const decor=readFileSync(new URL('../dist/planque-decor.js',import.meta.url),'utf8'),loader=readFileSync(new URL('../dist/m18-rendu.js',import.meta.url),'utf8'),p=readFileSync(new URL('../dist/planque.js',import.meta.url),'utf8');
+ assert.match(decor,/onRefugeAsset:onAsset/);
+ assert.match(loader,/observer=dossier==='planque'&&typeof onRefugeAsset==='function'\?onRefugeAsset:null/);
+ assert.match(loader,/observer\?promise.then\(result=>/);
+ assert.match(loader,/observer\(\{name,ok:true\}\)/);
+ assert.match(loader,/observer\(\{name,ok:false\}\)/);
+ assert.match(p,/onAsset:\(\{name,ok\}\)=>\{if\(decor\)progress/);
+ assert.match(p,/const idle=performance.now\(\)-lastRefugeProgress/);
 });

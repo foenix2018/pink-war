@@ -7,7 +7,8 @@ import {refugeDayPeriod,planRefugeResidents,placeSleepingResident,REFUGE_BAR_SLO
 import {NANO_TECHS,isNanoTechnician,addNanoTechnicianSchedule,nanoStaffActivity} from './nano-techniciens.js?v=1';
 import {createResidentTravel} from './aegis-resident-travel.js';
 import {EQUIPE_IDS,ajouterService,createVestiaire,enService,tenueDe} from './aegis-service.js';
-import {createTenues,gardeRobe,jourDe} from './aegis-tenues.js';
+import {createTenues,gardeRobe,jourDe} from './aegis-tenues.js?v=boot-budget-1';
+import {nearestResidentTask} from './aegis-load-budget.js';
 import {createCabines} from './aegis-cabines.js';
 import {residentIdleOffset,residentLook,residentSeatBlend,residentVisualYaw,residentConversationPairs,residentSocialCue,residentNaturalActivity,residentLoungeFit} from './aegis-resident-performance.js?v=radio-v26';
 
@@ -79,7 +80,7 @@ export function createRefugeLife(T,root,{low=false,maraHere=true,loadCrowd=loadC
  let phase='quotidien',period='matin',disposed=false,loaded=false,count=0,realMinute=null,nextClock=-Infinity,schedule=new Map(),scheduleKey='',hadPlayer=false;
  const assets=new Set(),mats=new Set(),rigs=[],travel=createResidentTravel();
  // Tenues : uniforme ou blouse pendant le service, sweat ou t-shirt le reste du temps.
- const tenues=createTenues({renderer}),cabines=vestiaires?createCabines(T,group,{low}):null,robes=new Map(),relayes=new Set();let jour=0;
+ const tenues=createTenues({renderer,compact:low||undefined}),cabines=vestiaires?createCabines(T,group,{low}):null,robes=new Map(),relayes=new Set();let jour=0;
  const robe=id=>{const k=id+'|'+jour;if(!robes.has(k))robes.set(k,gardeRobe(id,jour));return robes.get(k);};
  const vestir=(id,tenue)=>{for(const [cle,a] of humans)if(cle.startsWith(id+'|'))tenues.habiller(a,tenue,robe(id)).catch(e=>console.warn('AEGIS / tenue indisponible',id,e?.message||e));};
  const vestiaire=createVestiaire({voyage:travel,changer:vestir,voulue:id=>{const porte=vestiaire?.porte(id);return tenueDe(id,realMinute??0,porte&&porte!=='uniforme'&&porte!=='blouse'?porte:robe(id).tenue);}});
@@ -122,24 +123,50 @@ export function createRefugeLife(T,root,{low=false,maraHere=true,loadCrowd=loadC
  }
  // Habitants réalistes (corps Rocketbox, assis / debout, mouvements Mixamo) : ils remplacent les anciens mannequins dès qu'ils sont
  // chargés ; en cas d'échec de chargement, les anciens mannequins restent en place (repli).
- const humans=new Map();let humansTried=false,enAttente=false,lastT=null;
+ const humans=new Map(),humanQueue=[],bodyLoads=new Map();
+ let humansTried=false,enAttente=false,lastT=null,nextHumanAt=0,humanFailures=0,humanPeak=0;
+ function commitHuman(cle,a){humans.set(cle,a);if(cle.startsWith('logistics-operator'))relayes.add('logistics-operator');vestir(cle.split('|')[0],vestiaire.porte(cle.split('|')[0])??robe(cle.split('|')[0]).tenue);}
+ function buildHuman(id,p,i,body,clips){
+  const actor=createHumanActor(id,body,clips,{seed:301+i});actor.setIntent({armed:false});removeRefugeHelmet(actor.root);
+  if(actor.actions.idle)actor.actions.idle.time=residentIdleOffset(i,actor.actions.idle.getClip().duration);
+  actor.root.visible=false;actor.root.name='AEGIS / '+p.id+' / humain';actor.root.userData.shadowActor={scale:.80};model.add(actor.root);return actor;
+ }
+ // Compact refuge: a single fully dressed actor at a time, chosen against the
+ // actual real-time travel pose rather than its old fixed workplace. The baked
+ // animated resident remains visible until every new clothing mesh is ready.
+ function pumpHumans(t,player){
+  if(!low||disposed||enAttente||t<nextHumanAt||!humanQueue.length)return;
+  const task=nearestResidentTask(humanQueue,k=>routineIds.has(k.p.id)?travel.pose(k.p.id):k.p,player,{radius:26,floorGap:6.2,now:t});if(!task)return;
+  humanQueue.splice(humanQueue.indexOf(task),1);enAttente=true;humanPeak=Math.max(humanPeak,1);
+  const {p,id,i}=task,cle=p.id+'|'+p.role;let actor=null;
+  if(!bodyLoads.has(id))bodyLoads.set(id,Promise.resolve().then(()=>loadHumans([id])).then(({clips,bodies})=>{if(!bodies?.[0])throw Error('Corps absent');return {clips,body:bodies[0]};}));
+  bodyLoads.get(id).then(async({clips,body})=>{
+   if(disposed)return;actor=buildHuman(id,p,i,body,clips);
+   const tenue=vestiaire.porte(p.id)??robe(p.id).tenue;
+   if(!await tenues.habiller(actor,tenue,robe(p.id)))throw Error('Tenue non prête');
+   if(disposed){actor.dispose();actor.root.removeFromParent();return;}
+   commitHuman(cle,actor);actor=null;
+  }).catch(error=>{if(actor){actor.dispose();actor.root.removeFromParent();}humanFailures++;console.warn('AEGIS / mannequin conservé',p.id,error?.message||error);})
+  .finally(()=>{enAttente=false;nextHumanAt=lastUpdate+.25;});
+ }
+
  function startHumans(people){
   people=people.concat(REFUGE_STAFF.filter(p=>p.id==='logistics-operator').map(p=>({...p,role:'staff-'+p.id})));
-  if(humansTried)return;humansTried=enAttente=true;
+  if(humansTried)return;humansTried=true;
   const ids=people.map(refugeResidentBodyId);
+  if(low){humanQueue.push(...people.map((p,i)=>({p,i,id:ids[i]})));nextHumanAt=lastUpdate+.8;return;}
+  enAttente=true;humanPeak=people.length;
   Promise.resolve().then(()=>Promise.all([loadHumans(ids),tenues.precharger().catch(()=>null)])).then(async([{clips,bodies}])=>{
    if(disposed)return;
    const prets=[];
    people.forEach((p,i)=>{
     if(!bodies[i])return;
-    const actor=createHumanActor(ids[i],bodies[i],clips,{seed:301+i});actor.setIntent({armed:false});removeRefugeHelmet(actor.root);
-    if(actor.actions.idle)actor.actions.idle.time=residentIdleOffset(i,actor.actions.idle.getClip().duration);
-    actor.root.visible=false;actor.root.name='AEGIS / '+p.id+' / humain';actor.root.userData.shadowActor={scale:.80};model.add(actor.root);prets.push([p.id+'|'+p.role,actor]);
+    const actor=buildHuman(ids[i],p,i,bodies[i],clips);prets.push([p.id+'|'+p.role,actor]);
    });
    // Habillés avant d'être montrés : personne n'apparaît dans ses anciens vêtements.
    await Promise.all(prets.map(([cle,a])=>{const id=cle.split('|')[0];return tenues.habiller(a,vestiaire.porte(id)??robe(id).tenue,robe(id)).catch(e=>console.warn('AEGIS / tenue indisponible',id,e?.message||e));}));
    if(disposed){for(const [,a] of prets)a.dispose();return;}
-   for(const [cle,a] of prets){humans.set(cle,a);if(cle.startsWith('logistics-operator'))relayes.add('logistics-operator');vestir(cle.split('|')[0],vestiaire.porte(cle.split('|')[0])??robe(cle.split('|')[0]).tenue);}
+   for(const [cle,a] of prets)commitHuman(cle,a);
   }).catch(error=>console.warn('AEGIS / habitants réalistes indisponibles (repli sur les mannequins)',error?.message||error)).finally(()=>{enAttente=false;});
  }
  let ready=null,crowdAttempts=0,retryAt=0,lastUpdate=0;
@@ -183,7 +210,7 @@ export function createRefugeLife(T,root,{low=false,maraHere=true,loadCrowd=loadC
   const arrival=!!player&&!hadPlayer;if(player)hadPlayer=true;
   if(scheduleKey!==key||arrival){scheduleKey=key;const base=addNanoTechnicianSchedule(planRefugeResidents(AEGIS_ROUTINE_RESIDENTS,phase,period),period,{minute:realMinute,zoneC:zoneCEnabled,nanoEnabled,barSlots:REFUGE_BAR_SLOTS,sleepSlots:REFUGE_SLEEP_SLOTS,mealSlots:REFUGE_MEAL_SLOTS});schedule=base;
    vestiaire.regler(ajouterService(base,period,{minute:realMinute,zoneC:zoneCEnabled,repas:REFUGE_MEAL_SLOTS,bar:REFUGE_BAR_SLOTS,lits:REFUGE_SLEEP_SLOTS,salon:REFUGE_LOUNGE_SLOTS,cour:REFUGE_COURT_SLOTS}),t,{direct:arrival||!player&&!hadPlayer});}
-  travel.advance(t,player);vestiaire.avancer(t);cabines?.update(t,player,vestiaire.fermes(t));
+  travel.advance(t,player);pumpHumans(t,player);vestiaire.avancer(t);cabines?.update(t,player,vestiaire.fermes(t));
   if(t>=nextSocial||t<nextSocial-1){socialPairs=residentConversationPairs(travel.occupants());nextSocial=t+.35;}
   featured.update(t,player,relayes);
   repair.visible=phase==='reparation';triage.visible=phase==='accueil';
@@ -230,7 +257,7 @@ export function createRefugeLife(T,root,{low=false,maraHere=true,loadCrowd=loadC
     if(rdCue?.speech&&human.bones?.jaw)rdDialogue=rdCue.speech;
     continue;
    }
-   body.visible=shown&&!(enAttente&&!original.backup);         // l'ancien mannequin n'est qu'un secours : jamais montré pendant que les habitants arrivent
+   body.visible=shown; // Transition sans apparition : le mannequin animé garde sa place jusqu'à la tenue prête.
    if(!body.visible){rig.presented=false;continue;}count++;
    const reveal=!rig.presented;rig.presented=true;
    const rdCue=rdStaff?rdWorkCue(p,t,player,reduced):null;
@@ -275,6 +302,6 @@ export function createRefugeLife(T,root,{low=false,maraHere=true,loadCrowd=loadC
    travel:travel.stats(),scheduled:[...schedule.values()].map(({id,role,slot,x,y,z})=>({id,role,slot,x,y,z})),
    asleep:[...schedule.values()].filter(p=>p.role==='sleep').length,
    seated:[...schedule.values()].filter(p=>isSeated(p.role)).length,
-   bulletin:AEGIS_LIFE[phase].headline,rdDialogue,rdStaffReady:[...humans.keys()].filter(k=>k.startsWith('rd-research')).length,loaded,cast:rigs.filter(r=>!r.p.backup).length,featured:featured.stats(),visible:count,repair:repair.visible,triage:triage.visible}),
-  dispose(){disposed=true;for(const h of humans.values())h.dispose();humans.clear();tenues.dispose();cabines?.dispose();featured.dispose();group.removeFromParent();for(const a of assets)a.dispose();for(const m of mats)m?.dispose?.();}};
+   humanLoad:{compact:low,pending:humanQueue.length,active:enAttente?1:0,peak:humanPeak,loaded:humans.size,distinctBodies:bodyLoads.size,failures:humanFailures},bulletin:AEGIS_LIFE[phase].headline,rdDialogue,rdStaffReady:[...humans.keys()].filter(k=>k.startsWith('rd-research')).length,loaded,cast:rigs.filter(r=>!r.p.backup).length,featured:featured.stats(),visible:count,repair:repair.visible,triage:triage.visible}),
+  dispose(){disposed=true;humanQueue.length=0;bodyLoads.clear();for(const h of humans.values())h.dispose();humans.clear();tenues.dispose();cabines?.dispose();featured.dispose();group.removeFromParent();for(const a of assets)a.dispose();for(const m of mats)m?.dispose?.();}};
 }
