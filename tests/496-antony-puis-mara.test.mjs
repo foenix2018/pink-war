@@ -80,7 +80,7 @@ test('aucun texte de chapitre 1 à 15 ne place Mara Voss à la tête d\'AEGIS',(
 test('planque : l\'officier du forum (Mara) n\'apparaît qu\'après son arrivée ; Tony donne le briefing à son poste',()=>{
   const life=src('aegis-refuge-life.js'),art=src('hideout-art.js'),refuge=src('aegis-refuge-art.js'),planque=src('planque.js');
   assert.match(life,/maraHere=true/);assert.match(life,/staff:maraHere\?REFUGE_STAFF:REFUGE_STAFF\.filter\(p=>p\.id!=='briefing-officer'\)/);
-  assert.match(refuge,/maraHere=true\}=\{\}\)/);assert.match(refuge,/createRefugeLife\(T,root,\{low,maraHere\}\)/);
+  assert.match(refuge,/maraHere=true\}=\{\}\)/);assert.match(refuge,/createRefugeLife\(T,root,\{low,maraHere,renderer\}\)/);
   assert.match(art,/maraHere:maraArrivedInBrowser\(hero\)/);
   assert.match(planque,/function commandPlaceModel\(place\)/);assert.match(planque,/place\.id==='quarter-command'/);
   assert.match(planque,/antonyBriefingLine\(b\?\.title,text\)/);
