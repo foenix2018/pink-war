@@ -1,7 +1,7 @@
 // Physical presentation is independent of aim rays, damage, tracked headset pose
 // and controller anchors. All values are metres/radians in the held gun frame.
 import {frameDelta} from './frame-timing.js';
-import {footfallLength} from './player-footfall-cadence.js';
+import {footfallLength} from './player-footfall-cadence.js?v=allure-1';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
 export function reloadPose(progress,{pistol=false,heavy=false}={}){

@@ -29,10 +29,10 @@ test('Each ground type has its own recordings and level materials map to the clo
   for(const surface of ['grass','stone','sand','water','wood','carpet','concrete','gravel','metal','tarmac'])assert.ok(SURFACE_CLIPS[surface].length>=1,surface);
   const sets=['grass','stone','sand','water'].map(s=>new Set(SURFACE_CLIPS[s]));
   for(let i=0;i<sets.length;i++)for(let j=i+1;j<sets.length;j++)assert.equal([...sets[i]].filter(f=>sets[j].has(f)).length,0);
-  for(const [from,to] of [['plant','grass'],['dirt','grass'],['rock','stone'],['tile','stone'],['plaster','concrete'],['sidewalk','concrete'],['fabric','carpet'],['water','water'],['metal','metal']])assert.equal(footSurface(from),to,from);
+  for(const [from,to] of [['plant','grass'],['dirt','grass'],['rock','stone'],['tile','tile'],['plaster','concrete'],['sidewalk','concrete'],['fabric','carpet'],['water','water'],['metal','metal']])assert.equal(footSurface(from),to,from);
   assert.equal(footSurface('robot'),null);assert.equal(footSurface('glass'),null);
   const top=surface=>walkingSurface({player:{x:0,z:0,elevation:1},obstacles:[{x:0,z:0,hx:2,hz:2,y:0,height:1,surface}]});
-  for(const [s,w] of [['plant','grass'],['tile','stone'],['plaster','concrete'],['water','water'],['wood','wood']])assert.equal(top(s),w,s);
+  for(const [s,w] of [['plant','grass'],['tile','tile'],['plaster','concrete'],['water','water'],['wood','wood']])assert.equal(top(s),w,s);
 });
 
 // A context whose decoded buffers remember the file they came from.

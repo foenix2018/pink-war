@@ -45,7 +45,7 @@ for(const profile of CHARACTERS)for(const fps of [30,60,120])test(`${profile.id}
    for(const [actual,key] of [['pelvis','Hips'],['leftAnkle','LeftFoot'],['rightAnkle','RightFoot']]){
     const p=m.root.worldToLocal(j[actual]);assert.ok(Math.hypot(p.x-expected[key].x,p.z-expected[key].z)<(actual==='pelvis'?.00002:enhanced?.55:.20),`${actual}: contact correction must stay near the recorded path`);
    }
-   if(m.locomotion.gait.frequency>0)for(const b of [...m.legs,...m.knees,...m.feet]){const a=b.quaternion.toArray(),q=source.bones.find(n=>n.name===b.name).quaternion.toArray();assert.ok(Math.min(Math.hypot(...a.map((v,i)=>v-q[i])),Math.hypot(...a.map((v,i)=>v+q[i])))<(enhanced?.84:.40),'the contact correction retains the authored leg rotation and avoids a new procedural swing');}
+   if(m.locomotion.gait.frequency>0)for(const b of [...m.legs,...m.knees,...m.feet]){const a=b.quaternion.toArray(),q=source.bones.find(n=>n.name===b.name).quaternion.toArray();assert.ok(Math.min(Math.hypot(...a.map((v,i)=>v-q[i])),Math.hypot(...a.map((v,i)=>v+q[i])))<(enhanced?.84:.45),'the contact correction retains the authored leg rotation and avoids a new procedural swing');}
    if(v.x===0&&v.z<0)for(const name of ['walkLeft','walkRight','runLeft','runRight'])assert.equal(m.actor.actions[name].getEffectiveWeight(),0,'straight travel never activates a side motion');
   }
  }

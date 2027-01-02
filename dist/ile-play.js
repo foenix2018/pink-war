@@ -1,5 +1,5 @@
 import {loadGoelandFlight,spinGoeland} from './goeland.js?v=1';
-import {createFootfallCadence} from './player-footfall-cadence.js';
+import {createFootfallCadence} from './player-footfall-cadence.js?v=allure-1';
 import {resetShoulderBoom,smoothShoulderBoom} from './shoulder-camera-boom.js';
 import {visualStance} from './posture-visual.js';
 // Chapitre 19, ouverture : un drone d'AEGIS largue le joueur au-dessus de l'île d'ORDRE. Chute libre, réacteurs automatiques

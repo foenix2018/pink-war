@@ -74,7 +74,7 @@ import {makeAscentLift,liftDeckSurface,liftNear,LIFT_CAR,LIFT_CONTROL,LIFT_END,L
 import {createEnemyFoley} from './enemy-foley.js';
 import {enemyListener} from './enemy-audio-profiles.js';
 import {walkingSurface,createSurfaceSteps} from './surface-steps.js';
-import {createFootfallCadence} from './player-footfall-cadence.js';
+import {createFootfallCadence} from './player-footfall-cadence.js?v=allure-1';
 import {createMotorAudio} from './motor-sample-audio.js';
 import {createDataArchive,dataNear,dataWalkSurface,DATA_CONTROL,DATA_END} from './m19bis-data-plan.js';
 import {createFactoryEncounter,factoryNear,factoryWalk,FACTORY_CONSOLE,FACTORY_EXIT,FACTORY_GATE} from './m19bis-factory-plan.js';

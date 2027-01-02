@@ -24,8 +24,9 @@ test('distance-derived alternating foot contacts keep walk/run/crouch cadence ac
    assert.ok(events.every((e,i)=>e.kind==='step'&&e.foot===i%2&&e.crouched===crouched));
   }
  }
- assert.equal(footfallLength(2.2),.8);assert.equal(footfallLength(6),1.25);
- assert.equal(footfallLength(1.1,true),.62);
+ // Allonger le pas avant d'accélérer : 130 pas/min en marche vive, 181 en pleine course (voir 542-allure-et-sols).
+ assert.ok(Math.abs(footfallLength(2.2)-1.015)<.01);assert.ok(Math.abs(footfallLength(6)-1.99)<.01);
+ assert.ok(Math.abs(footfallLength(1.1,true)-.754)<.01);
 });
 test('wall, slide, lift, teleport or pause cannot accumulate an audible backlog',()=>{
  const s=createFootfallCadence(),p={x:0,z:0,grounded:true};
@@ -84,9 +85,9 @@ test('ambience reads crouch and surface lazily, speech-only passage keeps existi
  const a=createAmbience(ctx,{footstepFetch:async()=>({ok:false}),footsteps:{load(){},play(s,o){events.push({s,...o});return true;},pause(){},dispose(){}}});
  const p={x:0,z:0,grounded:true,crouched:true},g={player:p,obstacles:[]};
  const update=(silence=false)=>{ctx.tick(.05);a.update(.05,{active:true,moving:true,position:p,acousticGame:g,footstepsOnly:silence,surface:()=>{surfaceQueries++;return 'wood';}});};
- update();for(let i=0;i<60;i++){p.x+=.055;update();}
+ update();for(let i=0;i<80;i++){p.x+=.055;update();}
  assert.ok(events.length>=5);assert.equal(surfaceQueries,events.length);assert.ok(events.every(e=>e.crouched&&e.s==='wood'&&e.reflection));assert.equal(nodes.filter(n=>n.kind==='delay').length,2);
- const before=events.length;for(let i=0;i<20;i++){p.x+=.055;update(true);}
+ const before=events.length;for(let i=0;i<30;i++){p.x+=.055;update(true);}
  assert.ok(events.length>before);assert.ok(events.slice(before).every(e=>!e.reflection));
  a.dispose();disposeLaserAudio(ctx);
 });

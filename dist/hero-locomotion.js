@@ -1,4 +1,5 @@
 import * as T from './vendor/three.webgpu.min.js';
+import {TROT,strideFit} from './player-footfall-cadence.js?v=allure-1';
 const clamp=T.MathUtils.clamp,smooth=T.MathUtils.smoothstep,up=new T.Vector3(0,1,0),wrap=n=>n-Math.floor(n);
 let references,motionOnlyReferences;
 
@@ -98,7 +99,7 @@ export function createHeroLocomotion(model){
  const state={speed:0,forward:0,lateral:0,turn:0,legYaw:0,backward:false,planted:[false,false],supportWeight:[0,0],airborne:false,verticalSpeed:0,landing:0,teleport:false,travelDirection:direction};
  const gait=state.gait={phase:0,stride:1,frequency:0,distance:0,pelvisDrop:0,contacts:[null,null],source:'Adobe Mixamo'};
  let selection={idle:1},armedWalk=false,runFamily=false;
- let diagonalAmount=0,heading=0,headingReady=false;
+ let diagonalAmount=0,heading=0,headingReady=false,atRest=1,opening=1,sinkHeld=0;
  const directed=feet.map(()=>({delta:new T.Vector3(),pole:new T.Vector3(),turn:new T.Quaternion()}));
  const spacing=[0,0],identityQ=new T.Quaternion(),flatProbe=new T.Vector3();
  function resetDirected(){diagonalAmount=0;headingReady=false;for(const f of directed){f.delta.set(0,0,0);f.pole.set(0,0,0);f.turn.identity();}}
@@ -140,10 +141,10 @@ export function createHeroLocomotion(model){
   if(moving){
    // A gait family needs hysteresis, otherwise minor analog-stick or
    // collision velocity variation around 3.1 m/s alternates clips every
-   // frame. Keep the existing authored direction, distance clock and foot IK.
+   // frame. Above ~2.4 m/s a body jogs (TROT). Keep the existing authored direction, distance clock and foot IK.
    if(flight.crouched)runFamily=false;
-   else if(runFamily)runFamily=actualSpeed>2.86;
-   else runFamily=actualSpeed>3.38||(hint==='run'&&actualSpeed>3.04);
+   else if(runFamily)runFamily=actualSpeed>TROT.sort;
+   else runFamily=actualSpeed>TROT.entre||(hint==='run'&&actualSpeed>TROT.sort+.1);
    const family=flight.crouched?'crouch':runFamily?'run':'walk';
    // The armed take was recorded at about 0.9 m/s. Speeding it up 2.6x at
    // full walking speed looked hurried; use the existing brisk walk instead.
@@ -155,10 +156,13 @@ export function createHeroLocomotion(model){
   }else{if(!flight.airborne)runFamily=false;weights[sliding||flight.crouched&&!flight.airborne?'crouchIdle':flight.aim||flight.firing||hint==='rifle'?'rifle':'idle']=1;}
   selection=weights;let stride=0;
   for(const [name,w] of Object.entries(weights))stride+=w*(definitions[name]?.mocap?.stridePerCycle||1);
-  const frequency=moving?actualSpeed/(Math.max(.1,stride)*root.getWorldScale(new T.Vector3()).y):0;
-  if(moving)clock+=frequency*dt;
+  const size=root.getWorldScale(new T.Vector3()).y,fit=moving?strideFit(actualSpeed,stride*size,{crouched:!!flight.crouched,running:runFamily,lateral:Math.abs(direction.x),back:direction.z}):null;
+  const frequency=moving?actualSpeed/(Math.max(.1,stride)*fit.facteur*size):0;
+  // À l'arrêt complet, le cycle repart sur un appui : le premier pas entendu est le premier pas vu.
+  if(!moving)atRest+=dt;else{if(atRest>.3)clock=Math.round(clock*2)/2;atRest=0;clock+=frequency*dt;}
+  gait.authoredStride=stride;gait.opening=fit?.jambes??1;
   const motion=Object.keys(weights).sort((a,b)=>weights[b]-weights[a])[0];
-  Object.assign(gait,{phase:wrap(clock),frequency,stride,motion});
+  Object.assign(gait,{phase:wrap(clock),frequency,stride:stride*(fit?.facteur??1),motion});
   return {authored:true,weights,clock,phase:gait.phase,frequency,moving,motion};
  }
  function groundTarget(){
@@ -343,7 +347,7 @@ export function createHeroLocomotion(model){
      const name=names[j],w=ws[j]/total;if(w<.001)continue;
      const c=definitions[name],ref=actor.gaitReference[name],u=wrap(clock/c.mocap.cycles+c.mocap.offset)*60,sample=Math.floor(u),t=u-sample,a=ref.poses[sample][i],b=ref.poses[sample+1][i];
      const hp=a.hip.clone().lerp(b.hip,t),foot=a.p.clone().lerp(b.p,t).sub(hp),kn=a.knee.clone().lerp(b.knee,t).sub(hp),rq=a.q.clone().slerp(b.q,t);
-     const amplitude=clamp(gait.stride/c.mocap.stridePerCycle,.58,1.22);
+     const amplitude=clamp(gait.authoredStride/c.mocap.stridePerCycle,.58,1.22);
      foot.z*=amplitude;kn.z*=amplitude;
      take.addScaledVector(foot.applyQuaternion(rot),w);pole.addScaledVector(kn.applyQuaternion(rot),w);
      if(!seen)footQ.copy(rot.clone().multiply(rq));else footQ.slerp(rot.clone().multiply(rq),w/(seen+w));seen+=w;
@@ -404,9 +408,36 @@ export function createHeroLocomotion(model){
    if(gait.contacts[i])gait.contacts[i].point.copy(f.getWorldPosition(new T.Vector3()));
   }
  }
+ // Allonge (ou raccourcit) la foulée enregistrée dans le sens du déplacement : chaque cheville s'écarte de sa hanche,
+ // le bassin descend de ce qu'il faut pour que la jambe d'appui atteigne le sol, la hauteur des pieds ne change pas.
+ function openStride(dt,flight){
+  if(dt<=0)return;
+  const off=flight.slide||flight.mantle||flight.preview||flight.melee||flight.arcArm||flight.presentationSnap||state.teleport;
+  if(off){opening=1;sinkHeld=0;gait.openingApplied=1;return;}
+  // En l'air ou à l'arrêt, les jambes se referment en douceur : aucune cassure au décollage.
+  opening+=((actualSpeed>.06&&!flight.airborne?gait.opening??1:1)-opening)*(-Math.expm1(-dt*9));gait.openingApplied=opening;
+  if(Math.abs(opening-1)<.004&&sinkHeld<.0005){sinkHeld=0;return;}
+  root.updateMatrixWorld(true);
+  const scale=root.getWorldScale(new T.Vector3()).y,way=direction.clone().applyQuaternion(root.getWorldQuaternion(new T.Quaternion())).setY(0).normalize();
+  const plan=feet.map((f,i)=>{
+   const p=f.getWorldPosition(new T.Vector3()),hip=legs[i].getWorldPosition(new T.Vector3()),k=knees[i].getWorldPosition(new T.Vector3()),add=p.clone().sub(hip).dot(way)*(opening-1);
+   return {q:f.getWorldQuaternion(new T.Quaternion()),hip,pole:k.clone().addScaledVector(way,add*.5),target:p.clone().addScaledVector(way,add),reach:(hip.distanceTo(k)+k.distanceTo(p))*.998};
+  });
+  let sink=0;if(!flight.airborne)for(const l of plan){const h=(l.hip.x-l.target.x)**2+(l.hip.z-l.target.z)**2;sink=Math.max(sink,l.hip.y-l.target.y-Math.sqrt(Math.max(.01,l.reach*l.reach-h)));}
+  // Le bassin s'abaisse vite et remonte lentement : une marche vive plus basse, sans rebond à chaque pas.
+  sinkHeld+=(clamp(sink/scale,0,.07)-sinkHeld)*(-Math.expm1(-dt*(sink/scale>sinkHeld?22:flight.airborne||actualSpeed<.06?9:1.6)));sink=sinkHeld*scale;if(sink>1e-5){hips.position.y-=sink/scale;root.updateMatrixWorld(true);}
+  for(let i=0;i<2;i++){
+   const l=plan[i],dy=l.hip.y-sink-l.target.y,max=Math.sqrt(Math.max(0,l.reach*l.reach-dy*dy)),a=Math.hypot(l.target.x-l.hip.x,l.target.z-l.hip.z);
+   if(a>max&&a>1e-8){l.target.x=l.hip.x+(l.target.x-l.hip.x)*max/a;l.target.z=l.hip.z+(l.target.z-l.hip.z)*max/a;}
+   l.pole.y-=sink*.5;
+   solveTwoBoneIK(legs[i],knees[i],feet[i],l.target,l.pole,root.localToWorld(new T.Vector3(i===0?-.2:.2,.5,-.6)));
+   feet[i].quaternion.copy(feet[i].parent.getWorldQuaternion(freshQ).invert().multiply(l.q));feet[i].updateWorldMatrix(false,true);
+  }
+ }
  function plant(dt,flight){
   // Sliding feet move with the body; do not capture walking support locks.
   if(flight.slide){releaseRolling();stationary.reset();drop=0;gait.pelvisDrop=0;contactProbe.fill(-1);contactGap.fill(Infinity);state.planted.fill(false);state.supportWeight.fill(0);gait.contacts.fill(null);return;}
+  openStride(dt,flight);
   plantGround(dt,flight);
   rollingGround(dt,flight);
   separateCrossingFeet(dt,flight);

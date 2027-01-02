@@ -1,7 +1,7 @@
 import {requireMissionCycleEntry} from './refuge-mission-entry.js';
 await requireMissionCycleEntry(16,'ordre-contre-attaque');
 import {missionReturnURL} from './refuge-mission-cycle.js';
-import {createFootfallCadence} from './player-footfall-cadence.js';
+import {createFootfallCadence} from './player-footfall-cadence.js?v=allure-1';
 import {resetShoulderBoom,smoothShoulderBoom} from './shoulder-camera-boom.js';
 import {applyFPSCameraMotion} from './fps-motion.js';
 import {visualStance} from './posture-visual.js';

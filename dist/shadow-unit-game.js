@@ -8,7 +8,7 @@ import {installOutfitStages} from './hero-outfit-stages.js';
 // Shared Pink War Shadow Unit skin for the playable GHJU/LYLU soldiers.
 // The base Mixamo/RLH rig, weapon hands and combat logic remain unchanged.
 import {attachShadowConcept} from './personnage-shadow-concept.js?v=3.74.0';
-import {addCapeToOriginalSoldier,measureBodyProfile} from './personnage-cape-addon.js?v=cape-flotte-2';
+import {addCapeToOriginalSoldier,measureBodyProfile} from './personnage-cape-addon.js?v=cape-botte-1';
 import {attachHeroGear} from './hero-gear.js';
 import {shapeHeroFigure} from './hero-figure.js';
 import {applyHexSuit} from './hero-suit.js';

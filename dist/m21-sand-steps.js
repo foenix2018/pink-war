@@ -1,4 +1,4 @@
-import {createFootfallCadence} from './player-footfall-cadence.js';
+import {createFootfallCadence} from './player-footfall-cadence.js?v=allure-1';
 const CAP=108,G=2,FACE=G*G*6;
 export function createTracks(T,scene,meshHeight){
  const canvas=document.createElement('canvas');canvas.width=48;canvas.height=96;

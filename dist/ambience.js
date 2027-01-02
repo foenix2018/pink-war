@@ -3,7 +3,7 @@ import {createWeatherWorldAudio} from './weather-world-audio.js';
 import {createEnemyFoley} from './enemy-foley.js';
 import {enemyListener} from './enemy-audio-profiles.js';
 import {stopEnemyShots,footfallReflection} from './laser-sound.js';
-import {createFootfallCadence} from './player-footfall-cadence.js';
+import {createFootfallCadence} from './player-footfall-cadence.js?v=allure-1';
 import {createNatureAudio} from './nature-audio.js';
 import {createSurfaceSteps} from './surface-steps.js';
 import {loadRLHFootsteps,rlhStepClips} from './rlh-footsteps.js';
@@ -117,7 +117,7 @@ export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fe
     if(!ready()||voices.size>5)return;
     if(surfaceBank.play('creak',{destination:graph.master,volume:.035,panValue:(random()*2-1)*.6}))creaks++;
   }
-  function update(dt,{active:nextActive=false,position=null,moving=false,elevation=0,onLift=position?.onLift,liftSource=null,stationPowered=false,grounded=position?.grounded??true,crouched=position?.crouched??false,yaw=0,shelter=0,probes=[],enemyContext=null,weather=null,indoorRange=false,surface=null,installations:localInstallations=installations,alarm=false,footstepsOnly=false,acousticGame=null}={}){
+  function update(dt,{active:nextActive=false,position=null,moving=false,elevation=0,onLift=position?.onLift,liftSource=null,stationPowered=false,grounded=position?.grounded??true,crouched=position?.crouched??false,yaw=0,shelter=0,probes=[],enemyContext=null,weather=null,indoorRange=false,surface=null,stepLength=0,installations:localInstallations=installations,alarm=false,footstepsOnly=false,acousticGame=null}={}){
     if(disposed)return;
     const wasReady=ready();active=!!nextActive;
     if(!ready()){if(wasReady||graph)mute();if(globalThis.document?.hidden)stopEnemyShots(ctx);return;}
@@ -152,7 +152,7 @@ export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fe
       // Fictional servo sample only on an explicitly moving authored lift.
     }
     const velocity=acousticGame?.playerVelocity;const actuallyMoving=moving||Math.hypot(velocity?.x||0,velocity?.z||0)>.10;
-    const contact=cadence.step(contactDt,position,{moving:actuallyMoving,grounded,crouched,onLift});
+    const contact=cadence.step(contactDt,position,{moving:actuallyMoving,grounded,crouched,onLift,stepLength});
     if(contact){const material=typeof surface==='function'?surface():surface;footstep(material?material==='metal':elevation>1.2,contact,material,reflection);}
     if(!footstepsOnly&&alarm&&elapsed>=nextAlarm&&voices.size<6){const t=ctx.currentTime,osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sine';osc.frequency.setValueAtTime(490,t);osc.frequency.linearRampToValueAtTime(690,t+.22);envelope(gain.gain,t,.009,.46);osc.connect(gain);gain.connect(graph.master);remember(osc,[osc,gain]);osc.start(t);osc.stop(t+.49);nextAlarm=elapsed+1.1;}
     if(!footstepsOnly&&!indoorRange&&profile.creak>0&&elapsed>=nextCreak){creak();nextCreak=elapsed+(15+random()*14)*profile.creak;}

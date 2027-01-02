@@ -76,8 +76,10 @@ import {createHideoutLE0} from './hideout-le0.js?v=le0-v4-hall-2';
 import {AEGIS_MEDIA_AREA,AEGIS_ROBOT_AREA,loungeTVMenu,robotWorkshopMenu} from './hideout-immersion-controls.js?v=cinema-v26';
 import {mountFractureTV} from './hideout-fracture-tv.js?v=cartouche-v2';
 import {createSalonStereo,inSalonApartment,salonSpeakerTarget,salonSpeakerLineBlocked,SALON_TRACKS} from './planque-salon-stereo.js?v=homepod-direct-1';
-import {createAmbience} from './ambience.js';
-import {createRefugeAcoustics,refugeRoom,refugeSurface} from './aegis-refuge-acoustics.js?v=refuge-dortoir-lylu-1-rd2';
+import {createAmbience} from './ambience.js?v=pas-1';
+import {createSurfaceSteps} from './surface-steps.js?v=pas-1';
+import {SOLS_DU_REFUGE} from './refuge-sols.js?v=pas-1';
+import {createRefugeAcoustics,refugeRoom,refugeSurface} from './aegis-refuge-acoustics.js?v=pas-1';
 import {createRefugeReverb} from './aegis-refuge-reverb.js?v=refuge-versant-v1-rd2-b03';
 import {readNanoProfile,equipNanoSuit,setRefugeSuitWorn,fitNanoModule,nanoRecipes,nanoMagazineCapacity,saveNanoProfile,rebuildEclipseAtLab} from './nano-forge.js';
 import * as T from './vendor/three.webgpu.min.js';
@@ -1735,7 +1737,7 @@ function updateRefugeAudio(dt,active,yaw,walking){
  const room=refugeRoom(p,{apartmentV3:true});
  updateSalonStereo(p,yaw,active);
  refugeReverb?.update(room,active);
- refugeAudio?.update(dt,{active,position:p,moving:walking,grounded:p.grounded,elevation:p.elevation,crouched:p.crouched,shelter:room==='district-street'?.62:room==='cour'?.70:.97,yaw,surface:refugeSurface(p,{apartmentV3:true})});
+ refugeAudio?.update(dt,{active,position:p,moving:walking,grounded:p.grounded,elevation:p.elevation,crouched:p.crouched,shelter:room==='district-street'?.62:room==='cour'?.70:.97,yaw,surface:refugeSurface(p,{apartmentV3:true}),stepLength:civilMode&&view==='third'?civil?.stepLength||0:0});
  refugeAcoustics?.update(dt,{active,player:p,yaw,obstacles:game.obstacles||[...art.layout.colliders,...art.doorColliders],trace:segmentBox,doors:art.doors()});
  if(vieSonore){
   if((viePlan-=dt)<=0){
@@ -1757,7 +1759,7 @@ function unlockRefugeAudio(){
   void refugeContext.resume?.().catch(()=>{});
   allegerVent(refugeContext);
   refugeReverb=createRefugeReverb(refugeContext);
-  refugeAudio=createAmbience(refugeContext,{chapter:'hideout',localVentilation:true,destination:refugeReverb.input});
+  refugeAudio=createAmbience(refugeContext,{chapter:'hideout',footsteps:createSurfaceSteps(refugeContext,{surfaces:[...SOLS_DU_REFUGE,'creak'],level:1.45}),localVentilation:true,destination:refugeReverb.input});
   refugeAcoustics=createRefugeAcoustics(refugeContext,{destination:refugeReverb.input,doors:art.layout.doors,apartmentV3:true});
   vieSonore=createVieSonore(refugeContext,{destination:refugeReverb.input});
  }catch(error){console.warn('Planque / ambiance',error);}

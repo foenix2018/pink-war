@@ -36,8 +36,8 @@ test('civil run selection follows physical acceleration and retains the run unti
  const r=createCivilTravelHeading(),dt=1/60;
  const step=(speed,sprint,crouched=false)=>r.step(dt,{x:0,z:-speed,speed,moving:speed>0,sprint,crouched});
  assert.equal(step(1.1,true).name,'walk');assert.equal(step(2.98,true).name,'run');
- assert.equal(step(3.1,false).name,'run');assert.equal(step(2.76,false).name,'run');
- assert.equal(step(2.74,false).name,'walk');assert.equal(step(3.4,false).name,'run');
+ assert.equal(step(2.6,false).name,'run');assert.equal(step(2.32,false).name,'run');
+ assert.equal(step(2.28,false).name,'walk');assert.equal(step(2.45,false).name,'walk');assert.equal(step(2.75,false).name,'run');
  assert.equal(step(1.1,false,true).name,'crouchWalk');assert.equal(step(0,false,true).name,'crouchIdle');
 });
 

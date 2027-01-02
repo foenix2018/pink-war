@@ -1,3 +1,4 @@
+import {TROT,strideFit} from './player-footfall-cadence.js?v=allure-1';
 // Measured on both native civilian GLBs, using their actual ankle traces.
 // All clips begin near the same left-leg forward phase. Crouch forward/back
 // include two gait cycles, so clip-normalized phase alone is not homologous.
@@ -20,7 +21,7 @@ export function civilTransferTime(oldName,oldTime,oldDuration,newName,newDuratio
  return wrap(gait/b[0]+b[1])*newDuration;
 }
 export function createCivilTravelHeading(){
- let side=false,bias=0,frequency=0,running=false;
+ let side=false,bias=0,frequency=0,running=false,opening=1,length=0;
  function step(dt,{x=0,z=0,speed=0,moving=false,crouched=false,sprint=false}){
   if(!moving||speed<.025||Math.hypot(x,z)<.025){
     side=false;running=false;bias+=clamp(angular(0,bias)*(-Math.expm1(-dt*10)),-3.6*dt,3.6*dt);
@@ -28,7 +29,7 @@ export function createCivilTravelHeading(){
   }
   // Use measured velocity, not just the input button. A release must
   // not suddenly turn a still-fast run into an overcranked walk.
-  running=crouched?false:running?speed>2.75:(speed>3.35||sprint&&speed>2.95);
+  running=crouched?false:running?speed>TROT.sort:(speed>TROT.entre||sprint&&speed>TROT.sort+.1);
   const family=crouched?'crouch':running?'run':'walk';
   // An unarmed civilian uses a sagittal stride when moving diagonally, with
   // a natural body turn toward the path. At a true strafe, retain the
@@ -43,13 +44,16 @@ export function createCivilTravelHeading(){
   bias+=clamp(angular(aim,bias)*(-Math.expm1(-dt*12)),-4.5*dt,4.5*dt);
   return {name,bias,localX:x,localZ:z};
  }
- function rate(dt,speed,nominal,duration,cycles){
-  const stride=nominal*duration/cycles,want=speed>0?clamp(speed/Math.max(.15,stride),.12,2.5):0;
+ function rate(dt,speed,nominal,duration,cycles,{crouched=false,lateral=side?1:0,back=0}={}){
+  const stride=Math.max(.15,nominal*duration/cycles),fit=strideFit(speed,stride,{crouched,running,lateral,back}),want=speed>0?clamp(speed/(stride*fit.facteur),.12,2.5):0;
   frequency+=(want-frequency)*(-Math.expm1(-dt*(speed>0?20:14)));
+  opening+=((speed>0?fit.jambes:1)-opening)*(-Math.expm1(-dt*9));
+  length=speed>0?stride*fit.facteur/2:0;
   return frequency;
  }
- function reset(){side=running=false;bias=frequency=0;}
- return {step,rate,reset};
+ function reset(){side=running=false;bias=frequency=length=0;opening=1;}
+ // opening : ouverture des jambes à appliquer au corps ; stepLength : longueur réelle d'un pas, pour que le son tombe avec le pied.
+ return {step,rate,reset,get opening(){return opening;},get stepLength(){return length;}};
 }
 
 // The camera/input root can turn in a single frame. Keep that responsive,

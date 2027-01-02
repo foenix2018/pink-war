@@ -2,6 +2,7 @@
 // the playable campaign. No new geometry, story triggers or equipment.
 import {frameDelta,simulationSlices} from './frame-timing.js';
 import {movePlayer} from './m00-walk-collision.js';
+import {footfallLength} from './player-footfall-cadence.js?v=allure-1';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const PREQUEL_FOOT_SURFACES=Object.freeze(['tarmac','concrete','stone','wood']);
 // Actual Vesper road layers: ±6.37 m centre, 5.75 m wide. The median and
@@ -30,7 +31,7 @@ export function prequelMove(collision,p,dt,dx,dz,sprint=false,runBlend=0){
 // pause or transfer discards the partial step rather than playing a late burst.
 export function prequelStepLength(speed,hero='ghju',adult=false){
  const stature=(hero==='lylu'?1.045:1)*(adult?1.12:1);
- return (.53+.50*clamp((speed-.65)/3.55,0,1))*stature;
+ return footfallLength(speed)*.87*stature;
 }
 export function createPrequelCadence(){
  let phase=0,foot=0,still=0,total=0;

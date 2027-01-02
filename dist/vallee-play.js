@@ -1,6 +1,6 @@
 import {readHangarTrip,hangarReturnURL,finishHangarTrip,hangarLoading} from './aegis-hangar-passage.js?v=grand-hall-1';
 import {createCampaignVoicePlayer} from './campaign-voice.js?v=2';
-import {createFootfallCadence} from './player-footfall-cadence.js';
+import {createFootfallCadence} from './player-footfall-cadence.js?v=allure-1';
 import {resetShoulderBoom,smoothShoulderBoom,shoulderClearance} from './shoulder-camera-boom.js';
 import {visualStance} from './posture-visual.js';
 // La vallée de la planque : on arrive par le chemin, deux gardes d'AEGIS tiennent la grotte, la galerie mène au sas de départ.

@@ -4,6 +4,7 @@ import {RESISTANCE_ROOMS} from './aegis-resistance-layout.js';
 import {APARTMENT_V3_ROOMS,APARTMENT_V3_FLOORS} from './aegis-apartment-v3.js?v=carrelage-1';
 import {apartmentFloorType,refugeFloorType} from './aegis-refuge-floors.js?v=refuge-versant-v1-rd3';
 import {REFUGE_ROOMS,REFUGE_HEIGHTS,REFUGE_STAIRS,REFUGE_DOORS,stairAt} from './aegis-refuge-layout.js?v=refuge-salle-repos-1-rd3';
+import {solDuRefuge} from './refuge-sols.js?v=pas-1';
 import {createRecordedZoneAudio} from './recorded-zone-audio.js';
 import {createBedroomDoorAudio} from './aegis-bedroom-door-audio.js';
 import {rdPoint,rdLabPoint,RD_ORIGIN} from './aegis-rd-layout.js?v=rd6-grand-hall';
@@ -61,6 +62,8 @@ export function refugeRoom(p,{apartmentV3=false}={}){
 }
 export function refugeSurface(p,{apartmentV3=false}={}){
  const room=refugeRoom(p,{apartmentV3}),z=p.z+(apartmentV3?2.5:0);
+ // Le refuge affiché (plan V3) suit ses vrais sols ; la suite ne sert plus qu'à l'ancien plan.
+ if(apartmentV3){const sol=solDuRefuge(p,room);if(sol)return sol;}
  if(room==='salon'&&Math.abs(p.x)<2.7&&z>=-.95&&z<=2.95)return 'carpet';
  const floor=apartmentFloorType(room)??refugeFloorType(room);if(floor)return floor;
  return UPPER_GALLERY_ROOMS.some(r=>r.id===room)||room==='forum-bridge'||room==='stairs'||room==='circulation'||room==='district-street'||['arsenal','equipement','logistique','depart','stand-access','aegis-intel','aegis-engineering'].includes(room)?'metal':'concrete';

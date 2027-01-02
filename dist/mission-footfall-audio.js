@@ -1,6 +1,6 @@
 // Recorded player contacts for the independent mission engines.
 // Same physical cadence as the campaign; no new audio context or gameplay noise.
-import {createFootfallCadence} from './player-footfall-cadence.js';
+import {createFootfallCadence} from './player-footfall-cadence.js?v=allure-1';
 import {createSurfaceSteps} from './surface-steps.js';
 import {footfallReflection,laserRoomState} from './laser-sound.js';
 

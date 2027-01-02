@@ -18,7 +18,7 @@ test('no audio context created or bank read until the existing gesture unlocks i
  assert.equal(audio.stats().sound,'locked');assert.equal(events.length,0);assert.equal(counts.loads,0);
  audio.unlock(ctx);audio.unlock(ctx);assert.equal(counts.loads,1);
  for(let i=0;i<=60;i++){p.x+=.05;audio.update(1/60,p,{surface:'metal',room:'hall'});}
- assert.equal(events.length,3);assert.equal(audio.stats().steps,3);assert.equal(audio.stats().lastSurface,'metal');
+ assert.equal(events.length,2);assert.equal(audio.stats().steps,2);assert.equal(audio.stats().lastSurface,'metal');
 });
 test('idle position still updates acoustic space, samples only on actual movement and mute resets',()=>{
  const {audio,ctx,counts,events,rooms,wet}=harness(),p=actor();
@@ -26,9 +26,9 @@ test('idle position still updates acoustic space, samples only on actual movemen
  for(let i=0;i<30;i++)audio.update(.05,p,{room:'hall',surface:'metal'});
  assert.equal(events.length,0);assert.equal(rooms.at(-1),'hall');
  for(let i=0;i<20;i++){p.x+=.15;audio.update(.05,p,{room:'hall',surface:'metal'});}
- assert.equal(events.length,3);assert.ok(events.every(e=>e.reflection===wet&&e.destination===ctx.destination));
+ assert.equal(events.length,2);assert.ok(events.every(e=>e.reflection===wet&&e.destination===ctx.destination));
  audio.update(.05,p,{active:false});audio.update(.05,p,{active:false});assert.equal(counts.pause,1);
- p.x+=10;audio.update(.05,p,{surface:'wood'});assert.equal(events.length,3);
+ p.x+=10;audio.update(.05,p,{surface:'wood'});assert.equal(events.length,2);
 });
 test('jump, lift and grappling never play accumulated contacts; one landing',()=>{
  const {audio,ctx,events}=harness(),p=actor();audio.unlock(ctx);audio.update(.025,p);
@@ -95,7 +95,7 @@ test('I1 actual stamped footprints and dust index share the cadence without an a
  try{
   const tracks=createTracks(T,new T.Scene(),()=>0),p=actor();let events=[];
   for(let i=0;i<121;i++){p.x=i*.05;const hit=tracks.step(p,0,1/60,true);if(hit)events.push(hit);}
-  assert.equal(tracks.count,7);assert.equal(events.length,7);
+  assert.equal(tracks.count,4);assert.equal(events.length,4);
   assert.deepEqual(events.slice(0,4).map(e=>e.foot),[1,2,1,2]);
   const n=tracks.count;for(let i=0;i<20;i++){p.z+=.05;p.grounded=false;p.verticalSpeed=-5;assert.equal(tracks.step(p,0,1/60,true),null);}
   p.grounded=true;p.verticalSpeed=0;assert.equal(tracks.step(p,0,1/60,true).kind,'landing');assert.equal(tracks.count,n);

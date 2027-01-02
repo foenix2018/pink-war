@@ -16,7 +16,7 @@ export function createCivilGait(root, joint, probes) {
   let nativeOrigin=null,nativeYaw=null;
   function read({mesh,index},out){return mesh.getVertexPosition(index,out).applyMatrix4(mesh.matrixWorld);}
   function reset(){
-    nativeOrigin=null;nativeYaw=null;
+    sinkHeld=0;nativeOrigin=null;nativeYaw=null;
     for(const f of feet){f.contact=null;f.weight=0;f.offset.set(0,0,0);f.tracked=false;}
   }
   function solveLeg(f,target,native=false){
@@ -42,7 +42,35 @@ export function createCivilGait(root, joint, probes) {
     root.localToWorld(fallback.set(.40*f.sign,reference.y-.3,reference.z+.08));
     solveTwoBoneIK(f.shoulder,f.elbow,f.wrist,root.localToWorld(target),pole,fallback);
   }
-  function update(dt,locomotion,ground,floor,speed,{native=false}={}){
+  // Ouvre les jambes dans le sens de la marche autour de chaque hanche ; le bassin descend juste assez pour que
+  // l'appui reste au sol. restore() rend le bassin au mélangeur avant l'image suivante.
+  const pelvis=feet[0].hip.parent,pelvisSaved=new T.Vector3(),parentScale=new T.Vector3(),parentTurn=new T.Quaternion(),shift=new T.Vector3();let pelvisMoved=false;
+  function restore(){if(pelvisMoved){pelvis.position.copy(pelvisSaved);pelvisMoved=false;}}
+  let sinkHeld=0;
+  function openStride(opening,dt){
+    if(Math.abs(opening-1)<.004&&sinkHeld<.0005){sinkHeld=0;return;}
+    let sink=0;
+    const plan=feet.map(f=>{
+      const hip=f.hip.getWorldPosition(new T.Vector3()),knee=f.knee.getWorldPosition(new T.Vector3()),p=f.ankle.getWorldPosition(new T.Vector3());
+      const reach=(hip.distanceTo(knee)+knee.distanceTo(p))*.998,goal=p.clone().addScaledVector(direction,shift.copy(p).sub(hip).dot(direction)*(opening-1));
+      sink=Math.max(sink,hip.y-goal.y-Math.sqrt(Math.max(.01,reach*reach-(hip.x-goal.x)**2-(hip.z-goal.z)**2)));
+      return {f,hip,goal,reach};
+    });
+    // Le bassin s'abaisse vite et remonte lentement : pas de rebond à chaque pas.
+    sinkHeld+=(Math.min(.06,Math.max(0,sink))-sinkHeld)*(-Math.expm1(-dt*(sink>sinkHeld?22:1.6)));sink=sinkHeld;
+    if(sink>1e-5){
+      pelvisSaved.copy(pelvis.position);pelvisMoved=true;
+      pelvis.parent.getWorldQuaternion(parentTurn).invert();pelvis.parent.getWorldScale(parentScale);
+      pelvis.position.add(shift.set(0,-sink,0).applyQuaternion(parentTurn).divide(parentScale));pelvis.updateWorldMatrix(false,true);
+    }
+    for(const {f,hip,goal,reach} of plan){
+      const dy=hip.y-sink-goal.y,max=Math.sqrt(Math.max(0,reach*reach-dy*dy)),a=Math.hypot(goal.x-hip.x,goal.z-hip.z);
+      if(a>max&&a>1e-8){goal.x=hip.x+(goal.x-hip.x)*max/a;goal.z=hip.z+(goal.z-hip.z)*max/a;}
+      solveLeg(f,goal,true);
+    }
+    root.updateMatrixWorld(true);
+  }
+  function update(dt,locomotion,ground,floor,speed,{native=false,opening=1}={}){
     if(dt<=0)return;
     const sideStep=Math.abs(locomotion.lateral||0)>Math.abs(locomotion.forward||0);
     const contactSpeed=sideStep?1.26+.26*speed:.56+.22*speed;
@@ -55,6 +83,7 @@ export function createCivilGait(root, joint, probes) {
       // Native civil clips are authored for this exact civilian model.
       // Ground clearance is measured from the real sneaker vertices, not
       // from campaign boot weights or the armour skeleton.
+      openStride(opening,dt);
     }
     for(const [i,f] of feet.entries()){
       f.ankle.getWorldPosition(ankle);
@@ -113,5 +142,5 @@ export function createCivilGait(root, joint, probes) {
     }
     if(!native&&speed>.16)for(const f of feet)settleArm(f);
   }
-  return {update,reset};
+  return {update,reset,restore};
 }

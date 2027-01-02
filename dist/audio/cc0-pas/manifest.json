@@ -1,0 +1,481 @@
+[
+ {
+  "id": "parquet-0",
+  "file": "audio/cc0-pas/parquet-0.wav",
+  "license": "CC0-1.0",
+  "recordings": [
+   {
+    "file": "wood-k0.wav",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "sha256": "d0a2d8ebf896cab77ad1d8e1c9d0a354259c8467c7c58920f5fcabd375ce3581"
+   },
+   {
+    "file": "wood_hit_05.ogg",
+    "author": "rubberduck",
+    "license": "CC0-1.0",
+    "source": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+    "sha256": "a6e1a4cfb65c4fc46248b3db84666275d466c2434c283028c7f0ce70035e75de"
+   }
+  ],
+  "conversion": "égalisation pour haut-parleur de téléphone, coupe, mise à niveau (tools/audio/pas_matieres.py)",
+  "sha256": "d0c8eefece78602bda3cc2034fe4966e331ab4df167ad1bfe7b6165ad0d1ad4d",
+  "bytes": 10628,
+  "seconds": 0.24
+ },
+ {
+  "id": "parquet-1",
+  "file": "audio/cc0-pas/parquet-1.wav",
+  "license": "CC0-1.0",
+  "recordings": [
+   {
+    "file": "wood-k1.wav",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "sha256": "343854621f56a0b82c7c321eabc072e37a907627ef95991189dd5b39b85cd32d"
+   },
+   {
+    "file": "wood_misc_07.ogg",
+    "author": "rubberduck",
+    "license": "CC0-1.0",
+    "source": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+    "sha256": "0868c3ad57a72cab43e8904a030156efe9169717d886517341f0abc2942d14eb"
+   }
+  ],
+  "conversion": "égalisation pour haut-parleur de téléphone, coupe, mise à niveau (tools/audio/pas_matieres.py)",
+  "sha256": "c7c378ae196f3d9f2192090af92a2179fcaed14fbf15ecd9bec62b37c25cbdc5",
+  "bytes": 10628,
+  "seconds": 0.24
+ },
+ {
+  "id": "parquet-2",
+  "file": "audio/cc0-pas/parquet-2.wav",
+  "license": "CC0-1.0",
+  "recordings": [
+   {
+    "file": "wood-k2.wav",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "sha256": "14c137fc917dec1e2db96b12efa41b8426a8a8f0af4f00d3dbfe302f0cf00443"
+   },
+   {
+    "file": "wood_hit_07.ogg",
+    "author": "rubberduck",
+    "license": "CC0-1.0",
+    "source": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+    "sha256": "80176bf1f0a503df1b802c758af2c62f72b6c93c586b8071615174fd7b5abfca"
+   }
+  ],
+  "conversion": "égalisation pour haut-parleur de téléphone, coupe, mise à niveau (tools/audio/pas_matieres.py)",
+  "sha256": "45bc895c5f66851fe09ce9965d44fccbafe6aead028b610e06bcf4df1d35f63b",
+  "bytes": 10628,
+  "seconds": 0.24
+ },
+ {
+  "id": "parquet-3",
+  "file": "audio/cc0-pas/parquet-3.wav",
+  "license": "CC0-1.0",
+  "recordings": [
+   {
+    "file": "wood-k0.wav",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "sha256": "d0a2d8ebf896cab77ad1d8e1c9d0a354259c8467c7c58920f5fcabd375ce3581"
+   },
+   {
+    "file": "wood_misc_08.ogg",
+    "author": "rubberduck",
+    "license": "CC0-1.0",
+    "source": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+    "sha256": "c2e09d4ee40480defa46d11d63fc80a578fe098985470afa8d2bb3ee1840732e"
+   }
+  ],
+  "conversion": "égalisation pour haut-parleur de téléphone, coupe, mise à niveau (tools/audio/pas_matieres.py)",
+  "sha256": "3a7b825ba1996ad78d0847af786007bb1f276c9d2b713227300b3a5db667eb52",
+  "bytes": 10628,
+  "seconds": 0.24
+ },
+ {
+  "id": "carrelage-0",
+  "file": "audio/cc0-pas/carrelage-0.wav",
+  "license": "CC0-1.0",
+  "recordings": [
+   {
+    "file": "stone-l1.wav",
+    "author": "Fantozzi",
+    "license": "CC0-1.0",
+    "source": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+    "sha256": "632b43673676ddc38aba2b575ba87d54ccbcba3f291ca9ab945f8a03287c2329"
+   },
+   {
+    "file": "stone01.ogg",
+    "author": "TinyWorlds",
+    "license": "CC0-1.0",
+    "source": "https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud",
+    "sha256": "99b04d784eb6b531777a64fb0e319f104eb7cdd6b625c1fac68f511605930a2c"
+   }
+  ],
+  "conversion": "égalisation pour haut-parleur de téléphone, coupe, mise à niveau (tools/audio/pas_matieres.py)",
+  "sha256": "b9aaff3710d6cd8115cb35abf2163400541a2c1ce93d264280ea78493890eee4",
+  "bytes": 7100,
+  "seconds": 0.16
+ },
+ {
+  "id": "carrelage-1",
+  "file": "audio/cc0-pas/carrelage-1.wav",
+  "license": "CC0-1.0",
+  "recordings": [
+   {
+    "file": "stone-r1.wav",
+    "author": "Fantozzi",
+    "license": "CC0-1.0",
+    "source": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+    "sha256": "c66f6136effb336e0520b7aa07df32ab677a7d76a81fc052a7528b0daaa56e7c"
+   },
+   {
+    "file": "stone01.ogg",
+    "author": "TinyWorlds",
+    "license": "CC0-1.0",
+    "source": "https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud",
+    "sha256": "99b04d784eb6b531777a64fb0e319f104eb7cdd6b625c1fac68f511605930a2c"
+   }
+  ],
+  "conversion": "égalisation pour haut-parleur de téléphone, coupe, mise à niveau (tools/audio/pas_matieres.py)",
+  "sha256": "c4bdf53ebda26f5fddb0d8f896fabacd7edfdf0a2ec8ed48f9ae84207f38d6d1",
+  "bytes": 7100,
+  "seconds": 0.16
+ },
+ {
+  "id": "carrelage-2",
+  "file": "audio/cc0-pas/carrelage-2.wav",
+  "license": "CC0-1.0",
+  "recordings": [
+   {
+    "file": "stone-l2.wav",
+    "author": "Fantozzi",
+    "license": "CC0-1.0",
+    "source": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+    "sha256": "81873ee580c371f3ae2e95c3ab8fe099f20f38159acae7436521704f172405ef"
+   },
+   {
+    "file": "stone01.ogg",
+    "author": "TinyWorlds",
+    "license": "CC0-1.0",
+    "source": "https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud",
+    "sha256": "99b04d784eb6b531777a64fb0e319f104eb7cdd6b625c1fac68f511605930a2c"
+   }
+  ],
+  "conversion": "égalisation pour haut-parleur de téléphone, coupe, mise à niveau (tools/audio/pas_matieres.py)",
+  "sha256": "0da513af75aaf9937625bd802f373e8f9fd1a03cd75f7219a62bfcbb31c7da69",
+  "bytes": 7100,
+  "seconds": 0.16
+ },
+ {
+  "id": "carrelage-3",
+  "file": "audio/cc0-pas/carrelage-3.wav",
+  "license": "CC0-1.0",
+  "recordings": [
+   {
+    "file": "stone-r2.wav",
+    "author": "Fantozzi",
+    "license": "CC0-1.0",
+    "source": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+    "sha256": "1927010be81e7881c88ba6fbc83901af6202f80d63aaeae0549e8df01dac63b9"
+   },
+   {
+    "file": "stone01.ogg",
+    "author": "TinyWorlds",
+    "license": "CC0-1.0",
+    "source": "https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud",
+    "sha256": "99b04d784eb6b531777a64fb0e319f104eb7cdd6b625c1fac68f511605930a2c"
+   }
+  ],
+  "conversion": "égalisation pour haut-parleur de téléphone, coupe, mise à niveau (tools/audio/pas_matieres.py)",
+  "sha256": "51dbd5e097c77473a275d3018268939b8a7b17922149d2b52f2f9d97e56def47",
+  "bytes": 7100,
+  "seconds": 0.16
+ },
+ {
+  "id": "resine-0",
+  "file": "audio/cc0-pas/resine-0.wav",
+  "license": "CC0-1.0",
+  "recordings": [
+   {
+    "file": "stone-l2.wav",
+    "author": "Fantozzi",
+    "license": "CC0-1.0",
+    "source": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+    "sha256": "81873ee580c371f3ae2e95c3ab8fe099f20f38159acae7436521704f172405ef"
+   },
+   {
+    "file": "wood-k0.wav",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "sha256": "d0a2d8ebf896cab77ad1d8e1c9d0a354259c8467c7c58920f5fcabd375ce3581"
+   }
+  ],
+  "conversion": "égalisation pour haut-parleur de téléphone, coupe, mise à niveau (tools/audio/pas_matieres.py)",
+  "sha256": "0c5f13c4dba55fd5b122490a70cd20507a4ed69774892212fd96cdb73975686c",
+  "bytes": 8864,
+  "seconds": 0.2
+ },
+ {
+  "id": "resine-1",
+  "file": "audio/cc0-pas/resine-1.wav",
+  "license": "CC0-1.0",
+  "recordings": [
+   {
+    "file": "stone-r1.wav",
+    "author": "Fantozzi",
+    "license": "CC0-1.0",
+    "source": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+    "sha256": "c66f6136effb336e0520b7aa07df32ab677a7d76a81fc052a7528b0daaa56e7c"
+   },
+   {
+    "file": "wood-k1.wav",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "sha256": "343854621f56a0b82c7c321eabc072e37a907627ef95991189dd5b39b85cd32d"
+   }
+  ],
+  "conversion": "égalisation pour haut-parleur de téléphone, coupe, mise à niveau (tools/audio/pas_matieres.py)",
+  "sha256": "5e0b4358995ff1fe2590b416c8c6cc2c5c878756659f25e5c9378a048b320f06",
+  "bytes": 8864,
+  "seconds": 0.2
+ },
+ {
+  "id": "resine-2",
+  "file": "audio/cc0-pas/resine-2.wav",
+  "license": "CC0-1.0",
+  "recordings": [
+   {
+    "file": "stone-l1.wav",
+    "author": "Fantozzi",
+    "license": "CC0-1.0",
+    "source": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+    "sha256": "632b43673676ddc38aba2b575ba87d54ccbcba3f291ca9ab945f8a03287c2329"
+   },
+   {
+    "file": "wood-k2.wav",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "sha256": "14c137fc917dec1e2db96b12efa41b8426a8a8f0af4f00d3dbfe302f0cf00443"
+   }
+  ],
+  "conversion": "égalisation pour haut-parleur de téléphone, coupe, mise à niveau (tools/audio/pas_matieres.py)",
+  "sha256": "2cf5d0cfc222ff0b9b30f741d3aec6d5735a59bab85ee4231d2d5e3dd4df6a1b",
+  "bytes": 8864,
+  "seconds": 0.2
+ },
+ {
+  "id": "resine-3",
+  "file": "audio/cc0-pas/resine-3.wav",
+  "license": "CC0-1.0",
+  "recordings": [
+   {
+    "file": "stone-r2.wav",
+    "author": "Fantozzi",
+    "license": "CC0-1.0",
+    "source": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+    "sha256": "1927010be81e7881c88ba6fbc83901af6202f80d63aaeae0549e8df01dac63b9"
+   },
+   {
+    "file": "wood-k0.wav",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "sha256": "d0a2d8ebf896cab77ad1d8e1c9d0a354259c8467c7c58920f5fcabd375ce3581"
+   }
+  ],
+  "conversion": "égalisation pour haut-parleur de téléphone, coupe, mise à niveau (tools/audio/pas_matieres.py)",
+  "sha256": "ad039cce6e0b6f6b38eae66be27cd710a5c41eebd172745003f3160c592ff609",
+  "bytes": 8864,
+  "seconds": 0.2
+ },
+ {
+  "id": "souple-0",
+  "file": "audio/cc0-pas/souple-0.wav",
+  "license": "CC0-1.0",
+  "recordings": [
+   {
+    "file": "carpet-k0.wav",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "sha256": "f6519a38372dc228704ccd88f4aa91ff3b096b6810eaf0b7603fc680640294ed"
+   }
+  ],
+  "conversion": "égalisation pour haut-parleur de téléphone, coupe, mise à niveau (tools/audio/pas_matieres.py)",
+  "sha256": "d10a5a15cea547df42f3a5d8ae292e6760251b84aabfc6d29e959e9a999595a1",
+  "bytes": 8864,
+  "seconds": 0.2
+ },
+ {
+  "id": "souple-1",
+  "file": "audio/cc0-pas/souple-1.wav",
+  "license": "CC0-1.0",
+  "recordings": [
+   {
+    "file": "carpet-k1.wav",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "sha256": "d9f13a35e889ac7a43383f0570e3faf1890aa47483f74040116b210816054b7a"
+   }
+  ],
+  "conversion": "égalisation pour haut-parleur de téléphone, coupe, mise à niveau (tools/audio/pas_matieres.py)",
+  "sha256": "e0ca5962a821507a7a3a6a4161021aec6d9eb5d40cb795f04da28152ecc7434b",
+  "bytes": 8864,
+  "seconds": 0.2
+ },
+ {
+  "id": "souple-2",
+  "file": "audio/cc0-pas/souple-2.wav",
+  "license": "CC0-1.0",
+  "recordings": [
+   {
+    "file": "wood-k1.wav",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "sha256": "343854621f56a0b82c7c321eabc072e37a907627ef95991189dd5b39b85cd32d"
+   }
+  ],
+  "conversion": "égalisation pour haut-parleur de téléphone, coupe, mise à niveau (tools/audio/pas_matieres.py)",
+  "sha256": "9e2e0077266651562cd0ff2646fbb0e0132c84ebf78ff4faed2ac45a231678a6",
+  "bytes": 8864,
+  "seconds": 0.2
+ },
+ {
+  "id": "moquette-0",
+  "file": "audio/cc0-pas/moquette-0.wav",
+  "license": "CC0-1.0",
+  "recordings": [
+   {
+    "file": "carpet-k0.wav",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "sha256": "f6519a38372dc228704ccd88f4aa91ff3b096b6810eaf0b7603fc680640294ed"
+   },
+   {
+    "file": "grass-1.wav",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "sha256": "2550da500bc5d284663266ee34c135db55777478ba7a0d0c75662c6b63a1e0c5"
+   }
+  ],
+  "conversion": "égalisation pour haut-parleur de téléphone, coupe, mise à niveau (tools/audio/pas_matieres.py)",
+  "sha256": "ba50da8a95dcfd4f8b2662de0a607b638dd6e5592eee80795c4a157db16e6853",
+  "bytes": 8864,
+  "seconds": 0.2
+ },
+ {
+  "id": "moquette-1",
+  "file": "audio/cc0-pas/moquette-1.wav",
+  "license": "CC0-1.0",
+  "recordings": [
+   {
+    "file": "carpet-k1.wav",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "sha256": "d9f13a35e889ac7a43383f0570e3faf1890aa47483f74040116b210816054b7a"
+   },
+   {
+    "file": "grass-3.wav",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "sha256": "31e5b422501bdc91c6bb00475d4544974ca7647c4eef955e3ac91c7fb0bed41f"
+   }
+  ],
+  "conversion": "égalisation pour haut-parleur de téléphone, coupe, mise à niveau (tools/audio/pas_matieres.py)",
+  "sha256": "c228ad0a076a62382ea503cfafaad449348f3d85f4309f46d9208402ea8f2288",
+  "bytes": 8864,
+  "seconds": 0.2
+ },
+ {
+  "id": "grille-0",
+  "file": "audio/cc0-pas/grille-0.wav",
+  "license": "CC0-1.0",
+  "recordings": [
+   {
+    "file": "steps_stairs1.ogg",
+    "author": "yd",
+    "license": "CC0-1.0",
+    "source": "https://opengameart.org/content/platformer-sounds-terminal-interaction-door-shots-bang-and-footsteps",
+    "sha256": "0566c6e3c64cca82fa4e5cb9ed1ddba4d8b617546401beda6303cb38ce8e12c6"
+   },
+   {
+    "file": "metal_hit_03.ogg",
+    "author": "rubberduck",
+    "license": "CC0-1.0",
+    "source": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+    "sha256": "9daf6e7e1fc1871acfb063cb25ce050faab559ee6c42fed84bf18a4067f26a4d"
+   }
+  ],
+  "conversion": "égalisation pour haut-parleur de téléphone, coupe, mise à niveau (tools/audio/pas_matieres.py)",
+  "sha256": "dec67f3039de12445e8c29cac6c1c847824d40f1ecc4f9becbab2f70941d21e9",
+  "bytes": 15038,
+  "seconds": 0.34
+ },
+ {
+  "id": "grille-1",
+  "file": "audio/cc0-pas/grille-1.wav",
+  "license": "CC0-1.0",
+  "recordings": [
+   {
+    "file": "steps_stairs.ogg",
+    "author": "yd",
+    "license": "CC0-1.0",
+    "source": "https://opengameart.org/content/platformer-sounds-terminal-interaction-door-shots-bang-and-footsteps",
+    "sha256": "35c6700491e6acc98d00d7d7c018d0f177e3af3c92df4039f46bf3840140d821"
+   },
+   {
+    "file": "metal_sheet_06.ogg",
+    "author": "rubberduck",
+    "license": "CC0-1.0",
+    "source": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+    "sha256": "d420000a04be527a1cbd6ddf9f9d4a77e7929c8941364b2dc575c1254204a8c2"
+   }
+  ],
+  "conversion": "égalisation pour haut-parleur de téléphone, coupe, mise à niveau (tools/audio/pas_matieres.py)",
+  "sha256": "0d4e161647eba38e9998975c5bd79871b5ac7c2223bec21d99614f9bc2e10ebb",
+  "bytes": 15038,
+  "seconds": 0.34
+ },
+ {
+  "id": "grille-2",
+  "file": "audio/cc0-pas/grille-2.wav",
+  "license": "CC0-1.0",
+  "recordings": [
+   {
+    "file": "steps_stairs1.ogg",
+    "author": "yd",
+    "license": "CC0-1.0",
+    "source": "https://opengameart.org/content/platformer-sounds-terminal-interaction-door-shots-bang-and-footsteps",
+    "sha256": "0566c6e3c64cca82fa4e5cb9ed1ddba4d8b617546401beda6303cb38ce8e12c6"
+   },
+   {
+    "file": "metal_sheet_03.ogg",
+    "author": "rubberduck",
+    "license": "CC0-1.0",
+    "source": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+    "sha256": "f7938996a1271dcd4e54e0b3fcbbbaa9960ec93dcc745dd4d0dbd7d300b0a9bc"
+   }
+  ],
+  "conversion": "égalisation pour haut-parleur de téléphone, coupe, mise à niveau (tools/audio/pas_matieres.py)",
+  "sha256": "9016ad039d829b2f62ffc95e2b6a74a3a84e7c3e265ce424897aa3eda391f4ed",
+  "bytes": 15038,
+  "seconds": 0.34
+ }
+]

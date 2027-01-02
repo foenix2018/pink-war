@@ -10,7 +10,7 @@ import {createPinkWarsTouch} from './level2-input.js';
 import {TOUCH_LOOK_YAW,TOUCH_LOOK_PITCH,TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
 import {createPlayerCover} from './player-cover.js';
 import {createFireBuffer} from './fire-input.js';
-import {createFootfallCadence} from './player-footfall-cadence.js';
+import {createFootfallCadence} from './player-footfall-cadence.js?v=allure-1';
 import {createSurfaceSteps} from './surface-steps.js';
 import {resetShoulderBoom,smoothShoulderBoom} from './shoulder-camera-boom.js';
 import {applyFPSCameraMotion} from './fps-motion.js';

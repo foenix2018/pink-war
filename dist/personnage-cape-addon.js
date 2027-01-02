@@ -334,7 +334,16 @@ export function addCapeToOriginalSoldier(model, profile, {front=false}={}) {
     p.z=exitAlongZ(c,p.x,p.y,p.z,direction,tMin);
   }
   function avoidLegs(p,tMin=0){
-    if(fittedLegs.length){for(const c of fittedLegs)pushOut(p,c,c.bone.endsWith('UpLeg')?tMin:0);return;}
+    if(fittedLegs.length){
+      for(const c of fittedLegs){
+        // Pied qui se pose, orteils relevés : l'ourlet se drape devant lui au lieu de glisser sous la semelle.
+        const low=Math.min(c.start.y,c.end.y),y=p.y,under=c.bone.endsWith('Foot')&&y<low&&low-y<.2;
+        if(under)p.y=low;
+        pushOut(p,c,c.bone.endsWith('UpLeg')?tMin:0);
+        if(under)p.y=y;
+      }
+      return;
+    }
     for(const {start:a,end:b,r0,r1} of capsules){
       const dx=b.x-a.x,dy=b.y-a.y,den=dx*dx+dy*dy;
       const t=den<1e-10?0:T.MathUtils.clamp(((p.x-a.x)*dx+(p.y-a.y)*dy)/den,tMin,1);
@@ -650,7 +659,10 @@ export function addCapeToOriginalSoldier(model, profile, {front=false}={}) {
           // Au-dessus du bassin, seule la moitié basse de la cuisse compte (genou levé, saut).
           const before=point.z;avoidLegs(point,y<1.06?0:.45);
           const needed=Math.max(0,(point.z-before)*direction),pushed=Math.max(needed,legPush[n/3]*pushRelease);
-          legPush[n/3]=pushed;point.z=before+direction*pushed;
+          point.z=before+direction*pushed;
+          // Le relâchement ne doit pas ramener le tissu dans la jambe ou la botte qu'il vient de contourner.
+          if(pushed>needed)avoidLegs(point,y<1.06?0:.45);
+          legPush[n/3]=(point.z-before)*direction;
         }
         if(swing[j]>0)point.z+=direction*swing[j]*release;
         // La couture du haut (rangée 0) reste glissée sous les plaques : c'est l'attache.

@@ -27,7 +27,7 @@ for(const profile of CHARACTERS){
  });
 }
 test('cadence follows actual displacement: walking, running, stopping against a wall and blending',()=>{
- const m=hero();frames(m,40,{velocity:{x:0,z:-2.6}});assert.equal(m.nativeMotion,'walk');assert.ok(m.actor.actions.walk.getEffectiveWeight()>.99);
+ const m=hero();frames(m,40,{velocity:{x:0,z:-2.2}});assert.equal(m.nativeMotion,'walk');assert.ok(m.actor.actions.walk.getEffectiveWeight()>.99);
  let largest=0,previous=m.jointPositions().leftKnee;for(let i=0;i<30;i++){frames(m,1,{velocity:{x:0,z:-7}});const p=m.jointPositions().leftKnee;largest=Math.max(largest,p.distanceTo(previous));previous=p;}assert.equal(m.nativeMotion,'run');assert.ok(largest<.28,'no pose pop on the walk/run blend');
  for(let i=0;i<60;i++)m.animate(2+i/60,true,0,0,0,1/60,{velocity:{x:0,z:0}});assert.equal(m.nativeMotion,'idle','holding movement into an obstacle cannot keep walking in place');
  const weights=Object.values(m.actor.actions).reduce((n,a)=>n+a.getEffectiveWeight(),0);assert.ok(Math.abs(weights-1)<1e-6);m.dispose();
