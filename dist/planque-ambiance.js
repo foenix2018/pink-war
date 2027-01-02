@@ -35,8 +35,8 @@ const POSTES=Object.freeze([
  {id:'logistique',geste:'reserve',x:13.45,y:BAS,z:23.2,piece:'logistique'},
  {id:'radio',geste:'radio',x:-8.98,y:MILIEU,z:48.45,piece:'resistance-office'},
  {id:'forum',geste:'ecran',x:-20.8,y:MILIEU,z:21.4,piece:'briefing'},
- {id:'armure',geste:'soude',x:57.15,y:MILIEU,z:27.61,piece:'rd-labo'},
- {id:'nano',geste:'ecran',x:66,y:MILIEU,z:27.61,piece:'rd-labo'}
+ {id:'armure',geste:'soude',x:77.5,y:MILIEU,z:11.37,piece:'circulation'},
+ {id:'nano',geste:'ecran',x:68.7,y:MILIEU,z:11.37,piece:'circulation'}
 ]);
 /** Le bâtiment lui-même. */
 const LIEUX=Object.freeze([

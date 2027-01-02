@@ -26,7 +26,7 @@ import {attachGalleyExhaust,GALLEY_EXHAUST_ID} from './aegis-canteen-exhaust.js'
 import {createForumWelcome} from './aegis-forum-welcome.js?v=accueil-2-rd3';
 import {createCanteenArt} from './aegis-canteen-art.js?v=blender-1';
 import {createCourTree} from './aegis-cour-tree.js?v=vie-2';
-import {AEGIS_LIFE,createRefugeLife,refugeLifePhase} from './aegis-refuge-life.js?v=nano-techniciens-1';
+import {AEGIS_LIFE,createRefugeLife,refugeLifePhase} from './aegis-refuge-life.js?v=nano-techniciens-1-tenues-1';
 import {bevelBox} from './geo.js';
 import {REFUGE_VENTS} from './aegis-refuge-acoustics.js?v=rd3';
 import {createMapInfoPanel} from './world-info-panel.js';
@@ -38,7 +38,7 @@ import {createVortexAR7} from './vortex-ar7.js';
 
 // Modelled in the same Three.js scene as the Blender apartment. Static pieces
 // share geometry/material by level and sector, including the compact profile.
-export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=false,canteenKit,forumKit,loungeKit,archiveKit,stairKit,landingKit,logisticsKit,vestiaireKit,sasKit,courEntryBlender=false,briefingKit,planterKit,maraHere=true}={}){
+export function createRefugeArt(T,materials,{low=false,renderer=null,finishes,apartmentV3=false,canteenKit,forumKit,loungeKit,archiveKit,stairKit,landingKit,logisticsKit,vestiaireKit,sasKit,courEntryBlender=false,briefingKit,planterKit,maraHere=true}={}){
  const root=new T.Group(),ceilings=new T.Group();
  root.name='Refuge AEGIS / niveaux taillés dans la roche';ceilings.name='AEGIS / plafonds de service';root.add(ceilings);
  const [upper,social,service]=REFUGE_HEIGHTS;
@@ -1030,7 +1030,7 @@ export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=fals
   beam(steel,[x-.79,y+.95,z],[x+.79,y+.95,z],.038);box(metal,x,y+.96,z-.125,1.67,.17,.21);
   const flag=new T.Mesh(bannerG,bannerMat);flag.position.set(x,y,z+.03);root.add(flag);flags.push(flag);
  }
- const life=createRefugeLife(T,root,{low,maraHere});
+ const life=createRefugeLife(T,root,{low,maraHere,renderer});
  const canteen=createCanteenArt(T,materials,social,{low,finishes,canteenKit}),forum=createForumWelcome(T,materials,social,{low,finishes,forumKit});root.add(canteen.root,forum.root);
  for(const {x,z} of REFUGE_PLANTERS){
   put(coneG,trim,x,social+.25,z,.34,.49,.34);disc(bark,x,social+.48,z,.24,.025);
@@ -1075,7 +1075,7 @@ export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=fals
 
  }
  update(0);
- return{root,update,briefingDisplay,rdDialogue:life.rdDialogue,setResidentNavigation:life.setNavigation,residentOccupants:life.residentOccupants,updateDaylight:referenceLighting.updateDaylight,updateCeilings:publicCeilings.applyPlayer,ready:cavern.ready,setInterior(value,cutaway){ceilings.visible=!!value;cavern.setCutaway(cutaway);lanterns.setCutaway(cutaway);referenceLighting.setCutaway(cutaway);},snapshot:()=>({briefingFeed:briefingFeed.stats(),briefingMap:briefingDisplay?.snapshot(),upperGallery:upperGallery.stats(),revision:9,referenceLighting:referenceLighting.stats(),ceilings:publicCeilings.stats(),shaft:cavern.snapshot(),galleyExhaust:galleyExhaust.snapshot(),courtyardTree:{triangles:cour.triangles,batches:cour.batches,planterBlender:!!planterBlender},life:life.stats(),canteen:{...canteen.snapshot(),diningBlender:diningBlender?{assemblies:diningBlender.assemblies,batches:diningBlender.batches,triangles:diningBlender.triangles}:null},forum:forum.snapshot(),library:{stacks:libraryStacks,front:ARCHIVE_INDEX.front,index:true,taskFixtures:3,seats:ARCHIVE_CHAIRS.length},freightBays:1,sasBlender:!!sasBlender,briefingBlender:!!briefingBlender,vents:REFUGE_VENTS.length,levels:3,stairs:REFUGE_STAIRS.length,landingBlender:landingBlender?{rails:landingBlender.rails,posts:landingBlender.posts,batches:landingBlender.batches,triangles:landingBlender.triangles}:null,stairBlender:stairBlender?{flights:stairBlender.flights,batches:stairBlender.batches,triangles:stairBlender.triangles}:null,people:REFUGE_STAFF.length,instances,triangles,batches:instanceMeshes.length,rooms:REFUGE_ROOMS.length,lights:lights.length}),dispose(){briefingFeed.dispose();briefingDisplay?.dispose();upperGallery.dispose();publicCeilings.dispose();
+ return{root,update,briefingDisplay,rdDialogue:life.rdDialogue,setResidentNavigation:life.setNavigation,residentOccupants:life.residentOccupants,tenues:life.tenues,habilleur:life.habilleur,updateDaylight:referenceLighting.updateDaylight,updateCeilings:publicCeilings.applyPlayer,ready:cavern.ready,setInterior(value,cutaway){ceilings.visible=!!value;cavern.setCutaway(cutaway);lanterns.setCutaway(cutaway);referenceLighting.setCutaway(cutaway);},snapshot:()=>({briefingFeed:briefingFeed.stats(),briefingMap:briefingDisplay?.snapshot(),upperGallery:upperGallery.stats(),revision:9,referenceLighting:referenceLighting.stats(),ceilings:publicCeilings.stats(),shaft:cavern.snapshot(),galleyExhaust:galleyExhaust.snapshot(),courtyardTree:{triangles:cour.triangles,batches:cour.batches,planterBlender:!!planterBlender},life:life.stats(),canteen:{...canteen.snapshot(),diningBlender:diningBlender?{assemblies:diningBlender.assemblies,batches:diningBlender.batches,triangles:diningBlender.triangles}:null},forum:forum.snapshot(),library:{stacks:libraryStacks,front:ARCHIVE_INDEX.front,index:true,taskFixtures:3,seats:ARCHIVE_CHAIRS.length},freightBays:1,sasBlender:!!sasBlender,briefingBlender:!!briefingBlender,vents:REFUGE_VENTS.length,levels:3,stairs:REFUGE_STAIRS.length,landingBlender:landingBlender?{rails:landingBlender.rails,posts:landingBlender.posts,batches:landingBlender.batches,triangles:landingBlender.triangles}:null,stairBlender:stairBlender?{flights:stairBlender.flights,batches:stairBlender.batches,triangles:stairBlender.triangles}:null,people:REFUGE_STAFF.length,instances,triangles,batches:instanceMeshes.length,rooms:REFUGE_ROOMS.length,lights:lights.length}),dispose(){briefingFeed.dispose();briefingDisplay?.dispose();upperGallery.dispose();publicCeilings.dispose();
   galleyExhaust.dispose();life.dispose();canteen.dispose();forum.dispose();cour.dispose();cavern.dispose();lanterns.dispose();referenceLighting.dispose();root.removeFromParent();for(const mesh of instanceMeshes)mesh.dispose();
   for(const g of geometries)g.dispose();for(const m of own)m.dispose();for(const t of textures)t.dispose();
   const disposables=new Set();for(const s of signs)s.traverse(o=>{if(o.geometry)disposables.add(o.geometry);if(o.material){disposables.add(o.material);if(o.material.map)disposables.add(o.material.map);}});for(const d of disposables)d.dispose();

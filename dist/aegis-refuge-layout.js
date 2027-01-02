@@ -286,7 +286,7 @@ export function extendRefugeLayout(layout){
   layout.colliders.push({id:a.id,kind:'resident-furniture',x:a.x,z:a.z,y:social,hx:a.w/2,hz:a.d/2,height:a.h,mantle:false,traversalFloor:true});
  for(const a of [...REFUGE_DINING_CHAIRS,...ARCHIVE_CHAIRS])layout.colliders.push({id:a.id,kind:a.id.startsWith('archives-')?'archive-chair':'dining-chair',x:a.x,z:a.z,y:a.y,hx:a.w/2,hz:a.d/2,height:a.h});
  for(const a of REFUGE_PLANTERS)layout.colliders.push({...a,kind:'refuge-planter'});
- for(const a of REFUGE_STAFF)layout.colliders.push({id:a.id,kind:'refuge-staff',x:a.x,z:a.z,y:a.y,hx:.32,hz:.32,height:1.82});
+ for(const a of REFUGE_STAFF)layout.colliders.push({id:a.id,kind:'refuge-staff',mobile:a.id!=='briefing-officer',x:a.x,z:a.z,y:a.y,hx:.32,hz:.32,height:1.82});
  for(const a of REFUGE_DECKS.slice(1))layout.colliders.push({id:a.id,kind:'deck',x:(a.x1+a.x2)/2,z:(a.z1+a.z2)/2,y:a.y-.44,hx:(a.x2-a.x1)/2,hz:(a.z2-a.z1)/2,height:.44,walkableSurface:true});
  for(const s of REFUGE_STAIRS){
   const run=(s.z1-s.z0)/s.steps;

@@ -28,8 +28,10 @@ export const REFUGE_BAR_SLOTS=Object.freeze(UPPER_BAR.seats.map(([x,z,stool],i)=
 const LOUNGE=Object.freeze([-23,-15].flatMap((x,i)=>[-.78,.78].map((d,j)=>Object.freeze({
  slot:'salon-'+i+'-'+j,role:'lounge',x:x+d,y:RESIDENT_DECK.y,z:34.60,yaw:Math.PI
 }))));
+export const REFUGE_LOUNGE_SLOTS=LOUNGE;
 const COURT=Object.freeze([{slot:'cour-1',role:'chat',x:-6.55,y:RESIDENT_DECK.y,z:25.89,yaw:1.04},
  {slot:'cour-2',role:'chat',x:-4.90,y:RESIDENT_DECK.y,z:27.07,yaw:-2.06}].map(Object.freeze));
+export const REFUGE_COURT_SLOTS=COURT;
 // Only the ordinary residents move between leisure positions. Story-reserved
 // guest/repair slots still obey phase availability; duty staff stay at their posts.
 export function planRefugeResidents(people,phase,period){

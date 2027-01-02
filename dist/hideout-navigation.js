@@ -50,7 +50,7 @@ function createRefugeNavigation(layout,options){
   const underFlight=(x,z)=>overheadFlight&&Math.abs(x-overheadFlight.x)<overheadFlight.width/2+.63&&z>=overheadFlight.z0-.48&&z<=overheadFlight.z1+.50;
   const underUpper=(x,z)=>y===0&&UPPER_GALLERY_FLIGHTS.some(s=>s.low===0&&upperStairContains({...s,width:s.width+1.23},x,z)&&upperStairHeight(s,x)<2.06);
   return createFloorNavigation({bounds:layout.bounds,walkable:(x,z)=>!underFlight(x,z)&&!underUpper(x,z)&&!(y===-4.6&&forumStairAt(x,Math.max(z,FORUM_BRIDGE_STAIR.zBottom),.63)&&z>=FORUM_BRIDGE_STAIR.zBottom-.64&&forumStairHeight(z)<-2.43)&&surfaces.some(s=>insideRefugeRect({x,z},s)),
-   colliders:layout.colliders.filter(b=>!b.walkableSurface&&b.kind!=='stair-rail'&&b.kind!=='upper-gallery-stair-rail'&&b.kind!=='forum-bridge-stair-rail').map(b=>({...b,y:(b.y||0)-y}))},options);
+   colliders:layout.colliders.filter(b=>!b.walkableSurface&&!b.mobile&&b.kind!=='stair-rail'&&b.kind!=='upper-gallery-stair-rail'&&b.kind!=='forum-bridge-stair-rail').map(b=>({...b,y:(b.y||0)-y}))},options);
  });
  const landing=(s,upper)=>({x:s.x,z:upper?s.z0-.82:s.z1+.78,elevation:upper?s.high:s.low});
  function path(from,to){
@@ -103,7 +103,7 @@ function connectUpperGallery(base,layout,options){
   if(routeCache.has(y))return routeCache.get(y);
   const surfaces=UPPER_GALLERY_DECKS.filter(d=>d.y===y);
   const g=createFloorNavigation({bounds:layout.bounds,walkable:(x,z)=>surfaces.some(s=>insideRefugeRect({x,z},s)),
-   colliders:layout.colliders.filter(b=>!b.walkableSurface&&b.kind!=='upper-gallery-stair-rail'&&b.kind!=='forum-bridge-stair-rail').map(b=>({...b,y:(b.y||0)-y}))},options);
+   colliders:layout.colliders.filter(b=>!b.walkableSurface&&!b.mobile&&b.kind!=='upper-gallery-stair-rail'&&b.kind!=='forum-bridge-stair-rail').map(b=>({...b,y:(b.y||0)-y}))},options);
   routeCache.set(y,g);return g;
  }
  const hi=y=>y>0;

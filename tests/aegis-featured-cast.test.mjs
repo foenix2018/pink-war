@@ -84,7 +84,7 @@ test('both posts survive transient asset failures and only retry while nearby',a
  assert.equal(packAttempts,0);
  space.update(1,mara);await flush();
  space.update(4,far);await flush();assert.equal(packAttempts,2);assert.equal(attempts.get('mara-voss'),1);
- assert.equal(space.stats().cast,14);
+ assert.equal(space.stats().cast,18);
  space.update(4.1,mara);
  const reserve=root.getObjectByName('AEGIS / briefing-officer / secours');
  assert.equal(reserve.visible,true);assert.equal(root.getObjectByName('AEGIS / Mara Voss'),undefined);

@@ -34,10 +34,12 @@ export function createAegisFeaturedCast(T,root,{staff,low=false,reduced=false,lo
  const slots=staff.filter(p=>Object.hasOwn(AEGIS_FEATURED_CAST,p.id)).map(p=>({p,spec:AEGIS_FEATURED_CAST[p.id],state:'idle',visible:false,failures:0,retryAt:0,backup:false}));
  let disposed=false,time=0;
  const byId=new Map(slots.map(slot=>[slot.p.id,slot]));
- const update=(t,player)=>{
+ // `relayes` : postes tenus par un habitant en tenue AEGIS ; leur ancien modèle n'est plus chargé ni montré.
+ const update=(t,player,relayes=null)=>{
   if(disposed)return;
   time=t;
   for(const slot of slots){
+   if(relayes?.has(slot.p.id)){slot.backup=slot.visible=false;if(slot.pivot)slot.pivot.visible=false;continue;}
    const {p,spec}=slot,near=featuredCastInRange(p,player,low);
    if(near&&(slot.state==='idle'||(slot.state==='fallback'&&slot.failures<2&&t>=slot.retryAt))){
     slot.state='loading';

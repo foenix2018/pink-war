@@ -3,9 +3,12 @@ import {loadCrowdPack} from './campaign-crowd.js';
 import {createHumanActor,loadHumanBody,loadHumanClips,HUMAN_CIVIL} from './human-actor.js?v=melee-1-rd-work';
 import {createAegisFeaturedCast} from './aegis-featured-cast.js';
 import {REFUGE_STAFF,REFUGE_DINING_CHAIRS} from './aegis-refuge-layout.js?v=radio-v26-zones-abc-rd-work';
-import {refugeDayPeriod,planRefugeResidents,placeSleepingResident,REFUGE_BAR_SLOTS,REFUGE_SLEEP_SLOTS,REFUGE_MEAL_SLOTS} from './aegis-resident-clock.js';
+import {refugeDayPeriod,planRefugeResidents,placeSleepingResident,REFUGE_BAR_SLOTS,REFUGE_SLEEP_SLOTS,REFUGE_MEAL_SLOTS,REFUGE_LOUNGE_SLOTS,REFUGE_COURT_SLOTS} from './aegis-resident-clock.js';
 import {NANO_TECHS,isNanoTechnician,addNanoTechnicianSchedule,nanoStaffActivity} from './nano-techniciens.js?v=1';
 import {createResidentTravel} from './aegis-resident-travel.js';
+import {EQUIPE_IDS,ajouterService,createVestiaire,enService,tenueDe} from './aegis-service.js';
+import {createTenues,gardeRobe,jourDe} from './aegis-tenues.js';
+import {createCabines} from './aegis-cabines.js';
 import {residentIdleOffset,residentLook,residentSeatBlend,residentVisualYaw,residentConversationPairs,residentSocialCue,residentNaturalActivity,residentLoungeFit} from './aegis-resident-performance.js?v=radio-v26';
 
 export const AEGIS_LIFE=Object.freeze({
@@ -37,11 +40,11 @@ export const AEGIS_EXTRA_SEATS=Object.freeze([
 // The two ordinary corridor residents join the same routines. Duty staff
 // (kitchen, welcome, logistics, command) retain their posts and story gates.
 export const AEGIS_ROUTINE_RESIDENTS=Object.freeze([...AEGIS_EXTRA_SEATS,...REFUGE_STAFF.filter(p=>p.id.startsWith('habitant-')).map(p=>Object.freeze({...p,variant:REFUGE_CROWD_STAFF[p.id],role:'staff-'+p.id,phases:['quotidien','accueil','reparation','veille']}))]);
-const routineIds=new Set([...AEGIS_ROUTINE_RESIDENTS,...NANO_TECHS].map(p=>p.id));
+const routineIds=new Set([...AEGIS_ROUTINE_RESIDENTS,...NANO_TECHS].map(p=>p.id).concat(EQUIPE_IDS));
 // Keep identities stable across the eight schedules, while avoiding two
 // identical faces sitting or sleeping next to one another. Only three of
 // the existing generic assignments needed correction; no new model/texture.
-const residentBodyOverrides=Object.freeze({'radio-duty-a':'civ_work','radio-duty-b':'civ_med','dining-neve':'civ_med','court-talk':'civ_f01','habitant-est':'civ_m01','rd-research-nano':'civ_med','rd-research-armor':'civ_work'});
+const residentBodyOverrides=Object.freeze({'radio-duty-a':'civ_work','radio-duty-b':'civ_med','dining-neve':'civ_m01','court-talk':'civ_f03','habitant-est':'civ_m01','habitant-ouest':'civ_m05','forum-intake':'civ_f07','lounge-milo':'civ_work','rd-research-nano':'civ_med','rd-research-armor':'civ_f01','logistics-operator':'civ_m05'});
 export const refugeResidentBodyId=(p,index)=>residentBodyOverrides[p.id]??HUMAN_CIVIL[(index*5+2)%HUMAN_CIVIL.length];
 // The Rocketbox worker's rigid helmet and mesh visor are independent glTF primitives.
 // Make only the refuge's cloned actor bare-headed; the source body and campaign actors stay intact.
@@ -69,12 +72,17 @@ export function refugeBodyCue(role,index,t,reduced=false,near=false){
 export const REFUGE_BACKUP_CAST=Object.freeze({
  'briefing-officer':'H_FORUM','logistics-operator':'H_REPARATION'
 });
-export function createRefugeLife(T,root,{low=false,maraHere=true,loadCrowd=loadCrowdPack,loadFeatured,loadHumans=async ids=>({clips:await loadHumanClips(),bodies:await Promise.all(ids.map(loadHumanBody))}),now=()=>new Date()}={}){
+export function createRefugeLife(T,root,{low=false,maraHere=true,loadCrowd=loadCrowdPack,loadFeatured,loadHumans=async ids=>({clips:await loadHumanClips(),bodies:await Promise.all(ids.map(loadHumanBody))}),now=()=>new Date(),renderer=null,vestiaires=true}={}){
  const group=new T.Group();group.name='AEGIS / habitants et bulletin du refuge';root.add(group);
  const model=new T.Group();model.name='AEGIS / personnages du refuge';group.add(model);
  let zoneCEnabled=false,nanoEnabled=true;
  let phase='quotidien',period='matin',disposed=false,loaded=false,count=0,realMinute=null,nextClock=-Infinity,schedule=new Map(),scheduleKey='',hadPlayer=false;
  const assets=new Set(),mats=new Set(),rigs=[],travel=createResidentTravel();
+ // Tenues : uniforme ou blouse pendant le service, sweat ou t-shirt le reste du temps.
+ const tenues=createTenues({renderer}),cabines=vestiaires?createCabines(T,group,{low}):null,robes=new Map(),relayes=new Set();let jour=0;
+ const robe=id=>{const k=id+'|'+jour;if(!robes.has(k))robes.set(k,gardeRobe(id,jour));return robes.get(k);};
+ const vestir=(id,tenue)=>{for(const [cle,a] of humans)if(cle.startsWith(id+'|'))tenues.habiller(a,tenue,robe(id)).catch(e=>console.warn('AEGIS / tenue indisponible',id,e?.message||e));};
+ const vestiaire=createVestiaire({voyage:travel,changer:vestir,voulue:id=>{const porte=vestiaire?.porte(id);return tenueDe(id,realMinute??0,porte&&porte!=='uniforme'&&porte!=='blouse'?porte:robe(id).tenue);}});
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;
  // Avant l'interlude II (chapitres 1 à 15), l'officier du forum n'est pas Mara Voss : Tony prépare les briefings à son poste de commandement.
  // Le poste reste libre, sans figurant de remplacement, tant que Mara n'a pas rejoint AEGIS (voir story-contacts.js).
@@ -114,18 +122,25 @@ export function createRefugeLife(T,root,{low=false,maraHere=true,loadCrowd=loadC
  }
  // Habitants réalistes (corps Rocketbox, assis / debout, mouvements Mixamo) : ils remplacent les anciens mannequins dès qu'ils sont
  // chargés ; en cas d'échec de chargement, les anciens mannequins restent en place (repli).
- const humans=new Map();let humansTried=false,lastT=null;
+ const humans=new Map();let humansTried=false,enAttente=false,lastT=null;
  function startHumans(people){
-  if(humansTried)return;humansTried=true;
+  people=people.concat(REFUGE_STAFF.filter(p=>p.id==='logistics-operator').map(p=>({...p,role:'staff-'+p.id})));
+  if(humansTried)return;humansTried=enAttente=true;
   const ids=people.map(refugeResidentBodyId);
-  Promise.resolve().then(()=>loadHumans(ids)).then(({clips,bodies})=>{
+  Promise.resolve().then(()=>Promise.all([loadHumans(ids),tenues.precharger().catch(()=>null)])).then(async([{clips,bodies}])=>{
    if(disposed)return;
+   const prets=[];
    people.forEach((p,i)=>{
+    if(!bodies[i])return;
     const actor=createHumanActor(ids[i],bodies[i],clips,{seed:301+i});actor.setIntent({armed:false});removeRefugeHelmet(actor.root);
     if(actor.actions.idle)actor.actions.idle.time=residentIdleOffset(i,actor.actions.idle.getClip().duration);
-    actor.root.visible=false;actor.root.name='AEGIS / '+p.id+' / humain';actor.root.userData.shadowActor={scale:.80};model.add(actor.root);humans.set(p.id+'|'+p.role,actor);
+    actor.root.visible=false;actor.root.name='AEGIS / '+p.id+' / humain';actor.root.userData.shadowActor={scale:.80};model.add(actor.root);prets.push([p.id+'|'+p.role,actor]);
    });
-  }).catch(error=>console.warn('AEGIS / habitants réalistes indisponibles (repli sur les mannequins)',error?.message||error));
+   // Habillés avant d'être montrés : personne n'apparaît dans ses anciens vêtements.
+   await Promise.all(prets.map(([cle,a])=>{const id=cle.split('|')[0];return tenues.habiller(a,vestiaire.porte(id)??robe(id).tenue,robe(id)).catch(e=>console.warn('AEGIS / tenue indisponible',id,e?.message||e));}));
+   if(disposed){for(const [,a] of prets)a.dispose();return;}
+   for(const [cle,a] of prets){humans.set(cle,a);if(cle.startsWith('logistics-operator'))relayes.add('logistics-operator');vestir(cle.split('|')[0],vestiaire.porte(cle.split('|')[0])??robe(cle.split('|')[0]).tenue);}
+  }).catch(error=>console.warn('AEGIS / habitants réalistes indisponibles (repli sur les mannequins)',error?.message||error)).finally(()=>{enAttente=false;});
  }
  let ready=null,crowdAttempts=0,retryAt=0,lastUpdate=0;
  function start(){crowdAttempts++;return ready=Promise.resolve().then(()=>loadCrowd('planque'))
@@ -162,24 +177,24 @@ export function createRefugeLife(T,root,{low=false,maraHere=true,loadCrowd=loadC
   // Re-read the device's real local hour (including timezone changes) on
   // arrival and every two game seconds; never advance the schedule by game time.
   if(t>=nextClock||t<nextClock-3||realMinute===null){
-   const date=now();period=refugeDayPeriod(date);realMinute=date.getHours()*60+date.getMinutes();nextClock=t+2;
+   const date=now();period=refugeDayPeriod(date);realMinute=date.getHours()*60+date.getMinutes();jour=jourDe(date);nextClock=t+2;
   }
-  const key=phase+'|'+period+'|'+nanoStaffActivity(realMinute)+'|'+zoneCEnabled+'|'+nanoEnabled;
+  const key=phase+'|'+period+'|'+nanoStaffActivity(realMinute)+'|'+zoneCEnabled+'|'+nanoEnabled+'|'+[...EQUIPE_IDS,'habitant-est'].map(id=>+enService(id,realMinute)).join('');
   const arrival=!!player&&!hadPlayer;if(player)hadPlayer=true;
-  if(scheduleKey!==key||arrival){scheduleKey=key;schedule=addNanoTechnicianSchedule(planRefugeResidents(AEGIS_ROUTINE_RESIDENTS,phase,period),period,{minute:realMinute,zoneC:zoneCEnabled,nanoEnabled,barSlots:REFUGE_BAR_SLOTS,sleepSlots:REFUGE_SLEEP_SLOTS,mealSlots:REFUGE_MEAL_SLOTS});travel.assign(schedule,t,{snap:arrival});}
-  travel.advance(t,player);
-  if(t>=nextSocial||t<nextSocial-1){socialPairs=residentConversationPairs([...schedule.keys()].map(id=>travel.pose(id)).filter(Boolean).concat(REFUGE_STAFF.filter(p=>p.id.startsWith('radio-duty')).map(p=>({...p,role:'staff-'+p.id}))));nextSocial=t+.35;}
-  featured.update(t,player);
+  if(scheduleKey!==key||arrival){scheduleKey=key;const base=addNanoTechnicianSchedule(planRefugeResidents(AEGIS_ROUTINE_RESIDENTS,phase,period),period,{minute:realMinute,zoneC:zoneCEnabled,nanoEnabled,barSlots:REFUGE_BAR_SLOTS,sleepSlots:REFUGE_SLEEP_SLOTS,mealSlots:REFUGE_MEAL_SLOTS});schedule=base;
+   vestiaire.regler(ajouterService(base,period,{minute:realMinute,zoneC:zoneCEnabled,repas:REFUGE_MEAL_SLOTS,bar:REFUGE_BAR_SLOTS,lits:REFUGE_SLEEP_SLOTS,salon:REFUGE_LOUNGE_SLOTS,cour:REFUGE_COURT_SLOTS}),t,{direct:arrival||!player&&!hadPlayer});}
+  travel.advance(t,player);vestiaire.avancer(t);cabines?.update(t,player,vestiaire.fermes(t));
+  if(t>=nextSocial||t<nextSocial-1){socialPairs=residentConversationPairs(travel.occupants());nextSocial=t+.35;}
+  featured.update(t,player,relayes);
   repair.visible=phase==='reparation';triage.visible=phase==='accueil';
   for(const rig of rigs){
    const {p:original,i,body,bones:b,hip}=rig;
    const scheduled=routineIds.has(original.id),resident=scheduled?travel.pose(original.id):null;
    const p=resident??original;
-   const current=original.backup?featured.useBackup(original.id):scheduled?!!resident:true;
+   const human=humans.get(original.id+'|'+original.role)??null,current=original.backup&&!human?featured.useBackup(original.id):scheduled?!!resident:true;
    const distance=player?Math.hypot(p.x-player.x,p.z-player.z):0;
    const rdStaff=isNanoTechnician(p)&&p.role.startsWith('staff-rd-research');
    const shown=!featured.visible(p.id)&&current&&(!rdStaff||rdStaffVisible(player))&&(!player||(distance<(low?22:34)&&Math.abs((player.elevation??0)-p.y)<5.4));
-   const human=!original.backup?humans.get(original.id+'|'+original.role):null;
    if(human){
     body.visible=false;human.root.visible=shown;human.setActive(shown);
     if(!shown){human.presented=false;continue;}count++;
@@ -215,7 +230,7 @@ export function createRefugeLife(T,root,{low=false,maraHere=true,loadCrowd=loadC
     if(rdCue?.speech&&human.bones?.jaw)rdDialogue=rdCue.speech;
     continue;
    }
-   body.visible=shown;
+   body.visible=shown&&!(enAttente&&!original.backup);         // l'ancien mannequin n'est qu'un secours : jamais montré pendant que les habitants arrivent
    if(!body.visible){rig.presented=false;continue;}count++;
    const reveal=!rig.presented;rig.presented=true;
    const rdCue=rdStaff?rdWorkCue(p,t,player,reduced):null;
@@ -256,10 +271,10 @@ export function createRefugeLife(T,root,{low=false,maraHere=true,loadCrowd=loadC
   lastT=t;
  }
  update(0);
- return{get ready(){return ready;},update,rdDialogue:()=>rdDialogue,setNavigation(nav,options={}){zoneCEnabled=!!options.zoneC;nanoEnabled=options.nanoEnabled!==false;travel.setNavigation(nav,options);},residentOccupants:travel.occupants,stats:()=>({phase,period,localHour:realMinute===null?null:String(Math.floor(realMinute/60)).padStart(2,'0')+':'+String(realMinute%60).padStart(2,'0'),
+ return{get ready(){return ready;},update,rdDialogue:()=>rdDialogue,setNavigation(nav,options={}){zoneCEnabled=!!options.zoneC;nanoEnabled=options.nanoEnabled!==false;travel.setNavigation(nav,options);},residentOccupants:travel.occupants,habilleur:tenues,tenues:()=>({...vestiaire.stats(),...tenues.stats(),cabinesPretes:!!cabines?.stats().pret,qui:Object.fromEntries([...vestiaire.effectif().keys()].map(id=>[id,vestiaire.porte(id)]))}),stats:()=>({phase,period,localHour:realMinute===null?null:String(Math.floor(realMinute/60)).padStart(2,'0')+':'+String(realMinute%60).padStart(2,'0'),
    travel:travel.stats(),scheduled:[...schedule.values()].map(({id,role,slot,x,y,z})=>({id,role,slot,x,y,z})),
    asleep:[...schedule.values()].filter(p=>p.role==='sleep').length,
    seated:[...schedule.values()].filter(p=>isSeated(p.role)).length,
    bulletin:AEGIS_LIFE[phase].headline,rdDialogue,rdStaffReady:[...humans.keys()].filter(k=>k.startsWith('rd-research')).length,loaded,cast:rigs.filter(r=>!r.p.backup).length,featured:featured.stats(),visible:count,repair:repair.visible,triage:triage.visible}),
-  dispose(){disposed=true;for(const h of humans.values())h.dispose();humans.clear();featured.dispose();group.removeFromParent();for(const a of assets)a.dispose();for(const m of mats)m?.dispose?.();}};
+  dispose(){disposed=true;for(const h of humans.values())h.dispose();humans.clear();tenues.dispose();cabines?.dispose();featured.dispose();group.removeFromParent();for(const a of assets)a.dispose();for(const m of mats)m?.dispose?.();}};
 }

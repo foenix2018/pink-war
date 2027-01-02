@@ -2,6 +2,7 @@ import {mettreAuRepos} from './sortie-memoire.js?v=3';
 import {ZC_DATA} from './aegis-zone-c-data.js?v=3';
 import {ZC_STATIONS,zcPoint,zcLocal} from './aegis-zone-c-layout.js?v=3';
 import {readBlenderAsset} from './goeland.js?v=1';
+import {gardeRobe,jourDe} from './aegis-tenues.js';
 import {createHumanActor,loadHumanBody,loadHumanClips} from './human-actor.js?v=melee-1-rd-work';
 const clamp=x=>Math.max(0,Math.min(1,x));
 const LABEL='AEGIS / ZONE C';
@@ -35,25 +36,37 @@ export function createZoneCAirlock(outer){
 function disposeModel(model){const g=new Set(),m=new Set(),tex=new Set();model?.traverse(o=>{if(!o.isMesh)return;g.add(o.geometry);for(const mat of Array.isArray(o.material)?o.material:[o.material]){if(!mat)continue;m.add(mat);for(const v of Object.values(mat))if(v?.isTexture)tex.add(v);}});g.forEach(x=>x.dispose());m.forEach(x=>x.dispose());tex.forEach(x=>x.dispose());model?.removeFromParent();}
 function updateSign(outer){let sign=null;outer.traverse(o=>{if(o.userData?.zoneSign==='zone-c')sign=o;});const c=sign?.material?.map?.image,ctx=c?.getContext?.('2d');if(!ctx)return;ctx.clearRect(0,0,c.width,c.height);ctx.fillStyle='#f0f0e2';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='600 '+Math.round(c.height*.86)+'px system-ui';ctx.fillText('ZONE C / SAS',c.width/2,c.height*.51,c.width*.976);sign.material.map.needsUpdate=true;sign.name='AEGIS / ZONE C / SAS';}
 const workerNames=['civ_work','civ_f07','civ_m05','civ_f03','civ_m09'];
-function createZoneCWorkers(T,root,{low,nav,now=()=>new Date()}){
+// Le casque de chantier et sa visière grillagée (un carré sombre devant le visage) ne se portent pas au refuge.
+export function sansVisiere(root){let n=0;root.traverse(o=>{if(o.isMesh&&!Array.isArray(o.material)&&/^civ_work_(?:helmet|opacity)$/i.test(o.material?.name||'')){o.visible=false;n++;}});return n;}
+function createZoneCWorkers(T,root,{low,nav,tenues=null,now=()=>new Date()}){
  let actors=[],loading=null,disposed=false,minute=-1,status='repos';
  const stations=ZC_DATA.workers.filter(p=>p.id.startsWith('zc-grow'));const limit=low?3:5;
  const work=stations.filter((p,i)=>i%2===0).concat(stations.filter((p,i)=>i%2===1));
  const target=(post)=>zcPoint(post.u,post.s,post.h);
  function ensure(){if(loading||disposed)return loading;
-  loading=Promise.all([loadHumanClips(),...workerNames.slice(0,limit).map(loadHumanBody)]).then(([clips,...bodies])=>{if(disposed)return;actors=bodies.map((body,i)=>{const a=createHumanActor(workerNames[i],body,clips,{seed:48123+i});a.root.name=LABEL+' / habitant '+(i+1);a.setIntent({armed:false});a.root.visible=false;root.add(a.root);return {a,post:work[i],p:target(work[i]),route:[],phase:null,yaw:0};});}).catch(e=>{loading=null;console.warn('Zone C / habitants non disponibles',e.message);});return loading;
+  loading=Promise.all([loadHumanClips(),...workerNames.slice(0,limit).map(loadHumanBody)]).then(async([clips,...bodies])=>{if(disposed)return;const neufs=bodies.map((body,i)=>{const a=createHumanActor(workerNames[i],body,clips,{seed:48123+i});a.root.name=LABEL+' / habitant '+(i+1);a.setIntent({armed:false});sansVisiere(a.root);a.root.visible=false;root.add(a.root);return {a,post:work[i],p:target(work[i]),route:[],phase:null,yaw:0};});
+  // Uniforme AEGIS pendant les cultures, tenue civile le reste de la journée.
+  const travail=mode()==='cultures';await Promise.all(neufs.map((z,i)=>vetir(z,i,travail)));if(!disposed)actors=neufs;}).catch(e=>{loading=null;console.warn('Zone C / habitants non disponibles',e.message);});return loading;
  }
+ const civil=i=>gardeRobe('zc-'+i,jourDe(now()));
+ function vetir(z,i,travail){const r=civil(i);z.travail=travail;return tenues?tenues.habiller(z.a,travail?'uniforme':r.tenue,r).catch(e=>console.warn('Zone C / tenue',e?.message||e)):Promise.resolve();}
+ const chambre=i=>{const p=ZC_DATA.workers.find(p=>p.id==='zc-baraque-1-0-room-'+(i%3+1)+'-resident');return p?{...target(p),x:target(p).x+(i>2?.55:0)}:null;};
  function mode(){const d=now(),min=d.getHours()*60+d.getMinutes();if(min===minute)return status;minute=min;status=min<360||min>=1320?'nuit':(min>=690&&min<840)||(min>=1140&&min<1200)?'repas':min>=360&&min<1140?'cultures':'repos';return status;}
  function destination(z,i,phase){
   if(phase==='cultures')return target(z.post);
   if(phase==='repas'||phase==='repos')return zcPoint(i%2?16.:10.5,16.9+(i%2?.87:-.87),0);
   // Off-duty rooms, within actual open entries (no fictitious outside spawn).
-  const p=ZC_DATA.workers.filter(p=>p.id.includes('baraque-1-0-room'))[i%3];return p?target(p):target(z.post);
+  return chambre(i)??target(z.post);
  }
  function tick(dt,t,p,visible){if(!visible||disposed){for(const z of actors){z.a.root.visible=false;z.a.setActive(false);}return;}if(!actors.length){void ensure();return;}
   const phase=mode();
   for(let i=0;i<actors.length;i++){const z=actors[i],a=z.a;
-   if(z.phase!==phase){z.phase=phase;const end=destination(z,i,phase);
+   const travail=phase==='cultures',changer=!!tenues&&z.phase!==null&&z.travail!==travail&&!!chambre(i);
+   // Changement de service : il passe d'abord par sa chambre, s'y change, puis repart.
+   if(changer){const c=chambre(i);if(!z.change){z.change=c;z.depuis=null;z.route=nav()?.path(z.p,c)??[];z.goal=c;}
+    if(!z.route.length){z.depuis??=t;if(t-z.depuis>5&&!z.passe){z.passe=true;void vetir(z,i,travail);}if(t-z.depuis<0)z.depuis=t;}}
+   else if(z.change&&t-z.depuis<8){/* il finit de s'habiller */}
+   else if(z.phase!==phase||z.change){z.phase=phase;z.change=null;z.passe=false;const end=destination(z,i,phase);
     // Route along the actual walk grid. No walk through seedbeds or walls.
     z.route=Math.hypot(z.p.x-end.x,z.p.z-end.z)<.2?[]:(nav()?.path(z.p,end)??[]);z.goal=end;
    }
@@ -72,14 +85,14 @@ function createZoneCWorkers(T,root,{low,nav,now=()=>new Date()}){
  }
  return {tick,stats:()=>({ready:actors.length,visible:actors.filter(z=>z.a.root.visible).length,phase:status}),dispose(){disposed=true;for(const z of actors){z.a.root.removeFromParent();z.a.dispose();}actors=[];}};
 }
-export function createZoneC(T,{outer,low=false,nav=()=>null,load=readBlenderAsset,renderer=null,onStatus=()=>{},now=()=>new Date()}){
+export function createZoneC(T,{outer,low=false,nav=()=>null,load=readBlenderAsset,renderer=null,onStatus=()=>{},tenues=null,now=()=>new Date()}){
  const airlock=createZoneCAirlock(outer);if(!airlock)return null;
  const root=new T.Group();root.name=LABEL;root.position.set(ZC_DATA.origin.x,ZC_DATA.origin.y,ZC_DATA.origin.z);root.rotation.y=ZC_DATA.origin.yaw;root.userData.toujoursVu=true;root.userData.planqueVivant=true;root.visible=false;
  const peopleRoot=new T.Group();peopleRoot.name=LABEL+' / résidents';const lights=new T.Group();lights.name=LABEL+' / éclairage';root.add(lights);
  const lightList=[];for(const [u,s,h,color,power,radius]of [[0,5,3.8,0xffd5a1,30,8],[0,16,6.6,0xffe6c6,118,17],[-12,23,3.2,0xff76b2,100,14],[-15,40,4.6,0xff8fbd,100,15],[-9,48,4.7,0xf5b4df,95,13],[12,21,5.6,0xffd399,108,20],[13,36,5.8,0xffd399,115,16],[13,50,5.8,0xffd399,115,16],[0,57,6.6,0xe6f4ff,140,20],[-16,61,5.8,0xe1ecff,115,15]]){
   const l=new T.PointLight(color,power*1.65,radius,2);l.position.set(-u,h,s);l.visible=false;lights.add(l);lightList.push({l,u,s,h});}
  for(const row of [34.1,48.4])for(const h of [2.72,5.87])for(const u of [8.12,12.87,17.63]){const s=row+3.1,l=new T.PointLight(0xffcd85,54,7,2);l.position.set(-u,h,s);l.visible=false;lights.add(l);lightList.push({l,u,s,h});}
- const workers=createZoneCWorkers(T,peopleRoot,{low,nav,now});
+ const workers=createZoneCWorkers(T,peopleRoot,{low,nav,tenues,now});
  let model=null,loading=null,failure=false,disposed=false,bytes=0,triangles=0,animated=[],lastUpdate=0;
  // La copie GLB sur le processeur reste vivante : ni les feuilles du sas, ni les
  // positions des habitants, ni les matrices d'animation ne sont reconstruites.

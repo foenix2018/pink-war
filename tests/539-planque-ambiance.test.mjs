@@ -60,7 +60,7 @@ function banc({secondes={}}={}){
 test('budget du téléphone : voix, mémoire et rythme',async()=>{
  assert.ok(souffle('rd-grotte')>souffle('canteen',-4.6)&&souffle('canteen',-4.6)>souffle('salon',0)&&souffle('district-street')===0);
  const b=banc();let pic=0,max=0;
- const tour=[[18,22,-4.6,'canteen'],[0,30,-4.6,'cour'],[12,48,-4.6,'resistance-maintenance'],[-9,46,-4.6,'resistance-office'],[58,25,-4.6,'rd-labo'],[14,26,-9.2,'logistique'],[0,16,0,'district-street'],[-18,33,-4.6,'lounge']];
+ const tour=[[18,22,-4.6,'canteen'],[0,30,-4.6,'cour'],[12,48,-4.6,'resistance-maintenance'],[-9,46,-4.6,'resistance-office'],[72,14,-4.6,'circulation'],[14,26,-9.2,'logistique'],[0,16,0,'district-street'],[-18,33,-4.6,'lounge']];
  for(const periode of ['dejeuner','soiree','nuit','matin']){b.vie.planifier({phase:'reparation',periode,pieceDe,habitants:[...planRefugeResidents(AEGIS_ROUTINE_RESIDENTS,'reparation',periode).values()]});
   for(const [x,z,elevation,piece] of tour){max=Math.max(max,await b.avance(45,{active:true,player:{x,z,elevation},yaw:0,piece}));pic=Math.max(pic,b.vie.stats().octets);}}
  const s=b.vie.stats();assert.ok(max<=VOIX_MAX,'voix : '+max);assert.ok(pic<=BUDGET_OCTETS&&s.pic<=BUDGET_OCTETS+1.2*1048576,'mémoire : '+pic+' / '+s.pic);
