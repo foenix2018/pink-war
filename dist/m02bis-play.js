@@ -880,7 +880,7 @@ async function boot(){
    });
    jumpPressed=crouchToggle=false;
    const analogOnly=!controls&&!!(pad?.move.x||pad?.move.z)&&!((phone?.x??stick.x)||(phone?.z??stick.z)||held('KeyD','ArrowRight','KeyA','KeyQ','ArrowLeft','KeyS','ArrowDown','KeyW','KeyZ','ArrowUp'))&&!fpsAim;
-   const v=playerTravelSpeed({crouched:motion.crouched,sprint:!!(pad?.sprint||touchSprint||held('ShiftLeft','ShiftRight')),runBlend:analogOnly?(pad?.move.runBlend??0):0,xr:controls?{runBlend:controls.runBlend,sprintGrip:controls.sprintGrip,aim:controls.aim}:null})*(controls?1:travelScale({touch:!!((phone?.x??stick.x)||(phone?.z??stick.z)),gamepad:!!(pad?.move.x||pad?.move.z)}));
+   const v=playerTravelSpeed({jetpack:!!motion.jetpackActive,crouched:motion.crouched,sprint:!!(pad?.sprint||touchSprint||held('ShiftLeft','ShiftRight')),runBlend:analogOnly?(pad?.move.runBlend??0):0,xr:controls?{runBlend:controls.runBlend,sprintGrip:controls.sprintGrip,aim:controls.aim}:null})*(controls?1:travelScale({touch:!!((phone?.x??stick.x)||(phone?.z??stick.z)),gamepad:!!(pad?.move.x||pad?.move.z)}));
    const speed=v*(verifiedMobility?.movement??1)*dt/Math.max(1,Math.hypot(x,z)),yaw=controls?.moveYaw??p.yaw;
    const slide=motion.slideTravel,impulse=tetherMoved?null:m02bisImpulse(motion,dt);
    const flags=gates(),[shutter,...doors]=flags;

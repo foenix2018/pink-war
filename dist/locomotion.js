@@ -6,7 +6,12 @@ export const TOUCH_SPEED_MULTIPLIER=1.25;
 // tactile / manette. Les moteurs qui calculent leur propre déplacement (M01 bis, M02 bis) l'appellent au lieu d'avoir leurs constantes.
 export const ANALOG_RUN_SPEED=3.5;
 import {xrTravelSpeed} from './xr-stick-motion.js';
-export function playerTravelSpeed({crouched=false,sprint=false,runBlend=0,xr=null}={}){
+// En vol au jetpack : nettement plus vite qu'à pied, et presque autant de côté que vers l'avant (les appuis ne limitent plus rien).
+// La VR garde ses vitesses au sol, pour le confort.
+export const JETPACK_TRAVEL=Object.freeze({cruise:4.4,analog:6,sprint:7.6,side:.95,strafeMax:7.2,back:.85});
+export const flightRatios=player=>player?.jetpackActive?JETPACK_TRAVEL:PLAYER_SPEEDS;
+export function playerTravelSpeed({crouched=false,sprint=false,runBlend=0,xr=null,jetpack=false}={}){
+  if(jetpack&&!xr&&!crouched)return sprint?JETPACK_TRAVEL.sprint:JETPACK_TRAVEL.cruise+(JETPACK_TRAVEL.analog-JETPACK_TRAVEL.cruise)*Math.max(0,Math.min(1,Number(runBlend)||0));
   if(crouched)return PLAYER_SPEEDS.crouch;
   if(xr)return xrTravelSpeed(PLAYER_SPEEDS.walk,PLAYER_SPEEDS.sprint,xr.runBlend,xr.sprintGrip,xr.aim);
   if(sprint)return PLAYER_SPEEDS.sprint;

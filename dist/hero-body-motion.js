@@ -1,7 +1,7 @@
 import * as T from './vendor/three.webgpu.min.js';
 import {solveChain} from './hero-posing.js';
 import {createHeroLocomotion} from './hero-locomotion.js';
-import {createHeroJump} from './hero-jump.js?v=impulsion-1';
+import {createHeroJump} from './hero-jump.js?v=impulsion-2';
 
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 

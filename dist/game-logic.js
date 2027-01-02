@@ -26,7 +26,7 @@ import {describeEnemyImpact} from './enemy-body-response.js';
 import {searchContactOrder,pendingMeleeOrder,updateMeleeIntent,prepareHostileShot} from './enemy-engagement.js?v=ot01-4';
 import {turnEnemy,steerEnemyTravel} from './enemy-motion.js';
 import {gamepadRunBlend,gamepadRunning} from './gamepad-travel.js';
-import {inertialMove,PLAYER_SPEEDS,GAMEPAD_SPEED_MULTIPLIER,TOUCH_SPEED_MULTIPLIER,playerTravelSpeed,autoCoverCrouch} from './locomotion.js';
+import {inertialMove,PLAYER_SPEEDS,GAMEPAD_SPEED_MULTIPLIER,TOUCH_SPEED_MULTIPLIER,playerTravelSpeed,flightRatios,autoCoverCrouch} from './locomotion.js';
 import {MAX_SIMULATION_STEP,simulationSlices} from './frame-timing.js';
 import {ensureEnemyBubble,shieldFacesSource,tracePlayerShield,traceEnemyShield,playerShieldFrame,enemyShieldFrame} from './projected-shield-logic.js';
 import {createArenaTurrets,fortressWaveUnit,turretHitbox,damageDefenseTurret,updateArenaTurrets} from './arena-defense.js';
@@ -1126,13 +1126,14 @@ export class ArenaGame {
     // animation, slide and noise rules). Existing inputs omit this field.
     const analogPad=!!input.gamepadMoving&&!input.touchMoving&&!Number.isFinite(input.xrRunBlend);
     const runBlend=analogPad&&!this.precisionAiming?(Number.isFinite(input.gamepadRunBlend)?clamp(input.gamepadRunBlend,0,1):gamepadRunBlend(ix,iz)):0;
-    const chosenSpeed=playerTravelSpeed({crouched:p.crouched,sprint:!!input.sprint,runBlend,
+    const chosenSpeed=playerTravelSpeed({crouched:p.crouched,sprint:!!input.sprint,runBlend,jetpack:!!p.jetpackActive,
       xr:Number.isFinite(input.xrRunBlend)?{runBlend:input.xrRunBlend,sprintGrip:input.xrSprintGrip,aim:input.xrAim||this.precisionAiming}:null});
     const speed = chosenSpeed*(this.nanoStats?.movement||1)*(this.fitnessStats?.movement??1)*(p.speedMul||1), moveYaw = input.moveYaw ?? yaw;
-    ix*=PLAYER_SPEEDS.side;if(iz>0)iz*=PLAYER_SPEEDS.back;
+    const allure=Number.isFinite(input.xrRunBlend)?PLAYER_SPEEDS:flightRatios(p);
+    ix*=allure.side;if(iz>0)iz*=allure.back;
     // A sprint boosts forward travel. A full-speed sideways run cannot retain
     // a forward-facing, non-crossing combat stance.
-    const lateralSpeed=Math.max(-PLAYER_SPEEDS.strafeMax,Math.min(PLAYER_SPEEDS.strafeMax,ix*speed));
+    const lateralSpeed=Math.max(-allure.strafeMax,Math.min(allure.strafeMax,ix*speed));
     const oldX=p.x,oldZ=p.z,oldY=p.elevation,wasGrounded=p.grounded;
     const moveScale=input.touchMoving?TOUCH_SPEED_MULTIPLIER:input.gamepadMoving?GAMEPAD_SPEED_MULTIPLIER:1;
     const slide=slideVelocity(p,dt);this.xrInput=Number.isFinite(input.xrRunBlend);

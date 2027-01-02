@@ -25,7 +25,7 @@ export function createHeroJump(model,solveChain,footFloor){
   articulated.forEach((b,i)=>captured[i].copy(b.quaternion));
  }
  function sample(dt,flight,locomotion=null){
-  frameTime=dt;state.jetPitch=0;state.landed=false;
+  frameTime=dt;state.jetPitch=state.jetRoll=0;state.landed=false;
   // Hauteur physique : l'appelant la repose à chaque image ; sinon on retire notre propre retard.
   rawY=shownY!==null&&Math.abs(root.position.y-shownY)<1e-9?rawY:root.position.y;if(root.position.y!==rawY)root.position.y=rawY;
   const pace=locomotion?.speed||0;
@@ -178,7 +178,7 @@ export function createHeroJump(model,solveChain,footFloor){
   }
   if(flight.jetpack&&!jet)jet=createJetpackPose(model);
   jet?.apply(frameTime,flight,locomotion,state,freeLeft);
-  if(state.jetPitch)root.updateMatrixWorld(true);
+  if(state.jetPitch||state.jetRoll)root.updateMatrixWorld(true);
  }
  return {state,sample,pose};
 }

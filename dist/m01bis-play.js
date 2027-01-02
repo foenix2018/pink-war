@@ -1039,7 +1039,7 @@ async function boot(){
      }
      const x=controls?.x??(held('KeyD','ArrowRight')-held('KeyA','KeyQ','ArrowLeft')+(mobile?.x||joystick.x)+padMoving.x),z=controls?.z??(held('KeyS','ArrowDown')-held('KeyW','KeyZ','ArrowUp')+(mobile?.z||joystick.z)+padMoving.z);
      const analogOnly=!controls&&!!(padMoving.x||padMoving.z)&&!(mobile?.x||mobile?.z||joystick.x||joystick.z||held('KeyD','ArrowRight','KeyA','KeyQ','ArrowLeft','KeyS','ArrowDown','KeyW','KeyZ','ArrowUp'))&&!padAim;let traveled=0;
-     rigSprint=!player.crouched&&!controls?.aim&&(controls?.sprint??!!(held('ShiftLeft','ShiftRight')||padBoost||mobile?.sprint));const speed=playerTravelSpeed({crouched:player.crouched,sprint:rigSprint,runBlend:analogOnly?padMoving.runBlend:0,xr:controls?{runBlend:controls.runBlend,sprintGrip:controls.sprintGrip,aim:controls.aim}:null})*(controls?1:travelScale({touch:!!(mobile?.x||mobile?.z||joystick.x||joystick.z),gamepad:!!(padMoving.x||padMoving.z)})),n=Math.max(1,Math.hypot(x,z));
+     rigSprint=!player.crouched&&!controls?.aim&&(controls?.sprint??!!(held('ShiftLeft','ShiftRight')||padBoost||mobile?.sprint));const speed=playerTravelSpeed({jetpack:!!armorFlight.jetpackActive,crouched:player.crouched,sprint:rigSprint,runBlend:analogOnly?padMoving.runBlend:0,xr:controls?{runBlend:controls.runBlend,sprintGrip:controls.sprintGrip,aim:controls.aim}:null})*(controls?1:travelScale({touch:!!(mobile?.x||mobile?.z||joystick.x||joystick.z),gamepad:!!(padMoving.x||padMoving.z)})),n=Math.max(1,Math.hypot(x,z));
      const yaw=controls?.moveYaw??player.yaw;
      const flags=space();
      let vaultMoved=false;
