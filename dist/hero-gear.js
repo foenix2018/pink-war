@@ -5,6 +5,7 @@ import {bevelBox} from './geo.js';
 import {isDorsalWeapon,missionSidearm} from './hideout-state.js';
 import {parsePWM} from './blender-models.js';
 import {HERO_LIGHT} from './hero-lights.js';
+import {carryThighLandmark,fitDorsalDisplay,fitThighDisplay,armorCarrySurface,visualPackCarrier} from './hero-carry-layout.js?v=1';
 
 // GHJU / LYLU Shadow Unit gear made in Blender (tools/blender/heroes_assets.py), after the concept art:
 //  · torn cloak (frayed hem, holes, a rose or blue band) on the existing animated cape, and a torn front tabard;
@@ -75,8 +76,25 @@ export function attachHeroGear(model, profile, { cape = null, tabard = null, arm
   }
   const hips = model.actor.bone('Hips'), chest = model.body;
   const rack=anchor(chest,'harnais de mission');
-  const holsters=anchor(hips,'étuis de hanche');
-  const stow=createBackRack(T,rack,holsters,{hero:profile.id});
+  const holsters={},landmarks={};
+  const bindPosition=bone=>new T.Vector3().setFromMatrixPosition(bind(bone).invert());
+  for(const side of profile.id==='ghju'?['left','right']:['right']){
+    const name=side==='left'?'Left':'Right',thigh=model.actor.bone(name+'UpLeg'),knee=model.actor.bone(name+'Leg');
+    if(!thigh||!knee)continue;
+    holsters[side]=anchor(thigh,'étui magnétique cuisse '+(side==='left'?'gauche':'droite'));
+    landmarks[side]=carryThighLandmark(T,bindPosition(thigh),bindPosition(knee),side);
+    holsters[side].userData.carrySide=side;holsters[side].userData.carryLandmark=landmarks[side];
+  }
+  const stow=createBackRack(T,rack,holsters,{hero:profile.id,landmarks});
+  let carrySurface={bodyBack:null,thighOuter:{}},packKey='',packBack=null;
+  function setCarrySurface(surface){if(surface?.back)carrySurface=armorCarrySurface(surface,landmarks);}
+  function rearOfPack(){
+    const jet=model.jetpackFX?.root;
+    if(!jet?.visible)return null;
+    const k=[model.equipmentLevel,jet.children.length,jet.position.x.toFixed(3),jet.position.y.toFixed(3),jet.position.z.toFixed(3)].join(':');
+    if(k!==packKey){packKey=k;packBack=visualPackCarrier(T,jet,rack);}
+    return packBack;
+  }
   let moduleMount=null,installedModule=null;
   function setSuitModule(id){
     const selected=Object.hasOwn(SUIT_MODULES,id)?id:null;
@@ -90,7 +108,8 @@ export function attachHeroGear(model, profile, { cape = null, tabard = null, arm
     moduleMount.add(module);
   }
   function setStowed(slots,held,all=false,parts=null){
-    stow.update(model.gun,slots,all?null:held,parts,{packMounted:model.equipmentLevel>=2});
+    const mounted=!!model.jetpackFX?.root?.visible,pack=rearOfPack();
+    stow.update(model.gun,slots,all?null:held,parts,{packMounted:mounted,packBack:pack?.back,packContact:pack?.contact,packY:pack?.y,bodyBack:carrySurface.bodyBack,thighOuter:carrySurface.thighOuter,backSlices:carrySurface.backSlices,stage:model.equipmentLevel});
   }
   // Outfit 6 « Ultimate Carbon »: the same cape and tabard, clean graphite cloth cut into long ribbons (textures from
   // tools/blender/heroes_assets.py, ultimate_fabric_textures). Downloaded the first time the outfit is worn.
@@ -160,7 +179,7 @@ export function attachHeroGear(model, profile, { cape = null, tabard = null, arm
     return true;
   })().catch(error => { console.warn('Shadow Unit / équipement Blender indisponible', error); return false; });
   return {
-    ready, anchors,setStowed,setSuitModule,setUltimate,
+    ready, anchors,setStowed,setSuitModule,setUltimate,setCarrySurface,rackAnchor:rack,getDorsalBounds:()=>stow.dorsalBounds,
     get ultimateCloth() { return { wanted: ultimateWanted, files: ultimateFiles, ready: ultimatePending || Promise.resolve(false) }; },
     dispose() { disposed = true; for (const g of anchors) g.removeFromParent(); for (const m of owned) m.dispose(); for (const g of geometries) g.dispose(); }
   };
@@ -170,47 +189,66 @@ export function attachHeroGear(model, profile, { cape = null, tabard = null, arm
     const mountMaterial=new T.MeshStandardMaterial({color:0x252930,roughness:.72,metalness:.28});
 const rearSaddle=bevelBox(.15,.16,.065,.021,2);
 const holsterShell=bevelBox(.13,.13,.115,.018,2);
-export function createBackRack(T,anchor,holsters,{hero='lylu',civil=false}={}){
- const sidearm=missionSidearm(hero),dual=sidearm===7,ghjuCivil=civil&&hero==='ghju';
- const bounds=new T.Box3(),center=new T.Vector3();
- let signature='',source;
- function fit(item,x,y,z,scale,pitch,roll){
-  item.scale.multiplyScalar(scale);bounds.setFromObject(item).getCenter(center);
-  item.rotation.set(pitch,0,roll,'ZYX');
-  item.position.set(x,y,z).sub(center.applyQuaternion(item.quaternion));
- }
+export function createBackRack(T,anchor,holsters,{hero='lylu',civil=false,landmarks={}}={}){
+ const sidearm=missionSidearm(hero),dual=sidearm===7;
+ const sides=dual?['left','right']:['right'];
+ // Legacy inspection/test callers may pass one group. In the actual hero and
+ // civil rigs each side has its own anatomical thigh anchor.
+ const mounts=holsters?.isObject3D?Object.fromEntries(sides.map(s=>[s,holsters])):holsters;
+ const roots=[...new Set(Object.values(mounts||{}))];
+ let signature='',source,dorsalBounds=null;
  return {
-  update(gun,slots,held,parts,{packMounted=false}={}){
-   const dorsal=slots?.find(isDorsalWeapon);
-   const carried=dorsal!=null&&held!==dorsal;
+  get dorsalBounds(){return dorsalBounds;},
+  update(gun,slots,held,parts,{packMounted=false,packBack=null,packContact=null,packY=null,bodyBack=null,thighOuter={},backSlices=[],stage=0}={}){
+   const dorsal=slots?.find(isDorsalWeapon),carried=dorsal!=null&&held!==dorsal;
    const sidearms=!!slots?.includes(sidearm)&&held!==sidearm;
    if(carried&&parts)gun?.userData.setWeaponParts?.(dorsal,parts[dorsal]||{});
-   const key=(carried?dorsal+':'+packMounted:'-')+':'+sidearms+':'+(gun?.userData.kenneyVersion||0)+':'+(gun?.userData.partsRevision||0);
+   const number=v=>Number.isFinite(v)?v.toFixed(3):'-';
+   const key=[carried?dorsal:'-',packMounted,stage,number(bodyBack),number(packBack),number(packContact),number(packY),number(thighOuter.left),number(thighOuter.right),sidearms,gun?.userData.kenneyVersion||0,gun?.userData.partsRevision||0].join(':');
    if(source===gun&&signature===key)return;
-   source=gun;signature=key;anchor.clear();holsters.clear();
+   source=gun;signature=key;anchor.clear();for(const root of roots)root.clear();dorsalBounds=null;
    if(carried){
     const rifle=gun?.userData.createStowed?.(dorsal);
     if(rifle){
-     // On armored stages with the NPS-03, the rifle clips to the outer saddle.
-     const depth=ghjuCivil?.22:civil?.19:packMounted?.48:.25,height=ghjuCivil?1.20:1.33;
-     // Weapon models point down local -Z. Put the muzzle below the stock,
-     // with the stock over the right shoulder and the receiver on the saddle.
-     fit(rifle,.02,height,depth,dorsal===5?.78:.90,-Math.PI/2,-.53);
-     const saddle=new T.Mesh(rearSaddle,mountMaterial);
-     saddle.position.set(.008,height,depth-.037);saddle.rotation.z=-.53;
-     anchor.add(saddle,rifle);
+     const surface=Number.isFinite(bodyBack)?bodyBack:(civil?(hero==='ghju'?.19:.17):.235);
+     const outer=packMounted?(Number.isFinite(packBack)?packBack:surface+.225):null;
+     const fit=fitDorsalDisplay(T,rifle,{hero,civil,bodyBack:surface,packBack:outer,scale:dorsal===5?.78:.90});
+     if(fit){
+      // Reuse the game's existing saddle only; it sits just behind the
+      // rigid surface, actually touching the inner face of the stowed prop.
+      const saddle=new T.Mesh(rearSaddle,mountMaterial);
+      saddle.name='Fixation magnétique dorsale';
+      saddle.position.set(0,fit.centerY,fit.contact+.004);
+      saddle.scale.set(.92,.60,.36);
+      if(backSlices.length||Number.isFinite(packY)){
+       // Locate the existing magnetic pad on the *upper* rigid carrier or
+       // jacket. The waist tapers; its depth cannot locate the chest pad.
+       const y=T.MathUtils.clamp(Number.isFinite(packY)?packY:fit.centerY+.10,fit.box.min.y+.05,fit.box.max.y-.05);
+       const near=backSlices.filter(([v])=>Math.abs(v-y)<.05).map(([,z])=>z);
+       const skin=Number.isFinite(packContact)?packContact:near.length?Math.max(...near):fit.contact-.025;
+       const inner=Math.min(fit.contact-.007,Math.max(fit.contact-.16,skin-.010));
+       const outer=fit.contact+.025;
+       if(!rearSaddle.boundingBox)rearSaddle.computeBoundingBox();
+       const bb=rearSaddle.boundingBox,depth=bb.max.z-bb.min.z;
+       saddle.scale.set(civil?.68:.84,.65,(outer-inner)/depth);
+       saddle.position.y=y;
+       saddle.position.z=inner-bb.min.z*saddle.scale.z;
+      }
+      rifle.userData.stowedVisual=true;anchor.add(saddle,rifle);
+      dorsalBounds=fit.box.clone().expandByScalar(.009);
+     }
     }
    }
-   if(sidearms){
-    for(const side of dual?[-1,1]:[1]){
-     const pistol=gun?.userData.createStowed?.(0);if(!pistol)continue;
-     pistol.name='Pistolet en étui / '+(side<0?'gauche':'droite');
-     const x=side*(civil?.20:.232),y=ghjuCivil?.78:civil?.89:.91;
-     fit(pistol,x,y,.052,.78,-Math.PI/2,side*.12);
-     const shell=new T.Mesh(holsterShell,mountMaterial);
-     shell.position.set(x-side*.019,y-.045,.062);shell.rotation.z=side*.12;
-     holsters.add(shell,pistol);
-    }
+   if(sidearms)for(const side of sides){
+    const parent=mounts?.[side],pistol=gun?.userData.createStowed?.(0);if(!parent||!pistol)continue;
+    const fit=fitThighDisplay(T,pistol,{landmark:landmarks[side]??parent.userData.carryLandmark,side,outer:thighOuter[side],hero,civil});
+    if(!fit)continue;
+    pistol.name='Pistolet en étui / '+(side==='left'?'gauche':'droite');
+    pistol.userData.stowedVisual=true;pistol.userData.carrySide=side;
+    const shell=new T.Mesh(holsterShell,mountMaterial);
+    shell.name='Fixation magnétique de cuisse';shell.scale.set(.23,.61,.66);
+    shell.position.set(fit.contact+fit.sign*.003,fit.centerY,fit.centerZ);
+    parent.add(shell,pistol);
    }
   }
  };

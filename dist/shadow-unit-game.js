@@ -8,8 +8,8 @@ import {installOutfitStages} from './hero-outfit-stages.js';
 // Shared Pink War Shadow Unit skin for the playable GHJU/LYLU soldiers.
 // The base Mixamo/RLH rig, weapon hands and combat logic remain unchanged.
 import {attachShadowConcept} from './personnage-shadow-concept.js?v=3.74.0';
-import {addCapeToOriginalSoldier,measureBodyProfile} from './personnage-cape-addon.js?v=cape-botte-1';
-import {attachHeroGear} from './hero-gear.js';
+import {addCapeToOriginalSoldier,measureBodyProfile} from './personnage-cape-addon.js?v=cape-botte-1-carry-flat1';
+import {attachHeroGear} from './hero-gear.js?v=carry-flat-1';
 import {shapeHeroFigure} from './hero-figure.js';
 import {applyHexSuit} from './hero-suit.js';
 import {attachHeroHelmet} from './hero-helmets.js?v=tete-nue-1';
@@ -74,7 +74,8 @@ export function installShadowUnit(model,profile,{ultimateLoad,armModuleLoad,comb
   let jetFitKey='';
   const jetBackDepth=()=>{
     const jet=model.jetpackFX;if(!jet?.root||!model.actor?.bones?.length)return null;
-    const p=measureBodyProfile(model,{exclude:[cape.anchor,tabard?.anchor,jet.root]});
+    const p=measureBodyProfile(model,{exclude:[cape.anchor,tabard?.anchor,jet.root,...gear.anchors.filter(g=>/harnais|étui|module nano/.test(g.name))]});
+    gear.setCarrySurface(p);
     // Emprise du coussin dorsal du module (repère du personnage, pose de liaison) : centrée sur JETPACK_MOUNT.
     const x0=-.10,x1=.10,y0=1.28,y1=1.52;
     const values=[];
@@ -106,7 +107,7 @@ export function installShadowUnit(model,profile,{ultimateLoad,armModuleLoad,comb
   const refitCloth=()=>{
     if(!cape.anchor.visible)return;
     const key=[ultimate.loaded,combat.visible,gear.anchors.length].join(':');if(key===clothFitKey)return;clothFitKey=key;
-    const exclude=[cape.anchor,tabard?.anchor,model.jetpackFX?.root,...gear.anchors.filter(g=>/harnais|étuis|module nano/.test(g.name))];
+    const exclude=[cape.anchor,tabard?.anchor,model.jetpackFX?.root,...gear.anchors.filter(g=>/harnais|étui|module nano/.test(g.name))];
     const profile=measureBodyProfile(model,{exclude});cape.setBodyProfile(profile);tabard?.setBodyProfile?.(profile);
   };
   const syncCloth=n=>{const on=suitStage(n)===ULTIMATE_STAGE;cape.anchor.visible=on;if(tabard?.anchor)tabard.anchor.visible=on;if(on)refitCloth();};
@@ -137,10 +138,12 @@ export function installShadowUnit(model,profile,{ultimateLoad,armModuleLoad,comb
   const animate=model.animate.bind(model);
   model.animate=(time,moving,recoil,reload,trigger,dt,flight={})=>{
     armour.restoreAttachments();
-    gear.setStowed(flight.carriedWeapons,model.weapon,flight.unarmed,flight.weaponParts);
     gear.setSuitModule(flight.suitModule);
     helmet.update(dt);bareHead.set(flight.bareHead);bareHead.update(dt);if(astra.visible)astra.syncHead();
     animate(time,moving,recoil,reload,trigger,dt,flight);
+    // The animation updates the retracting stage-7 jetpack first, so the
+    // visual magnet follows its actual visible casing in the SAME frame.
+    gear.setStowed(flight.carriedWeapons,model.weapon,flight.unarmed,flight.weaponParts);
     const locomotion=model.locomotion||{};
     const travelling=(locomotion.speed||0)>.1;
     const movement=flight.airborne||flight.fall&&!flight.fall.sol?'jump':flight.crouched&&travelling?'crouchWalk':

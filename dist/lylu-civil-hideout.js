@@ -3,7 +3,8 @@ import {TREADMILL_SPEED} from './hideout-fitness.js';
 import {createAthleticShape} from './hero-athletic-shape.js?v=makehuman-reference';
 import {createLyluCivilShape,hasLyluCivilGarments} from './lylu-civil-fit.js?v=planche-1';
 import {createCivilPosture,postureWeight} from './lylu-civil-posture.js?v=lylu-upright-3';
-import {createBackRack} from './hero-gear.js';
+import {createBackRack} from './hero-gear.js?v=carry-flat-1';
+import {carryThighLandmark,civilCarrySurface} from './hero-carry-layout.js?v=1';
 import * as T from './vendor/three.webgpu.min.js';
 import {createCivilRetarget} from './lylu-civil-retarget.js';
 import {civilCycle,civilTransferTime,createCivilTravelHeading,createCivilBodyYaw,createCivilClipBlend,civilBlendDuration} from './civil-directional-motion.js?v=transitions-3';
@@ -268,15 +269,24 @@ export async function createCivilHero(scene,{characterId='lylu',load,maxTextureE
    for(const {influences,channels} of morphs)for(const [key,index] of channels)influences[index]=state[key];
  }
  // Preserve the mount in gameplay metres as the retargeted chest moves.
- root.updateWorldMatrix(true,true);
+ root.updateMatrixWorld(true);
  function weaponMount(name){
   const bone=bones.get(name).bone,mount=new T.Group();
   const bind=bone.matrixWorld.clone().invert().multiply(root.matrixWorld);
   bind.decompose(mount.position,mount.quaternion,mount.scale);
   bone.add(mount);return mount;
  }
- const rackRoot=weaponMount('Chest'),holsterRoot=weaponMount('Pelvis');
- const rack=createBackRack(T,rackRoot,holsterRoot,{hero:characterId,civil:true});
+ const rackRoot=weaponMount('Chest'),holsterRoots={},carryLandmarks={};
+ rackRoot.name='Civil / harnais de mission';
+ for(const side of ghju?['left','right']:['right']){
+   const suffix=side==='left'?'L':'R',thigh='Thigh_'+suffix,shin='Shin_'+suffix;
+   const p=name=>root.worldToLocal(bones.get(name).bone.getWorldPosition(new T.Vector3()));
+   carryLandmarks[side]=carryThighLandmark(T,p(thigh),p(shin),side);
+   const mount=weaponMount(thigh);mount.name='Civil / étui magnétique cuisse '+(side==='left'?'gauche':'droite');
+   mount.userData.carrySide=side;mount.userData.carryLandmark=carryLandmarks[side];holsterRoots[side]=mount;
+ }
+ const carrySurface=civilCarrySurface(T,visual,root,carryLandmarks);
+ const rack=createBackRack(T,rackRoot,holsterRoots,{hero:characterId,civil:true,landmarks:carryLandmarks});
  // The saddle stays on the back as the refitted torso changes with training.
  const rackBase=rackRoot.position.clone(),rackBack=new T.Vector3(0,0,1).multiply(rackRoot.scale).applyQuaternion(rackRoot.quaternion);
  function setFitness(level){shape.set(level);if(shape.backShift)rackRoot.position.copy(rackBase).addScaledVector(rackBack,shape.backShift(level));}
@@ -294,7 +304,7 @@ export async function createCivilHero(scene,{characterId='lylu',load,maxTextureE
    for(const resource of resources)resource?.dispose();
  }
  return {root,update,jointPositions(){root.updateWorldMatrix(true,true);const out={};for(const [side,suffix] of [['left','L'],['right','R']]){const at=n=>bones.get(n+'_'+suffix)?.bone.getWorldPosition(new T.Vector3());out[side+'Wrist']=at('Hand');out[side+'Elbow']=at('ForeArm');out[side+'Ankle']=at('Foot');out[side+'Toe']=at('Toe')||at('Foot');}return out;},releaseRenderResources,tablet,faceHeight,setFitness,portraitHeight:()=>eye?eye.getWorldPosition(scratch).y:root.position.y+faceHeight,setStowed(gun,slots,visible=true){
-  rackRoot.visible=holsterRoot.visible=visible;
-  if(visible)rack.update(gun,slots,null);
- }, prepareCombo,get stepLength(){return travelHeading.stepLength;},get comboActif(){return dernierCombo&&campaignBlend>0;},setMotionSource,setSpots(next={}){spots={...next};},get pose(){return spotBlend>0&&lastSpot?lastSpot.kind:null;},triggerAction(kind='interact'){actionAge=0;actionKind=kind;},setExpression(value=null){override=value;},playPreview(name=null){posture?.restore();fitnessPreview=false;travelHeading.reset();bodyYaw.reset();visual.rotation.y=Math.PI;visual.position.y=.015;stationary.reset();if(name!==null&&!actions.has(name))throw Error('Unknown clip');fitnessRate=1;preview=name;},playFitness(id=null){posture?.reset();fitnessPreview=!!id;travelHeading.reset();bodyYaw.reset();visual.rotation.y=Math.PI;visual.position.y=.015;stationary.reset();preview=id?FITNESS_CLIPS[id]||null:null;fitnessRate=id==='treadmill'?TREADMILL_SPEED/4.2:1;if(preview){play(preview);mixer.stopAllAction();transition.reset();blendActive=false;current.reset().setEffectiveWeight(1).play();mixer.update(0);}},fitnessPose(){root.updateMatrixWorld(true);const point=n=>bones.get(n).bone.getWorldPosition(new T.Vector3());return{left:point('Hand_L'),right:point('Hand_R'),pelvis:point('Pelvis'),leftWrist:bones.get('Hand_L').bone.getWorldQuaternion(new T.Quaternion()),rightWrist:bones.get('Hand_R').bone.getWorldQuaternion(new T.Quaternion())};},samplePreview(name,phase=.5){posture?.reset();fitnessPreview=false;travelHeading.reset();bodyYaw.reset();visual.rotation.y=Math.PI;visual.position.y=.015;stationary.reset();if(!actions.has(name))throw Error('Unknown clip');fitnessRate=1;preview=name;play(name);mixer.stopAllAction();transition.reset();blendActive=false;current.reset().setEffectiveWeight(1).play();current.time=current.getClip().duration*clamp(phase);mixer.update(0);const moving=/^civil_(walk|run)/.test(name),sprint=/^civil_run/.test(name);posture?.apply(postureWeight(name,{moving,sprint}),2,{clip:name,moving,sprint});},snapshot:()=>({ready:alive,characterId,visible:root.visible,athletic:(shape.snapshot?.()??null),triangles,draws,bones:bones.size,motion,clip:clipName,campaignMotion:source?.nativeMotion||null,jumpPhase:source?.jumpPose?.phase||null,retargeted:!!source,motionSource:source?(source===motionRig?'skeleton-only':'armoured'):null,clips:[...actions.keys()],canonical:true,sourcePhase,sourceWeight,action:actionAge<1.05?actionKind:null,expressions:{...state},morphs:morphs.length}),dispose(){motionRig?.dispose();shape.dispose();rackRoot.removeFromParent();holsterRoot.removeFromParent();alive=false;mixer.stopAllAction();mixer.uncacheRoot(visual);root.removeFromParent();tablet.removeFromParent();for(const mesh of tablet.children){mesh.geometry.dispose();mesh.material.dispose();}visual.traverse(o=>{if(o.isMesh){o.geometry.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material])m.dispose();}});}};
+  rackRoot.visible=visible;for(const mount of Object.values(holsterRoots))mount.visible=visible;
+  if(visible)rack.update(gun,slots,null,undefined,carrySurface);
+ }, prepareCombo,get stepLength(){return travelHeading.stepLength;},get comboActif(){return dernierCombo&&campaignBlend>0;},setMotionSource,setSpots(next={}){spots={...next};},get pose(){return spotBlend>0&&lastSpot?lastSpot.kind:null;},triggerAction(kind='interact'){actionAge=0;actionKind=kind;},setExpression(value=null){override=value;},playPreview(name=null){posture?.restore();fitnessPreview=false;travelHeading.reset();bodyYaw.reset();visual.rotation.y=Math.PI;visual.position.y=.015;stationary.reset();if(name!==null&&!actions.has(name))throw Error('Unknown clip');fitnessRate=1;preview=name;},playFitness(id=null){posture?.reset();fitnessPreview=!!id;travelHeading.reset();bodyYaw.reset();visual.rotation.y=Math.PI;visual.position.y=.015;stationary.reset();preview=id?FITNESS_CLIPS[id]||null:null;fitnessRate=id==='treadmill'?TREADMILL_SPEED/4.2:1;if(preview){play(preview);mixer.stopAllAction();transition.reset();blendActive=false;current.reset().setEffectiveWeight(1).play();mixer.update(0);}},fitnessPose(){root.updateMatrixWorld(true);const point=n=>bones.get(n).bone.getWorldPosition(new T.Vector3());return{left:point('Hand_L'),right:point('Hand_R'),pelvis:point('Pelvis'),leftWrist:bones.get('Hand_L').bone.getWorldQuaternion(new T.Quaternion()),rightWrist:bones.get('Hand_R').bone.getWorldQuaternion(new T.Quaternion())};},samplePreview(name,phase=.5){posture?.reset();fitnessPreview=false;travelHeading.reset();bodyYaw.reset();visual.rotation.y=Math.PI;visual.position.y=.015;stationary.reset();if(!actions.has(name))throw Error('Unknown clip');fitnessRate=1;preview=name;play(name);mixer.stopAllAction();transition.reset();blendActive=false;current.reset().setEffectiveWeight(1).play();current.time=current.getClip().duration*clamp(phase);mixer.update(0);const moving=/^civil_(walk|run)/.test(name),sprint=/^civil_run/.test(name);posture?.apply(postureWeight(name,{moving,sprint}),2,{clip:name,moving,sprint});},snapshot:()=>({ready:alive,characterId,visible:root.visible,athletic:(shape.snapshot?.()??null),triangles,draws,bones:bones.size,motion,clip:clipName,campaignMotion:source?.nativeMotion||null,jumpPhase:source?.jumpPose?.phase||null,retargeted:!!source,motionSource:source?(source===motionRig?'skeleton-only':'armoured'):null,clips:[...actions.keys()],canonical:true,sourcePhase,sourceWeight,action:actionAge<1.05?actionKind:null,expressions:{...state},morphs:morphs.length}),dispose(){motionRig?.dispose();shape.dispose();rackRoot.removeFromParent();for(const mount of Object.values(holsterRoots))mount.removeFromParent();alive=false;mixer.stopAllAction();mixer.uncacheRoot(visual);root.removeFromParent();tablet.removeFromParent();for(const mesh of tablet.children){mesh.geometry.dispose();mesh.material.dispose();}visual.traverse(o=>{if(o.isMesh){o.geometry.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material])m.dispose();}});}};
 }

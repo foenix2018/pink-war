@@ -385,6 +385,14 @@ export function addCapeToOriginalSoldier(model, profile, {front=false}={}) {
   }
   // Jetpack NPS-03 : le tissu passe dessous, jamais à travers (boîte du module, repère de sa fixation).
   const jetLocal=new T.Matrix4(),jetInverse=new T.Matrix4(),jetPoint=new T.Vector3();let jetActive=false,jetBox=null,jetSource=null;
+  // The actual stowed display's cached envelope follows the same chest bone.
+  // Keep the cloak beneath the magnetised prop without touching its design.
+  const carryLocal=new T.Matrix4(),carryInverse=new T.Matrix4(),carryPoint=new T.Vector3();let carryBox=null;
+  function underDorsal(p){
+    carryPoint.copy(p).applyMatrix4(carryInverse);const b=carryBox;
+    if(carryPoint.x<b.min.x||carryPoint.x>b.max.x||carryPoint.y<b.min.y||carryPoint.y>b.max.y||carryPoint.z<b.min.z)return;
+    carryPoint.z=b.min.z;p.copy(carryPoint.applyMatrix4(carryLocal));
+  }
   // Boîte réelle du module (toutes ses pièces visibles, hors flammes et fumée), dans le repère de sa fixation.
   function measureJetpack(mount){
     const box=new T.Box3(),local=new T.Matrix4(),inverse=new T.Matrix4().copy(mount.matrixWorld).invert(),b=new T.Box3();
@@ -598,6 +606,9 @@ export function addCapeToOriginalSoldier(model, profile, {front=false}={}) {
         if(!jetBox||jetSource!==signature){jetBox=measureJetpack(jet);jetSource=signature;}
         if(jetBox){jetLocal.multiplyMatrices(inverseRoot,jet.matrixWorld);jetInverse.copy(jetLocal).invert();jetActive=true;}
       }}
+    const gear=!front&&!symmetric?model.shadowUnit?.gear:null,rack=gear?.rackAnchor;
+    carryBox=rack?.visible?gear?.getDorsalBounds?.():null;
+    if(carryBox){carryLocal.multiplyMatrices(inverseRoot,rack.matrixWorld);carryInverse.copy(carryLocal).invert();}
     if(symmetric)for(let i=0;i<2;i++)for(const end of ['start','end']){
       const a=capsules[i][end],b=capsules[i+2][end];
       const x=(Math.abs(a.x)+Math.abs(b.x))*.5,y=(a.y+b.y)*.5,z=(a.z+b.z)*.5;
@@ -674,6 +685,12 @@ export function addCapeToOriginalSoldier(model, profile, {front=false}={}) {
           const keepX=point.x,keepY=point.y,keepZ=point.z;underJetpack(point);
           if(useLive){if(!aboveLiveSurface(point))point.set(keepX,keepY,keepZ);}
           else if((point.z-keepZ)*direction<0)point.set(keepX,keepY,keepZ);
+        }
+        if(carryBox&&j>0){
+          underDorsal(point);
+          // Keep the lower fabric on the outside of its body surface.
+          if(useLive)aboveLiveSurface(point);
+          if((point.z-baseZ)*direction<-.006)point.z=baseZ-direction*.006;
         }
         lastZ[n/3]=point.z;
         point.applyMatrix4(toAnchor).toArray(positions,n);

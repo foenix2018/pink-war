@@ -56,7 +56,7 @@ test('old three-slot saves restore the previously selected long gun with the her
  assert.deepEqual(mission.carriedWeapons,[7,2,5]);assert.equal(mission.weaponIndex,2);
 });
 
-test('the dorsal mount angles the muzzle down and each pistol is drawn from its own hip',()=>{
+test('the dorsal display is vertical and flat; independent hero sidearm counts are preserved',()=>{
  const gun={userData:{createStowed:index=>{
   const item=new T.Group();item.name='Arme emportée / '+index;
   item.add(new T.Mesh(new T.BoxGeometry(.06,.12,.8)));return item;
@@ -68,7 +68,10 @@ test('the dorsal mount angles the muzzle down and each pistol is drawn from its 
   mount.update(gun,[sidearm,8,2],null);
   assert.equal(dorsals().length,1);assert.equal(holstered().length,hipCount);
   const muzzle=new T.Vector3(0,0,-1).applyQuaternion(dorsals()[0].quaternion);
-  assert.ok(muzzle.y<-.8&&Math.abs(muzzle.x)>.4);
+  assert.ok(muzzle.y<-.999&&Math.abs(muzzle.x)<1e-8&&Math.abs(muzzle.z)<1e-8);
+  const localTop=new T.Vector3(0,1,0).applyQuaternion(dorsals()[0].quaternion);
+  assert.ok(Math.abs(localTop.x)>.999&&Math.abs(localTop.z)<1e-8,'broad side lies across the back');
+  const box=new T.Box3().setFromObject(dorsals()[0]);assert.ok(Math.abs(box.getCenter(new T.Vector3()).x)<1e-8);
   const bareDepth=dorsals()[0].position.z;
   mount.update(gun,[sidearm,8,2],null,undefined,{packMounted:true});
   assert.ok(dorsals()[0].position.z>bareDepth+.2,'selected rifle clears the high-mounted pack');
