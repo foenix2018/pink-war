@@ -14,7 +14,7 @@ import {creerPorte,creerTerrainSortie,limiterShaheen,dansHangar,rentreAuRefuge,g
 const SOLEIL=[-.43,.23,.88].map(v=>v/Math.hypot(.43,.23,.88));
 const RELIEF=new URL('./assets/vallee/vallee-coeur.glb.gz?v=1',import.meta.url);
 // Le code des engins et de la marche se télécharge pendant que le décor se charge.
-const JEUX={t01:()=>import('./t01-essai-play.js?v=vallee-astc-1-b03'),shaheen:()=>import('./shaheen-essai-play.js?v=vallee-astc-1-cockpit-v4-b03-fix1'),pied:()=>import('./sortie-pied.js?v=2')};
+const JEUX={t01:()=>import('./t01-essai-play.js?v=vallee-astc-1-b03'),shaheen:()=>import('./shaheen-essai-play.js?v=vallee-astc-1-cockpit-v4-b03-fix1'),pied:()=>import('./sortie-pied.js?v=3')};
 const image=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
 /** Repère du refuge vers celui de la sortie : même hangar, posé derrière la porte creusée dans la falaise. */
 export function repereRefuge(T){

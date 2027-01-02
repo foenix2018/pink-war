@@ -1,7 +1,7 @@
 import * as T from './vendor/three.webgpu.min.js';
 import {solveChain} from './hero-posing.js';
 import {createHeroLocomotion} from './hero-locomotion.js';
-import {createHeroJump} from './hero-jump.js';
+import {createHeroJump} from './hero-jump.js?v=impulsion-1';
 
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 
@@ -80,7 +80,9 @@ export function createHeroBodyMotion(model,options={}){
   function update(time,moving,recoil,dt,flight,{aiming=false,beforeJump=null,freeLeft=false}={}){
       if(flight.jetpack&&!flight.airborne)flight={...flight,airborne:true};
       const motionState=locomotion.sample(moving,dt,flight,this._lastRootPosition);this._lastRootPosition=root.position.clone();this.locomotion=motionState;
-      this.jumpPose=jump.sample(dt,flight);
+      this.jumpPose=jump.sample(dt,flight,motionState);
+      // On retombe sur la jambe avant : la marche ou la course reprend depuis ce pied.
+      if(this.jumpPose.landed)locomotion.landOn(this.jumpPose.lead);
       const speed=motionState.speed,travelling=moving&&speed>.08,forward=Math.abs(motionState.travelDirection.x)<.85&&!motionState.backward;
       if(flight.presentationSnap)this._runMode=false;
       this._runMode=!flight.crouched&&forward&&(!!flight.sprint||speed>(this._runMode?3.2:3.8));

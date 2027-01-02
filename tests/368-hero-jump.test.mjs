@@ -35,7 +35,7 @@ for(const profile of CHARACTERS)for(const fps of [30,60,120])test(`${profile.id}
    assert.ok(R.x-L.x>.13,'airborne boots remain separated');
    if(!game.player.grounded){assert.ok(['idle','rifle'].includes(m.nativeMotion),'a walk/run cycle is not replayed in the air');assert.ok(m.locomotion.planted.every(v=>!v));}
    else if(landFrame<0)landFrame=i;
-   if(m.jumpPose.phase==='apex')apexAsymmetry=Math.max(apexAsymmetry,Math.abs(L.y-R.y));
+   if(m.jumpPose.phase==='apex')apexAsymmetry=Math.max(apexAsymmetry,Math.hypot(L.y-R.y,L.z-R.z));
    if(m.jumpPose.compression>peakCompression){peakCompression=m.jumpPose.compression;peakFrame=i;}
    // Root elevation follows real physics. Compare local joints so the expected
    // ballistic translation is not mistaken for an articulation discontinuity.
@@ -43,7 +43,7 @@ for(const profile of CHARACTERS)for(const fps of [30,60,120])test(`${profile.id}
    assert.ok(ankle.distanceTo(previousAnkle)/dt<9,'no ankle teleport at takeoff or touchdown');
    assert.ok(q.angleTo(m.knees[0].quaternion)/dt<32,'no instantaneous knee snap');
    for(const side of ['left','right']){const hip=local(j[side+'Hip']),knee=local(j[side+'Knee']),foot=local(j[side+'Ankle']);assert.ok(knee.z<hip.clone().lerp(foot,.5).z+.02,'knees bend anatomically forward');}
-   for(const b of boots){point.fromBufferAttribute(b.mesh.geometry.attributes.position,b.index).applyMatrix4(b.mesh.matrixWorld);assert.ok(point.y>=game.player.elevation-.003,'toe and heel clear the physics contact plane');}
+   for(const b of boots){point.fromBufferAttribute(b.mesh.geometry.attributes.position,b.index).applyMatrix4(b.mesh.matrixWorld);assert.ok(point.y>=m.root.position.y-.003&&m.root.position.y>=-1e-9&&m.root.position.y<=game.player.elevation+1e-9,'toe and heel clear the ground, then the physics contact plane');}
    previous=j;q.copy(m.knees[0].quaternion);
   }
   assert.ok(phases.has('takeoff')&&phases.has('apex')&&phases.has('descent')&&phases.has('landing'));

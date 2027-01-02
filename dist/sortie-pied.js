@@ -103,7 +103,7 @@ export function creerPiedSortie(T,o){
  }
  function heros(dt,sprint,tire){
   const q=lieu.personne();if(!q)return;const p=game.player,range=!!calme(),visible=view==='third',sol=(x,z,y)=>game.footGroundHeight(x,z,y);
-  if(!q.armor){const v=Math.hypot(game.planarVelocity.x,game.planarVelocity.z);q.update(game.time,dt,{position:p,yaw,velocity:game.playerVelocity,ground:sol,speed:v,moving:v>.1,sprint,crouched:p.crouched,station:null,visible,followCampaign:false});return;}
+  if(!q.armor){const v=Math.hypot(game.planarVelocity.x,game.planarVelocity.z);q.update(game.time,dt,{position:p,yaw,velocity:game.playerVelocity,ground:sol,speed:v,moving:v>.1,sprint,crouched:p.crouched,station:null,visible});return;}
   const m=q.model;if(visuel!==tenue){visuel=tenue;m.setLevel(tenue);}m.root.visible=visible;m.root.position.set(p.x,p.elevation,p.z);cover.place(m.root);m.root.rotation.set(0,cover.yaw(yaw),0);
   if(m.weapon!==game.weaponIndex)m.setWeapon(game.weaponIndex);
   const reveal=visible&&!m.root.userData.pwPosePresented;m.root.userData.pwPosePresented=visible;const travel=campaignHeroMotion(game,{dt,ground:visible,sprintHint:sprint,suppressed:!visible});

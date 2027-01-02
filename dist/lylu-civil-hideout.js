@@ -47,10 +47,9 @@ export async function createCivilHero(scene,{characterId='lylu',load,maxTextureE
  // LYLU’s suit is intentionally absent from memory on compact profiles.
  // Load the canonical skeleton and clips, not a second armor model.
  let motionRig=null;
- if(!ghju){
-  try{const {createLyluMotionRig}=await import('./lylu-motion-rig.js?v=canonical-lylu-1');motionRig=createLyluMotionRig();}
-  catch(error){console.warn('LYLU / mouvements canoniques indisponibles',error);}
- }
+ // Les deux héros en ont besoin : sans lui, le corps civil n'avait aucun saut et continuait à courir en l'air.
+ try{const {createLyluMotionRig}=await import('./lylu-motion-rig.js?v=canonical-lylu-1');motionRig=createLyluMotionRig();}
+ catch(error){console.warn(hero+' / mouvements canoniques indisponibles',error);}
  const root=new T.Group();root.name=hero+' / tenue civile';root.visible=false;
  const visual=gltf.scene;root.add(visual);visual.updateMatrixWorld(true);
  // Modèle refait d'après la planche : corps, tenue et visage déjà définitifs, aucune retouche au chargement.
@@ -132,7 +131,7 @@ export async function createCivilHero(scene,{characterId='lylu',load,maxTextureE
  const state={Blink:0,Smile:0,Focus:0,Surprise:0};
  const joint=n=>bones.get(n).bone,stationary=createStationaryFootLock({root,orientationRoot:visual,hips:joint('Pelvis'),legs:['L','R'].map(s=>joint('Thigh_'+s)),knees:['L','R'].map(s=>joint('Shin_'+s)),feet:['L','R'].map(s=>joint('Foot_'+s))});
  const gait=createCivilGait(root,joint,soles),travelHeading=createCivilTravelHeading(),bodyYaw=createCivilBodyYaw(),transition=createCivilClipBlend();
- let blendActive=false;
+ let blendActive=false,volAvant=false;
  let current=null,motion='idle',clipName='idle',actionAge=99,actionKind=null,override=null,alive=true,sourceWeight=0,sourcePhase=0,preview=null,fitnessRate=1,fitnessPreview=false;
  // Furniture poses (set by the refuge): seated at the workshop chair, lying on the dormitory bed.
  let spots={},spotBlend=0,lastSpot=null;
@@ -193,15 +192,20 @@ export async function createCivilHero(scene,{characterId='lylu',load,maxTextureE
    // Interaction is an unarmed adaptation of the original aim gesture; no combat is enabled in the refuge.
    const spot=!preview&&station?spots[station]||null:null;if(spot)lastSpot=spot;
    spotBlend=clamp(spotBlend+(spot?step:-step)/.45);
-   const nativeGround=mocap&&visible&&position?.grounded&&(!followCampaign||!source?.jumpPose?.phase||source.jumpPose.phase==='grounded')&&!preview&&!interact&&!spot&&spotBlend===0&&!blow&&!parCampagne;
+   // Saut : le squelette de campagne fléchit, pousse, vole et amortit. À la réception en mouvement, la course civile
+   // reprend aussitôt sur le pied qui touche, sans attendre la fin de l'amorti.
+   const saut=source?.jumpPose,enLair=position?.grounded===false,reception=!enLair&&!!saut&&saut.phase!=='grounded',toucher=!enLair&&volAvant;volAvant=enLair;
+   const nativeGround=mocap&&visible&&position?.grounded&&(!followCampaign||!reception||moving)&&!preview&&!interact&&!spot&&spotBlend===0&&!blow&&!parCampagne;
    const vx=velocity?.x||0,vz=velocity?.z||0,localX=vx*Math.cos(yaw)-vz*Math.sin(yaw),localZ=vx*Math.sin(yaw)+vz*Math.cos(yaw);
    const heading=travelHeading.step(step,{x:localX,z:localZ,speed,moving:nativeGround&&moving,sprint,crouched});
    const turn=bodyYaw.step(step,{yaw,bias:heading.bias,position,active:nativeGround,moving});
    visual.rotation.y=Math.PI+turn;visual.position.y=.015;
-   const name=preview||(blow?STRIKE_CLIP:spot?(spot.kind==='sit'?'civilSit':'civil_idle'):'civil_'+(nativeGround?heading.name:select({moving,sprint,crouched,velocity,yaw,speed})));
+   const name=preview||(blow?STRIKE_CLIP:spot?(spot.kind==='sit'?'civilSit':'civil_idle'):enLair&&followCampaign&&source?clipName:'civil_'+(nativeGround?heading.name:select({moving,sprint,crouched,velocity,yaw,speed})));
    motion=preview|| (interact?'action':moving?(sprint?'run':'walk'):'idle');
    play(name,false);sourceWeight+=(Number(moving)-sourceWeight)*(1-Math.exp(-step*9));
-   if(nativeGround&&current&&moving&&civilCycle(name)){
+   if(toucher&&saut&&civilCycle(name)&&current){const [cycles,offset]=civilCycle(name),u=(saut.lead===0?0:.5)/cycles+offset;current.time=(u-Math.floor(u))*current.getClip().duration;}
+   if(enLair&&followCampaign&&source&&!preview&&!blow&&!interact){travelHeading.rate(step,0,1,1,1);current?.setEffectiveTimeScale(0);}
+   else if(nativeGround&&current&&moving&&civilCycle(name)){
      const cycles=civilCycle(name)[0],nominal=mocapSpeed.get(name)||1.6,duration=current.getClip().duration;
      const freq=travelHeading.rate(step,speed,nominal,duration,cycles,{crouched,back:/Back$/.test(name)?1:0});
      // Keep the outgoing and incoming supports synchronized for the fade.
@@ -215,16 +219,18 @@ export async function createCivilHero(scene,{characterId='lylu',load,maxTextureE
      root.position.lerpVectors(standP,targetP,e);root.quaternion.slerpQuaternions(standQ,targetQ,e);
    }
    // Avec les captures de mouvement, le squelette de campagne ne prend la main qu'en l'air (saut, réception).
-   const airborne=position?.grounded===false||(source?.jumpPose?.phase&&source.jumpPose.phase!=='grounded');
+   const airborne=enLair||reception&&!(moving&&saut.landingTime>.10);
    const useCampaign=(!!source||parCampagne)&&(!preview||parCampagne)&&!blow&&!spot&&followCampaign&&(!mocap||!!airborne||parCampagne);
    if(preview&&!parCampagne)campaignBlend=0;
-   else campaignBlend+=(Number(useCampaign)-campaignBlend)*(1-Math.exp(-step*(parCampagne?45:16)));
+   else campaignBlend+=(Number(useCampaign)-campaignBlend)*(1-Math.exp(-step*(parCampagne?45:enLair?34:16)));
    if(campaignBlend<.001)campaignBlend=0;
    if(campaignBlend>.999)campaignBlend=1;
    if(blendActive)applyBlend(transition.sample(step));
    gait.restore();posture?.restore();mixer.update(step);posture?.apply(spot||fitnessPreview||interact||blow||campaignBlend>.5?0:postureWeight(name,{moving,sprint}),step,{clip:name,moving,sprint});
    if(motionRig&&!parCampagne&&(useCampaign||mocap)&&visible&&source===motionRig&&followCampaign)motionRig.update(time,step,{position,yaw,velocity,ground,moving,sprint,crouched});
    if(parCampagne)dernierCombo=true;else if(!campaignBlend||airborne)dernierCombo=false;
+   // Même retard d'impulsion que le squelette : les pieds restent au sol pendant la flexion et la poussée.
+   if(campaignBlend&&!dernierCombo&&saut?.lag)root.position.y-=saut.lag;
    if(visible&&campaignBlend)(dernierCombo&&applyCombo||applySource)?.(campaignBlend);
    if(useCampaign&&visible&&position){
      // Campaign soles belong to armoured boots. Correct the civil shoes'

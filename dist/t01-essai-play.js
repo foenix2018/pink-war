@@ -18,7 +18,7 @@ import {readPreferredView,savePreferredView} from './view-options.js';
 import {creerConduite} from './t01-conduite.js?v=4x4-1';
 import {creerPieton,choisirSortie,choisirMontee,posteVise,pietonLibre,choisirApproche,trajetAcces,positionAcces} from './t01-embarquement.js?v=hud-compact-1-pied-1';
 import {creerTourelle,creerProtection,cibleAssistee,CANON} from './t01-tourelle.js';
-import {lireGLB,monterVehicule,poserEssai,T01_ROUTE,T01_ESSAI,OEIL,PIVOT,MAT} from './t01-vehicule.js?v=4-campagne';
+import {lireGLB,monterVehicule,poserEssai,T01_ROUTE,T01_ESSAI,OEIL,PIVOT,MAT} from './t01-vehicule.js?v=5-saut';
 import {monterHudT01} from './t01-hud.js?v=icones-1-hud-compact-1';
 import {createT01Person,t01Outfit} from './t01-personnage.js?v=hud-compact-1-pied-1';
 import {creerSonsT01} from './t01-sons.js?v=2';

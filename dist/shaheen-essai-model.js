@@ -35,10 +35,10 @@ export async function monterShaheen(T,scene){
  }
  function actorPose(e,dt,inp,view){
   if(!actor)return;const m=e.mode,p=e.transition?.pose;
-  const at=(pos,yaw,options={})=>actor.update(t,dt,{position:{x:pos.x,z:pos.z,elevation:pos.y,grounded:pos.grounded!==false},yaw,velocity:{x:0,y:0,z:0},visible:true,followCampaign:false,...options});
+  const at=(pos,yaw,options={})=>actor.update(t,dt,{position:{x:pos.x,z:pos.z,elevation:pos.y,grounded:pos.grounded!==false,verticalSpeed:pos.vy||0},yaw,velocity:{x:0,y:0,z:0},visible:true,followCampaign:false,...options});
   if(m==='pied'){
    attacher(actor,false);const q=e.pied;if(q.externe)return;   // à pied dans la sortie : le moteur commun anime la personne (sortie-pied.js)
-   at(q,q.yaw,{velocity:{x:q.vx,y:q.vy||0,z:q.vz},moving:Math.hypot(q.vx,q.vz)>.04,speed:Math.hypot(q.vx,q.vz),crouched:!!q.crouched,sprint:!!q.sprint,ground:inp.ground||(()=>q.y),station:null});
+   at(q,q.yaw,{velocity:{x:q.vx,y:q.vy||0,z:q.vz},moving:Math.hypot(q.vx,q.vz)>.04,speed:Math.hypot(q.vx,q.vz),crouched:!!q.crouched,sprint:!!q.sprint,ground:inp.ground||(()=>q.y),station:null,followCampaign:true});
   }else if(m==='transition'&&p){
    attacher(actor,true);
    const v=e.transition;let opts={moving:true,speed:1.2,crouched:p.z<6.2||v.kind==='siege'||v.kind==='quitterSiege',station:null,ground:()=>p.y,velocity:{x:0,y:0,z:-1.2}};

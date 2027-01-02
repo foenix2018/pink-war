@@ -17,7 +17,7 @@ import {readPreferredView,savePreferredView} from './view-options.js';
 import * as valleyTerrain from './t01-vallee-terrain.js?v=hud-compact-1-pied-1';
 import {readBlenderAsset} from './goeland.js?v=1';
 import {creerShaheenArcade,librePieton,valleySurface,SHAHEEN_FLOOR,SHAHEEN_START} from './shaheen-arcade.js?v=hud-compact-1-pied-1-b03';
-import {monterShaheen} from './shaheen-essai-model.js?v=hud-compact-1-pied-1';
+import {monterShaheen} from './shaheen-essai-model.js?v=saut-1';
 import {monterHudShaheen} from './shaheen-essai-hud.js?v=icones-1-moteurs-1-hud-compact-1-marche-b03';
 import {resetMotorPanel,motorCount,toggleMotor} from './shaheen-motor-panel.js?v=1';
 import {createTouchOrbit,TOUCH_LOOK_YAW,TOUCH_LOOK_PITCH,TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-edge-v56';

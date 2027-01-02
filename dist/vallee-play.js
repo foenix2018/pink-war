@@ -236,7 +236,7 @@ async function boot(){
       m.gun.visible=false;m.freeHand.visible=false;
       m.animate(game.time,v>.1,0,0,0,dt,{velocity:game.playerVelocity,ground,airborne:!player.grounded,verticalSpeed:player.verticalSpeed,crouched:player.crouched,...heroFlightFlags(player),sprint,aim:false,firing:false,unarmed:true,...tpsAimFrame(T,{camera,enabled:true,aiming:false,game})});
      }else playerCover.show(false);
-     if(civil&&view==='third')civil.update(game.time,dt,{position:player,yaw,velocity:game.playerVelocity,ground,speed:v,moving:v>.1,sprint,crouched:player.crouched,visible:true,followCampaign:false});
+     if(civil&&view==='third')civil.update(game.time,dt,{position:player,yaw,velocity:game.playerVelocity,ground,speed:v,moving:v>.1,sprint,crouched:player.crouched,visible:true});
      if(c.interact)interact();
     }else footfalls.reset();
     updateCamera();ambiance(player);vivreGardes(dt);bougerPorte(dt);if(compact)rendu.eloigner(camera.position,{pres:9,loin:30});

@@ -136,6 +136,7 @@ export function createHeroLocomotion(model){
   if(flight.airborne){resetDirected();releaseRolling();state.planted.fill(false);state.supportWeight.fill(0);}
   lastPosition.copy(root.position);lastYaw=root.rotation.y;initialized=true;return state;
  }
+ function landOn(foot){clock=foot===0?0:.5;atRest=0;}
  function advanceGait(hint,dt,flight){
   const sliding=!!flight.slide&&!flight.airborne,moving=actualSpeed>.025&&!flight.airborne&&!sliding,weights={};
   if(moving){
@@ -446,5 +447,5 @@ export function createHeroLocomotion(model){
   const locked=stationary.update(dt,actualSpeed<=.025&&!flight.airborne&&!flight.slide&&!flight.preview&&state.planted.every(Boolean),gait.motion);
   if(locked)for(let i=0;i<2;i++){state.planted[i]=true;state.supportWeight[i]=1;gait.contacts[i]={point:feet[i].getWorldPosition(new T.Vector3()),planted:true};}
  }
- return {state,sample,advanceGait,pose,plant,groundCorrection,groundTarget,setSoles,footFloor,soleClearance,groundOffset:()=> (ground??0)+drop};
+ return {state,sample,advanceGait,landOn,pose,plant,groundCorrection,groundTarget,setSoles,footFloor,soleClearance,groundOffset:()=> (ground??0)+drop};
 }

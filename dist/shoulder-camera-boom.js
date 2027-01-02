@@ -10,6 +10,8 @@ export function smoothShoulderBoom(camera,safe,time,anchor,{reduced}={}){
  // Passing to the shoulder view invalidates the first-person motion history;
  // a later reveal must not replay a landing that happened while hidden.
  if(camera.userData?.fpsMotion){camera.userData.fpsMotion.driver.reset();delete camera.userData.fpsMotion;}
+ // posture-visual.js ne retient la montée du saut que pour une caméra d'épaule.
+ if(camera.userData&&Number.isFinite(time))camera.userData.pwEpaule=time;
  safe=clamp01(Number.isFinite(safe)?safe:0);
  if(!Number.isFinite(time)||!anchor){resetShoulderBoom(camera);return safe;}
  let s=states.get(camera);
