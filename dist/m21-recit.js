@@ -37,20 +37,20 @@ export function scene(id,hero){
 export const sceneMessage=hero=>hero==='lylu'?'messageL':'messageG';
 // La file des appels retenus, telle que le terminal des archives la montre. Le dernier est le leur : il s'affiche seul.
 export const FILE_APPELS=Object.freeze([
- {recu:'16/11/2189 · 23 h 41',de:'CABINE 114 · CEINTURE SUD',a:'DOMICILE',texte:'« C’est moi. Les trains sont arrêtés. Ne m’attendez pas pour manger, je rentre à pied. »'},
- {recu:'17/11/2189 · 00 h 12',de:'POSTE DE NUIT · MINE DES SABLES',a:'SURFACE',texte:'« La cage ne répond plus. On est onze. On a de l’air. Prévenez les familles que ça va. »'},
- {recu:'17/11/2189 · 01 h 35',de:'HÔPITAL DES TERRASSES',a:'TOUTES UNITÉS',texte:'« Il nous reste un groupe électrogène et quarante-deux personnes. Une ambulance, n’importe laquelle. »'},
- {recu:'02/03/2191 · 19 h 00',de:'INDICATIF INCONNU',a:'INDICATIF INCONNU',texte:'« Joyeux anniversaire, mon grand. Je t’appelle tous les ans. Si tu entends, ne réponds pas : je saurai. »'},
+ {recu:'16/11/2089 · 23 h 41',de:'CABINE 114 · CEINTURE SUD',a:'DOMICILE',texte:'« C’est moi. Les trains sont arrêtés. Ne m’attendez pas pour manger, je rentre à pied. »'},
+ {recu:'17/11/2089 · 00 h 12',de:'POSTE DE NUIT · MINE DES SABLES',a:'SURFACE',texte:'« La cage ne répond plus. On est onze. On a de l’air. Prévenez les familles que ça va. »'},
+ {recu:'17/11/2089 · 01 h 35',de:'HÔPITAL DES TERRASSES',a:'TOUTES UNITÉS',texte:'« Il nous reste un groupe électrogène et quarante-deux personnes. Une ambulance, n’importe laquelle. »'},
+ {recu:'02/03/2091 · 19 h 00',de:'INDICATIF INCONNU',a:'INDICATIF INCONNU',texte:'« Joyeux anniversaire, mon grand. Je t’appelle tous les ans. Si tu entends, ne réponds pas : je saurai. »'},
  {recu:'CE MATIN · 06 h 00',de:'LES SERRES · VESPER',a:'QUICONQUE',texte:'« On est au-dessus de la ville. On a de l’eau et de la terre. On appelle tous les matins. »'},
- {recu:'17/11/2189 · 05 h 02',de:'LYLU ET GHJU · POSTE ORME',a:'VEILLE-4',texte:'« Ne prends pas le réseau principal. Retrouve les anciens relais. »',leur:true},
+ {recu:'17/11/2089 · 05 h 02',de:'LYLU ET GHJU · POSTE ORME',a:'VEILLE-4',texte:'« Ne prends pas le réseau principal. Retrouve les anciens relais. »',leur:true},
 ]);
 // Les onze, jour après jour : une voix libérée à chaque étage du colimaçon.
 export const VOIX_ETAGES=Object.freeze([
- {etage:1,jour:'17 NOVEMBRE 2189',fichier:'onze-1',texte:'« Ici le poste de nuit. On est onze, personne n’est blessé. On attend la cage. »',duree:6.8},
- {etage:2,jour:'19 NOVEMBRE 2189',fichier:'onze-2',texte:'« Ici la mine des Sables. On partage les gamelles. Quelqu’un a chanté, c’était faux. »',duree:6.4},
- {etage:3,jour:'22 NOVEMBRE 2189',fichier:'onze-3',texte:'« On appelle toujours. Si vous ne pouvez pas venir, dites-le. On préfère savoir. »',duree:7.4},
- {etage:4,jour:'24 NOVEMBRE 2189',fichier:'onze-4',texte:'« Il reste deux jours d’eau. Dites à nos familles qu’on a bien travaillé. »',duree:6},
- {etage:5,jour:'25 NOVEMBRE 2189',fichier:'onze-5',texte:'« On a trouvé un passage. On sent de l’air. On remonte. »',duree:5.4},
+ {etage:1,jour:'17 NOVEMBRE 2089',fichier:'onze-1',texte:'« Ici le poste de nuit. On est onze, personne n’est blessé. On attend la cage. »',duree:6.8},
+ {etage:2,jour:'19 NOVEMBRE 2089',fichier:'onze-2',texte:'« Ici la mine des Sables. On partage les gamelles. Quelqu’un a chanté, c’était faux. »',duree:6.4},
+ {etage:3,jour:'22 NOVEMBRE 2089',fichier:'onze-3',texte:'« On appelle toujours. Si vous ne pouvez pas venir, dites-le. On préfère savoir. »',duree:7.4},
+ {etage:4,jour:'24 NOVEMBRE 2089',fichier:'onze-4',texte:'« Il reste deux jours d’eau. Dites à nos familles qu’on a bien travaillé. »',duree:6},
+ {etage:5,jour:'25 NOVEMBRE 2089',fichier:'onze-5',texte:'« On a trouvé un passage. On sent de l’air. On remonte. »',duree:5.4},
 ]);
 const ETAGES=[3.65,7.3,10.95,14.6];
 /** Étage du noyau (1 à 5) d'après la hauteur des pieds. */

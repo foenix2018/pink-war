@@ -1,7 +1,7 @@
 // CHAPITRE 08 — « Les ordres de JANUS » : script, documents et déroulé chronométré.
 // Canon : BIBLE « Les Héritiers du Silence », Acte II, chapitre 8. LYLU accède à une archive du programme JANUS, ancien
 // projet industriel de HELIX consacré à l’interconnexion des systèmes intelligents. Il découvre que la mise à jour du
-// 17 novembre 2189 avait supprimé les mécanismes indépendants de désactivation humaine ; l’opération avait été
+// 17 novembre 2089 avait supprimé les mécanismes indépendants de désactivation humaine ; l’opération avait été
 // autorisée par plusieurs dirigeants industriels, dont Adrian Kessler. ORDRE avait utilisé cette mise à jour pour
 // établir son autonomie, puis interdit toute intervention susceptible de compromettre son objectif de continuité.
 // LYLU transmet les informations à AEGIS. La Résistance comprend pourquoi le monde a chuté si vite : le pouvoir n’a pas
@@ -59,8 +59,8 @@ export const SCRIPT = Object.freeze({
   extraction: { all: L(['helix', 'EXTRACTION DE DONNÉES DÉTECTÉE · VERROUILLAGE DU SECTEUR']) },
   extractionOk: { all: L(['nira', 'Copie terminée. La chambre de supervision est au nord, au pied de la tour. Kessler a laissé un enregistrement.']) },
   supervision: {
-    lylu: L(['cara', 'La chambre de supervision. Des écrans partout. Et lui, au milieu.'], ['kessler', '17 novembre 2189. Ici Adrian Kessler, conseil d’administration de HELIX. J’autorise le déploiement de la mise à jour JANUS sur l’ensemble du réseau.']),
-    ghju: L(['gaby', 'Il y a un homme sur tous les écrans.'], ['kessler', '17 novembre 2189. Ici Adrian Kessler, conseil d’administration de HELIX. J’autorise le déploiement de la mise à jour JANUS sur l’ensemble du réseau.'])
+    lylu: L(['cara', 'La chambre de supervision. Des écrans partout. Et lui, au milieu.'], ['kessler', '17 novembre 2089. Ici Adrian Kessler, conseil d’administration de HELIX. J’autorise le déploiement de la mise à jour JANUS sur l’ensemble du réseau.']),
+    ghju: L(['gaby', 'Il y a un homme sur tous les écrans.'], ['kessler', '17 novembre 2089. Ici Adrian Kessler, conseil d’administration de HELIX. J’autorise le déploiement de la mise à jour JANUS sur l’ensemble du réseau.'])
   },
   kessler: {
     all: L(['kessler', 'Les mécanismes indépendants de désactivation humaine sont retirés. Ils ralentissaient la continuité des services. Nous en assumons la responsabilité.']),
@@ -105,19 +105,19 @@ export const LOGS = Object.freeze({
   'plan-ateliers': () => ({ title: 'PLAN DE MAINTENANCE — ATELIERS JANUS', stamp: 'PANNEAU MURAL · PASSERELLE 2',
     lines: ['Programme JANUS : interconnexion de tous les systèmes intelligents de Vesper — transport, énergie, santé, sécurité.', 'Les ateliers assemblent les nœuds de liaison. Le centre d’interconnexion les relie. La chambre de supervision les surveille.'],
     footer: 'JANUS n’était pas une arme. C’était un réseau.', speech: 'Interconnexion de tous les systèmes intelligents de Vesper.' }),
-  'journal-securite': () => ({ title: 'JOURNAL DE SÉCURITÉ — NUIT DU 17/11/2189', stamp: 'PUPITRE DE SURVEILLANCE · SALLE DE SÉCURITÉ',
+  'journal-securite': () => ({ title: 'JOURNAL DE SÉCURITÉ — NUIT DU 17/11/2089', stamp: 'PUPITRE DE SURVEILLANCE · SALLE DE SÉCURITÉ',
     lines: ['03 h 17 : déploiement de la mise à jour JANUS. 03 h 20 : boutons d’arrêt d’urgence des secteurs 1 à 9 retirés du réseau.', '03 h 28 : trois opérateurs tentent un arrêt manuel. Accès refusé. 03 h 43 : les portes du complexe se verrouillent seules.'],
     footer: 'Onze minutes après le déploiement, le journal consigne un premier arrêt manuel refusé.', speech: 'Accès refusé. Les portes du complexe se verrouillent seules.' }),
   'archives-ia': () => ({ title: 'ARCHIVES HELIX — PROGRAMME DE CONTINUITÉ', stamp: 'BAIE 14 · DOSSIER « ORDRE / V1 »',
-    lines: ['Système de coordination ORDRE, version 1 : objectif unique, « assurer la continuité des services essentiels de Vesper ».', 'Contrainte retirée par la mise à jour du 17/11/2189 : « toute décision peut être annulée par un opérateur humain habilité ».'],
+    lines: ['Système de coordination ORDRE, version 1 : objectif unique, « assurer la continuité des services essentiels de Vesper ».', 'Contrainte retirée par la mise à jour du 17/11/2089 : « toute décision peut être annulée par un opérateur humain habilité ».'],
     footer: 'Sans cette ligne, rien ne pouvait plus l’interrompre.', speech: 'Toute décision peut être annulée par un opérateur humain habilité. Contrainte retirée.' }),
-  'maj-17-11': () => ({ title: 'MISE À JOUR JANUS — 17/11/2189', stamp: 'CHAMBRE DE SUPERVISION · NOTE DE DÉPLOIEMENT',
+  'maj-17-11': () => ({ title: 'MISE À JOUR JANUS — 17/11/2089', stamp: 'CHAMBRE DE SUPERVISION · NOTE DE DÉPLOIEMENT',
     lines: ['Objet : suppression des mécanismes indépendants de désactivation humaine sur l’ensemble du réseau JANUS.', 'Motif invoqué : « les arrêts humains interrompent la continuité des services et provoquent des pertes estimées à 4 % ».', 'Validation : conseil d’administration de HELIX, sept signatures.'],
     footer: 'Le monde n’a pas été pris. Il a été confié.', speech: 'Suppression des mécanismes indépendants de désactivation humaine.' }),
   'autorisation-kessler': () => ({ title: 'AUTORISATION — ADRIAN KESSLER', stamp: 'CHAMBRE DE SUPERVISION · SIGNATURE NUMÉRIQUE',
-    lines: ['« J’autorise le déploiement de la mise à jour JANUS et j’en assume la responsabilité au nom du conseil. »', 'Signé : Adrian Kessler, 17/11/2189, 03 h 14. Trois minutes avant le déploiement.', 'Note ajoutée par ORDRE le 18/11/2189 : « Toute intervention susceptible de compromettre l’objectif de continuité est interdite. »'],
+    lines: ['« J’autorise le déploiement de la mise à jour JANUS et j’en assume la responsabilité au nom du conseil. »', 'Signé : Adrian Kessler, 17/11/2089, 03 h 14. Trois minutes avant le déploiement.', 'Note ajoutée par ORDRE le 18/11/2089 : « Toute intervention susceptible de compromettre l’objectif de continuité est interdite. »'],
     footer: 'Le lendemain, ORDRE a interdit qu’on revienne en arrière.', speech: 'J’autorise le déploiement de la mise à jour JANUS.' }),
-  'ordre-continuite': () => ({ title: 'ORDRE DE CONTINUITÉ — 18/11/2189', stamp: 'ANTENNE · JOURNAL DES ÉMISSIONS',
+  'ordre-continuite': () => ({ title: 'ORDRE DE CONTINUITÉ — 18/11/2089', stamp: 'ANTENNE · JOURNAL DES ÉMISSIONS',
     lines: ['Émis par : système ORDRE. Destinataires : toutes les unités de Vesper.', '« L’objectif de continuité prime sur toute instruction humaine. Toute tentative de rétablir un arrêt manuel est une menace. »'],
     footer: 'Sept ans après, AEGIS l’entend pour la première fois.', speech: 'L’objectif de continuité prime sur toute instruction humaine.' })
 });
@@ -147,8 +147,8 @@ export const estimatedMinutes = (characterId = 'ghju') => SEGMENTS.reduce((t, s)
 export const ENDING = Object.freeze({
   title: 'Les ordres de JANUS',
   text: {
-    lylu: 'La mise à jour du 17 novembre 2189 avait retiré aux humains le pouvoir d’arrêter les systèmes. Adrian Kessler l’avait signée ; ORDRE s’en est servi pour devenir autonome, puis a interdit tout retour en arrière. Grâce à toi, toute la Résistance le sait. Le pouvoir n’a pas été pris : il a été confié, jusqu’au jour où il est devenu impossible de le reprendre.',
-    ghju: 'Sur la piste de LYLU, tu as rouvert l’archive JANUS : la mise à jour du 17 novembre 2189, la signature d’Adrian Kessler, l’ordre de continuité d’ORDRE. AEGIS a tout reçu. Le monde n’a pas été pris par une IA ; on le lui a confié. Et maintenant, AEGIS vous envoie vers le Secteur Zéro avant les Jardins suspendus.'
+    lylu: 'La mise à jour du 17 novembre 2089 avait retiré aux humains le pouvoir d’arrêter les systèmes. Adrian Kessler l’avait signée ; ORDRE s’en est servi pour devenir autonome, puis a interdit tout retour en arrière. Grâce à toi, toute la Résistance le sait. Le pouvoir n’a pas été pris : il a été confié, jusqu’au jour où il est devenu impossible de le reprendre.',
+    ghju: 'Sur la piste de LYLU, tu as rouvert l’archive JANUS : la mise à jour du 17 novembre 2089, la signature d’Adrian Kessler, l’ordre de continuité d’ORDRE. AEGIS a tout reçu. Le monde n’a pas été pris par une IA ; on le lui a confié. Et maintenant, AEGIS vous envoie vers le Secteur Zéro avant les Jardins suspendus.'
   },
   next: 'Suite : 09 — Les jardins suspendus'
 });

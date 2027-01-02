@@ -4,7 +4,7 @@
 // decryption module able to read the old communications (the VEILLE-4 message of chapter 1). In the tower's data
 // vault, the sphere intercepts an unusual wanted notice: ORDRE is not only hunting resistants, it is looking for two
 // autonomous systems with unknown signatures, GAB-1 and CAR-14. HELIX (director Adrian Kessler) keeps the records
-// of 2189 in the Directoire's vault. Choice at the end: escort the prisoners or take HELIX's archives. Convoy 02 left
+// of 2089 in the Directoire's vault. Choice at the end: escort the prisoners or take HELIX's archives. Convoy 02 left
 // for the Anneau logistique with prisoners of the Directoire (chapter 3, « Le Convoi des Oubliés »).
 import {SPEAKERS as M01_SPEAKERS} from './m01-extension-story.js';
 
@@ -149,7 +149,7 @@ export const LOGS = Object.freeze({
   consignes: () => ({ title: 'CONSIGNES DU POSTE — SÉCURITÉ DU DIRECTOIRE', stamp: 'TOUR DE TRANSIT · POSTE DE CONTRÔLE · NOTE MANUSCRITE AU DOS',
     lines: ['Consigne 1 : tout résident est scanné avant l’accès à l’eau. Aucune exception.',
       'Consigne 2 : les profils « AEGIS », « ancien réseau » et « non coopératif » sont isolés dans le lot prisonniers.',
-      'Consigne 3 : les supports de 2189 (enregistreurs, radios, disques) sont saisis et versés au coffre, pour HELIX.',
+      'Consigne 3 : les supports de 2089 (enregistreurs, radios, disques) sont saisis et versés au coffre, pour HELIX.',
       'Au dos, au stylo — agent S. Ravel : « Pourquoi scanner les gens avant de leur donner à boire ? Pourquoi les faire réparer les machines qui les surveillent ? Je ne signe plus les bordereaux. »'],
     footer: 'Tous les agents du Directoire ont signé. Certains relisent enfin ce qu’ils ont signé.',
     speech: 'Pourquoi les faire réparer les machines qui les surveillent ? Je ne signe plus les bordereaux.' }),
@@ -161,14 +161,14 @@ export const LOGS = Object.freeze({
     footer: `ORDRE ne cherche pas seulement des résistants. Elle cherche ${ia(c)}, qui ne sait pas pourquoi.`,
     speech: 'Deux systèmes autonomes. Identifiants : GAB-1, CAR-14. Localiser, ne pas détruire.' }),
   kessler: () => ({ title: 'NOTE DE LA DIRECTION HELIX — A. KESSLER', stamp: 'COFFRE DE DONNÉES · PLI FERMÉ, CLASSÉ « JANUS »',
-    lines: ['« Priorité absolue aux supports de 2189. Ils doivent quitter Vesper avec le convoi 02. »',
+    lines: ['« Priorité absolue aux supports de 2089. Ils doivent quitter Vesper avec le convoi 02. »',
       '« Aucune trace sur le réseau principal. ORDRE efface ; nous conservons. Le Directoire n’a pas besoin de savoir pourquoi. »',
       '« Ce que ces archives disent de la mise à jour du 17 novembre ne doit être lu par personne d’autre que nous. »'],
     footer: 'Le mot « JANUS » est tamponné en rouge en tête de page. HELIX se sert du Directoire pour cacher ses propres archives.',
     speech: 'Ce que ces archives disent de la mise à jour du dix-sept novembre ne doit être lu par personne d’autre que nous.' }),
   bordereau: () => ({ title: 'BORDEREAU DE CHARGEMENT — CONVOI 03', stamp: 'QUAI DE CHARGEMENT · TOUR DE TRANSIT',
     lines: ['Conteneur C-3 : 14 prisonniers, « non coopératifs ». Eau : 6 litres.',
-      'Caisses A-1 à A-6 : archives HELIX 2189. Reportées du convoi 02 sur ce bordereau. Ne pas exposer à l’humidité.',
+      'Caisses A-1 à A-6 : archives HELIX 2089. Reportées du convoi 02 sur ce bordereau. Ne pas exposer à l’humidité.',
       'Mention : « En cas d’incident, les caisses passent avant le conteneur. »'],
     footer: 'Six litres d’eau pour quatorze personnes, et une consigne d’humidité pour les caisses.',
     speech: 'En cas d’incident, les caisses passent avant le conteneur.' })

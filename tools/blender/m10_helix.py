@@ -231,7 +231,7 @@ for number,(xx,zz,tag)in enumerate([(-20,-70.25,'BIO-01'),(20,-70.25,'DATA-02'),
 # Kessler private video wall is above the existing central plinth; no blocking prop in the audience area.
 a=part('Bureau / liaison Kessler');a.box('steel',(0,15.1,-56.9),(10,5.4,.35));a.box('screen',(0,15.1,-56.68),(9.5,4.9,.05))
 for xx in [-4.65,4.65]:tube(a,'rose',(xx,12.9,-56.60),(xx,17.3,-56.60),.05)
-label('ADRIAN KESSLER',(0,16.6,-56.55),.54);label('HELIX / CANAL PRIVE',(0,15.8,-56.55),.29);label('SUPERVISION / 17.11.2189',(0,13.2,-56.55),.22)
+label('ADRIAN KESSLER',(0,16.6,-56.55),.54);label('HELIX / CANAL PRIVE',(0,15.8,-56.55),.29);label('SUPERVISION / 17.11.2089',(0,13.2,-56.55),.22)
 # A narrow, protected escape bridge and the eastern deck. Geometry uses the exact physical dimensions.
 a=part('AEGIS / passerelle et quai')
 for f in PLAN['floors'][-2:]:

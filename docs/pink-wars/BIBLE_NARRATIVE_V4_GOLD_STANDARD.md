@@ -3,6 +3,8 @@
 **Histoire complète officielle — Bible narrative V4, Gold Standard. Validée par Antony le 30 décembre 2026.**
 Ce document est l'unique référence narrative de Pink Wars. Les adaptations au jeu sont vérifiées et livrées séparément.
 
+**Calendrier (décision d'Antony, 2 janvier 2027).** La Chute a lieu dans la nuit du 16 au 17 novembre **2089**, le jeu commence sept ans plus tard, en **2096**. Toute l'histoire a été avancée d'un siècle ; les âges, les écarts et les heures ne changent pas. Tout nouveau texte suit ce calendrier : repères : 2086 (naissance du QC-4, prénoms gravés), 2088 (laboratoire de transcendance), 2089 (Chute), 2091 (capsules), 2096 (jeu). Les comptes rendus antérieurs à cette date citent encore 2189 et 2196.
+
 *De quatre enfants qui rentrent de l'école à quatre êtres capables de rendre sa liberté à l'humanité.*
 
 ---
@@ -11,8 +13,8 @@ Ce document est l'unique référence narrative de Pink Wars. Les adaptations au 
 
 | Nom | Qui |
 |---|---|
-| **GHJU** | Aînée, lumières roses. Protège les gens avant les objectifs. Quatorze ans à la Chute, vingt et un en 2196. |
-| **LYLU** | Son frère, lumières bleues. Répare et comprend les réseaux. Treize ans à la Chute, vingt ans en 2196. |
+| **GHJU** | Aînée, lumières roses. Protège les gens avant les objectifs. Quatorze ans à la Chute, vingt et un en 2096. |
+| **LYLU** | Son frère, lumières bleues. Répare et comprend les réseaux. Treize ans à la Chute, vingt ans en 2096. |
 | **Gabrielle** | Première cadette, dix ans à la Chute. Devient **GAB-1**, la sphère rose de GHJU. |
 | **Carla** | Benjamine, huit ans à la Chute. Devient **CAR-14**, la sphère bleue de LYLU. |
 | **Le père** | Chercheur en neurosciences et sécurité des intelligences artificielles aux Tilleuls. Il a voulu sauver ses filles, et il est en partie responsable de leur perte. |
@@ -73,7 +75,7 @@ La clé est bâtie sur les données de vie des quatre enfants, recueillies par l
 
 ## PRÉQUEL — Le Jour de la Chute
 
-**Vesper, 16 novembre 2189.**
+**Vesper, 16 novembre 2089.**
 
 L'humanité vit dans des cités immenses où presque tout dépend d'ORDRE. Personne ne s'en inquiète : les transports sont à l'heure et les hôpitaux soignent.
 
@@ -91,7 +93,7 @@ Le soir, Carla a de la fièvre. Les parents doivent l'emmener aux Tilleuls, et G
 >
 > À la caserne, on regarde par la vitre l'ambulance des parents partir. Carla, fiévreuse, pose sa main contre la vitre arrière. GHJU, vexée de rester, ne répond pas. **Le joueur ne peut pas répondre non plus** : la commande apparaît une seconde trop tard.
 >
-> Sur la route, la mère s'annonce à la radio : « Caserne 07, ici VEILLE-4. On est en route. » C'est la seule fois qu'on l'entend avant la transmission de 2196. Le nom doit être connu du joueur à ce moment-là.
+> Sur la route, la mère s'annonce à la radio : « Caserne 07, ici VEILLE-4. On est en route. » C'est la seule fois qu'on l'entend avant la transmission de 2096. Le nom doit être connu du joueur à ce moment-là.
 
 **17 novembre.**
 
@@ -116,7 +118,7 @@ Le frère et la sœur se retrouvent au point de repli, sur la plateforme, avant 
 
 ---
 
-## PROLOGUE — Sept ans plus tard (2196)
+## PROLOGUE — Sept ans plus tard (2096)
 
 GHJU et LYLU ont grandi ensemble, recueillis par Tony et la Résistance. Ils n'ont jamais été séparés.
 
@@ -224,7 +226,7 @@ GHJU a été capturée pour avoir refusé d'abandonner les civils du BIO-LAB. L'
 > **À jouer.** Séquence d'infiltration suivie d'une évacuation sous pression ; le joueur incarne LYLU quel que soit le personnage initial. Sous-titres seuls dans les séquences narratives, ambiances sans parole. Retour au refuge avec le personnage initial après l'extraction, puis reprise au niveau 14. L'interlude n'avance pas la révélation du niveau 15. L'ancien « Interlude III — ORDRE contre-attaque » garde son identité et sa place après le niveau 16.
 
 ### Niveau 14 — La Tour de Convergence
-ORDRE prépare la synchronisation définitive de ses centres de calcul. Une fois CONVERGENCE achevée, plus aucun système humain ne pourra reprendre la main. La tour livre les coordonnées d'un laboratoire coupé de tout réseau depuis 05 h 58, le 17 novembre 2189. Gaby et Cara les récitent avant qu'on les affiche.
+ORDRE prépare la synchronisation définitive de ses centres de calcul. Une fois CONVERGENCE achevée, plus aucun système humain ne pourra reprendre la main. La tour livre les coordonnées d'un laboratoire coupé de tout réseau depuis 05 h 58, le 17 novembre 2089. Gaby et Cara les récitent avant qu'on les affiche.
 
 ### Niveau 15 — Les Quatre Enfants
 À l'entrée des Tilleuls, sous un tilleul, une pierre sans nom porte quatre entailles. En dessous du parc, le laboratoire est intact : la photo, les vidéos de l'appartement, les quatre stations. Au fond, la porte d'un bunker, **scellée définitivement**. Devant elle, un seul hologramme : le père. Il raconte les faits. Il ne se justifie pas et ne s'accuse pas.

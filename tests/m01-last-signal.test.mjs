@@ -14,7 +14,7 @@ test('the terminal follows the actual 75-second hold and only the real restore c
  assert.equal(INTERACTIONS.find(i=>i.id==='copie').x,-18.4);
 });
 test('the reveal fits the original date and keeps the remaining recording encrypted',()=>{
- assert.match(logFor('registre').stamp,/17\/11\/2189, 05 H 58/);
+ assert.match(logFor('registre').stamp,/17\/11\/2089, 05 H 58/);
  assert.match(logFor('registre').lines.at(-1),/Suite chiffrée/);
 });
 

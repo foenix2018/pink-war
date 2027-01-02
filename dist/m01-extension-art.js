@@ -26,7 +26,7 @@ import {createModernSwitch,switchVariant} from './modern-switch.js';
 import {createLevelNeons,roundPoweredTubes} from './level-neons.js';
 import { createNeonFixture } from './neon-fixture.js';
 import {createLivedInDressing} from './vesper-lived-in.js?v=bacs-serre-20261204';
-// M01 extension dressing: Caserne 07 (red-brick AEGIS rescue station of 2189: apparatus bay with the VSAV 07
+// M01 extension dressing: Caserne 07 (red-brick AEGIS rescue station of 2089: apparatus bay with the VSAV 07
 // ambulance and the FPT 07 pump engine, dispatch room, lockers, generator room, drill tower) and the Archives
 // végétales (stone archive building, galleries, registers, greenhouse). Layout in m01-extension-layout.js.
 // Daylight scene: interiors dim the sun and the sky light (eye adaptation) and are lit by a small pool of
@@ -282,7 +282,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', compactVis
     c.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 400; i++) { c.fillStyle = `rgba(0,0,0,${rng() * .6})`; c.fillRect(rng() * w, rng() * h, 2, 2); }
   });
   const boardTex = canvasTexture(T, 512, 320, (c, w, h) => {
-    c.fillStyle = '#eef0ec'; c.fillRect(0, 0, w, h); c.fillStyle = '#1b2a3a'; c.font = `900 26px ${FONT}`; c.fillText('SERVICE · NUIT DU 17/11/2189', 18, 36);
+    c.fillStyle = '#eef0ec'; c.fillRect(0, 0, w, h); c.fillStyle = '#1b2a3a'; c.font = `900 26px ${FONT}`; c.fillText('SERVICE · NUIT DU 17/11/2089', 18, 36);
     c.strokeStyle = '#7b8791'; c.lineWidth = 2; for (let k = 0; k < 4; k++) { c.strokeRect(18 + k * 122, 56, 112, 240); }
     const cols = [['AMBULANCE 07', 'SOREL', 'QUENTIN', 'AUBRY'], ['CAMION 07', 'DELCOURT', 'LENOIR', 'HADDAD', 'PETIT', 'ROSSI'], ['TECHNIQUE', 'VARENNE', 'KIM', 'LENOIR'], ['VEILLE', 'GHJU', 'LYLU']];
     cols.forEach((col, k) => col.forEach((name, i) => { if (!name) return; c.fillStyle = i ? (name === 'GHJU' ? '#d14c86' : name === 'LYLU' ? '#2f7fd0' : '#c23a2e') : '#1b2a3a'; if (i) c.fillRect(26 + k * 122, 70 + i * 32, 96, 24); c.fillStyle = i ? '#fff' : '#1b2a3a'; c.font = `${i ? 700 : 900} ${i ? 14 : 15}px ${FONT}`; c.fillText(name, 32 + k * 122, (i ? 87 : 76) + i * 32, 90); }));
@@ -571,7 +571,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', compactVis
       c.fillStyle='#534d47';c.beginPath();c.ellipse(x,y-3*s,7.6*s,5.6*s,0,Math.PI,TAU);c.fill();
       c.fillStyle='#4b4c52';c.beginPath();c.ellipse(x,y+13*s,11*s,10*s,0,Math.PI,TAU);c.fill();
     }
-    c.font='8px monospace';c.fillStyle='#40352f';c.fillText('VESPER / 2189',13,108);
+    c.font='8px monospace';c.fillStyle='#40352f';c.fillText('VESPER / 2089',13,108);
   });
   const veillePhotoMat = new T.MeshStandardMaterial({map:veillePhoto,roughness:.89});
   function dress(o) {
@@ -1081,13 +1081,13 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', compactVis
     sign(signTex('04 · HANGAR', { bg: '#a3241c', fg: '#fff', w: 512, h: 128 }), -84.08, 1.66, 73.827, Math.PI, .88, .22, { backlight: .35 });
     sign(signTex(['RESPIRATEURS · CONTRÔLE AVANT DÉPART', 'PRESSION > 280 BAR'], { bg: '#d8a91f', fg: '#16181a', w: 512, h: 160 }), -96.82, 2.4, 77.5, Math.PI / 2, 1.6, .5);
     sign(signTex(['ARCHIVES VÉGÉTALES', 'DE VESPER · ENTRÉE PUBLIQUE'], { bg: '#e6dcc4', fg: '#2d4a2a', w: 1024, h: 192, border: '#2d4a2a' }), 6, 4.42, -67.76, 0, 4.4, .76);
-    sign(signTex(['SALLE DES REGISTRES', 'COPIE DES DISPARUS DE 2189'], { bg: '#2d4a2a', fg: '#e6dcc4', w: 512, h: 160 }), -22, 3.3, -79.83, 0, 1.8, .55);
+    sign(signTex(['SALLE DES REGISTRES', 'COPIE DES DISPARUS DE 2089'], { bg: '#2d4a2a', fg: '#e6dcc4', w: 512, h: 160 }), -22, 3.3, -79.83, 0, 1.8, .55);
     sign(signTex('HERBIERS', { bg: '#2d4a2a', fg: '#e6dcc4', w: 512, h: 128 }), -8, 3.3, -79.83, 0, 1.4, .35);
     sign(signTex('GRANDE SERRE', { bg: '#2d4a2a', fg: '#e6dcc4', w: 512, h: 128 }), 13.79, 1.68, -71.20, -Math.PI / 2, 1.20, .30);
     sign(signTex('GALERIE DES HERBIERS', { bg: '#2d4a2a', fg: '#e6dcc4', w: 512, h: 128 }), -1.79, 1.68, -75.15, Math.PI / 2, 1.37, .30);
     sign(signTex(['MONTE-CHARGE', 'BAS-NIVEAUX ↓'], { bg: '#0f7a3e', fg: '#f4fff6', w: 512, h: 160 }), 41.82, 3.1, -80, -Math.PI / 2, 1.6, .5);
     sign(graffitiTex('PAS LE RÉSEAU PRINCIPAL', '#8fd0ff'), -29.82, 1.6, -78, Math.PI / 2, 3.2, 1, { see: true });
-    // Belongings left in 2189, and the bivouac of three days ago.
+    // Belongings left in 2089, and the bivouac of three days ago.
     for (const [x, z, m] of [[-95.5, 66, M.yellow], [-94.8, 72.7, M.red], [-86.6, 64.6, M.paintedMetal], [-83, 93.5, M.yellow]]) piece(m, x, 0, z, .45, .35, .35, rng() * 3);
     piece(M.blanket, -25.2, 0, -73.4, 1.9, .08, .8); piece(M.fabric, -25.1, .08, -73.4, 1.8, .06, .7); piece(M.cardboard, -23.6, 0, -74.8, .3, .2, .25); piece(M.steel, -23.2, 0, -74.6, .12, .12, .12);
     const map = new T.Mesh(new T.PlaneGeometry(.9, .9), new T.MeshStandardMaterial({ map: mapTex, roughness: .9 })); map.rotation.x = -Math.PI / 2; map.position.set(-27.2, .81, -70); add(map);
@@ -1096,7 +1096,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', compactVis
 
   }
 
-  // ---------- Vesper 2196: neon, holograms, ORDRE scanners (cyberpunk layer) ----------
+  // ---------- Vesper 2096: neon, holograms, ORDRE scanners (cyberpunk layer) ----------
   const additive = (color, opacity = .6, map = null) => new T.MeshBasicMaterial({ color, map, transparent: true, opacity, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false, side: T.DoubleSide });
   const neon = (x1, y1, z1, x2, y2, z2, color) => add(createNeonFixture(T, new T.Vector3(x1, y1, z1), new T.Vector3(x2, y2, z2), color, M.steel));
   function buildCyber() {

@@ -63,7 +63,7 @@ import {createIndustrialDoor} from './industrial-door.js?v=118';
 import {createModernSwitch,switchVariant} from './modern-switch.js';
 import {createLevelNeons} from './level-neons.js';
 // CHAPITRE 06 dressing: the automated foundry of Vesper-Nord, late afternoon (the same day ends at sunset in the
-// forest of chapter 07). Rail spur and arrival platform, the scrap yard of the civilian machines of 2189 (welding arms,
+// forest of chapter 07). Rail spur and arrival platform, the scrap yard of the civilian machines of 2089 (welding arms,
 // site quadrupeds, farm drones: the P-0 prototypes of chapter 05), the gate, the casting hall (furnace, molten metal,
 // ladles, the control booth), the heavy chain (Brutes on the line, robot arms, the crane deck), the core of the N-08,
 // the loading dock. Palette: sooty brick and steel, molten orange, ORDRE red. Same building blocks as chapter 04

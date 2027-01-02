@@ -17,7 +17,7 @@ test('chapter 1 follows receiver → relay → source, without making ORDRE a pa
   assert.doesNotMatch(text('relais',character),/connexion non autorisée/i);
  }
  assert.match(logFor('relais-a3').footer,/pas relié au réseau principal.*émission locale/);
- assert.match(logFor('registre').stamp,/ENREGISTRÉ LE 17\/11\/2189, 05 H 58/);
+ assert.match(logFor('registre').stamp,/ENREGISTRÉ LE 17\/11\/2089, 05 H 58/);
 });
 
 test('each route preserves its own duo, and no reveal is advanced',()=>{

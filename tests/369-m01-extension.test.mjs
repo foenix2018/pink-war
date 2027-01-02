@@ -128,7 +128,7 @@ test('the story: both heroes, GAB-1 with GHJU and CAR-14 with LYLU, the night of
     assert.ok(!lylu.some(l=>['gaby','ghju'].includes(l.who)),`${id} LYLU`);assert.ok(!ghju.some(l=>['cara','lylu'].includes(l.who)),`${id} GHJU`);
   }
   const main=logFor('main-courante','ghju').lines.join(' ');
-  assert.match(logFor('main-courante','ghju').title,/17\/11\/2189/);
+  assert.match(logFor('main-courante','ghju').title,/17\/11\/2089/);
   for(const fact of ['03 h 17','04 h 05','pompes P9','04 h 12','34 civils','04 h 47','06 h 42','suspension temporaire de son autorité décisionnelle','canal 07'])assert.ok(main.includes(fact),fact);
   const ligne9=read('ligne9-story.js');for(const fact of ['04 h 05','04 h 12','04 h 47','34 civils'])assert.ok(ligne9.includes(fact),`Ligne 9 agrees: ${fact}`);
   assert.match(logFor('registre','lylu').lines.join(' '),/Retrouvez les relais indépendants[\s\S]*deux unités/);

@@ -3,7 +3,7 @@
 // Reuses the existing geometry/renderer, not character files, rigs or animations.
 // Does not touch the collision hulls of the reference district.
 export const M03_STEPS=Object.freeze([
- Object.freeze({action:'m03-medical',x:-26,y:0,z:15,r:3.5,title:'Relever le dossier du convoi',objective:'Fouiller les archives de l’annexe médicale',message:'ANCIEN REGISTRE / 2196 — Le convoi du Directoire a soustrait des identités aux listes civiles. Une copie du manifeste a été transférée à l’atelier technique.'}),
+ Object.freeze({action:'m03-medical',x:-26,y:0,z:15,r:3.5,title:'Relever le dossier du convoi',objective:'Fouiller les archives de l’annexe médicale',message:'ANCIEN REGISTRE / 2096 — Le convoi du Directoire a soustrait des identités aux listes civiles. Une copie du manifeste a été transférée à l’atelier technique.'}),
  Object.freeze({action:'m03-workshop',x:22,y:0,z:20,r:3.8,title:'Extraire le manifeste du convoi',objective:'Récupérer le manifeste dans l’atelier',message:'DIRECTOIRE / MANIFESTE INTERCEPTÉ — Convoi 02 : 41 prisonniers. Lot technique : 7 (ingénieurs, électriciens, un ancien chercheur).'}),
  Object.freeze({action:'m03-archive',x:-17.5,y:5,z:-29.5,r:3.5,title:'Croiser les coordonnées au relais A3',objective:'Atteindre les Archives A3 en hauteur',message:'RELAIS A3 / DÉCRYPTAGE — Le dernier trajet passe sous le pylône de surveillance. ORDRE y masque la destination du convoi.'}),
  Object.freeze({action:'m03-portal',x:0,y:0,z:-98,r:7,title:'Neutraliser la balise de poursuite',objective:'Interrompre la balise d’ORDRE au pied du pylône',message:'LIAISON ORDRE INTERROMPUE — Les données du convoi sont sauvegardées hors réseau. Une piste mène désormais vers l’Anneau logistique.'})

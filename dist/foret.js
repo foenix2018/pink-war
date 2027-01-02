@@ -1156,7 +1156,7 @@ function mergeStatic(meshes) {
   }
   return out;
 }
-// The world of 2189, abandoned for seven years: the old forest road, a rusted car, the AEGIS truck back from the
+// The world of 2089, abandoned for seven years: the old forest road, a rusted car, the AEGIS truck back from the
 // foundry (chapter 06), a fallen power pylon, the sign of the Tilleuls research antenna, ORDRE's dead surveillance
 // mast, and an ORDRE machine shot down in the ruins. Everything is merged into a handful of draw calls.
 function remnants(scene, colliders, surface) {

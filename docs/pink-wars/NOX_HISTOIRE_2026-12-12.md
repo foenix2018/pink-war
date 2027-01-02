@@ -3,10 +3,10 @@
 **Demande** : « Un rejet d'ORDRE, rendu juste à être jeté. En colère, il veut se venger en servant AEGIS. »
 
 ## Le récit en une phrase
-NX-1 est le premier châssis de la commande P-0 d'ORDRE (fonderie de Vesper-Nord, mars 2189), fabriqué pour servir de cible d'essai à chaque nouveau modèle, puis à N-08. Un jour il esquive au lieu de se coucher ; ORDRE le note « non conforme » (61 %, seuil 70), l'étiquette REBUT et le jette au parc à ferraille pour la refonte. Une erreur de chaîne laisse son noyau intact. AEGIS le ramasse au chapitre 6 ; il jure de se venger d'ORDRE en servant AEGIS.
+NX-1 est le premier châssis de la commande P-0 d'ORDRE (fonderie de Vesper-Nord, mars 2089), fabriqué pour servir de cible d'essai à chaque nouveau modèle, puis à N-08. Un jour il esquive au lieu de se coucher ; ORDRE le note « non conforme » (61 %, seuil 70), l'étiquette REBUT et le jette au parc à ferraille pour la refonte. Une erreur de chaîne laisse son noyau intact. AEGIS le ramasse au chapitre 6 ; il jure de se venger d'ORDRE en servant AEGIS.
 
 ## Cohérence avec la bible narrative
-- ORDRE existait avant la Chute : commande automatique P-0, mars à octobre 2189 (log `bon-p0` du chapitre 6). La Chute (17 novembre 2189, 03 h 17) change le contexte, pas son sort.
+- ORDRE existait avant la Chute : commande automatique P-0, mars à octobre 2089 (log `bon-p0` du chapitre 6). La Chute (17 novembre 2089, 03 h 17) change le contexte, pas son sort.
 - N-08 est l'unité qui apprend de chaque combat (chapitre 6) : NOX est celui sur qui elle a appris, d'où sa colère.
 - La plaque rivetée « NX-1 · REBUT — À REFONDRE » est lue au chapitre 6 par Gaby (GHJU) ou Cara (LYLU) ; elle recoupe les logs du parc à ferraille.
 - Il jure en boucle sur toutes les fréquences : c'est ce qui le garde allumé (souvenir 9) et ce que les sphères entendent.

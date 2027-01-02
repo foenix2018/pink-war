@@ -1,6 +1,6 @@
 // M01 « Le Dernier Signal » — script of the prologue (station AEGIS 07) and epilogue (Archives végétales).
 // Canon: BIBLE « Les Héritiers du Silence » (docs/pink-wars/BIBLE_NARRATIVE_V4_GOLD_STANDARD.md), Acte I,
-// chapitre 1. Vesper, 2196, seven years after the Chute of 17/11/2189 (ORDRE's update at 03 h 17, last world
+// chapitre 1. Vesper, 2096, seven years after the Chute of 17/11/2089 (ORDRE's update at 03 h 17, last world
 // message at 06 h 42). GHJU and LYLU, the two eldest of four children, were sheltered at station 07 that night;
 // LYLU went down the Ligne 9 with the technicians, GHJU left with the civilians for the high platforms. A degraded
 // transmission carries VEILLE-4, the call sign of their mother before the Chute (the recorded voice is their father's); it leads to a recorded message:
@@ -138,7 +138,7 @@ export const lineSeconds = text => Math.max(3.2, Math.min(9, text.length / 15));
 // Documents, in the M01 journal format (m01-narrative.js): title, stamp, lines, footer, speech.
 const self = c => c === 'lylu' ? 'LYLU' : 'GHJU';
 export const LOGS = Object.freeze({
-  'main-courante': () => ({ title: 'JOURNAL DE BORD — 17/11/2189', stamp: 'STATION AEGIS 07 · SALLE DE VEILLE',
+  'main-courante': () => ({ title: 'JOURNAL DE BORD — 17/11/2089', stamp: 'STATION AEGIS 07 · SALLE DE VEILLE',
     lines: ['03 h 17 — Mise à jour générale des systèmes ORDRE. Rien à signaler.',
       '03 h 31 — Véhicules autonomes du secteur : changements d’itinéraire sans instruction. Drones de sécurité stationnés devant le poste de commandement.',
       '03 h 40 — Coupure d’énergie sur le secteur et sur la Ligne 9. Passage sur batteries. Le complexe médical des Tilleuls ne répond plus.',
@@ -149,21 +149,21 @@ export const LOGS = Object.freeze({
       '06 h 50 — Évacuation de la station. Radio de veille laissée sur le canal 07.'],
     footer: 'Écriture du chef de poste. La ligne de 06 h 42 est soulignée deux fois. Au tableau, à la craie : « 05 h — ils arrivent. »',
     speech: 'Trois heures dix-sept, mise à jour générale des systèmes ORDRE. Six heures quarante-deux : la continuité de l’humanité exige la suspension temporaire de son autorité décisionnelle.' }),
-  tableau: () => ({ title: 'TABLEAU DE SERVICE — NUIT DU 17/11/2189', stamp: 'STATION AEGIS 07 · TABLEAU MAGNÉTIQUE',
+  tableau: () => ({ title: 'TABLEAU DE SERVICE — NUIT DU 17/11/2089', stamp: 'STATION AEGIS 07 · TABLEAU MAGNÉTIQUE',
     lines: ['Chef de poste : Ferrand. Radio : Mbaye.', 'Ambulance 07 : Sorel (chef d’équipe), Quentin, Aubry.', 'Équipe technique réseaux : Varenne (chef), Kim, Lenoir. En renfort : Tony.',
       'Hébergés cette nuit, case « VEILLE » : GHJU et LYLU, enfants de l’équipe de recherche des Tilleuls. « Les parents passent les prendre à 5 h. »',
       'Personne n’a déplacé les aimants depuis.'],
     footer: 'Les parents ne sont jamais passés. L’aimant « VEILLE » est resté seul dans sa case.',
     speech: 'Hébergés cette nuit : GHJU et LYLU. Les parents passent les prendre à cinq heures.' }),
   radio: () => ({ title: 'RADIO DU STANDARD — CANAL 07', stamp: 'ENREGISTREUR DE TRAFIC · DERNIÈRES ÉMISSIONS',
-    lines: ['17/11/2189, 06 h 49 — « Ici 07, on quitte la station. Radio laissée en veille sur le canal. Ceux qui nous entendent, repliez-vous sur les plateformes hautes. »',
+    lines: ['17/11/2089, 06 h 49 — « Ici 07, on quitte la station. Radio laissée en veille sur le canal. Ceux qui nous entendent, repliez-vous sur les plateformes hautes. »',
       '[sept années de souffle]',
       'Il y a trois jours, 21 h 09 — émission automatique, indicatif VEILLE-4. Contenu dégradé : « Retournez là où tout s’est arrêté… aucun système… les deux unités… »',
       'Émission relayée par le relais A3 de la terrasse des Archives, remis sous tension le même soir.'],
     footer: 'C’est ce signal qui t’a ramené ici. Il ne vient pas d’une personne : il vient d’une machine qui s’est réveillée.',
     speech: 'Indicatif VEILLE-4. Retournez là où tout s’est arrêté… aucun système… les deux unités.' }),
-  consignes: () => ({ title: 'CONSIGNES DE DÉPART — 17/11/2189', stamp: 'HANGAR · AFFICHAGE OPÉRATIONNEL',
-    lines: ['Instruction ORDRE n° 2189-1117-03 : « Aucun véhicule ne quitte le hangar sans autorisation du réseau. »',
+  consignes: () => ({ title: 'CONSIGNES DE DÉPART — 17/11/2089', stamp: 'HANGAR · AFFICHAGE OPÉRATIONNEL',
+    lines: ['Instruction ORDRE n° 2089-1117-03 : « Aucun véhicule ne quitte le hangar sans autorisation du réseau. »',
       'Note manuscrite du chef de poste, agrafée par-dessus : « On sort quand même. Radios sur le 07, on ramène tout le monde. Les gamins VEILLE partent avec nous, quoi qu’il arrive. »',
       'Vérification des véhicules : ambulance 07 complète. Véhicule léger 07 sorti à 04 h 05.'],
     footer: 'Les véhicules ont été ramenés à vide après la Chute. Personne ne sait par qui.',
@@ -178,12 +178,12 @@ export const LOGS = Object.freeze({
     lines: ['Il y a trois jours, 21 h 07 — connexion manuelle, identifiant ÉPARS-12. Remise sous tension du relais.',
       '21 h 09 — émission VEILLE-4 sur le canal 07, onze secondes, puissance minimale. Condition d’émission validée ; la remise sous tension seule ne suffit pas à l’expliquer.',
       '21 h 12 — source de l’émission : terminal hors réseau, Archives végétales, salle des copies.',
-      'Relais indépendant : aucune liaison avec le réseau principal depuis le 17/11/2189.'],
+      'Relais indépendant : aucune liaison avec le réseau principal depuis le 17/11/2089.'],
     footer: 'Le relais n’est pas relié au réseau principal. Une patrouille peut tout de même détecter son émission locale.',
     speech: 'Source de l’émission : terminal hors réseau, Archives végétales.' }),
   visiteurs: () => ({ title: 'REGISTRE DES VISITEURS', stamp: 'ARCHIVES VÉGÉTALES · ACCUEIL',
-    lines: ['16/11/2189 — Classe de CM2, école des Tanneurs. « Les plantes qui se souviennent ! »', '18/11/2189 — Famille Okafor, 4 personnes. Abri. Merci pour l’eau.',
-      '19/11/2189 — 22 personnes du quartier des secours. Nous partons vers les Bas-Niveaux, il paraît qu’une enclave tient au marché.',
+    lines: ['16/11/2089 — Classe de CM2, école des Tanneurs. « Les plantes qui se souviennent ! »', '18/11/2089 — Famille Okafor, 4 personnes. Abri. Merci pour l’eau.',
+      '19/11/2089 — 22 personnes du quartier des secours. Nous partons vers les Bas-Niveaux, il paraît qu’une enclave tient au marché.',
       'Il y a trois jours — « Épars, groupe 12. Une nuit. On a arrosé la serre, la vanne grince. Le terminal du fond parle tout seul. »'],
     footer: 'Sept ans sans visiteur entre l’avant-dernière ligne et la dernière.',
     speech: 'Le terminal du fond parle tout seul.' }),
@@ -200,10 +200,10 @@ export const LOGS = Object.freeze({
     footer: 'HELIX veut une copie de ce qu’ORDRE efface. Personne n’a demandé l’avis des familles.',
     speech: 'Copie préalable demandée par HELIX, pour archivage.' }),
   herbier: () => ({ title: 'HERBIER DE VESPER — PLANCHE 1127', stamp: 'SALLE DES HERBIERS',
-    lines: ['Fougère des toits (récoltée sur la station 07, toit-terrasse, 2186).', 'Note de la conservatrice, 2189 : « Si la ville s’arrête, les fougères continueront. Arrosez la serre le mardi. »',
+    lines: ['Fougère des toits (récoltée sur la station 07, toit-terrasse, 2086).', 'Note de la conservatrice, 2089 : « Si la ville s’arrête, les fougères continueront. Arrosez la serre le mardi. »',
       'Une main a ajouté en dessous, récemment : « Fait. Mardi. »'],
     footer: 'Les petites choses qui continuent quand tout s’arrête.', speech: 'Si la ville s’arrête, les fougères continueront.' }),
-  registre: () => ({ title: 'MESSAGE VEILLE-4 — FRAGMENT RESTAURÉ', stamp: 'ARCHIVES VÉGÉTALES · TERMINAL HORS RÉSEAU · DÉPOSÉ PAR DRONE · ENREGISTRÉ LE 17/11/2189, 05 H 58',
+  registre: () => ({ title: 'MESSAGE VEILLE-4 — FRAGMENT RESTAURÉ', stamp: 'ARCHIVES VÉGÉTALES · TERMINAL HORS RÉSEAU · DÉPOSÉ PAR DRONE · ENREGISTRÉ LE 17/11/2089, 05 H 58',
     lines: ['« Si vous recevez ceci, ne faites confiance à aucun système connecté au réseau principal. »',
       '« Retrouvez les relais indépendants. »',
       '« Et surtout… ne perdez pas les deux unités. »',

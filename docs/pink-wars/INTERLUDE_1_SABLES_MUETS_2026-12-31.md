@@ -8,7 +8,7 @@ cinq étages du noyau, sortie par la grotte, schémas des unités, plan de NOX-1
 Le grand relais ne sert pas seulement à transmettre les alertes d'ORDRE. Il **retient les voix humaines**. Depuis la Chute, tout appel qui passe
 par le désert est reçu, rangé, et jamais transmis. D'où le nom : les sables sont muets parce qu'on les fait taire.
 
-Dans la file des appels retenus, il y en a un que le joueur connaît : 17/11/2189, 05 h 02, LYLU et GHJU vers VEILLE-4 (préquel, niveau 5).
+Dans la file des appels retenus, il y en a un que le joueur connaît : 17/11/2089, 05 h 02, LYLU et GHJU vers VEILLE-4 (préquel, niveau 5).
 Personne n'avait répondu. Ici, on apprend pourquoi : le message n'est jamais arrivé.
 
 Neutraliser le relais, c'est donc rendre la parole. La première voix entendue en direct vient des serres de Vesper : c'est l'appel qui mène au niveau 9.

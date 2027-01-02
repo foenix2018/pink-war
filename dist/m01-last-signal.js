@@ -134,7 +134,7 @@ export function createLastSignal(T,group,{top,M,low=false,characterId='ghju'}={}
    print('CONNEXION RÉSEAU : NON',24,230,15,'#c7ab75');
   }else{
    print('VEILLE-4 / FRAGMENT RESTAURÉ',22,81,20);
-   print('17.11.2189  /  05 h 58',23,109,17,'#d3bf91');
+   print('17.11.2089  /  05 h 58',23,109,17,'#d3bf91');
    c.beginPath();c.strokeStyle='#82d7b6';c.moveTo(23,149);
    for(let i=1;i<=200;i++){const t=i/200,e=Math.sin(Math.PI*t)*(.32+.68*Math.abs(Math.sin(t*21)));c.lineTo(23+398*t,149+27*e*Math.sin(i*1.05)*Math.cos(i*.47));}c.stroke();
    print('SUITE CHIFFRÉE',23,221,17,'#e1ba7d');

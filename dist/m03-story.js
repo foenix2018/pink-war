@@ -199,7 +199,7 @@ export const lineSeconds = text => Math.max(3.2, Math.min(9, text.length / 15));
 
 // Documents: title, stamp, lines, footer, speech (the M01 journal format; Ligne 9 pages read `body`).
 export const LOGS = Object.freeze({
-  dossier: () => ({ title: 'DOSSIER DU CONVOI — ANCIEN REGISTRE / 2196', stamp: 'ANNEXE MÉDICALE · ARCHIVES HORS RÉSEAU',
+  dossier: () => ({ title: 'DOSSIER DU CONVOI — ANCIEN REGISTRE / 2096', stamp: 'ANNEXE MÉDICALE · ARCHIVES HORS RÉSEAU',
     lines: ['Le convoi du Directoire a soustrait des identités aux listes civiles. Une copie du manifeste a été transférée à l’atelier technique.',
       'Liste civile du secteur 03, version d’hier : 312 noms. Version de ce matin : 271. Les 41 noms retirés portent la mention « transfert — stabilisation ».',
       'En marge, à l’encre : « Profils techniques et anciens chercheurs : lot à part. Ne pas inscrire au registre public. »'],

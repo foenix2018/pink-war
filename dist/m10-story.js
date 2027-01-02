@@ -5,13 +5,13 @@ const SPEAKERS={...SHARED,kessler:{name:'ADRIAN KESSLER · HELIX',color:'#ffbc80
 export const LOGS={};
 // Zone calme du laboratoire : trois lectures qui livrent les indices du poste de recherche (jamais la parenté des sphères).
 LOGS['cahier-paillasse']=()=>({title:'CAHIER DE PAILLASSE — LOT T-2',stamp:'LABORATOIRES HELIX · PAILLASSE OUEST',
- lines:['Lot T-2, mars 2188. Deux unités sphériques de supervision, assemblées à la main. Unité 01 : silencieuse à l’allumage, calme, mémoire lente. Numéro de série collé sur le berceau : 01.',
+ lines:['Lot T-2, mars 2088. Deux unités sphériques de supervision, assemblées à la main. Unité 01 : silencieuse à l’allumage, calme, mémoire lente. Numéro de série collé sur le berceau : 01.',
   'Affectation : « veille de terrain ». Destinataire : le coin de la page est déchiré à la main, pas coupé.',
   'En marge, au crayon : « Kessler veut qu’on écrive “prototype”. Je n’écris pas ça sur ce que je ne comprends pas. »'],
  footer:'Le premier numéro de série est 01. Le nom du destinataire a été arraché.'});
 LOGS['journal-labo']=()=>({title:'JOURNAL DU TERMINAL — INVENTAIRE DU LOT T-2',stamp:'TERMINAL DES CHERCHEURS · DERNIÈRE LIGNE D’INVENTAIRE',
  lines:['T-2 / unité 01 : conforme. T-2 / unité 14 : conforme, réactive, à surveiller. Les deux ne doivent pas être séparées pour le transport.',
-  'Sortie de l’inventaire du réseau demandée par la direction le 17/11/2189, le jour de la fermeture du site des Tilleuls.'],
+  'Sortie de l’inventaire du réseau demandée par la direction le 17/11/2089, le jour de la fermeture du site des Tilleuls.'],
  footer:'Le second numéro de série est 14.'});
 LOGS['liaison-kessler']=()=>({title:'HISTORIQUE DE LA LIAISON — CÔTÉ KESSLER',stamp:'LIAISON PRIVÉE · MESSAGES SUPPRIMÉS RESTAURÉS',
  lines:['Trois relectures de la même phrase avant l’envoi : « notre ancien laboratoire ».',

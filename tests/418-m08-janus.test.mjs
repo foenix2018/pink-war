@@ -21,7 +21,7 @@ test('chapter 08 follows the map: nine stages in order, story of the bible, at l
   for(const c of ['ghju','lylu'])assert.ok(estimatedMinutes(c)>=30,`${c}: ${estimatedMinutes(c).toFixed(1)} min`);
   assert.deepEqual(new Set(SEGMENTS.flatMap(s=>s.lines)),new Set(Object.keys(SCRIPT)));assert.deepEqual(new Set(SEGMENTS.flatMap(s=>s.logs)),new Set(Object.keys(LOGS)));
   const all=JSON.stringify(SCRIPT)+JSON.stringify(Object.values(LOGS).map(f=>f()));
-  for(const k of ['Kessler','17 novembre 2189','17/11/2189','désactivation humaine','continuité','AEGIS'])assert.ok(all.includes(k),k);
+  for(const k of ['Kessler','17 novembre 2089','17/11/2089','désactivation humaine','continuité','AEGIS'])assert.ok(all.includes(k),k);
   assert.match(ENDING.next,/09 — Les jardins suspendus/);
   for(const it of L.INTERACTIONS.filter(i=>i.log))assert.ok(LOGS[it.log],it.log);
 });

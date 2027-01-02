@@ -20,7 +20,7 @@ export function createDistrictSignage(T,{performance=false}={}){
    g.strokeStyle=tint;g.lineWidth=9*scale;g.beginPath();g.moveTo(w*.17,h*.63);g.lineTo(w*.48,h*.63);g.lineTo(w*.48,h*.49);g.lineTo(w*.81,h*.49);g.stroke();
    g.fillStyle=tint;g.fillRect(w*.73,h*.45,w*.09,h*.08);
    g.font='600 '+18*scale+'px sans-serif';g.fillText(helix?'AUTORISATION OBLIGATOIRE':'REJOINDRE LES ANCIENS RELAIS',w*.1,h*.76,w*.8);
-   g.font=15*scale+'px monospace';g.fillText(helix?'ARCHIVE LOCALE / 2196':'ÉMIS EN 2189 / COPIE LOCALE',w*.1,h*.85,w*.8);
+   g.font=15*scale+'px monospace';g.fillText(helix?'ARCHIVE LOCALE / 2096':'ÉMIS EN 2089 / COPIE LOCALE',w*.1,h*.85,w*.8);
    // Folds, missing ink and water damage are restrained and follow the paper.
    g.fillStyle='rgba(49,42,29,.10)';g.fillRect(w*.48,0,w*.012,h);g.fillRect(0,h*.53,w,h*.009);
    for(let i=0;i<65;i++){g.fillStyle='rgba(51,43,30,.13)';g.fillRect(rand()*w,rand()*h,w*(.01+rand()*.08),1+rand()*2);}

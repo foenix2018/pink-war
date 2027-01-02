@@ -28,7 +28,7 @@ export const ROOMS = Object.freeze([
   room('hall', -16, 16, -72, -48, 6, 'hall', { label: 'Salle des billets' }),
   room('local', 16, 26, -66, -56, 3.6, 'technical', { label: 'Local technique' }),
   room('couloir1', -2, 2, -48, -18, 3.4, 'corridor', { label: 'Couloir de correspondance' }),
-  room('secours', 2, 14, -42, -30, 3.2, 'aid', { label: 'Poste de secours AEGIS (2189)' }),
+  room('secours', 2, 14, -42, -30, 3.2, 'aid', { label: 'Poste de secours AEGIS (2089)' }),
   room('couloir2', 2, 40, -22, -18, 3.4, 'corridor', { label: 'Correspondance des Halles' }),
   room('halles', 40, 92, -46, 2, 9, 'market', { label: 'Halles-Basses · marché souterrain' }),
   room('couloirE', 82, 86, 2, 26, 3.4, 'corridor', { label: 'Accès quai 9' }),
@@ -79,7 +79,7 @@ function walls() {
     ...wx(-72, -16, 16, 6, [[0, 6.6]]), ...wx(-48, -16, 16, 6, [[0, 3]]),
     ...wz(-16, -72, -48, 6), ...wz(16, -72, -48, 6, [[-62, 3]]),
     ...wx(-66, 16, 26, 3.6, [], { surface: 'concrete' }), ...wx(-56, 16, 26, 3.6, [], { surface: 'concrete' }), ...wz(26, -66, -56, 3.6, [], { surface: 'concrete' }),
-    // Connecting corridors and the 2189 AEGIS aid post.
+    // Connecting corridors and the 2089 AEGIS aid post.
     ...wz(-2, -48, -18, 3.4), ...wz(2, -48, -22, 3.4, [[-36, 3]]),
     ...wx(-42, 2, 14, 3.2), ...wx(-30, 2, 14, 3.2), ...wz(14, -42, -30, 3.2),
     ...wx(-22, 2, 40, 3.4), ...wx(-18, -2, 40, 3.4),

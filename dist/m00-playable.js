@@ -178,7 +178,7 @@ function validSpawn(){
 }
 async function loadZone(space,{initial=false}={}){
  transitioning=true;clearInput();pauseAudio();$('pw-native-load').value=.24;
- const s=stageCopy(state.stage,state.hero);showLoading(s.name,({city:'Les rues de Vesper',lobby:'Hall de l’immeuble',apartment:'Appartement familial',lab:'Complexe médical des Tilleuls',caserne:'Salle radio AEGIS 07',refuge:'AEGIS · espace de repli',farewell:'AEGIS 07 · baie vitrée',capsules:'2191 · route de la caserne 07','radio-salvage':'AEGIS · local radio indépendant'})[space]||'Chargement du décor');
+ const s=stageCopy(state.stage,state.hero);showLoading(s.name,({city:'Les rues de Vesper',lobby:'Hall de l’immeuble',apartment:'Appartement familial',lab:'Complexe médical des Tilleuls',caserne:'Salle radio AEGIS 07',refuge:'AEGIS · espace de repli',farewell:'AEGIS 07 · baie vitrée',capsules:'2091 · route de la caserne 07','radio-salvage':'AEGIS · local radio indépendant'})[space]||'Chargement du décor');
  await drawSoon();
  if(renderPending){let timer;try{await Promise.race([renderPending,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Rendu en attente')),2400);})]);}finally{clearTimeout(timer);}}
  if(world){construction?.dispose();construction=null;viewer?.hide();partner?.root.removeFromParent();cast?.dispose();cast=null;for(const c of companions){c.model.dispose();c.g.removeFromParent();}companions=[];torch?.dispose?.();torch?.removeFromParent();torchTarget?.removeFromParent();world.dispose();world=null;}
@@ -213,8 +213,8 @@ function applyStage(){optionalTask=null;viewer?.hide();quiet=null;$('m00-farewel
  const s=stageCopy(state.stage,state.hero);world.setCapsuleStage?.(s.id);world.setRadioState?.(s.id,0);construction?.setStage(s.id,0);partner?.releaseScript?.();const wantSibling=!s.adult&&!['repli','evac'].includes(s.id);if(partner&&wantSibling!==siblingShown){siblingShown=wantSibling;partner.attach(scene,staticCollision,state.player,wantSibling,{behind:!!s.reunion||!!s.discovery});}
  $('chapter-label').textContent=s.name.toUpperCase();$('world-clock').textContent=s.clock;$('prequel-date').hidden=false;
  document.body.dataset.epoch=s.adult?'adult':'civil';document.body.dataset.flashback=String(!!s.flashback);equipmentUI();memoryUI();$('prequel-caption').hidden=true;captionUntil=0;
- if(s.id==='school')speak('VESPER','16 novembre 2189. Sept ans avant. La dernière journée d’école.',7);
- if(s.id==='adult-arrival')speak('2196','Sept ans ont passé. Un nouveau refuge permanent prend forme.',7);
+ if(s.id==='school')speak('VESPER','16 novembre 2089. Sept ans avant. La dernière journée d’école.',7);
+ if(s.id==='adult-arrival')speak('2096','Sept ans ont passé. Un nouveau refuge permanent prend forme.',7);
  updateHUD(true);ambient();saveCheckpoint(storage,state);
 }
 function presentLine(){const line=dialogue.lines[dialogue.index];if(!line)return;const duration=campaignVoiceSeconds(prequelVoiceLine(line.speaker,line.text),Math.max(line.seconds||4.5,line.text.length/17+1.6));speak(line.speaker,line.text,duration);cast?.setSpeaker?.(line.speaker);dialogue.until=time+duration+.80;$('dismiss-caption').hidden=true;}
@@ -330,7 +330,7 @@ function frame(now){
 }
 async function start(index){
  if(state)return;state=createState(selected,index);memories=readMemories();optionalDone=memories.has('bracelet');viewer=createMemoryViewer(T);audioOn();void soundscape?.preload('motif');
- $('prequel-menu').hidden=true;$('pw-native-load').value=.08;showLoading('Vesper · 2189','Initialisation du moteur graphique');
+ $('prequel-menu').hidden=true;$('pw-native-load').value=.08;showLoading('Vesper · 2089','Initialisation du moteur graphique');
  await drawSoon();
  try{
   profile=graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu},quality,params.get('renderer')==='webgl');

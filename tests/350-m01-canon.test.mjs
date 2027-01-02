@@ -25,7 +25,7 @@ test('both archives follow the VEILLE-4 signal of the parents, the fall and Arch
  for(const [hero,ai]of [['ghju','GAB-1'],['lylu','CAR-14']]){
   const first=missionJournal('archive',hero),second=missionJournal('investigation',hero);
   assert.match(first.lines.join('\n'),/VEILLE-4/);assert.match(first.lines.join('\n'),new RegExp(ai));
-  assert.match(second.lines.join('\n'),/2189/);assert.match(second.lines.join('\n'),/Archives végétales/);
+  assert.match(second.lines.join('\n'),/2089/);assert.match(second.lines.join('\n'),/Archives végétales/);
   const ending=chapterStory(1,hero);assert.match(ending.text,/Archives végétales/);assert.match(ending.text,/Bas-Niveaux/);
  }
  assert.equal(missionJournal('power'),null);assert.equal(missionJournal('sabotage'),null);

@@ -6,7 +6,7 @@ import {groupDefenceWaves} from './campaign-wave-rhythm.js';
 import {assignAuthoredRound} from './authored-patrol.js';
 // CHAPITRE 08 — déroulé de la mission, indépendant du rendu (même schéma que m06/m07, joué de bout en bout dans les
 // tests). Entrée de service, badge au quai (portique), ateliers et sas, nœud d’interconnexion tenu 45 s, surveillance
-// coupée, archives copiées en 30 s, chambre de supervision (note du 17/11/2189, autorisation de Kessler, gardien qui
+// coupée, archives copiées en 30 s, chambre de supervision (note du 17/11/2089, autorisation de Kessler, gardien qui
 // apprend la position du joueur), antenne d’AEGIS tenue 60 s, ascenseur de service appelé et tenu 30 s.
 import { WEAPONS, weaponAllowedForCharacter } from './game-logic.js';
 import { configureUnit } from './ligne9-mission.js';

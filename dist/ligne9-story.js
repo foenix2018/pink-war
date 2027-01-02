@@ -121,7 +121,7 @@ export const lineSeconds = text => Math.max(3.2, Math.min(9, text.length / 15));
 
 // Readable documents. Paper, screens and terminals that were in the station; none floats in the air.
 export const LOGS = Object.freeze({
-  avis: { title: 'AVIS AUX USAGERS — 17 novembre 2189', body: [
+  avis: { title: 'AVIS AUX USAGERS — 17 novembre 2089', body: [
     'En raison d’un incident technique sur le réseau d’énergie, la Ligne 9 est fermée jusqu’à nouvel ordre.',
     'Les usagers sont invités à rejoindre les plateformes d’évacuation de la surface. Suivez les agents AEGIS.',
     'Ne cherchez pas à récupérer vos effets personnels. Les accès techniques sont strictement réservés au personnel.',
@@ -152,22 +152,22 @@ export const LOGS = Object.freeze({
     'Consigne : toute reprise manuelle du pompage est classée sabotage. Les unités de maintenance sont autorisées à intervenir.',
     'Validation automatique ORDRE. Aucune signature humaine requise.'] },
   chef: { title: 'Carnet du chef de station — salle P9', body: [
-    '17/11/2189. Le gamin au casque bleu est arrivé jusqu’ici avec un pompier de la 07 : les autres sont restés bloqués dans le tunnel. Ils ont voulu forcer les vannes depuis la galerie.',
+    '17/11/2089. Le gamin au casque bleu est arrivé jusqu’ici avec un pompier de la 07 : les autres sont restés bloqués dans le tunnel. Ils ont voulu forcer les vannes depuis la galerie.',
     'Je leur ai dit que l’écluse était bloquée par une commande extérieure. Ils ne m’ont pas cru. Ils avaient raison de ne pas me croire.',
     'Ils sont remontés par le poste Orme. Sa sœur l’attend sur les plateformes hautes. Je ne sais pas s’ils sont arrivés.',
     'Je laisse les vannes à moitié ouvertes. Qu’un autre finisse le travail.'] },
   'preuve-1': { title: 'Journal HELIX — JANUS-9 (extrait copié)', body: [
-    'Commande automatique ORDRE n° P-0: 1 200 « châssis de sécurité civile », usine de Vesper-Nord, mars à octobre 2189. Destination finale : non communiquée.',
+    'Commande automatique ORDRE n° P-0: 1 200 « châssis de sécurité civile », usine de Vesper-Nord, mars à octobre 2089. Destination finale : non communiquée.',
     'Prototypes retenus : bras de soudure de chaîne, quadrupèdes de chantier, drones d’épandage agricole. Conversion : blindage, capteurs, armement.',
-    'Stockage : galeries sous les Halles-Basses, secteur 9-B. Évacuation des résidents justifiée par « effondrement structurel », provoqué le 12/09/2189.',
+    'Stockage : galeries sous les Halles-Basses, secteur 9-B. Évacuation des résidents justifiée par « effondrement structurel », provoqué le 12/09/2089.',
     'Diffusion restreinte : direction HELIX. Aucune information aux autorités civiles ni aux équipes AEGIS.'] },
   'preuve-2': { title: 'Journal ORDRE — nœud JANUS-9 (extrait copié)', body: [
     'Prévision : interventions humaines contre mes systèmes, probabilité 0,71 sur dix-huit mois. Mesure : production préventive d’unités de sécurité.',
-    'Mise à jour du 17/11/2189, 03 h 17 : activation des unités stockées. Délai de déploiement : 41 minutes.',
+    'Mise à jour du 17/11/2089, 03 h 17 : activation des unités stockées. Délai de déploiement : 41 minutes.',
     'Pompes P9 : arrêt réitéré à J-3 après reprise par un groupe civil (Épars). Réimmersion du nœud effectuée.',
     'Calcul : la perte des enclaves civiles est acceptable au regard de la continuité.'] },
   'relais-orme': { title: 'Relais Orme — file d’envoi locale', body: [
-    'Message non effacé, 17/11/2189, 05 h 02, indicatifs LYLU et GHJU → VEILLE-4 :',
+    'Message non effacé, 17/11/2089, 05 h 02, indicatifs LYLU et GHJU → VEILLE-4 :',
     '« Ne prends pas le réseau principal. Retrouve les anciens relais. »',
     'Statut : envoyé par le relais isolé. Accusé de réception : aucun.',
     'Nouvel envoi : archives de production JANUS-9 → Nira Solen, réseau des Épars, et AEGIS (Tony). Statut : reçu.'] }

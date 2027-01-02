@@ -57,7 +57,7 @@ test('canon : aucune archive avant le chapitre 15 ne dit la parenté des sphère
     assert.doesNotMatch(text, /\b2182\b|vendredi/, f.id + ' : date inventée retirée');
   }
   // Rappel des repères canon du document d'audit.
-  assert.match(researchById('n05-orme-recu').stamp + researchById('n05-orme-recu').lines.join(' '), /17\/11\/2189, 05 h 02\. Destinataire : VEILLE-4/);
+  assert.match(researchById('n05-orme-recu').stamp + researchById('n05-orme-recu').lines.join(' '), /17\/11\/2089, 05 h 02\. Destinataire : VEILLE-4/);
   assert.match(researchById('n10-note-kessler').lines.join(' '), /Je signe/);
 });
 

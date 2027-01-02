@@ -21,7 +21,7 @@ craie('m-marque',380,300,None,[(60,252,'11',72)],5,fleche)
 craie('m-serres',760,300,None,[(20,70,'VESPER',92),(20,190,'LES SERRES',84)],9,lambda d,S,r:(d.line([(470*S,250*S),(730*S,246*S)],fill=CR+(240,),width=10*S),d.line([(680*S,206*S),(734*S,246*S),(676*S,286*S)],fill=CR+(240,),width=10*S,joint='curve')))
 texte('m-lamp',['LAMPISTERIE'],720,130,B,sous='UN JETON, UNE VIE');texte('m-vest',['VESTIAIRE'],640,120,B,sous='POSTES DE JOUR · DE SOIR · DE NUIT');texte('m-puits',['PUITS N° 3'],560,150,J,sous='REMONTÉE · 11 PERSONNES AU PLUS');texte('m-nord',['GALERIE NORD'],620,110,B)
 def reg(d,T,R,S):
-    T(210,34,'REGISTRE DES LAMPES',22);T(210,60,'POSTE DE NUIT · 16 NOVEMBRE 2189',13);R(20,78,400,80,N)
+    T(210,34,'REGISTRE DES LAMPES',22);T(210,60,'POSTE DE NUIT · 16 NOVEMBRE 2089',13);R(20,78,400,80,N)
     for i in range(11): T(34,104+i*30,f'{(7,12,19,23,31,38,44,52,60,71,85)[i]:02d}',17,N,'lm');T(90,104+i*30,'sortie  21 h 40',14,N,'lm');T(250,104+i*30,'retour',14,(120,110,96),'lm');R(300,113+i*30,392,114+i*30,(150,140,120))
     T(210,456,'BADGE TECHNIQUE : TIROIR DU CHEF DE POSTE',12,(132,30,38))
 carton('m-registre',420,480,(206,198,176),reg,11,.05)

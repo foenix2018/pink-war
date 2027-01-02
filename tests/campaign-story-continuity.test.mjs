@@ -56,7 +56,7 @@ test('Le livre du refuge et la feuille de mission préservent la révélation du
 test('N05 distingue le marquage, le message daté et le contact actuel',()=>{
  assert.match(dialogue(m05('courant','ghju')),/peut dater de la Chute/);
  assert.match(dialogue(m05('courant','lylu')),/Le trait bleu, c’est moi/);
- assert.match(ligne9['relais-orme'].body[0],/17\/11\/2189.*LYLU et GHJU → VEILLE-4/);
+ assert.match(ligne9['relais-orme'].body[0],/17\/11\/2089.*LYLU et GHJU → VEILLE-4/);
  assert.match(dialogue(m05('orme','lylu')),/Aucun accusé/);
  assert.match(dialogue(m05('orme','ghju')),/n’a jamais lâché une piste/);
  assert.match(ligne9Ending.text.ghju,/aucun accusé de réception/);
@@ -102,7 +102,7 @@ test('Prologue et N01 : 21 h 09 désigne une réception, pas une preuve que les 
  assert.doesNotMatch(signal,/Archives végétales|Quelqu’un a rétabli le relais/);
  assert.match(missionJournal('archive').lines.join(' '),/SOURCE NON LOCALISÉE/);
  assert.match(missionJournal('investigation').lines.join(' '),/La piste mène aux Archives végétales/);
- assert.match(logFor('registre','ghju').stamp,/17\/11\/2189, 05 H 58/);
+ assert.match(logFor('registre','ghju').stamp,/17\/11\/2089, 05 H 58/);
 });
 
 test('JANUS : la signature précède le déploiement canonique de 03 h 17',async()=>{
@@ -113,6 +113,6 @@ test('JANUS : la signature précède le déploiement canonique de 03 h 17',async
  const journal=logFor('journal-securite');
  assert.match(journal.lines.join(' '),/03 h 17.*03 h 20.*03 h 28.*03 h 43/);
  assert.match(journal.footer,/Onze minutes/);
- assert.match(logFor('autorisation-kessler').lines.join(' '),/17\/11\/2189, 03 h 14/);
+ assert.match(logFor('autorisation-kessler').lines.join(' '),/17\/11\/2089, 03 h 14/);
  assert.doesNotMatch(PREQUEL.flatMap(p=>p.paragraphs).join(' '),/Kessler|Gabrielle.{0,30}est GAB-1|Carla.{0,30}est CAR-14/);
 });

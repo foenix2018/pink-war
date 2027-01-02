@@ -46,7 +46,7 @@ test('ton de NOX : grossier mais jamais haineux ni sexuel, textes lisibles', () 
 });
 test('cohérence avec la bible : ORDRE avant la Chute, 311 démontages, note 61 % sous un seuil de 70', () => {
   const t = noxAllMemories('ghju').map(m => m.text).join(' ');
-  assert.match(t, /mars 2189|Premier châssis/);
+  assert.match(t, /mars 2089|Premier châssis/);
   assert.match(t, /trois cent onze/);
   assert.match(t, /61 %/); assert.match(t, /seuil, c.est 70/);
 });

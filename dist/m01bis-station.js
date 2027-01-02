@@ -51,7 +51,7 @@ export function createM01bisStation(T,scene){
       g.font='600 31px monospace';g.fillText('VESPER / CANAL 07',49,176);
       g.strokeStyle='#b8aa826e';g.lineWidth=4;
       for(let i=0;i<8;i++){const x=75+i*47;g.beginPath();g.moveTo(x,215);g.lineTo(x+140,308);g.lineTo(x+65,467);g.stroke();}
-      g.fillStyle='#e3d4b8';g.fillRect(610,241,281,165);g.fillStyle='#4b3b34';g.font='bold 31px monospace';g.fillText('17.11.2189',642,306);
+      g.fillStyle='#e3d4b8';g.fillRect(610,241,281,165);g.fillStyle='#4b3b34';g.font='bold 31px monospace';g.fillText('17.11.2089',642,306);
     }
     for(let i=0;i<370;i++){
       g.fillStyle=i%2?'#17191139':'#e2ddbd19';

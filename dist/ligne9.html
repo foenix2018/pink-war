@@ -73,7 +73,7 @@ body.pw-shaded .pw-hud,body.pw-shaded #hud,body.pw-shaded .pw-minimal-action{vis
 <div id="shade"><div class="panel">
   <div class="kicker">PINK WARS / ACTE II · LES ORIGINES DU SOULÈVEMENT · CHAPITRE 05</div>
   <h1 id="panel-title">La Ligne <em>noyée</em></h1>
-  <p id="panel-text">Vesper, sept ans après la Chute de 2189, traqués par ORDRE depuis la station Est. Depuis trois jours, l’eau a pris la Ligne 9 sous les Halles-Basses et les dispensaires des Épars n’ont plus de route sèche. Nira Solen a besoin de quelqu’un pour relancer à la main les vieilles pompes P9. LYLU connaît cette station : il y est descendu la nuit de la Chute.</p>
+  <p id="panel-text">Vesper, sept ans après la Chute de 2089, traqués par ORDRE depuis la station Est. Depuis trois jours, l’eau a pris la Ligne 9 sous les Halles-Basses et les dispensaires des Épars n’ont plus de route sèche. Nira Solen a besoin de quelqu’un pour relancer à la main les vieilles pompes P9. LYLU connaît cette station : il y est descendu la nuit de la Chute.</p>
   <p class="small" id="panel-small">Mission longue (≈ 35 à 45 min) : station sans courant, marché effondré, quai inondé, tunnel technique, salle des pompes, écluse. Lampe frontale (L), documents à lire (F), points de contrôle à chaque étape. Bouclier d’armure, mêlée (X), charge à impulsion (B).</p>
   <div class="chars"><a href="?character=lylu" id="pick-lylu">LYLU · CAR-14</a><a href="?character=ghju" id="pick-ghju">GHJU · GAB-1</a></div>
   <button id="start" class="primary">DESCENDRE DANS LA LIGNE 9 →</button>
@@ -85,7 +85,7 @@ import {decorateShade} from './mission-briefing.js?v=20261226-cinema-hd';
 decorateShade(document.getElementById('shade'),{mission:5,characterId:new URLSearchParams(location.search).get('character')==='ghju'?'ghju':'lylu'});
 const ghju=new URLSearchParams(location.search).get('character')==='ghju';
 document.getElementById(ghju?'pick-ghju':'pick-lylu').setAttribute('aria-current','true');
-if(ghju){document.getElementById('panel-text').textContent='Vesper, sept ans après la Chute de 2189, traqués par ORDRE depuis la station Est. Depuis trois jours, l’eau a pris la Ligne 9 sous les Halles-Basses et les dispensaires des Épars n’ont plus de route sèche. Nira Solen a besoin de quelqu’un pour relancer à la main les vieilles pompes P9. GHJU descend avec GAB-1 là où LYLU est allé la nuit de la Chute.';document.getElementById('compat').href='./ligne9.html?character=ghju&renderer=webgl';}
+if(ghju){document.getElementById('panel-text').textContent='Vesper, sept ans après la Chute de 2089, traqués par ORDRE depuis la station Est. Depuis trois jours, l’eau a pris la Ligne 9 sous les Halles-Basses et les dispensaires des Épars n’ont plus de route sèche. Nira Solen a besoin de quelqu’un pour relancer à la main les vieilles pompes P9. GHJU descend avec GAB-1 là où LYLU est allé la nuit de la Chute.';document.getElementById('compat').href='./ligne9.html?character=ghju&renderer=webgl';}
 import('./ligne9.js?v=replay-pair-1-ordre-1-jambes-1-equipement-5-renforts-couvert-3p2-hero-escort-1-couvert-3p3-pause-restart-1-accroupi-fixe-1-p9-v89-viseur214-nano-v2-plafond-1-visee-1-calcul-visee-1-portes-renforts-1-optique-1-architecture-blender-2-cycle-1-motion-committed-1-crue').catch(error=>{
  const status=document.getElementById('status'),button=document.getElementById('start');
  if(status)status.textContent='Erreur de chargement : '+(error?.message||String(error))+' — essaye le mode compatibilité WebGL.';

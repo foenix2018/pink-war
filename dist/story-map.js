@@ -283,7 +283,7 @@ export function createStoryMap(root,api){
   }else if(c.kind==='epilogue'){
    zIndex.textContent='CINÉMATIQUE';zName.textContent='Le Premier Matin';zGoal.textContent='GHJU et LYLU, après la dernière veille.';zHint.textContent='';zNote.textContent='Lecture seule · aucune partie lancée';card.dataset.state='unplayed';play.textContent='VOIR L’ÉPILOGUE';
   }else{
-   zIndex.textContent='PRÉQUEL JOUABLE';zName.textContent='Le jour de la Chute';zGoal.textContent='Vesper, 2189. Le dernier message d’ORDRE.';zHint.textContent='';zNote.textContent='Incarne GHJU ou LYLU · indépendant de la sauvegarde de campagne';card.dataset.state='unplayed';play.textContent='JOUER LE PRÉQUEL';
+   zIndex.textContent='PRÉQUEL JOUABLE';zName.textContent='Le jour de la Chute';zGoal.textContent='Vesper, 2089. Le dernier message d’ORDRE.';zHint.textContent='';zNote.textContent='Incarne GHJU ou LYLU · indépendant de la sauvegarde de campagne';card.dataset.state='unplayed';play.textContent='JOUER LE PRÉQUEL';
   }
   variant.hidden=c.kind!=='map'||c.map.n!==3||!api.onVariant||inStory()||replayLocked(c);
   applyStoryGate(c,info);

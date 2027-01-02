@@ -77,7 +77,7 @@ export const INTERACTIONS=Object.freeze([
  {id:'security',x:0,z:-28.2,y:6,label:'Déverrouiller les laboratoires',hint:'Monte le grand escalier. Entre au milieu de la façade vitrée ; contourne le comptoir pour atteindre le pupitre du fond.'},
  {id:'laboratoires',x:-20,z:-68.3,y:12,label:'Sécuriser les chercheurs',hint:'Prends l’escalier ouest, à gauche du hall. Le laboratoire s’ouvre par sa porte vitrée côté sud.'},
  {id:'kessler',x:0,z:-51,y:12,label:'Établir la liaison avec Kessler',hint:'Sors du laboratoire par sa porte. La liaison privée se trouve devant le grand noyau central.'},
- {id:'archives',x:20,z:-68.3,y:12,label:'Copier les archives HELIX',hint:'Le sas est du laboratoire est déverrouillé. Les baies de données révèlent les autorisations de 2189.'},
+ {id:'archives',x:20,z:-68.3,y:12,label:'Copier les archives HELIX',hint:'Le sas est du laboratoire est déverrouillé. Les baies de données révèlent les autorisations de 2089.'},
  {id:'confinement',x:11,z:-44.2,y:12,label:'Couper le confinement',hint:'HELIX tente de capturer vos deux unités. Reviens au pupitre de sûreté, devant le noyau, puis rejoins la passerelle à l’est.'},
  {id:'extraction',x:56,z:-60,y:12,label:'Vaincre BASTION-RX et rejoindre AEGIS',hint:'Depuis le quai est, entre dans l’annexe des essais HELIX. Neutralise le gardien, puis reviens au pupitre d’extraction sur le quai.'}
 ].map((p,i)=>Object.freeze({...p,number:i+1,radius:2.5})));

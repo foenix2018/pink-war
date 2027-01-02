@@ -104,7 +104,7 @@ const bascule=()=>{if(demarre)joue?arrete():reprend();};
 function va(i){t=Math.min(DUREE-.01,debutPlan(Math.max(0,Math.min(PLANS.length-1,i))));son?.saute();}
 async function commence(geste){
  if(parti||demarre)return;const ok=await son.ouvre();
- if(!ok&&!geste){panneau.hidden=false;etat.textContent=`Vesper · 2189   /   ${Math.floor(DUREE/60)} min ${String(Math.round(DUREE%60)).padStart(2,'0')}`;lire.hidden=false;lire.focus?.({preventScroll:true});return;}
+ if(!ok&&!geste){panneau.hidden=false;etat.textContent=`Vesper · 2089   /   ${Math.floor(DUREE/60)} min ${String(Math.round(DUREE%60)).padStart(2,'0')}`;lire.hidden=false;lire.focus?.({preventScroll:true});return;}
  demarre=true;panneau.hidden=true;document.body.classList.add('lecture');dernier=performance.now();reprend();}
 lire.addEventListener('click',()=>commence(true));
 passer.addEventListener('click',e=>{e.preventDefault();quitter();});

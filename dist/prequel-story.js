@@ -1,10 +1,10 @@
-// AEGIS dossier. The 2189 timestamps and rescue crews are taken from the M01 log.
+// AEGIS dossier. The 2089 timestamps and rescue crews are taken from the M01 log.
 // The relationships revealed at C-01 belong to Chapter 15.
 export const PREQUEL = [
   {
     id: 'vesper',
     title: 'Une ville sur plusieurs étages',
-    date: 'Vesper · avant le 17 novembre 2189',
+    date: 'Vesper · avant le 17 novembre 2089',
     source: 'Mara Voss · ouverture du dossier',
     image: './art/prologue/01-vesper.webp',
     alt: 'Vesper encore habitée, avec ses rues, ses tours et ses passerelles de transport.',
@@ -64,7 +64,7 @@ export const PREQUEL = [
   {
     id: 'mise-a-jour',
     title: 'À 03 h 17',
-    date: '17 NOVEMBRE 2189 · 03 H 17',
+    date: '17 NOVEMBRE 2089 · 03 H 17',
     source: 'Mara Voss · main courante et signalements',
     image: './art/prologue/03-ordre.webp',
     alt: 'Une salle de supervision au moment où le réseau d’ORDRE prend le contrôle des installations.',
@@ -104,7 +104,7 @@ export const PREQUEL = [
   {
     id: 'tilleuls',
     title: 'Le dossier VEILLE',
-    date: 'Complexe médical des Tilleuls · 17 novembre 2189',
+    date: 'Complexe médical des Tilleuls · 17 novembre 2089',
     source: 'Mara Voss · archives fragmentaires',
     image: './art/prologue/05-separation.webp',
     alt: 'Silhouettes de la famille de part et d’autre d’un passage technique sombre lors de la Chute.',
@@ -124,7 +124,7 @@ export const PREQUEL = [
   {
     id: 'resistance',
     title: 'Ceux qui gardent la ligne ouverte',
-    date: 'Vesper · 2196',
+    date: 'Vesper · 2096',
     source: 'Mara Voss · dossier de la Résistance',
     image: './art/prologue/refuge-aegis.webp',
     alt: 'La cour intérieure du refuge de la Résistance AEGIS, aménagée sous terre.',
@@ -172,7 +172,7 @@ export const PREQUEL = [
   {
     id: 'signal',
     title: 'Le dernier signal',
-    date: 'Vesper · 2196 · 21 h 09',
+    date: 'Vesper · 2096 · 21 h 09',
     source: 'Mara Voss · clôture du dossier',
     image: './art/prologue/06-signal.webp',
     alt: 'Un ancien terminal attend dans les rues abandonnées de Vesper au milieu de la végétation.',

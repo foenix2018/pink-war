@@ -115,7 +115,7 @@ export const lineSeconds = text => Math.max(3.2, Math.min(9, text.length / 15));
 
 export const LOGS = Object.freeze({
   'bon-p0': () => ({ title: 'COMMANDE P-0 — COPIE TRANSMISE PAR LES ÉPARS', stamp: 'TABLETTE D’AEGIS · ARCHIVES JANUS-9, LIGNE 9',
-    lines: ['Commande automatique ORDRE n° P-0 : 1 200 « châssis de sécurité civile », usine de Vesper-Nord, mars à octobre 2189.',
+    lines: ['Commande automatique ORDRE n° P-0 : 1 200 « châssis de sécurité civile », usine de Vesper-Nord, mars à octobre 2089.',
       'Prototypes retenus : bras de soudure de chaîne, quadrupèdes de chantier, drones d’épandage agricole.',
       'Note de Nira Solen : « La fonderie n’a jamais arrêté. Elle produit toujours. »'],
     footer: 'Les archives de la Ligne 9 ont conduit AEGIS jusqu’ici.', speech: 'La fonderie n’a jamais arrêté. Elle produit toujours.' }),
@@ -124,8 +124,8 @@ export const LOGS = Object.freeze({
       'Wagon 6 : 12 S-19 → Halles-Basses, ligne 9. Wagon 7 : 1 unité SY-05 → coordination locale, priorité « sphère ».'],
     footer: 'Chaque endroit où tu t’es battu reçoit des machines neuves de cette fonderie.', speech: 'Deux BR-11 vers la station énergétique Est, remplacement du gardien.' }),
   plaque: () => ({ title: 'PLAQUE D’IDENTIFICATION — QUADRUPÈDE DE CHANTIER', stamp: 'PARC À FERRAILLE · RIVETÉE SUR UNE PATTE',
-    lines: ['Chantiers de Vesper — modèle QC-4, charge utile 800 kg. Mise en service : 2186.', 'Gravé par-dessus, au poinçon : « P-0 / CONVERSION 0412 / BLINDAGE + ARMEMENT ».'],
-    footer: 'Une machine de chantier, devenue soldat d’ORDRE en 2189.', speech: 'Chantiers de Vesper, modèle QC-4. Conversion zéro quatre cent douze.' }),
+    lines: ['Chantiers de Vesper — modèle QC-4, charge utile 800 kg. Mise en service : 2086.', 'Gravé par-dessus, au poinçon : « P-0 / CONVERSION 0412 / BLINDAGE + ARMEMENT ».'],
+    footer: 'Une machine de chantier, devenue soldat d’ORDRE en 2089.', speech: 'Chantiers de Vesper, modèle QC-4. Conversion zéro quatre cent douze.' }),
   cadence: () => ({ title: 'TABLEAU DE CADENCE — HALLE DE COULÉE', stamp: 'ÉCRAN DE PRODUCTION · ENCORE ALIMENTÉ',
     lines: ['Production du jour : 4 BR-11, 9 R-11, 30 S-19. Personnel humain : 0.', 'Objectif hebdomadaire révisé à la hausse : +12 %. Motif : « pertes enregistrées sur les secteurs 03, Est et 9 ».'],
     footer: 'Plus les machines tombent, plus la fonderie produit.', speech: 'Objectif révisé à la hausse : plus douze pour cent.' }),
@@ -134,7 +134,7 @@ export const LOGS = Object.freeze({
       'Chaque BR-11 reçoit, avant sa sortie, la dernière version du modèle de comportement de N-08.'],
     footer: 'Les machines ne sortent pas de la chaîne toutes pareilles : elles sortent avec ce que la précédente a appris.', speech: 'Toute défaite est une donnée. Toute donnée améliore le modèle.' }),
   requisition: () => ({ title: 'BON DE RÉQUISITION — MATÉRIEL MÉDICAL ET DE RECHERCHE', stamp: 'BUREAU DU PONT ROULANT · PAPIER, TAMPON ORDRE',
-    lines: ['Origine : complexe médical des Tilleuls, équipe de recherche VEILLE (fermé le 17/11/2189).',
+    lines: ['Origine : complexe médical des Tilleuls, équipe de recherche VEILLE (fermé le 17/11/2089).',
       'Objet : matériel de calcul et d’imagerie « à fondre pour récupération ». Exception : l’antenne de terrain de l’équipe, forêt des Sources, non localisée à ce jour.',
       'Note d’ORDRE : « Priorité aux données de l’équipe VEILLE. Toute trace de l’antenne de terrain doit être signalée. »'],
     footer: 'ORDRE cherche l’antenne de tes parents. Elle n’a pas encore été trouvée.', speech: 'Exception : l’antenne de terrain de l’équipe, forêt des Sources, non localisée à ce jour.' }),

@@ -1,4 +1,4 @@
-// Stable M00 IDs; the 2191 chapter knows only the two serial numbers, not identities.
+// Stable M00 IDs; the 2091 chapter knows only the two serial numbers, not identities.
 export const CAPSULE_IDS=Object.freeze(['capsules-arrival','capsule-rose','capsule-blue','capsule-names','capsules-exit']);
 export const capsuleOwner=id=>id==='capsule-rose'?'ghju':id==='capsule-blue'?'lylu':null;
 export const capsuleColor=id=>id==='capsule-rose'?'rose':id==='capsule-blue'?'bleu':null;

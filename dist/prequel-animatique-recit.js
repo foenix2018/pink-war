@@ -5,7 +5,7 @@
 const V='GHJU, plus tard';
 export const CHAPITRES=Object.freeze(['Le dernier jour','Les petits tests','Le soir','La caserne 07','La Chute','Cinq heures','Sept ans']);
 export const PLANS=Object.freeze([
- {id:null,d:6,ch:0,carton:['VESPER','16 novembre 2189'],amb:'rue',l:[[1.2,5.6,V,'Je me souviens de tout, de ce jour-là. Surtout de ce que je n’ai pas dit.']]},
+ {id:null,d:6,ch:0,carton:['VESPER','16 novembre 2089'],amb:'rue',l:[[1.2,5.6,V,'Je me souviens de tout, de ce jour-là. Surtout de ce que je n’ai pas dit.']]},
  {id:'ecole',d:8,m:[[-.02,.01,1.03],[.03,-.01,1.10]],f:0.47,amb:'rue',son:[[.2,'schoolyard',.5]],l:[[.8,3.6,'LYLU','Tu rentres avec moi ?'],[3.9,7.6,'GHJU','Tu aurais pu m’attendre devant l’école.']]},
  {id:'hall',d:7.5,m:[[0,0,1.02],[0,.01,1.14]],f:0.5,amb:'piece',son:[[4.6,'lift-open',.5]],l:[[.6,3,'LYLU','Mais je t’ai attendue !'],[3.4,7.1,V,'On se disputait pour des choses comme ça.']]},
  {id:'retour',d:7.5,m:[[.02,0,1.12],[-.01,0,1.02]],f:0.5,amb:'maison',l:[[.8,6.9,V,'Quatre enfants, six couverts, et le ciel de Vesper à toutes les fenêtres.']]},
@@ -56,7 +56,7 @@ export const PLANS=Object.freeze([
 
  {id:'epave',d:9,ch:6,h:'Deux ans plus tard',m:[[0,0,1.02],[0,0,1.12]],f:.49,amb:'vent',l:[[1,4,'GHJU','C’est un drone d’ORDRE.'],[4.6,8.4,'LYLU','Attends. Il y a encore quelque chose dedans.']]},
  {id:'capsules',d:11,m:[[0,0,1.10],[0,0,1.02]],f:.49,fx:'capsules',amb:'vide',son:[[.6,'power-on',.5]],l:[[1,3.4,'GHJU','GAB-1… Gaby.'],[3.8,6.2,'LYLU','C’est un numéro de série.'],[6.8,10.6,V,'Il avait sûrement raison. On les a emmenées quand même.']]},
- {id:null,d:5,carton:['Sept ans plus tard','2196'],amb:'vide',l:[]},
+ {id:null,d:5,carton:['Sept ans plus tard','2096'],amb:'vide',l:[]},
  {id:'refuge',d:14,m:[[0,0,1.10],[0,0,1.02]],f:0.56,fx:'capsules',amb:'piece',son:[[1,'trois',.5],[4.6,'quatrieme',.55]],l:[[1,4,'GABY','♪  ♪  ♪'],[4.6,6,'CARA','♪'],[7,10,'GABY','Je ne sais pas pourquoi j’ai fait ça.'],[10.6,13.4,'CARA','Moi non plus.']],noir:1},
  {id:null,d:11,h:'21 h 09',amb:'grave',son:[[.8,'radio',.5],[7.4,'quatre',.3]],l:[[1.2,6.6,'RADIO','VEILLE-4… Retournez là où tout s’est arrêté… aucun système… les deux unités…'],[7.2,10.8,V,'L’indicatif de maman.']]},
  {id:null,d:6,carton:['PINK WARS','Les Héritiers du Silence'],amb:'grave',l:[],fin:1},

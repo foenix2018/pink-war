@@ -2,7 +2,7 @@ import {FENCE_GAPS,splitM01Fence} from './m01-fence-shots.js';
 import {chapterCovers} from './fps-level-layout.js';
 // M01 « Le Dernier Signal » — extension of the existing quarter (bible §12 M01: « parcours déjà présent, à
 // enrichir sans le remplacer »). Two built areas outside the original fence, on free ground of the same arena:
-//  - CASERNE 07 (west strip): the rescue station the heroes served in before 2189. Prologue.
+//  - CASERNE 07 (west strip): the rescue station the heroes served in before 2089. Prologue.
 //  - ARCHIVES VÉGÉTALES (south strip): the archive building the relay A3 points to. Epilogue.
 // Pure data shared by the renderer, the mission flow and the tests. Metres; the original map spans
 // x −78…58, z −62…98 (LEVEL1_MAP.bounds). Navigation rule as Ligne 9: corridors 4 m wide centred on even
@@ -151,7 +151,7 @@ function props() {
 // ---------- Interactions ----------
 const it = (id, x, z, label, extra = {}) => Object.freeze({ id, x, z, y: 0, radius: 2.3, label, ...extra });
 export const INTERACTIONS = Object.freeze([
-  it('main-courante', -93.4, 58, 'LIRE LE JOURNAL DE BORD DU 17/11/2189', { log: 'main-courante' }),
+  it('main-courante', -93.4, 58, 'LIRE LE JOURNAL DE BORD DU 17/11/2089', { log: 'main-courante' }),
   it('casier', -94.6, 70, 'OUVRIR LE CASIER VEILLE', { log: 'casier' }),
   it('gazole', -94, 45.4, 'OUVRIR L’ARRIVÉE DE GAZOLE'),
   it('demarreur', -91, 50.4, 'DÉMARRER LE GROUPE ÉLECTROGÈNE'),

@@ -59,7 +59,7 @@ import {createM18Defenses} from './m18-defenses.js';
 import {M08_DEFENSES} from './m08-defense-layout.js';
 // CHAPITRE 08 — « Les ordres de JANUS » (campagne). Le complexe industriel JANUS / HELIX de Vesper, la nuit, joué avec le
 // moteur, le HUD, les commandes et les capacités communes : entrée de service, quai et badges, ateliers et passerelles,
-// centre d’interconnexion, salle de sécurité et drones, archives HELIX, chambre de supervision (Kessler, 17/11/2189),
+// centre d’interconnexion, salle de sécurité et drones, archives HELIX, chambre de supervision (Kessler, 17/11/2089),
 // antenne d’AEGIS, ascenseur de service. Décor : m08-decor.js (Blender, lumière calculée) ; règles : m08-mission.js.
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';

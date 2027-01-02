@@ -228,7 +228,7 @@ export const INTERACTIONS = Object.freeze([
   it('doc-plan', -40, 39, 'LIRE LE PLAN DE MAINTENANCE', { log: 'plan-ateliers', y: HEIGHTS.passerelle }),
   it('doc-securite', -82, -32.5, 'LIRE LE JOURNAL DE SÉCURITÉ', { log: 'journal-securite' }),
   it('doc-archives', -66, -60, 'LIRE LE PROGRAMME DE CONTINUITÉ', { log: 'archives-ia' }),
-  it('doc-maj', CHAMBER.x - 6, CHAMBER.z + 4, 'LIRE LA NOTE DE DÉPLOIEMENT DU 17/11/2189', { log: 'maj-17-11' }),
+  it('doc-maj', CHAMBER.x - 6, CHAMBER.z + 4, 'LIRE LA NOTE DE DÉPLOIEMENT DU 17/11/2089', { log: 'maj-17-11' }),
   it('doc-kessler', CHAMBER.x + 6, CHAMBER.z + 4, 'LIRE L’AUTORISATION D’ADRIAN KESSLER', { log: 'autorisation-kessler' }),
   it('doc-ordre', 84, -90, 'LIRE LE JOURNAL DES ÉMISSIONS', { log: 'ordre-continuite', y: HEIGHTS.toit })
 ]);
@@ -277,7 +277,7 @@ export const STAGES = Object.freeze([
   stage('centre', 'SE CONNECTER AU NŒUD D’INTERCONNEXION', 'Le cœur réseau HELIX / JANUS, au centre. Quarante-cinq secondes de connexion.', { x: -10, z: 20, yaw: -Math.PI / 2 }),
   stage('securite', 'COUPER LA SURVEILLANCE', 'Par le couloir ouest jusqu’à la salle de sécurité. Le pupitre est au fond, à l’ouest.', { x: -2, z: -10, yaw: Math.PI / 2 }),
   stage('archives', 'COPIER LES ARCHIVES HELIX', 'Porte nord de la salle de sécurité. Trente secondes de copie.', { x: -70, z: -36, yaw: 0 }),
-  stage('supervision', 'ENTRER DANS LA CHAMBRE DE SUPERVISION', 'Par la galerie nord, au pied de la tour JANUS. Lire la note du 17/11/2189 et l’autorisation de Kessler.', { x: -38, z: -48, yaw: -Math.PI / 2 }),
+  stage('supervision', 'ENTRER DANS LA CHAMBRE DE SUPERVISION', 'Par la galerie nord, au pied de la tour JANUS. Lire la note du 17/11/2089 et l’autorisation de Kessler.', { x: -38, z: -48, yaw: -Math.PI / 2 }),
   stage('antenne', 'TRANSMETTRE LES PREUVES À AEGIS', 'Toit nord-est, par la rampe. Une minute d’émission.', { x: 68, z: -48, yaw: -Math.PI / 2 }),
   stage('ascenseur', 'REJOINDRE L’ASCENSEUR DE SERVICE', 'Couloir est, vers le sud. Appeler la cabine, tenir trente secondes, monter à bord.', { x: 86, z: -50, yaw: Math.PI }),
   stage('fin', 'LES ORDRES DE JANUS', 'Les preuves sont chez AEGIS.', { x: LIFT.x, z: LIFT.z, yaw: Math.PI })

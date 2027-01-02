@@ -74,7 +74,7 @@ export const SCRIPT = Object.freeze({
     all: L(['janus', 'STABILISATEUR HORS LIGNE · BLINDAGE DU GARDIEN AFFAIBLI'])
   },
   stab1: {
-    lylu: L(['cara', 'Sur la cage : « Okafor, M. — technicienne affectée ». Une famille des Archives végétales, en 2189.']),
+    lylu: L(['cara', 'Sur la cage : « Okafor, M. — technicienne affectée ». Une famille des Archives végétales, en 2089.']),
     ghju: L(['gaby', 'La cage affiche un nom : « Okafor, M. — technicienne affectée ». La famille du registre des visiteurs.'])
   },
   stab2: {
@@ -129,7 +129,7 @@ export const LOGS = Object.freeze({
       'Convoi 02, lot spécial (techniciens) : arrivé avant-hier, 7 personnes, réceptionnées par la sécurité JANUS.', 'Le train repart vide. Les ambulances restent à quai.'],
     footer: 'Une livraison complémentaire : le train devait déposer d’autres techniciens ici.', speech: 'Livraison complémentaire pour la maintenance de la colonne.' }),
   'avis-janus': () => ({ title: 'JANUS — L’ÉNERGIE AU SERVICE DE LA CONTINUITÉ', stamp: 'AFFICHE · QUAI D’ARRIVÉE',
-    lines: ['La station Est alimente 40 % de Vesper depuis 2190. Programme JANUS : interconnexion des systèmes intelligents, pour une ville qui ne s’arrête jamais.',
+    lines: ['La station Est alimente 40 % de Vesper depuis 2090. Programme JANUS : interconnexion des systèmes intelligents, pour une ville qui ne s’arrête jamais.',
       'Accès réservé au personnel JANUS et aux convois du Directoire autorisés.'],
     footer: '« Interconnexion » est soulignée au marqueur, avec un point d’interrogation.', speech: 'Programme JANUS : interconnexion des systèmes intelligents.' }),
   plan: () => ({ title: 'PLAN DE LA STATION EST', stamp: 'COUR DU RÉACTEUR · BORNE D’ORIENTATION',
@@ -156,10 +156,10 @@ export const LOGS = Object.freeze({
     lines: ['Bracelet blanc du Directoire, « LOT TECHNIQUE · HADI, A. ». Il a été coupé net, au scalpel.',
       'À l’intérieur, gravé à la pointe : « P9 ». Les pompes de la Ligne 9.'],
     footer: 'Hadi a laissé une piste. Il est passé par la Ligne 9.', speech: 'P9. Les pompes de la Ligne 9.' }),
-  'journal-reacteur': c => ({ title: 'ARCHIVE DES SYSTÈMES DE SECOURS — PROTOCOLE PINK', stamp: 'CONSOLE SOUS LE PORTIQUE · HORS RÉSEAU · ANTÉRIEURE À 2189',
+  'journal-reacteur': c => ({ title: 'ARCHIVE DES SYSTÈMES DE SECOURS — PROTOCOLE PINK', stamp: 'CONSOLE SOUS LE PORTIQUE · HORS RÉSEAU · ANTÉRIEURE À 2089',
     lines: ['PINK : canal indépendant de reprise, intégré aux systèmes de secours. Objet : garantir qu’aucune intelligence artificielle ne puisse supprimer entièrement l’autorité humaine.',
       'Ce n’est pas une arme. C’est une porte qu’on ne peut pas murer de l’intérieur.',
-      '[Sections 4 à 11 effacées — 16/11/2189, veille de la mise à jour. Auteur de l’effacement : non enregistré.]',
+      '[Sections 4 à 11 effacées — 16/11/2089, veille de la mise à jour. Auteur de l’effacement : non enregistré.]',
       `Dernière ligne lisible : « Clés d’activation : architectures non standard, voir projet » — [EFFACÉ]. Au contact de ${ia(c)}, la console affiche : SIGNATURE INCOMPATIBLE.`],
     footer: 'Quelqu’un a effacé la moitié du protocole la veille de la Chute. Et ORDRE réagit à ta sphère comme à une menace.',
     speech: 'PINK : canal indépendant de reprise. Garantir qu’aucune intelligence artificielle ne puisse supprimer entièrement l’autorité humaine.' })

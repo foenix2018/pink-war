@@ -59,7 +59,7 @@ export function createVesperProps(T, parent, {low = false} = {}) {
       for (let row = 0; row < 8; row++) {
         const y = row * 64; ctx.fillStyle = '#d6d0b6'; ctx.fillRect(0,y,512,64);
         ctx.fillStyle = row === 4 ? '#a8272c' : '#242e2c'; ctx.fillRect(0,y,12,64); ctx.font = 'bold 22px monospace'; ctx.fillText(LABELS[row],24,y+27);
-        ctx.font = '10px monospace'; ctx.fillText('VS / 2189 / '+String(7104+row*37),24,y+49);
+        ctx.font = '10px monospace'; ctx.fillText('VS / 2089 / '+String(7104+row*37),24,y+49);
         for (let k=0;k<55;k++) ctx.fillRect(320+k*3,y+12,k%4?1:2,38);
       }
       const map = new T.CanvasTexture(c); map.colorSpace = T.SRGBColorSpace; textures.push(map);
@@ -80,7 +80,7 @@ export function createVesperProps(T, parent, {low = false} = {}) {
     ctx.strokeStyle = '#29423e'; ctx.lineWidth = 2; ctx.strokeRect(9, 9, 494, 238);
     ctx.fillStyle = ink; ctx.font = 'bold 21px monospace';
     ctx.fillText(helix ? 'HELIX / CONTRÔLE LOCAL' : kind === 'radio' ? 'CANAL 07 / SECOURS' : 'AEGIS / STANDARD 07', 24, 40);
-    ctx.font = '12px monospace'; ctx.fillText('VESPER 2196 · MÉMOIRE HORS RÉSEAU', 24, 64);
+    ctx.font = '12px monospace'; ctx.fillText('VESPER 2096 · MÉMOIRE HORS RÉSEAU', 24, 64);
     for (let j = 0; j < 5; j++) {
       ctx.fillStyle = j % 2 ? '#142629' : '#102023'; ctx.fillRect(22, 82 + j * 25, 262, 20);
       ctx.fillStyle = ink; ctx.fillRect(30, 89 + j * 25, 60 + (j * 41 % 150), 4);

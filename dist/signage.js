@@ -4,7 +4,7 @@ import {createMapInfoPanel} from './world-info-panel.js';
 // (no font download, no image file) and returned as three.js meshes; `update(t)` animates flicker and holograms.
 const FONT = 'system-ui,"Segoe UI",Arial,sans-serif', COND = '"Bahnschrift","DIN Condensed","Arial Narrow",system-ui,sans-serif', JP = '"Hiragino Sans","Yu Gothic","Noto Sans CJK JP","Noto Sans JP","MS Gothic",sans-serif';
 
-// The city's brands and voices (Vesper, 2196): used by the adverts so that every street does not read the same.
+// The city's brands and voices (Vesper, 2096): used by the adverts so that every street does not read the same.
 export const BRANDS = Object.freeze({
   helix: { name: 'HELIX', line: 'VOTRE SÉCURITÉ, NOTRE MÉMOIRE', jp: '安全', a: '#ff2f45', b: '#f2f4f7', bg: '#0b0d10', motif: 'helix' },
   vesperTransit: { name: 'VESPER TRANSIT', line: 'ANNEAU LOGISTIQUE · 24 H / 24', jp: '交通', a: '#5fe0f0', b: '#ffffff', bg: '#04161c', motif: 'rails' },

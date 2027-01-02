@@ -45,7 +45,7 @@ import {createM05P9Console} from './m05-p9-console.js';
 import {createModernSwitch,switchVariant} from './modern-switch.js';
 import {createLevelNeons,roundPoweredTubes} from './level-neons.js?v=optique-1';
 // LIGNE 9 — dressing of « La Ligne Noyée » (ligne9-layout.js holds the playable geometry).
-// A flooded 2189 metro station under the Halles-Basses: white metro tiles over a dirty lower band, worn floor
+// A flooded 2089 metro station under the Halles-Basses: white metro tiles over a dirty lower band, worn floor
 // tiles, concrete, rusted steel (Poly Haven CC0 textures, assets/ligne9). Underground lighting is a pool of a
 // few point lights moved to the fixtures nearest to the camera, so that hundreds of tubes, cages and battery
 // lamps light the scene with a fixed budget. Power states (off / emergency) drive tubes, ambient and fog.
@@ -256,7 +256,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
       c.fillStyle = '#123'; c.font = `800 ${s === 'HALLES-BASSES' ? 22 : 18}px ${SIGN_FONT}`; c.textAlign = 'center'; c.fillText(s, x, 200); c.textAlign = 'left';
     });
     c.fillStyle = '#d23'; c.font = `800 18px ${SIGN_FONT}`; c.fillText('VOUS ÊTES ICI', 60 + 3 * (w - 120) / 5 - 62, 112);
-    c.fillStyle = 'rgba(30,30,30,.55)'; c.font = `700 16px ${SIGN_FONT}`; c.fillText('Fermée par arrêté ORDRE du 17/11/2189', 28, 240);
+    c.fillStyle = 'rgba(30,30,30,.55)'; c.font = `700 16px ${SIGN_FONT}`; c.fillText('Fermée par arrêté ORDRE du 17/11/2089', 28, 240);
   });
   const posterTex = (title, sub, bg, fg, mark) => canvasTexture(T, 256, 384, (c, w, h) => {
     c.fillStyle = bg; c.fillRect(0, 0, w, h); c.fillStyle = fg; c.globalAlpha = .18; for (let i = 0; i < 9; i++) c.fillRect(0, i * 46, w, 22); c.globalAlpha = 1;
@@ -1016,7 +1016,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
     piece(M.steel,0,6.53,-85.91,6.64,.155,.238);
     piece(M.dark,0,6.60,-86.072,2.96,.586,.17);
     sign(signTex(['MÉTRO · LIGNE 9','HALLES-BASSES'],{bg:'#0d3b5e',w:768,h:160}),0,6.89,-86.19,Math.PI,2.83,.47);
-    sign(signTex(['ZONE FERMÉE','ARRÊTÉ ORDRE 17/11/2189'],{bg:'#c9a227',fg:'#16181a',w:512,h:144}),-7.80,5.83,-87.65,Math.PI/2,1.31,.36);
+    sign(signTex(['ZONE FERMÉE','ARRÊTÉ ORDRE 17/11/2089'],{bg:'#c9a227',fg:'#16181a',w:512,h:144}),-7.80,5.83,-87.65,Math.PI/2,1.31,.36);
     // The ORDRE closure barrier, pushed aside against the facade.
     piece(hazard, -6.2, HEIGHTS.rue + .8, -88.5, 2.6, .14, .06, .5); for (const x of [-7.3, -5.1]) piece(M.dark, x, HEIGHTS.rue, -88.5 + (x + 6.2) * -.5, .1, 1, .1);
     sign(graffitiTex('ILS ONT NOYÉ LA 9', '#e8e2d0'), 7.82, HEIGHTS.rue + 1.7, -89, -Math.PI / 2, 3.2, 1, { see: true });

@@ -327,7 +327,7 @@ export function createM10Art(T,scene,{quality='normal',webgpu=false,characterId=
    let bytes;if(String.fromCharCode(...new Uint8Array(packed,0,4))==='PWM1')bytes=packed;else if(typeof DecompressionStream!=='undefined')bytes=await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();else{const{gunzipSync}=await import('./vendor/fflate.module.js');const b=gunzipSync(new Uint8Array(packed));bytes=b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength);}
    return parsePWM(T,bytes);
   }
-  const [main,freight,defs]=await Promise.all([loadModel('helix.pwm.gz?v=archives-blender-1'),approach.cargo.loaded?null:loadModel('helix-fret.pwm.gz'),fetch(new URL('materials.json',assetBase)).then(r=>r.json())]);
+  const [main,freight,defs]=await Promise.all([loadModel('helix.pwm.gz?v=annee-2089-1'),approach.cargo.loaded?null:loadModel('helix-fret.pwm.gz'),fetch(new URL('materials.json',assetBase)).then(r=>r.json())]);
   if(navetteAegis.replacing){removedLegacyNavette=stripLegacyHelixAegis(T,main.primitives);if(!removedLegacyNavette)navetteAegis.hide();}
   compiled={...main,triangles:main.triangles-removedLegacyNavette+(freight?.triangles??0),primitives:[...main.primitives,...(freight?.primitives??[])]};
   const loader=new T.TextureLoader(),cache=new Map();

@@ -55,9 +55,9 @@ export const SCRIPT = Object.freeze({
     lylu: L(['cara', 'Joli. Très carte postale.'], ['lylu', 'CAR-14 ?'], ['cara', 'Rien. Le bruit me brouille les capteurs. Avance.'])
   },
   toise: {
-    ghju: L(['ghju', 'Des marques de taille gravées dans la roche. « GHJU, 2186. » « LYLU, 2186. » On est venus ici, petits. Je ne m’en souvenais plus.'],
+    ghju: L(['ghju', 'Des marques de taille gravées dans la roche. « GHJU, 2086. » « LYLU, 2086. » On est venus ici, petits. Je ne m’en souvenais plus.'],
       ['ghju', 'Et deux petites marques, plus bas. Sans nom.'], ['gaby', '…'], ['gaby', 'On continue, d’accord ?']),
-    lylu: L(['lylu', '« LYLU, 2186. » C’est mon nom. Et celui de GHJU. Et deux marques sans nom, plus bas.'], ['cara', 'Les petites de ta photo ?'], ['lylu', 'Peut-être.'], ['cara', 'Allez. On continue.'])
+    lylu: L(['lylu', '« LYLU, 2086. » C’est mon nom. Et celui de GHJU. Et deux marques sans nom, plus bas.'], ['cara', 'Les petites de ta photo ?'], ['lylu', 'Peut-être.'], ['cara', 'Allez. On continue.'])
   },
   grotte: {
     ghju: L(['gaby', 'Lampe frontale. La grotte descend vers le centre. Il y a un relais au fond : pas de réseau principal ici.']),
@@ -111,19 +111,19 @@ export const lineSeconds = text => Math.max(3.2, Math.min(9, text.length / 15));
 
 export const LOGS = Object.freeze({
   [VEILLE_LETTER_ID]:veilleLetter,
-  sentier: () => ({ title: 'SENTIER DES SOURCES — PANNEAU D’ACCUEIL, 2188', stamp: 'LISIÈRE · BOIS GRAVÉ',
-    lines: ['Boucle de la cascade : 6 km. Moulin de 1904. Aqueduc restauré au XXIIe siècle. Baignade interdite au bassin.', 'Antenne de recherche des Tilleuls : accès réservé au personnel.'],
+  sentier: () => ({ title: 'SENTIER DES SOURCES — PANNEAU D’ACCUEIL, 2088', stamp: 'LISIÈRE · BOIS GRAVÉ',
+    lines: ['Boucle de la cascade : 6 km. Moulin de 1904. Aqueduc restauré en 2061. Baignade interdite au bassin.', 'Antenne de recherche des Tilleuls : accès réservé au personnel.'],
     footer: 'Quelqu’un a gravé au couteau, sous le panneau : « ORDRE ne voit pas sous les feuilles. »', speech: 'Antenne de recherche des Tilleuls : accès réservé au personnel.' }),
   epars: () => ({ title: 'CARNET DES ÉPARS — GROUPE DE LA FORÊT', stamp: 'ABRI SOUS LES RACINES',
     lines: ['Règle 1 : jamais de feu à découvert. Règle 2 : traverser près de l’eau, les TR-15 n’entendent rien. Règle 3 : ne pas entrer dans le centre.',
       'Il y a deux saisons : une machine nouvelle passe le long de la rivière. Elle recule quand on la vise. Elle revient par un autre côté.'],
     footer: 'L’observation précède l’arrêt de la fonderie. Le carnet ne donne pas le modèle.', speech: 'Elle recule quand on la vise. Elle revient par un autre côté.' }),
   moulin: () => ({ title: 'PLAQUE DU MOULIN', stamp: 'RUINES · PIERRE',
-    lines: ['Moulin de la Source, 1904. Restauré en 2161. L’aqueduc alimentait la vallée jusqu’à la construction de Vesper.'],
+    lines: ['Moulin de la Source, 1904. Restauré en 2061. L’aqueduc alimentait la vallée jusqu’à la construction de Vesper.'],
     footer: 'Les ruines les plus anciennes de la région. Aucune carte d’ORDRE ne les détaille.', speech: 'Moulin de la Source, mille neuf cent quatre.' }),
   'relais-grotte': c => ({ title: 'RELAIS INDÉPENDANT — GROTTE DE LA CASCADE', stamp: 'MÉMOIRE LOCALE · AUCUNE LIAISON AVEC LE RÉSEAU PRINCIPAL',
-    lines: ['Installé en 2187 par l’équipe VEILLE. « Aucune donnée de ce site ne transite par ORDRE. »',
-      '16/11/2189, 14 h 51 — dernier accès autorisé : badge VEILLE. Commande : effacement partiel du dossier T. Interrompue.',
+    lines: ['Installé en 2087 par l’équipe VEILLE. « Aucune donnée de ce site ne transite par ORDRE. »',
+      '16/11/2089, 14 h 51 — dernier accès autorisé : badge VEILLE. Commande : effacement partiel du dossier T. Interrompue.',
       `Il y a deux jours — tentative locale au port de maintenance : signature ORDRE, récupération refusée. (${ia(c)} : « Ils sont déjà venus chercher quelque chose. »)`],
     footer: 'La veille de la Chute, dans l’après-midi. Quelqu’un voulait faire disparaître ce dossier, et n’a pas eu le temps de finir.', speech: 'Aucune donnée de ce site ne transite par ORDRE.' }),
   dossier: () => ({ title: 'DOSSIER T — PROJET TRANSCENDANCE (EXTRAIT)', stamp: 'CENTRE DE LA CASCADE · PAPIER BRÛLÉ ET MÉMOIRE CHIFFRÉE',
@@ -133,12 +133,12 @@ export const LOGS = Object.freeze({
       '[Fichiers 3 à 9 chiffrés — ouverture refusée par un processus local.]'],
     footer: 'Le dossier ne dit pas sur qui le transfert devait être fait.', speech: 'Transfert de structures cognitives humaines vers des supports artificiels.' }),
   toise: () => ({ title: 'MARQUES DANS LA ROCHE', stamp: 'SENTIER DERRIÈRE LA CASCADE',
-    lines: ['Des traits gravés à hauteur d’enfant. « GHJU 2186 ». « LYLU 2186 ». Deux traits plus bas, sans nom.'],
-    footer: 'GHJU et LYLU sont venus ici en 2186. Les deux autres marques ne sont pas datées.', speech: 'GHJU, deux mille cent quatre-vingt-six. LYLU, deux mille cent quatre-vingt-six.' }),
+    lines: ['Des traits gravés à hauteur d’enfant. « GHJU 2086 ». « LYLU 2086 ». Deux traits plus bas, sans nom.'],
+    footer: 'GHJU et LYLU sont venus ici en 2086. Les deux autres marques ne sont pas datées.', speech: 'GHJU, deux mille quatre-vingt-six. LYLU, deux mille quatre-vingt-six.' }),
   journal: () => ({ title: 'JOURNAL DU CENTRE — DERNIÈRE PAGE', stamp: 'BUREAU DE L’ÉQUIPE VEILLE',
-    lines: ['16/11/2189 — Transfert du matériel principal vers le complexe des Tilleuls. Ici, on ne garde que les copies.',
+    lines: ['16/11/2089 — Transfert du matériel principal vers le complexe des Tilleuls. Ici, on ne garde que les copies.',
       '« Les grands réclament encore la cascade. Trois ans déjà. On y retournera, tous les six. »'],
-    footer: 'Le complexe des Tilleuls ne répond plus depuis le 17 novembre 2189, 03 h 40.', speech: 'Les grands réclament encore la cascade. Trois ans déjà.' })
+    footer: 'Le complexe des Tilleuls ne répond plus depuis le 17 novembre 2089, 03 h 40.', speech: 'Les grands réclament encore la cascade. Trois ans déjà.' })
 });
 export const logFor = (id, characterId = 'ghju') => LOGS[id]?.(characterId === 'lylu' ? 'lylu' : 'ghju') || null;
 

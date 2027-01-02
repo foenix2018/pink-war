@@ -40,7 +40,7 @@ test('l’enquête du chapitre 6 : les chiffres du code viennent des indices, ch
   assert.equal(lock.parts.map(p=>E.clues[p.clue].value).join(''),lock.digits,'le code = année de service + hausse de cadence');
   assert.equal(lock.digits,'8612');
   for(const c of Object.values(E.clues))for(const s of c.sources)assert.ok(LOGS[s],`${c.id} ← ${s}`);
-  assert.match(LOGS.plaque().lines.join(' '),/2186/);assert.match(LOGS.cadence().lines.join(' '),/\+12\s?%/);
+  assert.match(LOGS.plaque().lines.join(' '),/2086/);assert.match(LOGS.cadence().lines.join(' '),/\+12\s?%/);
   assert.equal(E.locks['armoire-nx'].opens,'cle-armoire-nx');assert.ok(E.keys['cle-armoire-nx'].memory in MEMORIES);
   assert.ok(MEMORIES['cible-nx1'],'la clé ouvre une mémoire');assert.equal(MEMORIES['cible-nx1'].scene,'foundry');
 });

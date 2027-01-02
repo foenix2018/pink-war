@@ -31,7 +31,7 @@ async function start(){
   catch(e){
     if(film.error||e.name==='NotSupportedError')return failure();
     panel.hidden=false;
-    statusText.textContent='Vesper · 2189   /   1 min 28';
+    statusText.textContent='Vesper · 2089   /   1 min 28';
     play.hidden=false;
     play.onclick=start;
   }

@@ -47,10 +47,10 @@ l’eau, les Traqueurs n’entendent rien.
    Remparts et une unité qui se met à couvert avant d’être visée (le comportement appris à la fonderie). On
    détourne l’eau par la vanne de l’aqueduc : la cascade baisse, le passage s’ouvre.
 5. **Derrière la cascade.** GAB-1 : « Ce bruit d’eau. Je le connais. Je ne sais pas d’où. » Dans la roche, des
-   marques de taille gravées : « GHJU 2186 », « LYLU 2186 », et deux petites marques sans nom. GAB-1 se tait.
+   marques de taille gravées : « GHJU 2086 », « LYLU 2086 », et deux petites marques sans nom. GAB-1 se tait.
 6. **La grotte.** Lampe frontale, galeries inondées, nid de rampants. On relance à la main une turbine (45 s à
-   tenir) qui alimente un **relais indépendant** posé en 2187 par l’équipe VEILLE. Son journal : dernier accès
-   le 17/11/2189 à 05 h 51, effacement partiel du dossier interrompu. C’est six minutes avant le message
+   tenir) qui alimente un **relais indépendant** posé en 2087 par l’équipe VEILLE. Son journal : dernier accès
+   le 17/11/2089 à 05 h 51, effacement partiel du dossier interrompu. C’est six minutes avant le message
    enregistré du chapitre 01 (05 h 58). Et il y a deux jours, ORDRE a tenté d’y entrer.
 7. **Le Centre de la Cascade.** Les arbres ont traversé le toit, les serveurs sont secs. Le dossier : le nom des
    parents en tête, à moitié brûlé, et le projet TRANSCENDANCE. GHJU demande à GAB-1 d’ouvrir les fichiers
@@ -151,7 +151,7 @@ Demande du créateur : un jeu post-apocalyptique, un coucher de soleil, et une c
 et le chapitre 08 après.
 - **Heure :** le soir du jour de la fonderie. Soleil bas à l’ouest-nord-ouest, derrière la falaise : lumière
   orange rasante, ciel violet, brume chaude, poussière en suspension.
-- **Les restes de 2189, abandonnés depuis sept ans :**
+- **Les restes de 2089, abandonnés depuis sept ans :**
   - l’asphalte fissuré de l’ancienne route forestière, une voiture rouillée ;
   - un pylône à haute tension couché dans le sous-bois, des fûts rouillés, une clôture effondrée ;
   - le panneau « Antenne de recherche des Tilleuls — équipe VEILLE », mangé par la mousse.

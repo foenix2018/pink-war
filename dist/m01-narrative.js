@@ -3,7 +3,7 @@
 export function missionJournal(action,characterId='ghju'){
  const companion=characterId==='lylu'?'CAR-14':'GAB-1';
  if(action==='archive')return {
-  title:'01 / UN INDICATIF FAMILIER',stamp:'VESPER · 2196 / MÉMOIRE HUMAINE HORS RÉSEAU',
+  title:'01 / UN INDICATIF FAMILIER',stamp:'VESPER · 2096 / MÉMOIRE HUMAINE HORS RÉSEAU',
   lines:['ÉMISSION AUTOMATIQUE · INDICATIF VEILLE-4 · RETRANSMISSION : RELAIS INDÉPENDANT · SOURCE NON LOCALISÉE',
    '« …ne faites confiance à aucun système… réseau principal… »',
    '« …les relais indépendants… »',
@@ -16,7 +16,7 @@ export function missionJournal(action,characterId='ghju'){
   lines:['NOTE LAISSÉE PAR LES ÉPARS · GROUPE 12',
    '« Ils ont arrêté les convois avant la fin de l’évacuation. Les enseignes sont mortes ; leurs machines surveillent encore la rue. »',
    '« Le relais de la terrasse répète un vieux message, signature VEILLE-4. La piste mène aux Archives végétales ; le relais A3 peut confirmer d’où il est parti. Coupe d’abord la balise ORDRE au carrefour. »',
-   'SECOURS 07 — Évacuation suspendue le 17/11/2189. Sept années sans retour des équipes.'],
+   'SECOURS 07 — Évacuation suspendue le 17/11/2089. Sept années sans retour des équipes.'],
   speech:'Le relais de la terrasse répète un vieux message, signature VEILLE-4. La piste mène aux Archives végétales ; le relais A3 peut confirmer d’où il est parti. Coupe d’abord la balise au carrefour.',
   footer:'TERMINAL HORS RÉSEAU — Copie locale intacte. Dernier relais enregistré : terrasse nord.'
  };

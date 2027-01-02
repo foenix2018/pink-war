@@ -63,5 +63,5 @@ test('continuity with chapters 01, 04 and 05, the bible’s enemies and the comp
   assert.match(read('ligne9-story.js'),/Pour Tomas/,'Tomas of the Ligne 9 market note');
   assert.ok(M07.SCRIPT.liaison,'the advanced skills open here');
   assert.match(bible,/N-08\*\*, une unité qui apprend/);assert.match(all('ghju'),/SY-05/);
-  for(const date of ['17 novembre 2189','16/11/2189'])assert.ok(all('ghju').includes(date),date);
+  for(const date of ['17 novembre 2089','16/11/2089'])assert.ok(all('ghju').includes(date),date);
 });

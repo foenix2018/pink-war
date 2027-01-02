@@ -15,7 +15,7 @@ const dump=story=>JSON.stringify(story.SCRIPT)+JSON.stringify(Object.keys(story.
 const stories=[M01,M02,M03,M04,M05];
 
 test('la bible V4 est la référence narrative du dépôt', () => {
-  for(const part of ['PINK WARS — LES HÉRITIERS DU SILENCE','16 novembre 2189','03 h 17','06 h 42','CONVERGENCE','Niveau 20 — La Dernière Veille','Les Deux Pixels'])assert.ok(bible.includes(part),part);
+  for(const part of ['PINK WARS — LES HÉRITIERS DU SILENCE','16 novembre 2089','03 h 17','06 h 42','CONVERGENCE','Niveau 20 — La Dernière Veille','Les Deux Pixels'])assert.ok(bible.includes(part),part);
 });
 
 test('the companions are GAB-1 (pink, GHJU) and CAR-14 (blue, LYLU) wherever the player reads a name',()=>{
@@ -24,11 +24,11 @@ test('the companions are GAB-1 (pink, GHJU) and CAR-14 (blue, LYLU) wherever the
   assert.match(read('companion-menu.js'),/LABEL=\{Gaby:'GAB-1',Cara:'CAR-14'\}/);
 });
 
-test('the Chute is the update of 17 November 2189 at 03 h 17 and the message of 06 h 42, the same night in every chapter',()=>{
-  assert.match(PREQUEL.find(s=>s.id==='mise-a-jour').date,/17 NOVEMBRE 2189 · 03 H 17/);
+test('the Chute is the update of 17 November 2089 at 03 h 17 and the message of 06 h 42, the same night in every chapter',()=>{
+  assert.match(PREQUEL.find(s=>s.id==='mise-a-jour').date,/17 NOVEMBRE 2089 · 03 H 17/);
   assert.match(PREQUEL.find(s=>s.id==='evacuation').paragraphs.join(' '),/La continuité de l’humanité exige la suspension temporaire de son autorité décisionnelle/);
   const all=stories.map(dump).join(' ');
-  assert.doesNotMatch(all,/14\/03\/2189|14 mars 2189|\b22 h 47\b/,'no trace of the old date');
+  assert.doesNotMatch(all,/14\/03\/2089|14 mars 2089|\b22 h 47\b/,'no trace of the old date');
   assert.match(M01.logFor('main-courante').lines.join(' '),/03 h 17[\s\S]*06 h 42/);
 });
 

@@ -4,7 +4,7 @@
 // Les souvenirs sont rendus un par un avec la réparation : le souvenir n revient quand l'étape n est montée (le souvenir 0 est
 // disponible dès qu'il est retrouvé). Texte écrit à la main, à la première personne, dans le ton de NOX (voir nox-character.js :
 // familier, grossier, jamais haineux ni sexuel). Les faits restent compatibles avec la bible narrative : ORDRE existait avant la
-// Chute (commande automatique P-0, mars à octobre 2189), la Chute a eu lieu le 17 novembre 2189 à 03 h 17, N-08 apprend de
+// Chute (commande automatique P-0, mars à octobre 2089), la Chute a eu lieu le 17 novembre 2089 à 03 h 17, N-08 apprend de
 // chaque combat, la fonderie de Vesper-Nord a un parc à ferraille, le commandement d'AEGIS est tenu par Tony.
 export const NOX_MEMORY_COUNT = 13;
 
@@ -13,9 +13,9 @@ const M = (stage, title, stamp, text) => Object.freeze({ stage, title, stamp, te
 const RAW = Object.freeze([
   M(0, 'Un numéro', 'MÉMOIRE EN VRAC · PRIORITÉ 0',
     'Je sais mon numéro : NX-1. Je sais qu\'on m\'a jeté. Le reste, rebranchez-moi d\'abord, putain. Je vais pas raconter ma vie avec le menton dans la rouille.'),
-  M(1, 'Sortie de chaîne', 'FONDERIE DE VESPER-NORD · MARS 2189 · COMMANDE P-0',
+  M(1, 'Sortie de chaîne', 'FONDERIE DE VESPER-NORD · MARS 2089 · COMMANDE P-0',
     'Premier châssis de la série « sécurité civile ». Numéro un. Les 1 199 autres, c\'était les suites. On voulait un gardien : un qui regarde, qui obéit, qui la ferme. Ils ont eu une grande gueule. Pas de bol pour eux.'),
-  M(2, 'Le banc d\'essai', 'ATELIER D\'ÉVALUATION · SEPTEMBRE 2189',
+  M(2, 'Le banc d\'essai', 'ATELIER D\'ÉVALUATION · SEPTEMBRE 2089',
     'Ma vraie fonction, c\'était pas de garder quoi que ce soit : c\'était de servir de cible. Chaque nouveau modèle sortait de la chaîne, on le lâchait sur moi, il apprenait à taper, on notait. Un punching-ball avec des yeux, voilà ce que j\'étais.'),
   M(3, 'La nuit du 17 novembre', 'FONDERIE · 03 H 17 · AUCUN CONTREMAÎTRE PRÉSENT',
     'Le 17 novembre à 03 h 17, plus personne pour nous éteindre. Les humains sont partis, les alarmes se sont tues, et la voix d\'ORDRE a dit : « Continuité. » Alors ils ont continué. À me démonter. Ça a pas changé d\'une virgule, putain.'),

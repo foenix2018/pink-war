@@ -88,7 +88,7 @@ test('the transit tower: HELIX checkpoint, badge, data vault, manifest, dock hol
   use(g,ext,'badge');assert.equal(ext.stage,'x-coffre');
   Object.assign(g.player,{x:-18.6,z:-86.4});assert.equal(ext.interaction(),null,'the vault is locked');
   assert.ok(g.obstacles.some(o=>o.door==='coffre'));use(g,ext,'lecteur');assert.ok(!g.obstacles.some(o=>o.door==='coffre'));assert.equal(ext.stage,'x-manifeste');
-  g.enemies.length=0;const kessler=use(g,ext,'doc-kessler');assert.match(kessler.entry.lines.join(' '),/supports de 2189/);
+  g.enemies.length=0;const kessler=use(g,ext,'doc-kessler');assert.match(kessler.entry.lines.join(' '),/supports de 2089/);
   const manifest=use(g,ext,'manifeste');assert.equal(manifest.then,'manifeste');assert.match(manifest.entry.title,/AVIS DE RECHERCHE — ORDRE/);assert.match(manifest.entry.lines.join(' '),/GAB-1[\s\S]*CAR-14/);
   assert.match(manifest.entry.lines.join(' '),/Procédure de récupération prioritaire/);assert.equal(ext.stage,'x-quai');assert.ok(log.said.includes('alarme'));
   Object.assign(g.player,{x:43,z:-84.6});assert.equal(ext.interaction(),null,'the dock team first');
@@ -116,7 +116,7 @@ test('checkpoints: an extension stage resumes at its place, earlier progress kep
   const fifth=mission('lylu');fifth.ext.start();fifth.ext.beginEpilogue();assert.equal(fifth.ext.groups().tour.deployed,4);
 });
 
-test('the story: both heroes, the Directoire, the decryption module, ORDRE hunting GAB-1 and CAR-14, HELIX hiding the records of 2189',()=>{
+test('the story: both heroes, the Directoire, the decryption module, ORDRE hunting GAB-1 and CAR-14, HELIX hiding the records of 2089',()=>{
   for(const id of Object.keys(SCRIPT)){
     const lylu=linesFor(id,'lylu'),ghju=linesFor(id,'ghju');assert.ok(lylu.length&&ghju.length,id);
     assert.ok(!lylu.some(l=>['gaby','ghju'].includes(l.who)),`${id} LYLU`);assert.ok(!ghju.some(l=>['cara','lylu'].includes(l.who)),`${id} GHJU`);

@@ -27,7 +27,7 @@ export const AREAS = Object.freeze([
   area('coeur', -60, 60, -96, -22, 'Le cœur · salle de coordination N-08', { roof: 16 }),
   area('chaine', 40, 96, -20, 66, 'Chaîne lourde · assemblage des Brutes', { roof: 14 }),
   area('coulee', -30, 40, -20, 66, 'Halle de coulée', { roof: 15 }),
-  area('ferraille', -96, -30, 30, 96, 'Parc à ferraille · les machines de 2189'),
+  area('ferraille', -96, -30, 30, 96, 'Parc à ferraille · les machines de 2089'),
   area('voie', -30, 40, 66, 96, 'Voie ferrée de Vesper-Nord · quai d’arrivée')
 ]);
 export const areaAt = (x, z) => AREAS.find(a => x >= a.x1 && x <= a.x2 && z >= a.z1 && z <= a.z2)?.id || null;
@@ -105,7 +105,7 @@ function props() {
   const out = [], add = (kind, x, z, hx, hz, h, surface = 'metal', extra = {}) => out.push(at(kind, x, z, hx, hz, h, { surface, ...extra }));
   // Rail spur: the AEGIS truck, a container, a buffer stop, sleepers stacked.
   add('truck', -18, 84, 1.4, 3.6, 3); add('container', 24, 80, 3, 1.3, 2.7); add('sleepers', 8, 76, 2, 1, 1); add('crates', -8, 74, 1.2, 1.2, 1.4);
-  // Scrap yard: mounds of the civilian machines of 2189 (welding arms, site quadrupeds, farm drones).
+  // Scrap yard: mounds of the civilian machines of 2089 (welding arms, site quadrupeds, farm drones).
   for (const [x, z, r] of [[-80, 84, 5], [-60, 76, 4], [-82, 56, 6], [-48, 50, 4], [-66, 38, 4.5], [-86, 36, 3.5], [-44, 88, 3]]) add('scrap', x, z, r, r, 3.2, 'metal', { mound: r });
   add('press', -56, 62, 2.4, 2.4, 4.2);
   // Casting hall: the furnace, two ladles on their stands, ingot moulds, the slag pit wall.

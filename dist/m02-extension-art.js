@@ -534,7 +534,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
           piece(M.dark, cx, base + ch * .75, z2 - .03, cw * .64, .025, .025);
           piece(M.plate, cx, base + ch * .18, z2 - .025, cw * .25, .025, .025);
         }
-        sign(signTex(['ARCHIVES 2189', 'FRAGILE · HELIX'], { bg: '#e9ecee', fg: '#0b0d10', w: 256, h: 128 }), o.x, h * .5, z2 + .02, 0, .8, .4); break;
+        sign(signTex(['ARCHIVES 2089', 'FRAGILE · HELIX'], { bg: '#e9ecee', fg: '#0b0d10', w: 256, h: 128 }), o.x, h * .5, z2 + .02, 0, .8, .4); break;
       default: break;
     }
   }
@@ -705,7 +705,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
     { const helmet = new T.Mesh(new T.SphereGeometry(.17, 14, 10, 0, TAU, 0, Math.PI / 2), M.helixRed); helmet.material = flat(0xb5241c, .4, .3); helmet.position.set(21.2, .9, 82.1); add(helmet); }
   }
 
-  // ---------- Vesper 2196: neon, holograms, HELIX scanners (cyberpunk layer) ----------
+  // ---------- Vesper 2096: neon, holograms, HELIX scanners (cyberpunk layer) ----------
   const additive = (color, opacity = .6, map = null) => new T.MeshBasicMaterial({ color, map, transparent: true, opacity, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false, side: T.DoubleSide });
   const neon = (x1, y1, z1, x2, y2, z2, color) => add(createNeonFixture(T, new T.Vector3(x1, y1, z1), new T.Vector3(x2, y2, z2), color, M.steel));
   const steam = [], steamVolumes=[], steamMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');

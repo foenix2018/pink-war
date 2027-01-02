@@ -95,7 +95,7 @@ Image 1 jointe : modèle de cadrage. Reprends la place de la caméra, du décor 
 Image 2 jointe : GHJU, 14 ans. Garde ce visage, rajeuni à l'âge indiqué.
 Image 3 jointe : LYLU, 13 ans. Garde ce visage, rajeuni à l'âge indiqué.
 
-Lieu : Devant l'entrée d'une école de Vesper, ville futuriste paisible de 2189 : grande porte vitrée, façade de béton clair, trams aériens au loin.
+Lieu : Devant l'entrée d'une école de Vesper, ville futuriste paisible de 2089 : grande porte vitrée, façade de béton clair, trams aériens au loin.
 Cadrage : Plan large, caméra basse à hauteur de hanche, façade en légère diagonale. GHJU et LYLU au centre, en pied.
 Action : Ils sortent en marchant côte à côte. Lui la regarde avec un demi-sourire, elle lève les yeux au ciel, amusée malgré elle.
 Lumière : Soleil de fin d'après-midi rasant et doré, longues ombres sur le mur, ciel lavande.
