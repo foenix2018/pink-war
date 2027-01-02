@@ -1,3 +1,4 @@
+import {showMissionInterruption,dismissMissionInterruption} from './mission-outcome.js';
 import {menuPadRegister} from './menu-pad-navigation.js';
 import {OT01_CODE,canonicalOT01Name} from './ot01-identity.js';
 import {graphicsProfile,renderPixelRatio} from './renderer-policy.js';
@@ -18,7 +19,8 @@ import {WebGPURenderer} from './vendor/three.webgpu.min.js';
 const $ = id => document.getElementById(id);
 const canvas = $('native-model'), viewer = $('viewer'), status = $('viewer-message');
 const arButton = $('ar-launch'), modelViewer = $('model');
-const galleryProfile={...graphicsProfile(navigator,'high',true),preserveFrameEffects:true};
+const gallerySafe=new URLSearchParams(location.search).get('safe')==='1';
+const galleryProfile={...graphicsProfile(navigator,gallerySafe?'low':'high',true),preserveFrameEffects:true};
 const renderer = new WebGPURenderer({canvas, antialias: galleryProfile.antialias, alpha: false, forceWebGL:true});
 const rendererReady=renderer.init().then(()=>{installShadowReach(renderer);installRenderBudget(renderer,galleryProfile);});
 const galleryBuildVersion='armurerie-gold-optics-20261228';
@@ -89,8 +91,26 @@ menuPadRegister(viewer,{back:()=>$('viewer-close').click(),frame:(pad,dt)=>{
 }});
 
 let lastCanvasWidth=0,lastCanvasHeight=0,lastPixelRatio=0,renderPending=false,groundTick=0,frameFailure=false;
+let nativeGalleryFailure=null;
+function galleryRetryURL(name,safe=false){const url=new URL(location.href);if(name)url.searchParams.set('model',name);if(safe){url.searchParams.set('safe','1');url.searchParams.set('renderer','webgl');}return url.href;}
+function showGalleryInterruption(error,{name=item?.name||window.galleryPendingName,hard=false,ar=false}={}){
+ if(hard)nativeGalleryFailure=error;
+ frameFailure=true;running=false;arButton.disabled=true;item?.stopSpeaking?.();
+ item?.setFiring?.(false);
+ if(viewer.hidden)return;
+ const characterId=/LYLU|CAR-14/i.test(name||'')?'lylu':'ghju';
+ setStatus('Aperçu 3D interrompu. Les fiches restent accessibles.');
+ showMissionInterruption({error,mission:'gallery',characterId,checkpoint:false,
+  description:ar?'La vue en réalité augmentée a été interrompue. Le catalogue et le modèle 3D restent disponibles.':'Le moteur n’a pas pu afficher ce modèle. Les fiches de la galerie restent accessibles.',
+  reloadLabel:ar?'Revenir à l’aperçu 3D':'Recharger l’aperçu',safeReloadLabel:'Rouvrir en mode léger',homeLabel:'Retour à la galerie',
+  onReload:()=>{if(ar&&!nativeGalleryFailure){frameFailure=false;arButton.disabled=false;startDraw();}else location.replace(galleryRetryURL(name));},
+  onSafeReload:()=>location.replace(galleryRetryURL(name,true)),onHome:()=>$('viewer-close').click()});
+}
+canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();showGalleryInterruption(Error('Contexte WebGL perdu'),{hard:true});});
+renderer.onDeviceLost=info=>showGalleryInterruption(Error(info?.message||'Périphérique graphique interrompu'),{hard:true});
+
 const tabletOrMobile=/iPhone|iPad|Android|Mobile/i.test(navigator.userAgent);
-const previewRatioCap=tabletOrMobile?1.22:1.5;
+const previewRatioCap=gallerySafe?.8:tabletOrMobile?1.22:1.5;
 const weaponNames={'VX-9':0,'NEXUS V9':1,'ARES X9':2,'THORN':3,'NOVA':4,'ÉCLIPSE-01':5,'AURORA':5,'M–12':6,'VX-9 DUO':7,'VORTEX AR-7':8,'VOLTIS IEM':9,'SILEX–40 VESPER':10};
 const enemyForms={'SP-09':'sp09',[OT01_CODE]:'spectre','B-11':'bulwark','SY-05':'synth','P-07':'stalker','PO-07':'stalker','BR-11':'brute','TR-15':'listener','RPT-17':'scuttler','S-19':'probe'};
 const surfaceMat=color=>new T.MeshStandardMaterial({color,metalness:.52,roughness:.47});
@@ -104,7 +124,8 @@ if(arMode!=='quick-look'&&navigator.xr?.isSessionSupported){
   const {WebGLRenderer}=await import('./vendor/three.module.min.js');
   questAR=createGalleryQuestAR(T,WebGLRenderer,{
    status:setStatus,
-   onEnd:()=>{if(item&&!viewer.hidden){arButton.disabled=false;setStatus(questAR.instructions);startDraw();}}
+   onEnd:()=>{if(item&&!viewer.hidden){arButton.disabled=false;setStatus(questAR.instructions);startDraw();}},
+   onFailure:error=>showGalleryInterruption(error,{ar:true})
   });
   arMode='webxr';
  }).catch(()=>{}).finally(()=>{
@@ -330,17 +351,16 @@ function draw(now){
    if(!renderPending&&!frameFailure){
     renderPending=true;
     renderer.renderAsync(scene,camera).catch(e=>{
-     frameFailure=true;
-     setStatus('Erreur rendu '+galleryBuildVersion+' : '+(e.message||e)+' · '+String(e.stack||'').slice(0,350));
+     showGalleryInterruption(e,{hard:true});
     }).finally(()=>{renderPending=false;});
    }
-  }catch(e){frameFailure=true;setStatus('Erreur du rendu natif : '+(e.message||e));running=false;return;}
+  }catch(e){showGalleryInterruption(e,{hard:true});return;}
  }
  if(frameFailure){running=false;return;}
  requestAnimationFrame(draw);
 }
 function startDraw(){if(!running){running=true;renderer.frameBudget?.resetTiming();previousTime=performance.now();requestAnimationFrame(draw);}}
-window.galleryClose=()=>{clearRempartFallback();questAR?.end();item?.stopSpeaking?.();item?.setFiring?.(false);showRempartControls(null);if(companionControls)companionControls.hidden=true;requestId++;arReady=false;groundTick=5;frameFailure=false;arButton.textContent='AR · VOIR CHEZ MOI';item?.dispose?.();item=null;pivot.clear();modelViewer.removeAttribute('src');modelViewer.removeAttribute('ios-src');modelViewer.hidden=true;canvas.hidden=false;clearExports();arButton.disabled=true;if(viewer.hidden)void processGalleryThumbnails();};
+window.galleryClose=()=>{dismissMissionInterruption();clearRempartFallback();questAR?.end();item?.stopSpeaking?.();item?.setFiring?.(false);showRempartControls(null);if(companionControls)companionControls.hidden=true;requestId++;arReady=false;groundTick=5;frameFailure=false;arButton.textContent='AR · VOIR CHEZ MOI';item?.dispose?.();item=null;pivot.clear();modelViewer.removeAttribute('src');modelViewer.removeAttribute('ios-src');modelViewer.hidden=true;canvas.hidden=false;clearExports();arButton.disabled=true;if(viewer.hidden)void processGalleryThumbnails();};
 window.galleryAngle=(side='face')=>{bearing=((item?.cameraFront??item?.front)?Math.PI:0)+(side==='dos'?Math.PI:side==='profil'?Math.PI/2:.30);elevation=.12;zoom=1;autoRotate=false;$('rotation').textContent='⟳ ROTATION AUTO : OFF';};
 window.galleryResetView=()=>{bearing=((item?.cameraFront??item?.front)?Math.PI:0)+(item?.name==='BASTION-RX'?-.5:item?.name==='SP-09'?-.48:.45);elevation=item?.name==='BASTION-RX'?-.16:.16;zoom=1;autoRotate=false;$('rotation').textContent='⟳ ROTATION AUTO : OFF';};
 window.galleryToggleRotation=()=>{autoRotate=!autoRotate;$('rotation').textContent=autoRotate?'⟳ ROTATION AUTO : ON':'⟳ ROTATION AUTO : OFF';};
@@ -351,7 +371,8 @@ window.galleryBuild=async(name,{keepAngle=false}={})=>{
  setStatus('Chargement du modèle actif · '+galleryBuildVersion+'…');
  arButton.disabled=true;modelViewer.hidden=true;canvas.hidden=false;
  try{
-  await rendererReady;
+  if(nativeGalleryFailure){showGalleryInterruption(nativeGalleryFailure,{name,hard:true});return;}
+  try{await rendererReady;}catch(error){showGalleryInterruption(error,{name,hard:true});return;}
   const entry=await actualObject(name);
   if(token!==requestId||viewer.hidden){entry.dispose?.();return;}
   const repaired=repairMissingMaterials(entry.root);
@@ -376,7 +397,7 @@ window.galleryBuild=async(name,{keepAngle=false}={})=>{
   setStatus(entry.source+' · '+count+' maillages'+(repaired?' · '+repaired+' matériaux réparés':'')+' · glisser pour tourner, pincer pour zoomer.');
   if(arMode==='webxr')arButton.textContent='AR · PLACER DANS MA PIÈCE';
   arButton.disabled=false;startDraw();
- }catch(e){if(token!==requestId)return;if(showRempartFallback(name))return;setStatus('Échec '+galleryBuildVersion+' · '+name+' : '+(e.message||e)+' · '+String(e.stack||'').slice(0,520));arButton.disabled=true;console.error('Galerie Pink Wars',name,e);}
+ }catch(e){if(token!==requestId)return;if(showRempartFallback(name))return;console.error('Galerie Pink Wars',name,e);showGalleryInterruption(e,{name});}
 };
 rempartFire?.addEventListener('click',()=>{if(!item?.rempart||arPoseLocked||questAR?.active)return;item.setFiring(!item.isFiring());showRempartControls(item);});
 $('companion-combat')?.addEventListener('click',()=>{

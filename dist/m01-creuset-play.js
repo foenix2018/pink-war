@@ -1,3 +1,4 @@
+import {showMissionInterruption,showMissionResult} from './mission-outcome.js';
 import {createCampaignVoicePlayer} from './campaign-voice.js?v=1';
 import {requireMissionCycleEntry} from './refuge-mission-entry.js';
 await requireMissionCycleEntry(1,'creuset');
@@ -77,7 +78,7 @@ const low=profile.phone||profile.headset||['low','performance'].includes(profile
 document.documentElement.dataset.universe=blue?'blue':'pink';
 $('next').href=creusetNextURL(hero,params);
 $('pw-native-load').value=.08;
-const {renderer,canvas}=await createCompatibleRenderer({canvas:$('game'),WebGL:WebGLRenderer,WebGPU:T.WebGPURenderer,profile});
+const {renderer,canvas}=await createCompatibleRenderer({canvas:$('game'),WebGL:WebGLRenderer,WebGPU:T.WebGPURenderer,profile}).catch(error=>{showMissionInterruption({error,mission:1,characterId:hero});throw error;});
 renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.outputColorSpace=T.SRGBColorSpace;
 const scene=new T.Scene();scene.background=new T.Color(0x040505);scene.fog=new T.FogExp2(0x0b0908,.0095);
 const compact=low||profile.economy===true;
@@ -105,7 +106,8 @@ const pad=createPinkWarsInput(),fire=createFireBuffer(),cover=createPlayerCover(
 const footfalls=createMissionFootfallAudio({surfaces:['metal','concrete','stone','wood']});
 const hostiles=new Map(),sounds={audio:null},lampes=createLightBudget(T,scene,{ignorer:[world.root]});
 // Affichage retiré par le téléphone : la page repart au dernier point de contrôle, avec des textures plus légères.
-recovery.surveiller(canvas,{echec:error=>{running=false;$('status').textContent=error.message;$('shade').hidden=false;}});
+function renderInterruption(error){running=false;recovery.fermer();showMissionInterruption({error:error,mission:1,characterId:hero,checkpoint:true,onReload:()=>{const u=new URL(location.href);u.searchParams.set('renderer','webgl');u.searchParams.set('quality','low');u.searchParams.set('resume','1');location.replace(u.href);}});}
+recovery.surveiller(canvas,{manual:true,echec:renderInterruption});
 let sessionCheckpoint=false,exitReady=false,nextHeat=0;
 let bossModel=null,bossGlow=null,bossActor=null,bossTask=null,bossRetryAt=0,bossGate=-1,bossRequestAt=null;
 function loadBoss(){
@@ -407,7 +409,7 @@ function consumeGameEvents(){
   if(sounds.audio?.state==='running'){
    if(e.type==='shot')playLaserShot(sounds.audio,e,e.power||1,game.weapon.id);else playEnemyEvent(sounds.audio,e,{game,yaw});
   }
-  if(e.type==='over'){running=false;recovery.fermer();document.exitPointerLock?.();$('failure').showModal();break;}
+  if(e.type==='over'){running=false;recovery.fermer();document.exitPointerLock?.();showMissionResult({kind:'failure',mission:1,characterId:hero,title:'Hors de combat',description:'Reprends le dernier point de contrôle.',actions:[{label:'Reprendre au checkpoint',action:()=>reset()},{label:'Retour à l’accueil',href:'./index.html?screen=chapters'}]});break;}
  }
 }
 function tick(dt,frame){
@@ -476,7 +478,7 @@ function render(t,frame){
  if(frame&&xr?.active)xr.input(frame,dt);
  tick(dt,frame);
  if(xr?.active){xr.update(dt,{kick:0,yaw:0,pitch:0},0);xr.renderScope();}
- updateShadows();lampes.tenir();world.chauffer({renderer,camera:cam});updateCampaignOptics(T,renderer,scene,cam,{enabled:running&&!paused&&!xr?.active,walls:game?.obstacles||[],floor:game?.player?.elevation,mobile:profile.phone||profile.economy});renderer.render(scene,cam);recovery.battre(world.stats.zone);
+ updateShadows();lampes.tenir();world.chauffer({renderer,camera:cam});updateCampaignOptics(T,renderer,scene,cam,{enabled:running&&!paused&&!xr?.active,walls:game?.obstacles||[],floor:game?.player?.elevation,mobile:profile.phone||profile.economy});try{renderer.render(scene,cam);recovery.battre(world.stats.zone);}catch(error){renderInterruption(error);}
 }
 xr=createMissionXR({getWorld:()=>({T,scene,camera:cam,renderer,game,weapon,soldier:rig?.model.root,obstacles:colliders,accent:blue?'#80baff':'#ef91b4',
  createGun,createHand:()=>createGlove(gloves,{sleeve:false})}),getYaw:()=>yaw,setYaw:v=>{yaw=v},onFrame:render,isPaused:()=>paused||!running,

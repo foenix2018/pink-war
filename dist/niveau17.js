@@ -1,3 +1,4 @@
+import {showMissionInterruption} from './mission-outcome.js';
 import {campaignVoiceSeconds} from './campaign-voice.js?v=1';
 import {awaitM15StartupStage as awaitStage} from './m15-startup-budget.js?v=1';
 import {requireMissionCycleEntry} from './refuge-mission-entry.js';
@@ -327,7 +328,7 @@ function missionLost(){playerCover.show(false);
  if(!running)return;running=false;document.exitPointerLock?.();closeDocument();
  if(xr?.active)void xr.exit().catch(()=>{});
  shade.style.display='none';shade.classList.add('lost');startButton.disabled=false;
- showMissionFailure({onResume:()=>startButton.click()});
+ showMissionFailure({onResume:()=>startButton.click(),mission:17,characterId});
 }
 
 // ---------- Camera, weapon and rig ----------
@@ -596,8 +597,7 @@ function animation(t,frame){
  if(xr?.active)xr.input(frame,dt);
  skillMenu?.setVisible(started&&running&&!reading);clock+=dt;
  if(running)try{gameTick(dt);}catch(error){
-  console.error('M17 / simulation',error);running=false;shade.style.display='grid';status.textContent='Erreur : '+(error?.message||String(error));
-  startButton.disabled=false;startButton.textContent='RECOMMENCER →';
+  console.error('M17 / simulation',error);onRenderFailure(error);
  }
  if(started){renderUprisingSubtitle();updateSubtitles(running||completed()?dt:0);updateLamp(dt);
   const area=L.areaAt(game.player.x,game.player.z);
@@ -624,9 +624,12 @@ function freezeForRenderFailure(error){
 }
 function showContextRecovery(state){
  window.__pwDiag?.phase?.('GPU · '+state);
+ if(state==='idle')return;
  if(state==='waiting'){status.textContent='Affichage interrompu. Récupération du GPU…';startButton.textContent='RÉCUPÉRATION …';startButton.disabled=true;}
  else if(state==='restored'){status.textContent='Affichage restauré. Reprends exactement au même point.';startButton.textContent='REPRENDRE AU MÊME POINT →';startButton.disabled=false;}
  else if(state==='checkpoint'){status.textContent='GPU indisponible. Le dernier point de contrôle est conservé.';startButton.textContent=activeQuality==='low'?'REPRENDRE AU CHECKPOINT →':'REPRENDRE AU CHECKPOINT EN QUALITÉ BASSE →';startButton.disabled=false;}
+ const waiting=state==='waiting',live=state==='restored';
+ showMissionInterruption({mission:17,characterId,checkpoint:checkpointStarted,refresh:true,waiting,live,reloadLabel:waiting?'Récupération du GPU…':live?'Reprendre au même point':'Reprendre au dernier checkpoint',description:waiting?'Le GPU a interrompu l’affichage. Tentative de récupération en cours.':undefined,onReload:()=>{resumeRecoveredM17Context();}});
 }
 function onM17ContextLost(event){
  event.preventDefault();
@@ -655,9 +658,7 @@ function resumeRecoveredM17Context(){
 function onRenderFailure(error){
  if(!freezeForRenderFailure(error))return;
  if(retryRecoveredContext){retryRecoveredContext=false;liveContextRecovery.failed();return;}
- if(rendererBackend(renderer)==='webgpu'&&params.get('renderer')!=='webgl'){status.textContent='Rendu interrompu · reprise du point de contrôle en WebGL…';location.replace(m17RecoveryURL(location.href,{checkpointStarted}));return;}
- status.textContent='Rendu interrompu : '+(error?.message||String(error))+' · Point de contrôle conservé.';
- startButton.textContent='REPRENDRE AU POINT DE CONTRÔLE →';startButton.disabled=false;
+ showMissionInterruption({error,mission:17,characterId,checkpoint:checkpointStarted,onReload:()=>location.replace(m17RecoveryURL(location.href,{checkpointStarted}))});
 }
 function resize(){
  if(!renderer)return;const width=innerWidth,height=innerHeight;camera.aspect=width/height;camera.updateProjectionMatrix();
@@ -740,7 +741,7 @@ async function boot(){
   bootFailed=true;window.__pwDiag?.phase?.('échec : '+bootStep);
   console.error('[M17] démarrage impossible ('+bootStep+')',error);
   status.textContent='Impossible de lancer ('+bootStep+') : '+(error?.message||error);startButton.textContent='RÉESSAYER →';startButton.disabled=false;
-  if(params.get('renderer')!=='webgl'&&rendererBackend(renderer)==='webgpu'){status.textContent+=' · Mode compatible…';location.replace(m17RecoveryURL(location.href,{checkpointStarted}));}
+  showMissionInterruption({error,mission:17,characterId,checkpoint:checkpointStarted});
  }
 }
 function begin(){

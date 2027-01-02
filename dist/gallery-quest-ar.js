@@ -17,7 +17,7 @@ export function pointInPlane(x,z,points){
  }
  return inside;
 }
-export function createGalleryQuestAR(T,WebGLRenderer,{status,onEnd}){
+export function createGalleryQuestAR(T,WebGLRenderer,{status,onEnd,onFailure=()=>{}}){
  let active=null,busy=false;
  const instructions='Quest AR : regarde le sol ou une table. Quand le cercle apparaît, appuie sur la gâchette pour poser ou déplacer le modèle.';
  function restore(s){
@@ -46,6 +46,9 @@ export function createGalleryQuestAR(T,WebGLRenderer,{status,onEnd}){
    if(s.cleaned){await session.end();return false;}
    session.addEventListener('end',()=>restore(s),{once:true});
    const renderer=s.renderer=new WebGLRenderer({alpha:true,antialias:false,powerPreference:'high-performance'});
+   let lost=false;
+   const interrupt=async error=>{if(s.cleaned||lost)return;lost=true;renderer.setAnimationLoop(null);try{await s.session?.end();}catch{}restore(s);onFailure(error);};
+   renderer.domElement.addEventListener('webglcontextlost',event=>{event.preventDefault();void interrupt(Error('Contexte WebGL de la réalité augmentée perdu'));});
    renderer.setClearColor(0,0);renderer.shadowMap.enabled=false;renderer.xr.enabled=true;
    renderer.xr.setFramebufferScaleFactor(.83);
    if(typeof renderer.xr.setFoveation==='function')renderer.xr.setFoveation(1);
@@ -121,7 +124,7 @@ export function createGalleryQuestAR(T,WebGLRenderer,{status,onEnd}){
      }
      ring.visible=aimValid;if(aimValid)ring.position.copy(hit).addScaledVector(T.Object3D.DEFAULT_UP,.015);
     }
-    renderer.render(xrScene,camera);
+    try{renderer.render(xrScene,camera);}catch(error){void interrupt(error);}
    });
    return true;
   }catch(error){

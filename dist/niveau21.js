@@ -1,3 +1,4 @@
+import {showMissionInterruption,showMissionResult} from './mission-outcome.js';
 import {requireMissionCycleEntry} from './refuge-mission-entry.js';
 await requireMissionCycleEntry(8,'sables-muets');
 import {missionReturnURL,readRefugeCycle,cycleEnforced} from './refuge-mission-cycle.js';
@@ -93,7 +94,7 @@ const profile={...graphicsProfile({userAgent:navigator.userAgent,platform:naviga
 const low=['low','performance'].includes(profile.artQuality)||profile.phone||profile.headset,compact=['low','performance'].includes(profile.artQuality)||(profile.phone||profile.headset)&&!profile.mac;
 const recovery=createGraphicsRecovery({page:'m21'}),avancement=v=>{$('pw-native-load').value=v;};
 avancement(.06);
-const fluide=await createLevelFluidity({canvas:$('game'),WebGL:WebGLRenderer,WebGPU:T.WebGPURenderer,profile}),{renderer,canvas}=fluide;
+const fluide=await createLevelFluidity({canvas:$('game'),WebGL:WebGLRenderer,WebGPU:T.WebGPURenderer,profile}).catch(error=>{showMissionInterruption({error,mission:'sables',characterId:hero});throw error;}),{renderer,canvas}=fluide;
 renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;installCineGrade(renderer);renderer.shadowMap.enabled=false;
 const repriseGalerie=(()=>{try{return params.get('fresh')!=='1'&&JSON.parse(read(saveKey,'null'))?.phase==='gallery';}catch{return false;}})();
 const dehors=new T.Scene(),under=new T.Scene(),meshHeight=await chargerRelief(),terrain=meshHeight,desert={scene:dehors,solids:desertSolides(),pitY:meshHeight(SABLES_SHAFT.x,SABLES_SHAFT.z)};
@@ -250,7 +251,7 @@ function showInterludeEnd(){
  if(xr?.active){xr.showJournal({stamp:'INTERLUDE TERMINÉ',title:'Ils nous entendent',lines:[SABLES_SUCCESS,SABLES_NEXT],choices:[
   {label:'RETOUR AU REFUGE / CHAPITRE 09',action:()=>void advanceInterlude(true)},
   {label:'RESTER DANS LA GALERIE',action:()=>xr.closeJournal()}]},closeInterlude);
- }else{finishPanel.showModal();nextChapter.focus();}
+ }else{showMissionResult({kind:'success',mission:'sables',characterId:hero,title:'Ils nous entendent',description:SABLES_SUCCESS+'\n\n'+SABLES_NEXT,actions:[{label:mandatory?'Retour au refuge':'Mission suivante',action:()=>void advanceInterlude()},{label:'Rester dans la galerie',action:closeInterlude}]});}
 }
 function finishEscape(){
  if(exitReached||step!==7||!egressOpened)return false;
@@ -878,7 +879,7 @@ function render(t,frame){
   decorer(dt);recovery.battre(phase);
   if(film){if(filmXr!==!!xr?.active){filmXr=!!xr?.active;film.setEnabled(!filmXr);}film.update(dt,{health:(game.player.hp??100)/100});}
   updateCampaignOptics(T,renderer,scene,cam,{enabled:running&&!switching&&!paused&&!reading&&!xr?.active,walls:game?.obstacles||[],floor:game?.player?.elevation,mobile:profile.phone||profile.economy});
-  if(xr?.active||(!paused&&!reading))renderer.render(scene,cam);
+  if(xr?.active||(!paused&&!reading))try{renderer.render(scene,cam);}catch(error){running=false;stableReset();recovery.fermer();showMissionInterruption({error:error,mission:'sables',characterId:hero,checkpoint:true,onReload:()=>{const u=new URL(location.href);u.searchParams.set('renderer','webgl');u.searchParams.set('quality','low');u.searchParams.set('resume','1');location.replace(u.href);}});}
  }
 }
 renderer.setAnimationLoop(render);
@@ -915,14 +916,14 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',stableReset);document.addEventListener('visibilitychange',()=>{if(document.hidden){tracks.reset();foley?.pause();}});
 try{if(params.get('fresh')!=='1'&&JSON.parse(read(saveKey,'null'))?.phase==='gallery')$('start').textContent='Reprendre l’interlude';}catch{}
-recovery.surveiller(canvas,{sauver:()=>{if(running)stateWrite();},echec:e=>{running=false;$('status').textContent=e.message+' Recharge la page.';$('shade').hidden=false;document.body.classList.add('pw-shaded');}});
+recovery.surveiller(canvas,{manual:true,sauver:()=>{if(running)stateWrite();},echec:e=>{running=false;stableReset();recovery.fermer();showMissionInterruption({error:e,mission:'sables',characterId:hero,checkpoint:true,onReload:()=>{const u=new URL(location.href);u.searchParams.set('renderer','webgl');u.searchParams.set('quality','low');u.searchParams.set('resume','1');location.replace(u.href);}});}});
 // Tout est prêt avant le premier pas : dehors et dessous pour une partie neuve, dessous seul pour une reprise.
 {const quoi=repriseGalerie?'dessous':'tout';
  await art.preparer(quoi,{etape:(i,n)=>{avancement(.14+.56*i/n);$('status').textContent='Décor · '+i+' / '+n;}});
  await art.prechauffer({camera:cam,quoi,etape:(i,n)=>{avancement(.70+.18*i/n);$('status').textContent='Préparation de l’image · '+i+' / '+n;}});}
 try{film=mountFilmLook({canvas,low,graded:()=>!!renderer?.fpsPresentation?.stats?.().enabled});}catch(e){console.warn('Sables / image',e);}
 $('pw-native-load').value=.88;$('start').disabled=false;$('status').textContent=rendererLabel(renderer)+' · '+(low?'profil léger':'prêt à jouer');
-$('start').onclick=async()=>{audioReady();$('start').disabled=true;try{await checkpoint(params.get('fresh')==='1'?{phase:'surface'}:null);}catch(e){$('status').textContent='Réessaie le chargement du secteur.';$('start').disabled=false;console.error(e);}};
+$('start').onclick=async()=>{audioReady();$('start').disabled=true;try{await checkpoint(params.get('fresh')==='1'?{phase:'surface'}:null);}catch(e){$('start').disabled=false;console.error(e);showMissionInterruption({error:e,mission:'sables',characterId:hero});}};
 void installPinkWarsSoldier(T,desert.scene,hero,mats).then(r=>{rig=r;scene.add(r.model.root);r.model.root.visible=false;}).catch(e=>console.warn('Sables / modèle 3P',e));
 if(qa)window.__PINK_M21={
  heroMotion:()=>{const p=game?.player,m=rig?.model;return p&&{time:game.time,player:{x:p.x,y:p.elevation,z:p.z},root:m?.root.position.toArray()||null,visible:!!m?.root.visible,motion:m?.nativeMotion||null,speed:m?.locomotion?.speed??null,distance:m?.locomotion?.gait?.distance??null,crouched:p.crouched,grounded:p.grounded};},

@@ -214,7 +214,7 @@ export function createHumanActor(id, body, clips, {seed = 1} = {}) {
    twist(B.upperR, axX, kick * 0.05); twist(B.upperL, axX, kick * 0.05);
    twist(B.neck, axY, -yaw * 0.12); twist(B.head, axX, -pit * 0.18);
   }
-  if ((st.look||(st.refugeActivity&&Math.abs(st.headYaw)+Math.abs(st.headPitch)>.001)) && !st.dead) {
+  if ((st.look||(st.refugeActivity&&Math.abs(st.headYaw)+Math.abs(st.headPitch)>.001)) && !st.dead && st.refugeActivity?.nanoGaze!==true) {
    twist(B.neck, axY, st.headYaw * 0.4); twist(B.head, axY, st.headYaw * 0.6);
    twist(B.neck, axX, st.headPitch * 0.35); twist(B.head, axX, st.headPitch * 0.65);
   }
@@ -237,7 +237,38 @@ export function createHumanActor(id, body, clips, {seed = 1} = {}) {
    if(!bone||Math.abs(refugePose[key])<.0002||!active)continue;
    rememberRefugeBase(bone);twist(bone,axis,refugePose[key]);
   }
-  if(active)applyRefugeContacts(dt,st.refugeActivity);
+  if(active){applyRefugeContacts(dt,st.refugeActivity);if(st.refugeActivity.nanoGaze===true)applyNanoGaze();}
+ }
+ // Two N-07 colleagues use their actual authored facial reference:
+ // derive the actual facial plane from two eye and two mouth-corner bones;
+ // the bind +Y head axis alone contains a visible fixed angular bias.
+ // Constrain the additive idle head pose to an eye-height partner target
+ // after mixer/gesture evaluation without moving the neck/root.
+ let nanoEyes=null;
+ const gazeA=new T.Vector3(),gazeB=new T.Vector3(),gazeFace=new T.Vector3(),gazeGoal=new T.Vector3(),gazeAcross=new T.Vector3(),gazeUp=new T.Vector3(),gazeMouth=new T.Vector3();
+ const gazeWorld=new T.Quaternion(),gazeParent=new T.Quaternion(),gazeDelta=new T.Quaternion();
+ function applyNanoGaze(){
+  if(!st.look||!B.head?.parent)return;
+  nanoEyes??=[bone('Bip01 LEye'),bone('Bip01 REye'),bone('Bip01 LMouthCorner'),bone('Bip01 RMouthCorner'),bone('Bip01 MNose')];
+  if(nanoEyes[0]&&nanoEyes[1]){
+   nanoEyes[0].getWorldPosition(gazeA);nanoEyes[1].getWorldPosition(gazeB);
+   gazeAcross.copy(gazeA).sub(gazeB).normalize();gazeA.lerp(gazeB,.5);
+  }else B.head.getWorldPosition(gazeA);
+  gazeGoal.copy(st.look).sub(gazeA);if(gazeGoal.lengthSq()<.05)return;gazeGoal.normalize();
+  B.head.getWorldQuaternion(gazeWorld);
+  if(nanoEyes.every(Boolean)){
+   nanoEyes[2].getWorldPosition(gazeMouth);nanoEyes[3].getWorldPosition(gazeB);gazeMouth.lerp(gazeB,.5);
+   gazeUp.copy(gazeA).sub(gazeMouth).normalize();gazeFace.crossVectors(gazeUp,gazeAcross).normalize();
+   nanoEyes[4].getWorldPosition(gazeB);if(gazeFace.dot(gazeB.sub(gazeA))<0)gazeFace.negate();
+  }else gazeFace.set(0,1,0).applyQuaternion(gazeWorld).normalize();
+  // Validate desired gaze against the body's true forward axis, not the
+  // biased current idle face (screen reading can require a large correction).
+  gazeB.set(0,0,-1).transformDirection(root.matrixWorld);if(gazeB.dot(gazeGoal)<.12||gazeFace.dot(gazeGoal)<-.30)return;
+  rememberRefugeBase(B.head);
+  gazeDelta.setFromUnitVectors(gazeFace,gazeGoal).multiply(gazeWorld);
+  B.head.parent.getWorldQuaternion(gazeParent).invert();
+  B.head.quaternion.slerp(gazeParent.multiply(gazeDelta),.90);
+  B.head.updateWorldMatrix(false,true);
  }
  // Contact solver reserved for civilian seated presentation. It uses the
  // existing limb lengths, with no mesh deformation, collision or movement.
@@ -267,7 +298,12 @@ export function createHumanActor(id, body, clips, {seed = 1} = {}) {
    // Rocketbox hands have +X toward the fingers and +Y toward the palm.
    // Align them along the surface, then reduce finger curl for a resting hand.
    hand.getWorldPosition(contactWrist);fore.getWorldPosition(contactElbow);
-   contactFinger.copy(contactWrist).sub(contactElbow);contactFinger.y=0;
+   // N-07 has a narrow authored control ledge, facing the machine. Keep
+   // the palm across that ledge instead of letting the finger axis follow
+   // a sideways elbow angle. Every other refuge/combat contact is unchanged.
+   if(a.nanoContact===true&&a.standingContact===true)contactFinger.set(0,0,-1).transformDirection(root.matrixWorld);
+   else contactFinger.copy(contactWrist).sub(contactElbow);
+   contactFinger.y=0;
    if(contactFinger.lengthSq()>.0001){contactFinger.normalize();contactAcross.crossVectors(contactFinger,contactDown).normalize();
     contactWristQ.setFromRotationMatrix(contactBasis.makeBasis(contactFinger,contactDown,contactAcross));
     hand.parent.getWorldQuaternion(qP);hand.quaternion.copy(qP.invert().multiply(contactWristQ));}

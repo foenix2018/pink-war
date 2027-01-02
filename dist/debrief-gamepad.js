@@ -4,7 +4,7 @@
 import {DesktopGamepadInput,desktopButtonPressed,readGamepadList} from './desktop-input.js';
 
 export function mountDebriefGamepad(dialog){
- if(!dialog||typeof requestAnimationFrame!=='function')return;
+ if(!dialog||typeof requestAnimationFrame!=='function'||globalThis.__PW_MENU_PAD_NAV)return;
  const pad=new DesktopGamepadInput();let previous=[],key=null,stick=0;
  function poll(){
   if(!dialog.open||!dialog.isConnected)return;

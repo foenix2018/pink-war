@@ -1,3 +1,4 @@
+import {showMissionInterruption} from './mission-outcome.js';
 import {campaignVoiceSeconds} from './campaign-voice.js?v=1';
 import {n16IphoneStability,n16RecoveryURL} from './n16-iphone-stability.js?v=28';
 import {mountN16GPUResidency,retireN16Actor} from './n16-gpu-residency.js?v=28-101';
@@ -295,7 +296,7 @@ function missionLost(){playerCover.show(false);
  if(!running)return;running=false;document.exitPointerLock?.();closeDocument();
  if(xr?.active)void xr.exit().catch(()=>{});
  shade.style.display='none';shade.classList.add('lost');startButton.disabled=false;
- showMissionFailure({onResume:()=>startButton.click()});
+ showMissionFailure({onResume:()=>startButton.click(),mission:16,characterId});
 }
 
 // ---------- Camera, weapon and rig ----------
@@ -545,8 +546,7 @@ function animation(t,frame){
  if(xr?.active)xr.input(frame,dt);
  skillMenu?.setVisible(started&&running&&!reading);clock+=dt;
  if(running)try{gameTick(dt);}catch(error){
-  console.error('M16 / simulation',error);running=false;shade.style.display='grid';status.textContent='Erreur : '+(error?.message||String(error));
-  startButton.disabled=false;startButton.textContent='RECOMMENCER →';
+  console.error('M16 / simulation',error);onRenderFailure(error);
  }
  if(started){updateSubtitles(running||completed()?dt:0);updateLamp(dt);
   const area=L.areaAt(game.player.x,game.player.z);
@@ -566,9 +566,7 @@ function onRenderFailure(error){
  if(recovering)return;console.error('M16 / rendu',error);recovering=true;running=false;paused=true;shade.style.display='grid';
  playerCover?.show(false);heroAudio.stop();cityBed?.mute();ambience?.pause?.();combatHud?.reset();touchControls?.reset();pinkControls.reset();fireInput.reset();
  const url=n16RecoveryURL(location.href,{checkpointStarted});
- if(rendererBackend(renderer)==='webgpu'&&params.get('renderer')!=='webgl'){status.textContent='Rendu interrompu · reprise du point de contrôle en WebGL…';location.replace(url);return;}
- document.body.classList.add('pw-shaded');shade.classList.remove('lost','ended');
- status.textContent='Affichage interrompu. Point de contrôle conservé ; reprise en mode sécurisé.';startButton.textContent='REPRENDRE AU POINT DE CONTRÔLE →';startButton.disabled=false;startButton.onclick=()=>location.assign(url);
+ showMissionInterruption({error,mission:16,characterId,checkpoint:checkpointStarted,onReload:()=>location.assign(url)});
 }
 function resize(){
  if(!renderer)return;const width=innerWidth,height=innerHeight;camera.aspect=width/height;camera.updateProjectionMatrix();
@@ -638,7 +636,7 @@ async function boot(){
   window.__pwDiag?.phase?.('échec : '+bootStep);
   console.error('[M16] démarrage impossible ('+bootStep+')',error);
   status.textContent='Impossible de lancer ('+bootStep+') : '+(error?.message||error);startButton.textContent='RÉESSAYER →';startButton.disabled=false;
-  if(params.get('renderer')!=='webgl'){const retry=new URL(location.href);retry.searchParams.set('renderer','webgl');status.textContent+=' · Mode compatible…';location.replace(retry.href);}
+  showMissionInterruption({error,mission:16,characterId,checkpoint:checkpointStarted});
  }
 }
 function begin(){

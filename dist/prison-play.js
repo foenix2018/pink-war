@@ -1,3 +1,4 @@
+import {showMissionInterruption,showMissionResult} from './mission-outcome.js';
 import {loadGoelandFlight,spinGoeland} from './goeland.js?v=1';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
@@ -449,7 +450,7 @@ function commitPrisonObjective(next){
 }
 async function finish(){
  running=false;save();pause.setVisible(false);hud.setVisible(false);document.exitPointerLock?.();clearInput();
- try{const {finishPrisonRescue}=await import('./prison-campaign-route.js');const href=await finishPrisonRescue(returnCharacter,{search:'?'+query.toString()});if(typeof href!=='string')throw Error('Destination de campagne invalide');location.assign(href);}
+ try{const {finishPrisonRescue}=await import('./prison-campaign-route.js');const href=await finishPrisonRescue(returnCharacter,{search:'?'+query.toString()});if(typeof href!=='string')throw Error('Destination de campagne invalide');showMissionResult({kind:'success',mission:'prison',characterId:hero,title:'Prison évacuée',description:'L’extraction a réussi. Le refuge attend ton retour.',actions:[{label:campaign?'Retour au refuge':'Retour aux chapitres',href}]});}
  catch(e){$('shade').style.display='grid';$('panel-title').textContent='Prison évacuée';$('panel-text').textContent='Sauvegarde locale de l’interlude effectuée. Retour au refuge indisponible : '+e.message;$('start').disabled=true;}
 }
 function updateHUD(){
@@ -571,8 +572,8 @@ function step(dt,c){
 function tick(t){requestAnimationFrame(tick);if(failed)return;const dt=frameDelta(last?(t-last)/1000:1/60);last=t;
  try{const c=pad.read(dt,keys,navigator.getGamepads?.()||[],{focused:!document.hidden});if(evacuation)stepExtraction(dt);else if(running&&!paused)step(dt,c);else if(paused&&c.pause)setPaused(false);const coastAudible=soundEnabled&&running&&!paused&&!document.hidden&&!evacuation&&!sphereBusy()&&!isolationReveal&&!hud?.isOpen&&state.coast<COAST_DONE;coastSurf?.update({enabled:coastAudible,position:game.player,yaw});if(!running||paused||document.hidden||evacuation||sphereBusy()||isolationReveal||hud?.isOpen)footfalls.reset();if(!framePending){const pz=game.player.z,air=decor.update(pz,game.time+(evacuation?.age||0),n=>doors.get(n)?.f||0,{camera,fin:!!evacuation,dt});decor.devancer(pz);if(cadre){weapon.visible=false;rig.model.root.visible=false;camera.position.set(...cadre.slice(0,3));camera.fov=cadre[6]||60;camera.updateProjectionMatrix();camera.lookAt(...cadre.slice(3,6));}if(decor.rendu.zones.size!==zonesVues){zonesVues=decor.rendu.zones.size;refreshSphereIndicators();}
   renderer.toneMappingExposure=decor.exposition;const wantedFar=air?4600:140;if(camera.far!==wantedFar){camera.far=wantedFar;camera.updateProjectionMatrix();}updateCampaignOptics(T,renderer,scene,camera,{enabled:running&&!paused,walls:game.obstacles,floor:game.player.elevation});const result=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);if(result?.then){framePending=true;result.then(()=>{framePending=false;}).catch(fail);}}}catch(e){fail(e);}}
-function fail(e){if(failed)return;failed=true;running=false;heroAudio.stop();coastNature?.mute();coastSurf?.mute();footfalls.reset();clearInput();console.error(e);$('shade').style.display='grid';loading.show();loading.fail('Interlude : '+e.message);$('start').disabled=true;}
-function recoverContext(e){if(failed)return;save();fail(e);const a=document.createElement('a');a.textContent=query.get('quality')==='low'?'Reprendre le dernier point de contrôle':'Reprendre en qualité basse';a.href=prisonResumeURL(location.href);a.id='prison-resume-low';loading.root.querySelector('.pw-refuge-load-actions')?.prepend(a);loading.retryButton.hidden=true;}
+function fail(e){if(failed)return;failed=true;running=false;heroAudio.stop();coastNature?.mute();coastSurf?.mute();footfalls.reset();clearInput();console.error(e);showMissionInterruption({error:e,mission:'prison',characterId:hero,checkpoint:true,onReload:()=>location.replace(prisonResumeURL(location.href))});}
+function recoverContext(e){if(failed)return;save();fail(e);}
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(renderPixelRatio(profile,devicePixelRatio,innerWidth,innerHeight));renderer.setSize(innerWidth,innerHeight,false);}
 function attachControls(){
  // A real user gesture also unlocks ambient audio after autostart on Safari.

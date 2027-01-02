@@ -1,3 +1,4 @@
+import {showMissionInterruption} from './mission-outcome.js';
 import {engager,guiderChasse} from './shaheen-c-guidage.js?v=1';
 import {compressValleyMaps} from './vallee-astc.mjs?v=1';
 import {createCabinSlot} from './shaheen-cockpit-slot.mjs?v=4';
@@ -194,13 +195,20 @@ async function bootHote(){
   sujet:()=>{const q=e.mode==='pied'?e.pied:e;return {x:q.x,y:q.y,z:q.z};},etat:()=>({...(chasse?{combat:craft.combat(),guidage:!!e.guideC}:{}),mode:e.mode,phase:e.phase,view,x:e.x,y:e.y,z:e.z,yaw:e.yaw,pied:{x:e.pied.x,z:e.pied.z},transition:!!e.transition,message:e.message,paused}),controller,action,
  };
 }
+let renderInterrupted=false;
+function interruptShaheen(error){
+ if(renderInterrupted||hangarLeaving)return;renderInterrupted=true;active=false;paused=true;
+ reset();feel?.pause();if(hud?.racine)hud.racine.hidden=true;launch?.fail(error);console.error(error);
+ const safe=new URL(location.href);safe.searchParams.set('shaheenSafe','1');safe.searchParams.set('renderer','webgl');
+ showMissionInterruption({mission:chasse?'shaheen-c':'shaheen',characterId:hero,error,checkpoint:false,description:'L’essai du Shaheen a été interrompu par le rendu. Aucun résultat n’est enregistré.',onReload:()=>location.reload(),onSafeReload:()=>location.replace(safe.href),onHome:()=>location.assign(retour()),homeLabel:'Retour à la planque'});
+}
 async function boot(){
  if(hote)return bootHote();
  document.documentElement.dataset.universe=hero==='lylu'?'blue':'pink';$('load-secours').href=retour();
  profile={...graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu},safeBoot?'low':quality,true),preferWebGL:true};
  const mobile=!!(profile.phone||profile.tablet),compact=safeBoot||mobile||['low','performance'].includes(profile.artQuality)||profile.economy===true;
  etape(.07,'Initialisation du rendu WebGL…');
- fluide=await createLevelFluidity({canvas:$('world'),WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile});renderer=fluide.renderer;verifierContexte();
+ fluide=await createLevelFluidity({canvas:$('world'),WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile});renderer=fluide.renderer;verifierContexte();const renderCanvas=fluide.canvas||$('world');renderCanvas.addEventListener('webglcontextlost',event=>{event.preventDefault();interruptShaheen(Error('Contexte WebGL perdu'));});renderer.onDeviceLost=()=>interruptShaheen(Error('Périphérique graphique perdu'));
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
  // Keep the locomotive scope smaller than the road test: precomputed source AO,
  // only one sun and a sky light. No dynamic rotor or spotlight shadows on phone.
@@ -249,16 +257,16 @@ await makeExteriorGate(scene,lock,{T,renderer});
  if(!safeBoot)setTimeout(async()=>{try{const {createShaheenFeel}=await import('./shaheen-feel.js?v=5-allumage-moteurs-b03');if(!active)return;feel=createShaheenFeel(T,{scene,craft,ground:solTerrain,renderer,compact,enabled:p.get('effects')!=='0'});feel.reset(e);if(paused||document.hidden)feel.pause();}catch(err){console.warn('SHAHEEN / effets optionnels ignorés',err);}},0);
  if(p.has('debug'))window.__SHAHEEN={cockpitDiagnostic:cabine3D.diagnostic,hangar:()=>({trip:!!hangarTrip,local:!!hangarMode,near:hangarReady(),lock:lock?.snapshot(),return:retour()}),controller,craft,scene,hud,renderer,camera,snapshot:()=>({hero,suit,mode:e.mode,phase:e.phase,x:e.x,y:e.y,z:e.z,altitude:e.y-e.sol,yaw:e.yaw,speed:Math.hypot(e.vx,e.vz),pied:{...e.pied},cabine:{...e.cabine},transition:e.transition?{kind:e.transition.kind,progress:e.transition.progress}:null,ouvrants:{...e.ouvrants},moteurs:[...e.moteurs],assistance:e.assistance,notice:e.message,spheres:{...e.spheres},view,cameraVisual:e.mode==='pilote'?(view==='fps'?'cockpit-optique':'exterieur'):(view==='fps'?'fps':'third'),cockpit:!document.querySelector('#shaheen-cockpit')?.hidden,paused,feel:feel?.stats(),pose:craft.snapshot(),return:retour(),info:{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles}})};requestAnimationFrame(frame);
  function frame(now){
-  requestAnimationFrame(frame);const dt=Math.min(.09,Math.max(.001,fluide.tick(now)||1/60));temps+=dt;
+  if(renderInterrupted)return;requestAnimationFrame(frame);const dt=Math.min(.09,Math.max(.001,fluide.tick(now)||1/60));temps+=dt;
   const gps=navigator.getGamepads?.()||[],c=pad.read(dt,keys,gps,{focused:!document.hidden});
   if(c.pause&&!prevPause)action('pause');prevPause=!!c.pause;if(paused||document.hidden||hangarLeaving)return;
   const before={...e};if(lock){lock.step(dt,e,e.mode==='pied'?e.pied:null);if(hangarReady()){rentrerHangar();return;}}
   if(c.interact&&(!chasse||!keys.has('KeyF')))action('interact');if(c.companion)action(partner);if(c.next&&(!chasse||!keys.has('KeyE')))action('vue');
   const g=[...gps].find(q=>q?.connected),inp=readInput(c,g,dt);
-  try{controller.avancer(dt,inp);if(e.mode==='pied'&&e.phase==='sol'&&motorCount(e)>0)resetMotorPanel(e);e.proche=e.mode!=='pied'||controller.proche();if(hangarMode)limitHangarShaheen(before,e,terrain);crossing(before);feel?.before(e,dt);craft.poser(e,dt,inp,view);placerCamera();craft.update?.(e,dt,inp,view,camera,lookPitch);feel?.after(e,view,camera,dt,inp);flushMotorAudio();ambiance();montagne?.suivre(camera,dt);if(!hangarMode&&compact)rendu.eloigner(camera.position,{pres:20,loin:55});hud.maj(e,view);if(e.message&&e.message!==lastNotice)dire(e.message);if(temps>noticeAge)$('shaheen-dit').hidden=true;renderer.render(scene,camera);cabine3D.draw(renderer,dt,inp,e,view);}catch(err){if(!frame.warn){frame.warn=true;console.error('SHAHEEN / trame',err);}}
+  try{controller.avancer(dt,inp);if(e.mode==='pied'&&e.phase==='sol'&&motorCount(e)>0)resetMotorPanel(e);e.proche=e.mode!=='pied'||controller.proche();if(hangarMode)limitHangarShaheen(before,e,terrain);crossing(before);feel?.before(e,dt);craft.poser(e,dt,inp,view);placerCamera();craft.update?.(e,dt,inp,view,camera,lookPitch);feel?.after(e,view,camera,dt,inp);flushMotorAudio();ambiance();montagne?.suivre(camera,dt);if(!hangarMode&&compact)rendu.eloigner(camera.position,{pres:20,loin:55});hud.maj(e,view);if(e.message&&e.message!==lastNotice)dire(e.message);if(temps>noticeAge)$('shaheen-dit').hidden=true;renderer.render(scene,camera);cabine3D.draw(renderer,dt,inp,e,view);}catch(err){interruptShaheen(err);}
  }
 }
 if(hote)return boot();
-return boot().catch(err=>{console.error('SHAHEEN / démarrage',err);if(launch)launch.fail(err);else{writeText($('load-text'),'Le Shaheen n’a pas pu démarrer.');$('load-secours').hidden=false;}});
+return boot().catch(interruptShaheen);
 }
 if(document.getElementById('load-secours'))void monterJeuShaheen();

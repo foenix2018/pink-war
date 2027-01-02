@@ -1,3 +1,4 @@
+import {showMissionInterruption,dismissMissionInterruption} from './mission-outcome.js';
 import {campaignVoiceSeconds} from './campaign-voice.js?v=1';
 import {requireMissionCycleEntry} from './refuge-mission-entry.js';
 await requireMissionCycleEntry(9);
@@ -69,7 +70,9 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m09-layout.js?v=m09-botanique-v1-pweis1-n9verrieres1-bassins1';
-import {createM09Art} from './m09-art.js?v=amenagement-pieces-v1-projecteurs-fluides-1-optique-1-hf-v1-blender-objects-3-pweis1-residual-v44-n9verrieres1-bassins1-massifs2';
+import {createM09Art} from './m09-art.js?v=amenagement-pieces-v1-projecteurs-fluides-1-optique-1-hf-v1-blender-objects-3-pweis1-residual-v44-n9verrieres1-bassins1-massifs2-stability3';
+import {n09MobileProfile,installN09MobileBudget,n09MobileMetricLines,n09MobileSnapshot} from './m09-mobile-budget.js?v=1';
+import {createN09CampaignRecovery,n09CampaignRecoveryURL,retireN09Actor,resetN09RestoredGPU,verifyN09RestoredGPU} from './m09-campaign-recovery.js?v=3';
 import {createReunionFilm} from './m09-reunion-film.js';
 import {createM09Mission,isM09Campaign} from './m09-mission.js?v=rondes-3-fluidite-1-pweis1-bassins1-checkpoint-1';
 import {makeGardenNavigationRaster} from './m09-terrain-navigation.js';
@@ -87,6 +90,8 @@ let compactByDefault=false;
 const low=()=>usesLightMissionArt(activeQuality)||compactByDefault;
 let sunShadows=null;
 let creatorRecovery=null,creatorRecoveryNotice=null,creatorInspection=null;
+let campaignRecovery=null,campaignRecoveryUI=null,frameRequest=null,verifyRestoredFrames=0;
+const safeN09=()=>params.get('safe')==='1'||!!campaignRecovery?.snapshot().safe||!!creatorRecovery?.snapshot().safe;
 let canvas=$('game'),renderer,scene,camera,game,weapon,art,clock=0,running=false,started=false,last=0,framePending=false,recovering=false,bootStep='modules';
 let yaw=0,pitch=0,noticeUntil=0,hitUntil=0,paused=false,view=readPreferredView(),aimBlend=0,mouseAim=false,playerRig=null,touchControls=null;
 let jumpQueued=false,crouchQueued=false,firePressQueued=false,heldFire=false,weaponReady=false,audioCtx=null;
@@ -106,7 +111,7 @@ let traversal=null,collisions=[],mission=null,missionTime=0,shotsFired=0,hits=0;
 const completed=()=>!!mission?.completed;
 const heroName=characterId==='lylu'?'LYLU':'GHJU';
 
-const pauseMenu=createPauseMenu({title:'09 — LES JARDINS SUSPENDUS',canOpen:()=>started&&!completed()&&!reading,
+const pauseMenu=createPauseMenu({title:'09 — LES JARDINS SUSPENDUS',canOpen:()=>started&&!completed()&&!reading&&!recovering,
  view:{getView:()=>xr?.active?'fps':view,onSelect:next=>changeView(next),canChange:next=>!xr?.active&&(next==='fps'||!!playerRig)},
  onCheckpoint:retryMissionCheckpoint,onPause:()=>pauseMission(),onResume:()=>unpauseMission(),onVR:()=>xr?.enter(),onHome:async()=>{await xr?.exit();location.assign('./index.html');}});
 pauseMenu.setVisible(false);
@@ -236,9 +241,7 @@ function setupPlayer(baseCollisions){
  armorFx=createArmorFeedback({T,scene,camera,renderer,checkpointStyle:"terminal",getGame:()=>game,getModel:()=>playerRig?.model,getWeapon:()=>weapon,getLeftController:()=>xr?.entries.find(e=>e.source?.handedness==='left'&&e.tracked)?.mount,canControl:()=>running&&!paused&&!reading&&!skillMenu?.isOpen,low:low(),accent:lylu?0x80baff:0xef91b4,listener:()=>game.player,
   audio:()=>enableAudio&&audioCtx?.state==='running'?audioCtx:null,haptic:kind=>xr?.active&&xr.haptic(kind)});
  try{enemyFactory=createEnemyFactory(enemyMaterials());}catch(error){console.warn('M09 / ennemis simplifiés',error);}
- arrivalWarmup=createArrivalModelWarmup(buildEnemyActor,o=>{
-  if(o.userData.dispose)o.userData.dispose();else o.dispatchEvent({type:'removed'});
- },{limit:navigator.maxTouchPoints>1?4:8,prepare:createArrivalShaderWarmup(renderer,scene,camera)});
+ arrivalWarmup=createArrivalModelWarmup(buildEnemyActor,retireN09Actor,{limit:navigator.maxTouchPoints>1?4:8,prepare:createArrivalShaderWarmup(renderer,scene,camera)});
  // The Brutes being assembled on the heavy chain are the real Brute model, inert.
  try{art.dressLine?.(enemyFactory,{count:low()?3:7});}catch(error){console.warn('M09 / chaîne simplifiée',error);}
 }
@@ -253,7 +256,7 @@ function clearVisuals(){
  subtitles.length=0;subtitle=null;comms.clear();if(subtitlePlane)subtitlePlane.visible=false;
  reunionFilm?.restore();document.body.classList.remove('m09-reunion-active');
  arrivalPresentation?.reset();arrivalWarmup?.reset();
- for(const o of enemyMeshes.values())scene.remove(o);enemyMeshes.clear();enemyDestructionFX?.reset();robotShutdownAudio.stop();
+ for(const o of enemyMeshes.values())retireN09Actor(o);enemyMeshes.clear();enemyDestructionFX?.reset();robotShutdownAudio.stop();
  for(const o of shotMeshes.values())scene.remove(o);shotMeshes.clear();
  for(const o of pickupMeshes.values()){o.userData.dispose?.();scene.remove(o);}pickupMeshes.clear();
  combatEffects?.reset();companion?.reset?.();
@@ -340,7 +343,7 @@ function missionLost(){playerCover.show(false);
  if(!running)return;running=false;document.exitPointerLock?.();closeDocument();
  if(xr?.active)void xr.exit().catch(()=>{});
  shade.style.display='none';shade.classList.add('lost');startButton.disabled=false;
- showMissionFailure({onResume:()=>startButton.click()});
+ showMissionFailure({onResume:()=>startButton.click(),mission:9,characterId});
 }
 
 // ---------- Camera, weapon and rig ----------
@@ -436,7 +439,7 @@ let arrivalWarmup=null;
 function buildEnemyActor(e){
  let model;
    try{model=enemyFactory?.create(e.elite,e.ranged,e.form);}catch(err){console.warn('M09 / modèle ennemi',err);}
-   if(!model){model=new T.Group();const body=new T.Mesh(new T.CapsuleGeometry(.39,1.05,5,8),shotMaterial.hostile);body.position.y=1.04;model.add(body);}
+   if(!model){model=new T.Group();const body=new T.Mesh(new T.CapsuleGeometry(.39,1.05,5,8),shotMaterial.hostile);body.position.y=1.04;model.add(body);model.userData.n09FallbackGeometry=body.geometry;}
    if(e.boss)model.scale.setScalar(e.n08?1.35:1.25);
    model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}});
  return model;
@@ -451,7 +454,7 @@ function updateActors(dt){
  for(const [id,o] of enemyMeshes)if(!live.has(id)){
     const dead=game.events?.some(event=>event.type==='kill'&&event.id===id);
     if(dead&&enemyDestructionFX)enemyDestructionFX.kill(o,{id,form:o.userData.form,x:o.position.x,z:o.position.z,groundY:robotFallGround(game,o.position.x,o.position.y,o.position.z)});
-    else scene.remove(o);
+    else retireN09Actor(o);
     enemyMeshes.delete(id);
   }
   enemyDestructionFX?.update(dt);arrivalWarmup.tick(game.enemies);
@@ -582,18 +585,34 @@ function updateHUD(){
 }
 
 // ---------- Loop, pause, boot ----------
+function drawN09Frame(){
+ const draw=()=>renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
+ // Mobile real shadow maps can see geometry outside the camera, so preserve
+ // every caster when the user has selected that mode, even between refreshes.
+ const shadowMayRender=localShadowMapsAllowed({},renderer.frameBudget?.stats?.().liveQuality||activeQuality);
+ return art?.renderMain?art.renderMain(renderer,camera,draw,{shadowMayRender}):draw();
+}
+function completeN09Frame(){
+ // A few one-shot GL checks after the recovery frame catch deferred shader
+ // or texture uploads. Ordinary play has zero readback and zero getError cost.
+ if(verifyRestoredFrames>0){verifyRestoredFrames--;verifyN09RestoredGPU(renderer);}
+ campaignRecovery?.presented();
+}
+function scheduleN09Frame(){if(frameRequest===null&&!recovering&&!xr?.active)frameRequest=requestAnimationFrame(animation);}
+function cancelN09Frame(){if(frameRequest!==null){cancelAnimationFrame(frameRequest);frameRequest=null;}}
 function animation(t,frame){
+ if(!frame)frameRequest=null;
+ if(recovering)return;
  if(!running||paused||reading||xr?.active||skillMenu?.isOpen||combatHud?.isOpen||inReunion())suitLock.clear();
  if(started)setScreenMusic(running&&!paused&&!reading&&!skillMenu?.isOpen&&game?.state==='playing'?'gameplay':'paused',9,undefined,{game,dialogue:!!subtitle});
  if(xr?.active&&!frame)return;
- if(!xr?.active)requestAnimationFrame(animation);
+ if(!xr?.active)scheduleN09Frame();
  const dt=frameDelta(last?(t-last)/1000:1/60,!!xr?.active);last=t;
  if(!renderer||!scene)return;
  if(xr?.active)xr.input(frame,dt);
  skillMenu?.setVisible(started&&running&&!reading&&!inReunion());clock+=dt;
  if(running)try{gameTick(dt);}catch(error){
-  console.error('M09 / simulation',error);running=false;shade.style.display='grid';status.textContent='Erreur : '+(error?.message||String(error));
-  startButton.disabled=false;startButton.textContent='RECOMMENCER →';
+  console.error('M09 / simulation',error);onRenderFailure(error);
  }
  if(started&&mission)renderReunion(running?dt:0);
  if(started){updateSubtitles(running||completed()?dt:0);updateLamp(dt);
@@ -605,24 +624,76 @@ function animation(t,frame){
  if(xr?.active){xr.update(dt,weaponFeel.state,weaponFeel.state.kick>.025?.075:0);xr.renderScope();}
  if(!framePending&&!recovering){
   sunShadows?.update(clock,game.player,{entities:[...visibleCampaignEnemies(game),game.player],heightAt:e=>game.surfaceHeight(e.x,e.z,game.time,(e.elevation||0)+.3)});
-  try{updateCampaignOptics(T,renderer,scene,camera,{enabled:running&&!paused&&!recovering&&!reading&&!xr?.active,walls:game?.obstacles||[],floor:game?.player?.elevation});const result=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
-   if(result&&typeof result.then==='function'){framePending=true;result.then(()=>{framePending=false;}).catch(err=>{framePending=false;onRenderFailure(err);});}}
+  try{updateCampaignOptics(T,renderer,scene,camera,{enabled:running&&!paused&&!recovering&&!reading&&!xr?.active,walls:game?.obstacles||[],floor:game?.player?.elevation});const result=drawN09Frame();
+   if(result&&typeof result.then==='function'){framePending=true;result.then(()=>{framePending=false;completeN09Frame();}).catch(err=>{framePending=false;onRenderFailure(err);});}else completeN09Frame();}
   catch(err){onRenderFailure(err);}
  }
 }
+function suspendN09(){
+ if(campaignRecoveryUI)return;
+ campaignRecoveryUI={running,paused,docHidden:$('doc').hidden,hudHidden:hud.hidden,
+  touchHidden:touchControls?.root?.hidden,actionsHidden:pauseMenu.actions.hidden,pauseOpen:pauseMenu.isOpen,
+  shadeDisplay:shade.style.display,shaded:document.body.classList.contains('pw-shaded'),
+  status:status.textContent,buttonText:startButton.textContent,buttonDisabled:startButton.disabled,
+  resultTitle:$('panel-title').innerHTML,resultText:$('panel-text').textContent,resultSmall:$('panel-small').textContent};
+ recovering=true;running=false;cancelN09Frame();last=0;framePending=false;
+ keys.clear();heldFire=mouseAim=jumpQueued=crouchQueued=meleeQueued=chargeQueued=firePressQueued=false;touchSprinting=false;
+ fireInput.reset();pinkControls.reset();touchControls?.reset();skillMenu?.setOpen(false);skillMenu?.setVisible(false);combatHud?.reset();suitLock.clear();
+ playerCover.show(false);heroAudio.stop();robotShutdownAudio.stop();ambience?.pause?.();cityBed?.mute();document.exitPointerLock?.();
+ if(started)setScreenMusic('paused',9,undefined,{game});
+ pauseMenu.hide(false);pauseMenu.setVisible(false);hud.hidden=true;if(touchControls?.root)touchControls.root.hidden=true;$('doc').hidden=true;
+ document.body.classList.add('pw-shaded','m09-render-paused');shade.style.display='grid';
+ $('panel-title').textContent='Rendu interrompu';$('panel-text').textContent='La mission est conservée pendant la récupération graphique.';$('panel-small').textContent='';
+ startButton.disabled=true;startButton.textContent='ATTENTE DU RENDU…';
+ showMissionInterruption({mission:9,characterId,checkpoint:started,waiting:true,reloadLabel:'Récupération du GPU…',description:'L’affichage a été interrompu. Tentative de récupération en cours.'});
+}
+function resumeN09(){
+ const ui=campaignRecoveryUI;if(!ui)return;
+ dismissMissionInterruption();campaignRecoveryUI=null;recovering=false;running=ui.running;paused=ui.paused;last=0;framePending=false;verifyRestoredFrames=6;
+ $('doc').hidden=ui.docHidden;hud.hidden=ui.hudHidden;if(touchControls?.root)touchControls.root.hidden=ui.touchHidden;
+ pauseMenu.setVisible(!ui.actionsHidden);
+ document.body.classList.remove('m09-render-paused');document.body.classList.toggle('pw-shaded',ui.shaded);
+ shade.style.display=ui.shadeDisplay;status.textContent=ui.status;startButton.textContent=ui.buttonText;startButton.disabled=ui.buttonDisabled;
+ $('panel-title').innerHTML=ui.resultTitle;$('panel-text').textContent=ui.resultText;$('panel-small').textContent=ui.resultSmall;
+ renderer.frameBudget?.resetTiming?.();if(ui.pauseOpen)pauseMenu.show();scheduleN09Frame();
+}
+function terminalN09(error){
+ suspendN09();console.error('M09 / rendu',error);
+ const url=new URL(n09CampaignRecoveryURL(location.href,{checkpoint:started}));
+ $('panel-text').textContent=started?'Le dernier checkpoint reste disponible.':'Le niveau n’a pas fini de se charger.';
+ status.textContent='Rendu interrompu : '+(error?.message||String(error));
+ startButton.textContent=started?'REPRENDRE AU CHECKPOINT →':'RECHARGER →';startButton.disabled=false;
+ // A single, deliberate recovery action; never declare death or auto-reload.
+ startButton.dataset.n09RecoveryURL=url.href;
+ showMissionInterruption({error,mission:9,characterId,checkpoint:started,refresh:true,onReload:()=>location.replace(url.href)});
+}
 function onRenderFailure(error){
  if(creatorRecovery){creatorRecovery.fail(error);return;}
- if(recovering)return;console.error('M09 / rendu',error);recovering=true;running=false;shade.style.display='grid';
- const url=new URL(location.href);
- if(creatorMode(params)==='control'){status.textContent='Rendu interrompu. Relance le contrôle en mode léger pour reprendre.';startButton.textContent='RELANCER EN MODE LÉGER →';startButton.disabled=false;startButton.onclick=()=>{url.searchParams.set('renderer','webgl');url.searchParams.set('quality','low');location.replace(url.href);};return;}
- if(url.searchParams.get('renderer')!=='webgl'){status.textContent='Le rendu WebGPU a échoué. Relance en mode compatible WebGL…';url.searchParams.set('renderer','webgl');location.replace(url.href);return;}
- status.textContent='Échec du rendu : '+(error?.message||String(error));startButton.textContent='RECHARGER →';startButton.disabled=false;startButton.onclick=()=>location.reload();
+ if(campaignRecovery){campaignRecovery.fail(error);return;}
+ terminalN09(error);
+}
+function baseN09Profile(qualityId,force){
+ return graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu},qualityId,force);
 }
 function resize(){
- if(!renderer||!camera||creatorRecovery&&!creatorRecovery.canResize())return;const width=innerWidth,height=innerHeight;camera.aspect=width/height;camera.updateProjectionMatrix();
- const profile=graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu},activeQuality);
- const ratio=renderPixelRatio(compactAutoCanvas(profile,activeQuality),devicePixelRatio,width,height);
+ if(!renderer||!camera||creatorRecovery&&!creatorRecovery.canResize()||campaignRecovery&&!campaignRecovery.canResize())return;
+ const width=innerWidth,height=innerHeight;camera.aspect=width/height;camera.updateProjectionMatrix();
+ const live=renderer.frameBudget?.stats?.().liveQuality;
+ const profile=baseN09Profile(live||activeQuality,params.get('renderer')==='webgl');
+ const selected=n09MobileProfile(compactAutoCanvas(profile,live||activeQuality),{width,height,safe:safeN09()});
+ const ratio=renderPixelRatio(selected,devicePixelRatio,width,height);
  renderer.setPixelRatio(creatorRecovery?.pixelRatio(ratio)??ratio);renderer.setSize(width,height,false);
+}
+function prepareN09Recovery(){
+ resetN09RestoredGPU(renderer,scene);
+ const live=renderer.frameBudget?.stats?.().liveQuality;
+ const p=n09MobileProfile(baseN09Profile(live||activeQuality,true),{width:innerWidth,height:innerHeight,safe:true});
+ if(live)renderer.frameBudget?.setLiveProfile({...p,orthographicBudget:true,liveQuality:live});
+ else renderer.frameBudget?.configure(p);
+ renderer.frameBudget?.resetTiming?.();resize();
+ // Rebuild the actual local shadow map on the restored context, at the same
+ // player pose and clock. No simulation, checkpoint or enemy step here.
+ if(game?.player)sunShadows?.update(clock,game.player,{force:true,entities:[...visibleCampaignEnemies(game),game.player],heightAt:e=>game.surfaceHeight(e.x,e.z,game.time,(e.elevation||0)+.3)});
 }
 function pauseMission(){playerCover.show(false);heroAudio.stop();
  combatHud?.reset();touchSprinting=false;
@@ -640,24 +711,42 @@ async function boot(){
   const creatorModule=creatorMode(params)==='control'?await import('./m09-creator-recovery.js?v=n09-context2'):null;
   if(creatorModule)window.__pwDiag?.metrics(()=>{const s=creatorRecovery?.snapshot();return ['N09 contrôle : '+(s?.phase||'initialisation')+' · images réellement achevées : '+(s?.frames||0)+' · images de reprise : '+(s?.restoredFrames||0)];},{noRepeatedReadback:true,recoveryState:()=>creatorRecovery?.snapshot()??{phase:'initialisation',frames:0}});
   const environment={userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu};
-  const profile=graphicsProfile(environment,activeQuality,params.get('renderer')==='webgl'||activeQuality==='low'||await immersiveRendererPreferred());
+  const profile=n09MobileProfile(graphicsProfile(environment,activeQuality,params.get('renderer')==='webgl'||activeQuality==='low'||await immersiveRendererPreferred()),{width:innerWidth,height:innerHeight,safe:safeN09()});
   compactByDefault=compactMissionArt(profile,activeQuality);
   const prepared=await createCompatibleRenderer({canvas,WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile:{...profile,antialias:profile.antialias&&!low()}});
   canvas=prepared.canvas;renderer=prepared.renderer;
+  installN09MobileBudget(renderer,{isSafe:safeN09});
   renderer.onDeviceLost=info=>onRenderFailure(new Error('Périphérique graphique perdu : '+(info?.message||info?.reason||'WebGPU')));
   if(creatorModule){
    creatorRecoveryNotice=creatorModule.mountN09RecoveryNotice();
    creatorRecovery=creatorModule.createN09ContextRecovery({canvas,renderer,resize,notify:creatorRecoveryNotice.update,safe:params.get('safe')==='1'});
-  }else canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();onRenderFailure(new Error('Contexte WebGL perdu'));});
+  }else{
+   campaignRecovery=createN09CampaignRecovery({canvas,renderer,safe:safeN09(),suspend:suspendN09,prepare:prepareN09Recovery,
+    draw:async()=>{
+     const before=renderer.info?.render?.frame;
+     await drawN09Frame();
+     const after=renderer.info?.render;
+     if(renderer.isWebGLRenderer&&Number.isFinite(before)&&(!(after?.frame>before)||!(after?.calls>0)))
+      throw new Error('Aucune image WebGL valide après restauration.');
+     verifyN09RestoredGPU(renderer);
+    },resume:resumeN09,terminal:terminalN09,
+    notify:message=>{status.textContent=message;}});
+   window.__pwDiag?.metrics(()=>{const s=campaignRecovery?.snapshot(),a=art?.stats();return [...n09MobileMetricLines(renderer),
+    'N09 · contexte '+(s?.phase||'initialisation')+' · images achevées '+(s?.frames||0)+' · reprises '+(s?.restoredFrames||0),
+    'N09 · sources de texture '+(a?.textureSources?.decoded??'n.d.')+' · vues '+(a?.textureSources?.views??'n.d.')+' · secteurs '+(a?.geometrySectors??'n.d.')];},
+    {noReadback:!!profile.phone,noRepeatedReadback:true,recoveryState:()=>campaignRecovery?.snapshot()??{phase:'initialisation',frames:0}});
+  }
+  if(recovering)return;
   renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
   renderer.shadowMap.enabled=false;
   bootStep='décor';status.textContent='Chargement des Jardins suspendus de Blender…';
   traversal=L.createTraversal();
   traversal.navigation.rasterizeSolid=makeGardenNavigationRaster(traversal.navigation.surface);
-  scene=new T.Scene();camera=new T.PerspectiveCamera(70,innerWidth/innerHeight,.06,3600);scene.add(camera);if(creatorMode(params)!=='control')enemyDestructionFX=createEnemyDestructionFX(T,scene,{camera,low:low()||profile.phone||profile.headset,maxDeaths:7,onSound:(kind,source)=>robotShutdownAudio.play(kind,source)});
+  scene=new T.Scene();camera=new T.PerspectiveCamera(70,innerWidth/innerHeight,.06,3600);scene.add(camera);if(creatorMode(params)!=='control')enemyDestructionFX=createEnemyDestructionFX(T,scene,{camera,low:low()||profile.phone||profile.headset,maxDeaths:7,disposeActor:retireN09Actor,onSound:(kind,source)=>robotShutdownAudio.play(kind,source)});
   const baseCollisions=L.buildCollisions();
   createWorld(baseCollisions);
   await art.ready;
+  if(recovering)return;
   if(creatorModule){
    resize();
    creatorInspection=creatorModule.startN09CreatorInspection({T,scene,camera,renderer,characterId,layout:L,art,recovery:creatorRecovery});
@@ -669,27 +758,32 @@ async function boot(){
   setupPlayer(baseCollisions);
   ordreHumains=mountCampaignGuards(T,scene,game,{level:9,characterId,stage:()=>mission?.stageId??L.STAGES[mission?.stage]?.id,stages:L.STAGES,low:low(),notice,canAct:()=>running&&!paused&&!reading&&!skillMenu?.isOpen});
   await ordreHumains?.ready;
+  if(recovering)return;
  resize();
   xr=createMissionXR({getWorld:()=>({T,scene,camera,renderer,game,weapon,soldier:playerRig?.model.root,obstacles:collisions,accent:characterId==='lylu'?'#80baff':'#ef91b4',
    createGun:()=>playerRig?.createGun({sleeve:false})||fallbackGun(),createHand:()=>playerRig?createGlove(playerRig.kit.gloves,{sleeve:false}):fallbackHand()}),
    getYaw:()=>yaw,setYaw:value=>{yaw=value;},onFrame:animation,isPaused:()=>paused||game.state!=='playing',onPause:pauseMission,
-   onResume:()=>{unpauseMission();pauseMenu.hide(false);},onHome:()=>location.assign('./index.html'),onExit:()=>{snapCamera();resize();requestAnimationFrame(animation);},skillsInput:args=>skillMenu?.xrInput(args)});
+   onResume:()=>{unpauseMission();pauseMenu.hide(false);},onHome:()=>location.assign('./index.html'),onExit:()=>{snapCamera();resize();scheduleN09Frame();},skillsInput:args=>skillMenu?.xrInput(args)});
   $('renderer').textContent=rendererLabel(renderer);
   bootStep='premier rendu';status.textContent='Premier rendu…';
   await arrivalPresentation.prepare(renderer,camera);
+  if(recovering)return;
   startMission();snapCamera();art.update(0,0,camera,game.player);sunShadows?.update(0,game.player,{force:true});
-  if(renderer.renderAsync)await renderer.renderAsync(scene,camera);else renderer.render(scene,camera);
+  await drawN09Frame();
+  campaignRecovery?.presented();if(recovering)return;
   const templatePrep=await primeCampaignEnemyTemplates(enemyFactory,game,L,{chapter:9,compact:!!(profile.phone||profile.tablet||profile.headset||navigator.maxTouchPoints>1),headset:!!profile.headset});
   if(params.has('debug'))window.__pwEnemyTemplatePrep=templatePrep;
-  bootStep='prêt';hud.hidden=false;started=true;requestAnimationFrame(animation);
+  if(recovering||campaignRecovery&&!campaignRecovery.activate())return;
+  bootStep='prêt';hud.hidden=false;started=true;scheduleN09Frame();
   touchControls=createPinkWarsTouch(canvas,{onAimView:a=>a==='enter'?view==='third'&&!!changeView('fps'):view==='fps'&&!!changeView('third'),onFire:down=>{if(inReunion())return;if(down)audioReady();heldFire=down;if(down)firePressQueued=true;},onJump:()=>{if(!inReunion())jumpQueued=true;},onInteract:()=>interact(),
    onNext:()=>{if(!inReunion())game.cycleWeapon();},onReload:()=>{if(!inReunion())game.reload();},onCrouch:()=>{if(!inReunion())crouchQueued=true;},onView:()=>changeView(),onPause:()=>pauseMission(),onAim:down=>{if(inReunion())return;if(down)audioReady();mouseAim=down;}});
   begin();pauseMenu.setVisible(true);void loadAuthenticSoldier();
  }catch(error){
   console.error('[M09] démarrage impossible ('+bootStep+')',error);
   if(creatorRecovery){creatorRecovery.fail(error);return;}
+  if(campaignRecovery){campaignRecovery.fail(error);return;}
   status.textContent='Impossible de lancer ('+bootStep+') : '+(error?.message||error);startButton.textContent='RÉESSAYER →';startButton.disabled=false;
-  if(params.get('renderer')!=='webgl'){const retry=new URL(location.href);retry.searchParams.set('renderer','webgl');status.textContent+=' · Mode compatible…';location.replace(retry.href);}
+  showMissionInterruption({error,mission:9,characterId,checkpoint:false});
  }
 }
 function begin(){
@@ -701,6 +795,7 @@ function begin(){
 }
 function retryMissionCheckpoint(){playerCover.show(false);shade.classList.remove('lost');subtitles.length=0;subtitle=null;comms.clear();mission.restoreCheckpoint();art.partner?.sync(game,mission.partnerStage);syncDevices();lookFrom(game.checkpointPosition);lastDevices='';begin();}
 startButton.addEventListener('click',()=>{
+ if(recovering){if(startButton.dataset.n09RecoveryURL)location.replace(startButton.dataset.n09RecoveryURL);return;}
  audioReady();
  if(!started){startButton.disabled=true;boot();return;}
  if(shade.classList.contains('lost')){retryMissionCheckpoint();return;}
@@ -711,7 +806,7 @@ $('doc-close').addEventListener('click',()=>closeDocument());
 quality.addEventListener('change',()=>{if(!started)return;const next=rememberMissionQuality(quality.value);if(next)location.assign(missionQualityURL(location.href,next));});
 window.addEventListener('resize',resize);
 window.addEventListener('keydown',e=>{
- if(['INPUT','SELECT','TEXTAREA'].includes(e.target?.tagName))return;
+ if(recovering||['INPUT','SELECT','TEXTAREA'].includes(e.target?.tagName))return;
  if(reading&&['Escape','KeyF','Space','Enter'].includes(e.code)){e.preventDefault();closeDocument();return;}
  if(e.code==='Escape'){e.preventDefault();if(paused)unpauseMission();else pauseMission();return;}
  if(!running||inReunion())return;
@@ -761,7 +856,7 @@ window.__PINK_M09=Object.freeze({
   position:game&&{x:+game.player.x.toFixed(2),z:+game.player.z.toFixed(2),elevation:+game.player.elevation.toFixed(2)},
   weapon:game?.weapon.id,ammo:game?.ammo[game.weaponIndex],enemies:game?.enemies.length,kills:game?.kills,opened:mission?.opened,done:mission?.done,reads:mission?.reads,
   hold:mission?.hold,pending:mission?.pending,groups:mission?.groups(),n08:mission?.n08,reading,vr:!!xr?.active,lamp:lampOn,subtitle:subtitle&&{who:subtitle.who,text:subtitle.text},queued:subtitles.length,
-  backend:renderer?rendererBackend(renderer):null,rig:!!playerRig,art:art?.stats(),shadows:sunShadows?.stats(),render:renderer?.info?.render,heroPose:heroPoseGate.stats(),creatorRecovery:creatorRecovery?.snapshot()}),
+  backend:renderer?rendererBackend(renderer):null,rig:!!playerRig,art:art?.stats(),shadows:sunShadows?.stats(),render:renderer?.info?.render,heroPose:heroPoseGate.stats(),creatorRecovery:creatorRecovery?.snapshot(),campaignRecovery:campaignRecovery?.snapshot(),mobileBudget:n09MobileSnapshot(renderer)}),
  // QA hooks (?debug=1): move the player, look, clear an encounter, fast-forward the mission clock, use an interaction.
  debug:params.has('debug')?{cover:()=>playerCover.snapshot(),advanceReunion:seconds=>{if(!running||!inReunion())return;mission.update(seconds);renderReunion(0);},teleport:(x,z)=>{Object.assign(game.player,{x,z,elevation:traversal.height(x,z),grounded:true,verticalSpeed:0});snapCamera();if(game.state==='playing'){game.step(1/60,{});mission.update(1/60);}},
   look:(y,p)=>{yaw=y;pitch=p;snapCamera();},clear:(keepBoss=false)=>{game.enemies=game.enemies.filter(e=>keepBoss&&e.n08);mission.update(1/60);},
@@ -772,6 +867,7 @@ window.__PINK_M09=Object.freeze({
 // The session pause button and subtitles remain usable during the shot.
 const reunionUI=document.createElement('style');reunionUI.textContent='.m09-reunion-active .pw-hud,.m09-reunion-active #m02-touch-controls,.m09-reunion-active #crosshair,.m09-reunion-active #prompt,.m09-reunion-active #objective,.m09-reunion-active #hint,.m09-reunion-active #notice{visibility:hidden!important}';
 document.head.append(reunionUI);
+const recoveryCSS=document.createElement('style');recoveryCSS.textContent='.m09-render-paused #m02-touch-controls,.m09-render-paused .fracture-session-actions,.m09-render-paused .pw-hud,.m09-render-paused #hud{display:none!important}.m09-render-paused #shade.pwb-wallpaper .pwb-content{visibility:visible!important;pointer-events:auto!important}.m09-render-paused #shade .pwb-gauge{display:none!important}';document.head.append(recoveryCSS);
 if(params.get('manual')!=='1'){startButton.disabled=true;void boot();}
 
-window.addEventListener('pagehide',e=>{if(!e.persisted){creatorRecovery?.dispose();creatorRecoveryNotice?.dispose();creatorInspection?.dispose();arrivalPresentation?.dispose();reunionFilm?.dispose();cityBed?.dispose();ambience?.dispose();}});
+window.addEventListener('pagehide',e=>{if(!e.persisted){cancelN09Frame();campaignRecovery?.dispose();creatorRecovery?.dispose();creatorRecoveryNotice?.dispose();creatorInspection?.dispose();arrivalPresentation?.dispose();reunionFilm?.dispose();cityBed?.dispose();ambience?.dispose();}});

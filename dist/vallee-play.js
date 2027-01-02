@@ -1,3 +1,4 @@
+import {showMissionInterruption} from './mission-outcome.js';
 import {readHangarTrip,hangarReturnURL,finishHangarTrip,hangarLoading} from './aegis-hangar-passage.js?v=grand-hall-1';
 import {createCampaignVoicePlayer} from './campaign-voice.js?v=2';
 import {createFootfallCadence} from './player-footfall-cadence.js?v=allure-1';
@@ -167,10 +168,16 @@ function resize(){camera.aspect=innerWidth/innerHeight;camera.fov=camera.aspect<
 const etape=(v,t)=>{$('load-bar').style.width=Math.round(v*100)+'%';writeText($('load-text'),t);};
 function togglePause(){if(!playing||leaving)return;if(parler){fermerConversation();return;}if(pause.isOpen)pause.hide();else{valleyVoice.stop();pause.show();}}
 
+let renderInterrupted=false;
+function interruptValley(error){
+ if(renderInterrupted||leaving)return;renderInterrupted=true;playing=false;paused=true;
+ clear();footfalls.reset();valleyVoice.stop();pas?.pause();audio?.suspend?.();hud?.setVisible(false);console.error(error);
+ showMissionInterruption({mission:'vallee',characterId:hero,error,checkpoint:false,description:'L’affichage de la vallée a été interrompu. Tes données de campagne restent intactes.',onReload:()=>location.reload(),onHome:()=>location.assign(retourPlanque()),homeLabel:'Retour à la planque'});
+}
 async function boot(){
  profile={...graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu},quality,true),preferWebGL:true};
  const compact=!!(profile.phone||profile.tablet),fluide=await createLevelFluidity({canvas:$('world'),WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile});
- renderer=fluide.renderer;const canvas=fluide.canvas||$('world');
+ renderer=fluide.renderer;const canvas=fluide.canvas||$('world');canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();interruptValley(Error('Contexte WebGL perdu'));});renderer.onDeviceLost=()=>interruptValley(Error('Périphérique graphique perdu'));
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
  camera=new T.PerspectiveCamera(70,innerWidth/innerHeight,.05,600);scene.add(camera);scene.background=new T.Color(0x2b2438);scene.fog=new T.FogExp2(0x57455f,.0024);
  addEventListener('resize',resize);resize();
@@ -218,7 +225,7 @@ async function boot(){
   jumpPressed=crouch=false;return coverMove;
  }
  function frame(now){
-  requestAnimationFrame(frame);
+  if(renderInterrupted)return;requestAnimationFrame(frame);
   try{
    const brut=fluide.tick(now),dt=brut||1/60;
    const c=pad.read(dt,keys,navigator.getGamepads?.()||[],{focused:!document.hidden});if(c.pause)togglePause();
@@ -247,7 +254,7 @@ async function boot(){
     hudGame.state=paused?'paused':'playing';hud.update(hudGame,{calme:'zone amie, armes rangées'});hud.root.querySelector('.pw-hud-reload').disabled=true;hud.setObjective(parler?{label:''}:{label:'LA VALLÉE',detail:retour?'Prends l’air, ou reviens à la porte de la planque':'Rejoins la planque par la grotte',guided:!retour,guidance:retour?null:arrowGuidance(player,b,yaw)});
    }
    renderer.render(scene,camera);
-  }catch(error){if(!frame.vu){frame.vu=true;console.error(error);}}
+  }catch(error){interruptValley(error);}
  }
  porteVoulue=0;playing=true;hud.setVisible(true);pause.setVisible(true);document.body.classList.add('en-jeu');
  if(view==='third')void loadRig();if(settings.music!==false)setScreenMusic('menu',1,undefined,{mode:'planque'});
@@ -255,4 +262,4 @@ async function boot(){
  window.__VALLEE=Object.freeze({snapshot:()=>({playing,paused,leaving,view,yaw,x:game.player.x,z:game.player.z,y:game.player.elevation,zone:zoneCourante,gardes:gardes.length,rig:!!(rig||civil),custody,heroModel:civil?{type:'civil',...civil.snapshot()}:rig?{type:'armor',level:rig.model.equipmentLevel,visible:rig.model.root.visible}:null,companion:companion?.snapshot()??null,phase:PHASE,parler:parler?.garde.id||null,porte,info:{...renderer.info.render}}),
   tp(x,z,a=yaw,b=pitch){Object.assign(game.player,{x,z,elevation:game.traversal.height(x,z)});yaw=a;pitch=b;},view:chooseView,interact,get game(){return game;},scene,rendu});
 }
-boot().catch(error=>{console.error(error);writeText($('load-text'),'La vallée n’a pas pu s’ouvrir.');$('load-secours').hidden=false;$('load-secours').href=retourPlanque();});
+boot().catch(interruptValley);

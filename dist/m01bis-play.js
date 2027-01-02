@@ -1,3 +1,4 @@
+import {showMissionInterruption,showMissionResult} from './mission-outcome.js';
 import {createCampaignVoicePlayer} from './campaign-voice.js?v=1';
 import {requireMissionCycleEntry} from './refuge-mission-entry.js';
 await requireMissionCycleEntry(1);
@@ -460,6 +461,7 @@ function showEnding(){
   void Promise.resolve().then(()=>xr.exit()).catch(console.error).finally(()=>{exitingForEnding=false;});
  }
 }
+let failureResultShown=false;
 function ui(){
   const o=connectorTask(stage,pweisState,!!pweisVisual)||OPENING[stage];
   const boss=bossEnemy();
@@ -480,6 +482,7 @@ function ui(){
    chapterHud.root.classList.toggle('pw-m01-in-fight',fight);
    chapterHud.root.hidden=!!(xr?.active||$('journal').open||screenPaused);
    document.body.classList.toggle('pw-m01-ko',defenseFailed);
+   if(defenseFailed&&!xr?.active&&!failureResultShown){failureResultShown=true;showMissionResult({kind:'failure',mission:1,characterId:hero,title:'Hors de combat',description:'Reprends le dernier point de contrôle.',actions:[{label:'Reprendre au checkpoint',action:interact},{label:'Retour à l’accueil',href:'./index.html?screen=chapters'}]});}else if(!defenseFailed)failureResultShown=false;
   }
 }
 $('action').onclick=interact;
@@ -665,7 +668,7 @@ async function boot(){
    }).catch(error=>{console.error('Véhicule CC0 indisponible : '+key,error);return null;}));
  }
  const surfaceOptions={low:profile.artQuality==='low'};
- recovery.surveiller(canvas,{sauver:save,echec:fail});
+ recovery.surveiller(canvas,{manual:true,sauver:save,echec:fail});
  decor=createM01Decor(T,scene,{compact,renderer,economie:recovery.economie});
  function openAnnex(amount){annexDoor=amount;decor.ouvrir('annexe',amount);}
  function openWest(amount){westDoor=amount;decor.ouvrir('ouest',amount);}
@@ -1232,6 +1235,6 @@ function fail(error){
  if(query.get('renderer')!=='webgl'){
    query.set('renderer','webgl');const a=document.createElement('a');a.href=location.pathname+'?'+query;a.textContent=' MODE WEBGL';$('status').style.pointerEvents='auto';$('status').append(a);
  }
- console.error('M01 bis / chargement',error);
+ console.error('M01 bis / chargement',error);showMissionInterruption({error:error,mission:1,characterId:hero,checkpoint:!startup,onReload:()=>{const u=new URL(location.href);u.searchParams.set('renderer','webgl');u.searchParams.set('quality','low');if(!startup)u.searchParams.set('resume','1');location.replace(u.href);}});
 }
 boot().catch(fail);

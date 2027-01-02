@@ -1,3 +1,4 @@
+import {showMissionInterruption} from './mission-outcome.js';
 import {campaignVoiceSeconds} from './campaign-voice.js?v=1';
 import {requireMissionCycleEntry} from './refuge-mission-entry.js';
 await requireMissionCycleEntry(10);
@@ -319,7 +320,7 @@ function missionLost(){playerCover.show(false);
  if(!running)return;running=false;document.exitPointerLock?.();closeDocument();
  if(xr?.active)void xr.exit().catch(()=>{});
  shade.style.display='none';shade.classList.add('lost');startButton.disabled=false;
- showMissionFailure({onResume:()=>startButton.click()});
+ showMissionFailure({onResume:()=>startButton.click(),mission:10,characterId});
 }
 
 // ---------- Camera, weapon and rig ----------
@@ -590,8 +591,7 @@ function animation(t,frame){
  if(xr?.active)xr.input(frame,dt);
  skillMenu?.setVisible(started&&running&&!reading);clock+=dt;
  if(running)try{gameTick(dt);}catch(error){
-  console.error('M10 / simulation',error);running=false;shade.style.display='grid';status.textContent='Erreur : '+(error?.message||String(error));
-  startButton.disabled=false;startButton.textContent='RECOMMENCER →';
+  console.error('M10 / simulation',error);onRenderFailure(error);
  }
  if(started){updateSubtitles(running||completed()?dt:0);updateLamp(dt);
   const area=L.areaAt(game.player.x,game.player.z);
@@ -609,10 +609,11 @@ function animation(t,frame){
  }
 }
 function onRenderFailure(error){
- if(recovering)return;console.error('M10 / rendu',error);recovering=true;running=false;shade.style.display='grid';
+ if(recovering)return;console.error('M10 / rendu',error);recovering=true;running=false;shade.style.display='none';document.exitPointerLock?.();
  const url=new URL(location.href);
- if(url.searchParams.get('renderer')!=='webgl'){status.textContent='Le rendu WebGPU a échoué. Relance en mode compatible WebGL…';url.searchParams.set('renderer','webgl');location.replace(url.href);return;}
- status.textContent='Échec du rendu : '+(error?.message||String(error));startButton.textContent='RECHARGER →';startButton.disabled=false;startButton.onclick=()=>location.reload();
+ if(started)url.searchParams.set('resume','1');else url.searchParams.delete('resume');
+ if(url.searchParams.get('renderer')!=='webgl')url.searchParams.set('renderer','webgl');
+ showMissionInterruption({error,mission:10,characterId,checkpoint:started,onReload:()=>location.replace(url.href)});
 }
 function resize(){
  if(!renderer)return;const width=innerWidth,height=innerHeight;camera.aspect=width/height;camera.updateProjectionMatrix();
@@ -679,7 +680,7 @@ async function boot(){
  }catch(error){
   console.error('[M10] démarrage impossible ('+bootStep+')',error);
   status.textContent='Impossible de lancer ('+bootStep+') : '+(error?.message||error);startButton.textContent='RÉESSAYER →';startButton.disabled=false;
-  if(params.get('renderer')!=='webgl'){const retry=new URL(location.href);retry.searchParams.set('renderer','webgl');status.textContent+=' · Mode compatible…';location.replace(retry.href);}
+  showMissionInterruption({error,mission:10,characterId,checkpoint:false});
  }
 }
 function begin(){

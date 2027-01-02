@@ -23,7 +23,7 @@
    try{const suivi=function(...a){c.actes++;if(dessin)c.dessins++;return f.apply(this,a);};gl[nom]=suivi;if(gl[nom]!==suivi)c.comptable=false;}catch{c.comptable=false;}
   }
   // Seule la toile principale affichée doit signaler une perte. Pas de lecture synchrone d'un GPU déjà perdu.
-  this.addEventListener('webglcontextlost',()=>{if(quitte||principale()!==c)return;noter(journal,'affichage perdu par l’appareil (contexte WebGL)',12);if(!recovery())montrer('L’appareil a coupé l’affichage 3D (mémoire graphique le plus souvent).',true);});
+  this.addEventListener('webglcontextlost',()=>{if(quitte||principale()!==c)return;noter(journal,'affichage perdu par l’appareil (contexte WebGL)',12);if(!recovery())setTimeout(()=>{if(!document.body?.dataset.pwOutcome)montrer('L’appareil a coupé l’affichage 3D (mémoire graphique le plus souvent).',true);},0);});
   this.addEventListener('webglcontextrestored',()=>{c.mesure=null;c.echantillon='pas encore lu';if(principale()===c)noter(journal,'affichage rendu par l’appareil',12);});
   return gl;
  };
@@ -88,7 +88,7 @@
  }
  function veiller(){
   setTimeout(()=>{
-   if(document.hidden||quitte){veiller();return;}
+   if(document.hidden||quitte||document.body?.dataset.pwOutcome){veiller();return;}
    relever(noir=>{
     if(noir===true)noirs++;else if(noir===false){noirs=0;bons++;}
     if(noirs===3){const c=principale();noter(journal,'image uniformément noire : '+(c?.echantillon||'')+', '+(c?.mesure?.parImage??'non mesuré')+' dessins par image',12);montrer('Le jeu tourne mais l’image reste noire.');}
@@ -121,7 +121,7 @@
  const bouton=(texte,agir)=>{const b=document.createElement('button');b.type='button';b.textContent=texte;b.style.cssText='font:700 13px system-ui,sans-serif;color:#fff;background:#7d2b52;border:0;border-radius:10px;padding:11px 18px;touch-action:manipulation';
   // pointerup : les commandes tactiles du jeu peuvent avaler le clic.
   b.addEventListener('pointerup',e=>{e.preventDefault();e.stopPropagation();agir(b);});b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();agir(b);}});return b;};
- function fermer(){panneau?.remove();panneau=null;}
+ function fermer(){panneau?.remove();panneau=null;puce?.remove();puce=null;}
  function ouvrir(titre='Diagnostic'){
   if(!document.body){addEventListener('DOMContentLoaded',()=>ouvrir(titre),{once:true});return;}
   fermer();puce?.remove();
@@ -135,8 +135,9 @@
   panneau.append(h,p,pre,actions);document.body.append(panneau);
  }
  // Ouverture automatique une seule fois : le joueur qui ferme le cadre n'est plus dérangé.
- function montrer(titre,direct=false){if(ouvertSeul)return;ouvertSeul=true;if(direct)ouvrir(titre);else relever(()=>ouvrir(titre));}
+ function montrer(titre,direct=false){if(document.body?.dataset.pwOutcome||ouvertSeul)return;ouvertSeul=true;if(direct)ouvrir(titre);else relever(()=>ouvrir(titre));}
  function signaler(){
+  if(document.body?.dataset.pwOutcome)return;
   if(puce||panneau||ouvertSeul)return;
   if(!document.body){addEventListener('DOMContentLoaded',signaler,{once:true});return;}
   puce=bouton('⚠ Diagnostic',()=>ouvrir());puce.style.cssText+=';'+style+';left:calc(env(safe-area-inset-left) + 8px);top:42%;background:rgba(90,24,52,.9);border-radius:12px;padding:8px 11px;font-size:12px';

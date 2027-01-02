@@ -1,3 +1,4 @@
+import {showMissionInterruption} from './mission-outcome.js';
 import {cycleTarget,requiresRefugePreparation,refugeCycleURL} from './refuge-mission-cycle.js';
 import {campaignBeatURL} from './campaign-pending-beat.js?v=prison-cote-3';
 import {PRISON_BEAT,prisonCampaignURL,prisonContinuationAllowed} from './prison-campaign-route.js';
@@ -42,6 +43,11 @@ settings.quality=normalizeMissionQuality(launchParams.get('quality'))??settings.
 if(requestedMode!=='noxlab'&&(refugeRange||launchParams.get('source')==='refuge-map'||launchParams.get('screen')==='chapters'&&['ghju','lylu'].includes(launchParams.get('character'))))character=launchParams.get('character')==='lylu'?'lylu':'ghju';
 if(['arena','training','campaign','campaign2','campaign3','campaign4','ligne9','campaign6','campaign8','campaign9','campaign10','campaign11','campaign12','campaign13','campaign14','campaign15','campaign16','campaign17','campaign18','campaign19','campaign20','foret','epilogue','noxlab'].includes(requestedMode))mode=requestedMode;
 if(mode==='noxlab')character='nox';
+const retrySession=launchParams.get('retry-session')==='1'&&['arena','training','noxlab'].includes(mode);
+if(retrySession){
+ if(mode!=='noxlab'&&['ghju','lylu','nox'].includes(launchParams.get('character')))character=launchParams.get('character');
+ const weapon=Number(launchParams.get('weapon'));if(mode==='training'&&Number.isInteger(weapon)&&weapon>=0&&weapon<=10&&weapon!==5)trainingWeapon=weapon;
+}
 // Mode Histoire (par défaut) : le bouton JOUER de l'accueil reprend la suite logique du scénario, pas le chapitre 1.
 function storyModeOf(hero){try{if(readStoryMode(localStorage)!=='story')return null;const src=campaignStorySource(()=>hero),next=nextStoryChapter(src.progress(),src.maps);return src.maps.find(m=>m.n===next)?.mode||null;}catch{return null;}}
 if(!requestedMode&&character!=='nox'){const story=storyModeOf(character);if(story)mode=story;}
@@ -283,7 +289,12 @@ async function begin(intent='play'){
     loading=false;
   }catch(error){
     $('loading-screen').hidden=true;
-    if($('loading-error').hidden)showLaunchError(error,'chargement des fichiers');
+    if(!document.getElementById('pw-mission-interruption')?.open){
+      if(['arena','training','noxlab'].includes(mode)){
+        const relaunch=safe=>{const u=new URL(location.href);u.searchParams.set('mode',mode);u.searchParams.set('character',character);u.searchParams.set('retry-session','1');u.searchParams.set('weapon',String(trainingWeapon));if(safe){u.searchParams.set('renderer','webgl');u.searchParams.set('quality','low');}location.replace(u.href);};
+        showMissionInterruption({error,mission:mode==='training'?'range':mode,characterId:character,checkpoint:false,reloadLabel:'Relancer la session',onReload:()=>relaunch(false),onSafeReload:()=>relaunch(true),safeReloadLabel:'Relancer en mode sûr',homeLabel:refugeRange?'Retour au refuge AEGIS':'Retour à l’accueil',onHome:()=>{if(refugeRange)location.assign(hideoutURL({characterId:character,entrance:'range',quality:settings.quality,renderer:launchParams.get('renderer')}));else location.assign('./index.html');}});
+      }else if($('loading-error').hidden)showLaunchError(error,'chargement des fichiers');
+    }
     modulePromise=null;loading=false;refresh();
     $('play-label').textContent='RELANCER EN MODE COMPATIBLE';
     $('play-button').onclick=()=>location.assign(compatibleLaunchURL());
@@ -298,7 +309,7 @@ $('loading-screen').hidden=true;
 $('online-launch').hidden=location.protocol!=='file:';
 refresh();
 if(mode==='epilogue')openEpilogue();
-else if(refugeRange||(mode==='noxlab'&&launchParams.get('source')==='refuge-nox'))void begin('play');
+else if(retrySession||refugeRange||(mode==='noxlab'&&launchParams.get('source')==='refuge-nox'))void begin('play');
 // iOS Safari / DualShock 4: controller navigation works before any 3D code is
 // loaded. The controller must be neutral once before its first intentional press.
 createGamepadAid();

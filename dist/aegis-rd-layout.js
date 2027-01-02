@@ -117,7 +117,11 @@ export const RD_NANO_ROOMS=Object.freeze([
  room('rd-nano-corridor','Zone B — accès traitement nano',12.825,45.30,18.48,48.70),
  room('rd-nano','Zone B — salle de traitement nano',18.18,34.82,31.40,58.18)
 ]);
-export const RD_NANO_STATION=Object.freeze({id:'rd-nano-treatment',name:'Traitement nano N-07',action:'Consulter le journal de service',...rdPoint(16.45,47),room:'rd-nano-corridor',radius:1.55,actionId:'rd-nano-treatment'});
+export const RD_NANO_STATION=Object.freeze({id:'rd-nano-treatment',name:'Traitement nano N-07',action:'Consulter le journal de service',...rdPoint(13.45,47),room:'rd-nano-corridor',radius:1.10,actionId:'rd-nano-treatment'});
+export const RD_NANO_ACCESS=Object.freeze([
+ Object.freeze({id:'rd-nano-access',name:'Sas de traitement nano',action:'Ouvrir le sas N-07',...rdPoint(16.65,47),room:'rd-nano-corridor',radius:1.5,nanoAccess:'entry'}),
+ Object.freeze({id:'rd-nano-egress',name:'Sortie du laboratoire nano',action:'Ouvrir le sas N-07',...rdPoint(19.4,47),room:'rd-nano',radius:1.3,nanoAccess:'exit'})
+]);
 export const RD_NANO_COLLIDERS=Object.freeze([
  box('rd-grotte-est-nano-avant',15,32.65,.45,25.30,12),box('rd-grotte-est-nano-apres',15,54.35,.45,11.30,12),box('rd-grotte-est-nano-linteau',15,47,.42,3.40,7.80,4.20,'rd-ceiling'),
  box('rd-nano-corridor-left',15.55,45.25,5.55,.24,3.92),box('rd-nano-corridor-right',15.55,48.75,5.55,.24,3.92),box('rd-nano-corridor-roof',15.55,47,5.55,3.78,.22,3.85,'rd-ceiling'),
@@ -126,7 +130,7 @@ export const RD_NANO_COLLIDERS=Object.freeze([
  ...[42.0,50.8].map((z,i)=>box('rd-nano-work-console-'+i,22.43,z,.70,.94,1.37,0,'rd-console'))
 ]);
 export function installRDNanoLayout(layout){
- if(layout.nanoTreatment)return;layout.nanoTreatment=true;layout.rooms.push(...RD_NANO_ROOMS);layout.stations.push({...RD_NANO_STATION});
+ if(layout.nanoTreatment)return;layout.nanoTreatment=true;layout.rooms.push(...RD_NANO_ROOMS);layout.stations.push({...RD_NANO_STATION},...RD_NANO_ACCESS.map(p=>({...p})));
  layout.colliders=layout.colliders.filter(c=>c.id!=='rd-grotte-est'&&!RD_STAFF.some(s=>s.id===c.id));layout.colliders.push(...RD_NANO_COLLIDERS.map(c=>({...c})));
  for(const a of RD_NANO_DECKS)layout.colliders.push({id:a.id,kind:'deck',x:(a.x1+a.x2)/2,z:(a.z1+a.z2)/2,y:a.y-.44,hx:(a.x2-a.x1)/2,hz:(a.z2-a.z1)/2,height:.44,walkableSurface:true});
 }

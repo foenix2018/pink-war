@@ -1,3 +1,4 @@
+import {showMissionInterruption} from './mission-outcome.js';
 import {campaignVoiceSeconds} from './campaign-voice.js?v=1';
 import {requireMissionCycleEntry} from './refuge-mission-entry.js';
 await requireMissionCycleEntry(18);
@@ -296,7 +297,7 @@ function missionLost(){playerCover.show(false);
  if(!running)return;running=false;document.exitPointerLock?.();closeDocument();
  if(xr?.active)void xr.exit().catch(()=>{});
  shade.style.display='none';shade.classList.add('lost');startButton.disabled=false;
- showMissionFailure({onResume:()=>startButton.click()});
+ showMissionFailure({onResume:()=>startButton.click(),mission:18,characterId});
 }
 
 // ---------- Camera, weapon and rig ----------
@@ -539,8 +540,7 @@ function animation(t,frame){
  if(xr?.active)xr.input(frame,dt);
  skillMenu?.setVisible(started&&running&&!reading);clock+=dt;
  if(running)try{gameTick(dt);}catch(error){
-  console.error('M18 / simulation',error);running=false;shade.style.display='grid';status.textContent='Erreur : '+(error?.message||String(error));
-  startButton.disabled=false;startButton.textContent='RECOMMENCER →';
+  console.error('M18 / simulation',error);onRenderFailure(error);
  }
  if(started){renderTestimonySubtitle();updateSubtitles(running||completed()?dt:0);updateLamp(dt);
   const area=L.areaAt(game.player.x,game.player.z);
@@ -559,9 +559,7 @@ function animation(t,frame){
 function onRenderFailure(error){
  if(recovering)return;console.error('M18 / rendu',error);recovering=true;running=false;shade.style.display='grid';document.body.classList.add('pw-shaded');hud.hidden=true;touchControls?.reset();pinkControls.reset();fireInput.reset();
  setBootStep('affichage interrompu','Affichage interrompu. Reprenez au point de contrôle en démarrage sûr.');
- const url=new URL(location.href);
- if(url.searchParams.get('renderer')!=='webgl'){location.replace(m18RecoveryURL(url.href));return;}
- startButton.textContent='REPRENDRE EN MODE SÛR →';startButton.disabled=false;
+ showMissionInterruption({error,mission:18,characterId,checkpoint:started,onReload:()=>location.replace(m18RecoveryURL(location.href))});
 }
 function resize(){
  if(!renderer)return;const width=innerWidth,height=innerHeight;camera.aspect=width/height;camera.updateProjectionMatrix();
@@ -645,7 +643,7 @@ async function boot(){
   console.error('[M18] démarrage impossible ('+bootStep+')',error);
   setBootStep('échec '+bootStep,'Impossible de lancer : '+(error?.message||error)+' · Reprise sûre disponible.');
   startButton.textContent='REPRENDRE EN MODE SÛR →';startButton.disabled=false;
-  if(params.get('renderer')!=='webgl')location.replace(m18RecoveryURL(location.href));
+  showMissionInterruption({error,mission:18,characterId,checkpoint:false});
  }finally{bootBusy=false;}
 }
 function begin(){

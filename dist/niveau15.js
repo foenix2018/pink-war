@@ -1,3 +1,4 @@
+import {showMissionInterruption} from './mission-outcome.js';
 import {createTilleul} from './m15-tilleul.js';
 import {campaignVoiceSeconds} from './campaign-voice.js?v=1';
 import {requireMissionCycleEntry} from './refuge-mission-entry.js';
@@ -330,7 +331,7 @@ function missionLost(){playerCover.show(false);
  if(!running)return;running=false;document.exitPointerLock?.();closeDocument();
  if(xr?.active)void xr.exit().catch(()=>{});
  shade.style.display='none';shade.classList.add('lost');startButton.disabled=false;
- showMissionFailure({onResume:()=>startButton.click()});
+ showMissionFailure({onResume:()=>startButton.click(),mission:15,characterId});
 }
 
 // ---------- Camera, weapon and rig ----------
@@ -595,8 +596,7 @@ function animation(t,frame){
  if(xr?.active)xr.input(frame,dt);
  skillMenu?.setVisible(started&&running&&!reading);clock+=dt;
  if(running)try{gameTick(dt);}catch(error){
-  console.error('M15 / simulation',error);running=false;shade.style.display='grid';status.textContent='Erreur : '+(error?.message||String(error));
-  startButton.disabled=false;startButton.textContent='RECOMMENCER →';
+  console.error('M15 / simulation',error);onRenderFailure(error);
  }
  if(started){updateSubtitles(running||completed()?dt:0);updateLamp(dt);
   const area=areaForPlayer();
@@ -618,9 +618,7 @@ function onRenderFailure(error){
  familyFilm.reset();if(recovering)return;console.error('M15 / rendu',error);recovering=true;running=false;paused=true;shade.style.display='grid';
  playerCover?.show(false);heroAudio.stop();cityBed?.mute();ambience?.pause?.();combatHud?.reset();touchControls?.reset();pinkControls.reset();fireInput.reset();
  document.body.classList.add('pw-shaded');shade.classList.remove('lost','ended');
- if(params.get('renderer')!=='webgl'&&rendererBackend(renderer)==='webgpu'){status.textContent='Rendu interrompu · reprise du point de contrôle en WebGL…';location.replace(campaignRecoveryURL(location.href,{checkpointStarted}));return;}
- status.textContent='Rendu interrompu : '+(error?.message||String(error))+(checkpointStarted?' · Point de contrôle conservé.':'');
- startButton.textContent=checkpointStarted?'REPRENDRE AU POINT DE CONTRÔLE →':'RECHARGER →';startButton.disabled=false;
+ showMissionInterruption({error,mission:15,characterId,checkpoint:checkpointStarted,onReload:()=>location.replace(campaignRecoveryURL(location.href,{checkpointStarted}))});
 }
 function resize(){
  if(!renderer||!camera)return;const width=innerWidth,height=innerHeight;camera.aspect=width/height;camera.updateProjectionMatrix();
@@ -720,7 +718,7 @@ async function boot(){
   bootFailed=true;window.__pwDiag?.phase?.('échec : '+bootStep);
   console.error('[M15] démarrage impossible ('+bootStep+')',error);
   status.textContent='Impossible de lancer ('+bootStep+') : '+(error?.message||error);startButton.textContent='RÉESSAYER →';startButton.disabled=false;
-  if(params.get('renderer')!=='webgl'&&!startupPreferWebGL&&rendererBackend(renderer)!=='webgl'){status.textContent+=' · Mode compatible…';location.replace(campaignRecoveryURL(location.href,{checkpointStarted}));}
+  showMissionInterruption({error,mission:15,characterId,checkpoint:checkpointStarted});
  }
 }
 function begin(){

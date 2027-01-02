@@ -1,3 +1,4 @@
+import {showMissionInterruption} from './mission-outcome.js';
 import {compressValleyMaps} from './vallee-astc.mjs?v=1';
 import {createHangarInterlock,createHangarTerrain,mapTransfer,parked,valleeAvecSas,VALLEY_GATE,PARK} from './hangar-drive-physics.js?v=grand-hall-2';
 import {makeHangarWorld,makeExteriorGate} from './hangar-drive-world.js?v=vallee-astc-1-b03';
@@ -262,12 +263,18 @@ function jouer(dt,c){
  if(poste==='tireur'){engin.bouche(bouche,axe);const h=impact(bouche,axe,CANON.portee,essai.cibles);hud.viser(ecran(h),verrou?ecran(verrou,clamp(26/camera.position.distanceTo(verrou)*zoom,.7,2.2)):null);}else hud.viser(null,null);
 }
 let poudre=0;
+let renderInterrupted=false;
+function interruptT01(error){
+ if(renderInterrupted||quitte)return;renderInterrupted=true;enJeu=false;enPause=true;
+ relacher();sons.taire();audio?.suspend?.();hud?.visible(false);console.error(error);
+ showMissionInterruption({mission:'t01',characterId:hero,error,checkpoint:false,description:'L’essai du T-01 a été interrompu par le rendu. Aucun résultat n’est enregistré.',onReload:()=>location.reload(),onHome:()=>location.assign(planqueURL()),homeLabel:'Retour à la planque'});
+}
 async function boot(){
  if(hote)return bootHote();
  document.documentElement.dataset.universe=bleu?'blue':'pink';$('load-secours').href=planqueURL();if(!vallee)$('load').style.backgroundImage='linear-gradient(#0e0b1433 40%,#0e0b14f0),url(./assets/aegis-rd/t01-essai.webp?v=1)';
  profile={...graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu},quality,true),preferWebGL:true};
  const mobile=!!(profile.phone||profile.tablet),compact=mobile||['low','performance'].includes(profile.artQuality)||profile.economy===true;
- const fluide=await createLevelFluidity({canvas:$('world'),WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile});renderer=fluide.renderer;const canvas=fluide.canvas||$('world');
+ const fluide=await createLevelFluidity({canvas:$('world'),WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile});renderer=fluide.renderer;const canvas=fluide.canvas||$('world');canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();interruptT01(Error('Contexte WebGL perdu'));});renderer.onDeviceLost=()=>interruptT01(Error('Périphérique graphique perdu'));
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
  camera=new T.PerspectiveCamera(64,innerWidth/innerHeight,.065,5200);camera.rotation.order='YXZ';scene.add(camera);scene.background=new T.Color(vallee?0x2b2438:0x2a2036);scene.fog=new T.FogExp2(vallee?0x57455f:0x4a3247,vallee?.0009:.00106);addEventListener('resize',resize);resize();
  lampe.castShadow=true;lampe.shadow.mapSize.setScalar(compact?1024:2048);Object.assign(lampe.shadow.camera,{left:-15,right:15,top:15,bottom:-15,near:1,far:90});lampe.shadow.bias=-.0004;lampe.shadow.normalBias=.03;scene.add(lampe,lampe.target,voute);
@@ -300,12 +307,12 @@ async function boot(){
  // Tout ce qui apparaîtra ensuite (dômes, bouclier, tirs) est compilé avant le départ.
  const caches=[];function prechauffeEngin(o){if(o===engin.personne?.root)return; if(!o.visible){caches.push(o);o.visible=true;}for(const child of o.children)prechauffeEngin(child);}prechauffeEngin(engin.racine);placerCamera(.016);if(!hangarMode&&!compact)await rendu.prechauffer({renderer,scene,camera});renderer.render(scene,camera);for(const o of caches)o.visible=false;
  const pad=createPinkWarsInput(),aide=document.createElement('div');aide.id='t01-aide';aide.innerHTML='<kbd>Z Q S D</kbd> conduire · <kbd>Espace</kbd> frein à main · <kbd>F</kbd> monter / descendre<br><kbd>1 / 2</kbd> avant / arrière · <kbd>V</kbd> vue · <kbd>G</kbd> Gaby · <kbd>C</kbd> Cara<br><kbd>T</kbd> antipatinage · <kbd>Échap</kbd> pause';document.body.append(aide);
- const frame=now=>{requestAnimationFrame(frame);try{
+ const frame=now=>{if(renderInterrupted)return;requestAnimationFrame(frame);try{
   const dt=Math.min(.25,fluide.tick(now)||1/60),c=pad.read(dt,keys,navigator.getGamepads?.()||[],{focused:!document.hidden});if(c.pause)basculerPause();if(document.hidden||enPause||quitte)return;
   const before={...e};if(lock){lock.step(dt,e,poste==='pied'?p:null);if(hangarReady()){void quitter();return;}}
   if(c.interact)action('poste');if(c.companion)action(sienne);if(c.next)action('vue');if(c.crouchToggle&&poste==='pilote')action('esp');
   jouer(dt,c);crossing(before);ambiance(dt);if(!hangarMode){rendu.zones.get(vallee?'vallee':'ile').group.visible=true;if(vallee)rendu.zones.get('antre').group.visible=(poste==='pied'?p.z:e.z)<32;montagne?.suivre(camera,dt);if(compact)rendu.eloigner(camera.position,{pres:14,loin:vallee?50:46});}renderer.render(scene,camera);
- }catch(x){if(!frame.vu){frame.vu=true;console.error(x);}}};
+ }catch(x){interruptT01(x);}};
  enJeu=true;hud.visible(true);if(!hangarMode&&params.get('poste')==='tireur')posteActif('tireur');pause.setVisible(true);document.body.classList.add('en-jeu');requestAnimationFrame(frame);etape(1,'');requestAnimationFrame(()=>requestAnimationFrame(()=>{$('load').hidden=true;hangarReveal?.();if(hangarMode&&!hangarTrip.motion)accesVehicule('pilote');}));setTimeout(()=>{aide.hidden=true;},26000);
  if(params.has('debug'))window.__T01={hangar:()=>({trip:!!hangarTrip,local:!!hangarMode,near:hangarReady(),lock:lock?.snapshot(),return:planqueURL()}),tenue:()=>engin.personne?.outfit?.(),terrain:vallee?'vallee':'ile',conduite,tourelle,protection,engin,essai,scene,regard,visee,action,hud,get camera(){return camera;},get renderer(){return renderer;},poser(x,zz,y=0){if(poste==='pied'||transition)return;conduite.poser(x,zz,y);capCamera=y;montee=e.y;},etat:()=>({terrain:vallee?'vallee':'ile',poste,vue,x:e.x,z:e.z,yaw:e.yaw,kmh:conduite.kmh,abattues,plots,tirsTotal,enPause,pied:{...p},embarquement:{vise:poste==='pied'?posteVise(e,p):null,approche:approche?.poste||null,transition:transition?{entre:transition.entre,poste:transition.poste,t:transition.t}:null},acteur:engin.personne?{tenue:engin.personne.outfit?.(),parent:engin.personne.root.parent===engin.caisse?'caisse':'scene',position:engin.personne.root.getWorldPosition(v3()).toArray(),visible:engin.personne.root.visible}:null,devers:e.devers,pente:e.pente,roueY:[...e.roueY],gaby:implantee('gaby'),cara:implantee('cara'),verrou:!!verrou,info:{appels:renderer.info.render.calls,triangles:renderer.info.render.triangles}})};
 }
@@ -381,6 +388,6 @@ function ecouter(canvas){
  canvas.addEventListener('contextmenu',ev=>ev.preventDefault());
 }
 if(hote)return boot();
-return boot().catch(x=>{console.error(x);writeText($('load-text'),'Le simulateur n’a pas pu démarrer.');$('load-secours').hidden=false;});
+return boot().catch(interruptT01);
 }
 if(document.getElementById('load-secours'))void monterJeuT01();

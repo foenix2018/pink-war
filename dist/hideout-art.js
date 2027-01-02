@@ -36,7 +36,7 @@ import {extendFitnessLayout} from './hideout-fitness.js';
 import {createOutfitLockerArt,installOutfitLockers,replaceLooseOutfitCrates,loadAegisLockerKit} from './aegis-outfit-lockers.js?v=blender-1';
 import {createGymFinish,installGymFurniture} from './aegis-gym-art.js';
 import {createCompanionDockArt,replaceDockFoyer,loadAegisDockKit} from './aegis-companion-docks.js?v=blender-v1';
-import {removeOldDoorControls} from './aegis-door-controls.js?v=nano-docks-v1';
+import {removeOldDoorControls} from './aegis-door-controls.js?v=nano-docks-v1-outils-1';
 import {createPrivateRoomArt,removeObsoletePrivateDetails} from './aegis-private-rooms.js?v=coherence-v1';
 import {createAegisShell} from './aegis-environment-depth.js?v=refuge-dortoir-lylu-1';
 import {createStreetDressing} from './hideout-district-dressing.js?v=access-v2';
@@ -51,9 +51,9 @@ import {readRefugePWM,createRefugeBootMaps} from './refuge-boot-assets.js';
 import {createHideoutEnhancements,diversifyHideoutScreens} from './hideout-enhancements.js?v=homepod-direct-1';
 import {extendAegisLayout,removeOriginalSideWalls,createAegisExpansion} from './hideout-aegis.js?v=formes-clinique-2';
 import {extendRefugeLayout} from './aegis-refuge-layout.js?v=radio-v26-b03';
-import {createRefugeArt} from './aegis-refuge-art.js?v=nano-techniciens-1-tenues-1-boot-budget2';
+import {createRefugeArt} from './aegis-refuge-art.js?v=nano-techniciens-1-tenues-1-boot-budget2-n07-life2-outils-1';
 import {createApartmentDetail} from './aegis-apartment-detail.js?v=chambres-eteintes-2';
-import {createAegisRoomFixtures,retireAegisRoomFixtures} from './aegis-room-fixtures.js?v=atelier-mur-nord-2';
+import {createAegisRoomFixtures,retireAegisRoomFixtures} from './aegis-room-fixtures.js?v=atelier-mur-nord-2-outils-1';
 import {createNanoWorkshopArt} from './nano-workshop-art.js';
 export async function loadHideoutArt(T,{onProgress=()=>{},low=false,webgpu=false,displayOutfits=true,deferExterior=false,deferShowcase=false,hero='ghju',macCompact=false,iosUltra=false,compactBoot=false,recoveryBoot=false,renderer=null}={}){
  const root=new T.Group();root.name='La Planque · modélisation Blender';onProgress(.08,'Géométrie du refuge');
@@ -203,7 +203,7 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,webgpu=false
  const workshopFrame=attachWorkshopBench(workshop.root);root.add(workshopFrame);
  const workshopChair=createWorkshopChair(T,{low});root.add(workshopChair.root);
  const contacts=addHideoutContacts(T,root,layout);onProgress(.80,'Armes et tenues originales');
- const [{loadHideoutShowcase},{createHideoutCity},{createHideoutDoors}]=await Promise.all([import('./hideout-showcase-assets.js?v=spheres-hall-2-mission-cycle-1'),import('./hideout-city.js?v=exterior-only-1'),import('./hideout-doors.js?v=chambres-coulissantes-v1')]);
+ const [{loadHideoutShowcase},{createHideoutCity},{createHideoutDoors}]=await Promise.all([import('./hideout-showcase-assets.js?v=spheres-hall-2-mission-cycle-1'),import('./hideout-city.js?v=exterior-only-1'),import('./hideout-doors.js?v=battues-toutes-portes-1-outils-1')]);
  let city=null,cityPending=null,cityFailed=false,cityDisposed=false,cityIsOverview=false,citySuspended=false,cityEpoch=0;
  const windowMap=materials.get('Panorama Vesper')?.map;
  function startExterior(){
@@ -288,7 +288,7 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,webgpu=false
   apartmentCeiling.setVisible(showApartment&&interior);
  }
  const unwatchShadows=watchShadows(on=>{contacts.mesh.visible=showApartment&&on;});
- onProgress(.89,'Préparation de la planque');return{root,layout,materials,briefingDisplay:refuge.briefingDisplay,rdDialogue:refuge.rdDialogue,tenues:refuge.tenues,habilleur:refuge.habilleur,workshop,triangles:parsed.triangles-oldPlan.removed,batches:parsed.primitives.length,downloadBytes,source:'assets/hideout/PinkWars_Planque.blend',startShowcase:()=>showcase.start?.(),setGabNavigation(nav,options={}){gabAssistant.setNavigation(nav);refuge.setResidentNavigation?.(nav,{doors:()=>doors.states,openDoor:id=>doors.open(id),...options});},residentOccupants:refuge.residentOccupants,gabTVPlaying:gabAssistant.tvPlaying,gab:gabAssistant,showcase:()=>showcase.snapshot(),saySphere:(...a)=>showcase.saySphere?.(...a),stopSpheres:()=>showcase.stopSpheres?.(),sphereStatus:()=>showcase.sphereStatus?.()??{ready:false,spheres:[]},updateEnhancements(t,player,complete,charging,training,sphereOptions={}){
+ onProgress(.89,'Préparation de la planque');return{root,layout,materials,briefingDisplay:refuge.briefingDisplay,rdDialogue:refuge.rdDialogue,tenues:refuge.tenues,habilleur:refuge.habilleur,workshop,triangles:parsed.triangles-oldPlan.removed,batches:parsed.primitives.length,downloadBytes,source:'assets/hideout/PinkWars_Planque.blend',startShowcase:()=>showcase.start?.(),setGabNavigation(nav,options={}){gabAssistant.setNavigation(nav);refuge.setResidentNavigation?.(nav,{doors:()=>doors.states,openDoor:id=>doors.open(id),...options});},nanoStaffVisualsReady:refuge.nanoStaffVisualsReady,residentOccupants:refuge.residentOccupants,gabTVPlaying:gabAssistant.tvPlaying,gab:gabAssistant,showcase:()=>showcase.snapshot(),saySphere:(...a)=>showcase.saySphere?.(...a),stopSpheres:()=>showcase.stopSpheres?.(),sphereStatus:()=>showcase.sphereStatus?.()??{ready:false,spheres:[]},updateEnhancements(t,player,complete,charging,training,sphereOptions={}){
   const seen=!player||player.elevation>-7.4&&player.z<35;
   const roomsVisible=!player||player.elevation>-3.1||player.z<17;
   if(seen!==showApartment||showPrivate!==roomsVisible){showApartment=seen;showPrivate=roomsVisible;syncVisibility();}

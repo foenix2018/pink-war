@@ -1,3 +1,4 @@
+import {showMissionInterruption,showMissionResult} from './mission-outcome.js';
 import {requireMissionCycleEntry} from './refuge-mission-entry.js';
 await requireMissionCycleEntry(12,'signature');
 import {missionReturnURL,readRefugeCycle,cycleEnforced} from './refuge-mission-cycle.js';
@@ -150,14 +151,14 @@ function next(){s.zone++;s.step=0;s.position=null;s.off=false;s.down=[];s.inTalk
 function tell(text,seconds=3){$('i2-msg').textContent=text;until=clock+seconds}
 function caught(){
  sound(94,.8,.14,'sawtooth');save();
- modal(2,'ALERTE · '+s.alerts,'Gravement blessé','Tu as été touché par les sondes S-19. Les obstacles coupent leur ligne de vue. Reste discret et utilise le leurre de '+ally+'.',[['Dernier point de contrôle',load],['Entrée du secteur',()=>{s.position=null;load()}]])
+ playing=false;clear();setHud(false);showMissionResult({kind:'failure',mission:'signature',characterId:hero,title:'Gravement blessé',description:'Tu as été touché par les sondes S-19. Les obstacles coupent leur ligne de vue. Reste discret et utilise le leurre de '+ally+'.',actions:[{label:'Dernier point de contrôle',action:load},{label:'Entrée du secteur',action:()=>{s.position=null;load()}},{label:'Retour à la carte',href:home}]});
 }
 function end(){
  const mandatory=missionReturnURL(hero,{level:12,beat:'signature',search:params});
  let ok=params.get('source')==='campaign';try{ok=ok||Number(localStorage.getItem('pink-wars-last-cleared'))>=12||JSON.parse(localStorage.getItem('pink-wars-hideout-v1-'+hero)||'null')?.completed?.includes(12)===true}catch{}
  const actions=[['Retour à la carte',()=>location.assign(home)],['Rejouer',()=>{s=fresh();load()}]];
  if(ok)actions.unshift([mandatory?'Retour au refuge':'Niveau 13 · Les vies sous contrôle',()=>location.assign(mandatory||signatureChapter13URL(hero,params))]);
- modal(8,'INTERLUDE II　 /　 TERMINÉ','La voie des facteurs',s.outcome+'\n\nÀ la relève, Mara quitte son poste avec son registre et rejoint AEGIS : Tony lui ouvre un canal. À partir du chapitre 16, c’est elle qui tient les échanges de fin de mission.\n\n'+Math.floor(s.time/60)+' min · '+s.alerts+' alerte(s) · '+s.proof.length+'/2 dossiers · '+(s.silent||0)+' neutralisation(s) silencieuse(s).',actions)
+ playing=false;clear();setHud(false);showMissionResult({kind:'success',mission:'signature',characterId:hero,title:'La voie des facteurs',description:s.outcome+'\n\nÀ la relève, Mara quitte son poste avec son registre et rejoint AEGIS : Tony lui ouvre un canal. À partir du chapitre 16, c’est elle qui tient les échanges de fin de mission.\n\n'+Math.floor(s.time/60)+' min · '+s.alerts+' alerte(s) · '+s.proof.length+'/2 dossiers · '+(s.silent||0)+' neutralisation(s) silencieuse(s).',actions:actions.map(([label,action])=>({label,action}))})
 }
 function talk(){
  if(needsWeaponLowering(s)){
@@ -310,7 +311,7 @@ function updateCamera(){
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.6,Math.sqrt(2100000/(innerWidth*innerHeight))));renderer.setSize(innerWidth,innerHeight,false)}
 async function boot(){
  globalThis.__pwI2Loading?.set(.08,"Préparation du moteur…");
- renderer=new WebGLRenderer({canvas:$('world'),antialias:true,powerPreference:'high-performance'});renderer.debug.checkShaderErrors=false;installCelRenderer(renderer);
+ renderer=new WebGLRenderer({canvas:$('world'),antialias:true,powerPreference:'high-performance'});renderer.debug.checkShaderErrors=false;installCelRenderer(renderer);renderer.domElement.addEventListener('webglcontextlost',event=>{event.preventDefault();interruptSignature(Error('Contexte WebGL perdu'));});
  renderer.outputColorSpace=T.SRGBColorSpace;
  camera=new T.PerspectiveCamera(72,innerWidth/innerHeight,.05,140);scene.add(camera);
  addEventListener('resize',resize);resize();
@@ -380,7 +381,7 @@ async function boot(){
  if(view==='third')void loadRig();else setTimeout(()=>void loadRig(),600);
  globalThis.__pwI2Loading?.set(.88,"Premier rendu…");
  function tick(now){
-  requestAnimationFrame(tick);
+  if(signatureInterrupted)return;requestAnimationFrame(tick);
   if(isSignatureFilmOpen()){lastTime=now;return;} // decoder only; do not render WebGL behind the film
   try{
    const elapsed=(now-(lastTime||now-16))/1000;lastTime=now;
@@ -419,11 +420,12 @@ async function boot(){
    if(!playing){const pp=game.player;if(rig?.model)rig.model.root.visible=false;updateCamera()}
    updateCampaignOptics(T,renderer,scene,camera,{enabled:playing&&!paused,walls:game?.obstacles||[],floor:game?.player?.elevation});renderer.render(scene,camera);
    if(!ready){ready=true;globalThis.__pwI2Loading?.finish();$('load').hidden=true}
-  }catch(error){if(!ready)globalThis.__pwI2Loading?.fail("Échec du premier rendu : "+error.message);console.error(error)}
+  }catch(error){interruptSignature(error)}
  }
  let ready=false;
  window.__I2=Object.freeze({snapshot:()=>({zone:s.zone,step:s.step,playing,paused,alertness,hp:game.player.hp,alerts:s.alerts,view,yaw,pitch,rig:!!rig,x:game.player.x,z:game.player.z,crouched:game.player.crouched,drones:drones.length,items:items.length,done:s.done}),
   debug:{heroMotion:()=>{const m=rig?.model,p=game.player;return {time:game.time,player:{x:p.x,y:p.elevation,z:p.z},root:m?.root.position.toArray()||null,visible:!!m?.root.visible,motion:m?.nativeMotion||null,speed:m?.locomotion?.speed??null,distance:m?.locomotion?.gait?.distance??null,crouched:p.crouched,grounded:p.grounded};},audioState:()=>footfalls.stats(),noiseState:()=>({...movementNoise,radius:i2NoiseRadius({...movementNoise,low:p.low,trainNoise:s.zone===0&&trainZ<40&&trainZ>-11})}),items:()=>items.map(i=>({k:i.k,x:i.x,z:i.z,used:!!i.used})),drones:()=>drones.map(d=>({x:d.x,z:d.z,angle:d.angle,down:!!d.down,cue:d.opticCue,reinforcing:!!(d.reinforcementUntil>clock),shot:!!d.shot&&clock-d.shot.at<.15})),look(y,pt=0){yaw=y;pitch=pt},goto(zone){s.zone=zone;s.step=0;s.position=null;load();resume()},resume,tp(x,z){Object.assign(game.player,{x,z})},view:v=>chooseView(v),interact,lure,get game(){return game}}});
  start();requestAnimationFrame(tick);
 }
-boot().catch(error=>{console.error(error);const label='Le moteur de l’interlude n’a pas pu démarrer : '+error.message;if(globalThis.__pwI2Loading)globalThis.__pwI2Loading.fail(label);else document.getElementById('load').textContent=label});
+let signatureInterrupted=false;function interruptSignature(error){if(signatureInterrupted)return;signatureInterrupted=true;playing=false;clear();setHud(false);renderer?.setAnimationLoop(null);console.error(error);showMissionInterruption({error:error,mission:'signature',characterId:hero,checkpoint:true,onReload:()=>{const u=new URL(location.href);u.searchParams.set('renderer','webgl');u.searchParams.set('quality','low');u.searchParams.set('resume','1');location.replace(u.href);}});}
+boot().catch(interruptSignature);

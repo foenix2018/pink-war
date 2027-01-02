@@ -180,12 +180,19 @@ async function load(){
  return [T,(await new GLTFLoader().parseAsync(await new Response(b).arrayBuffer(),'' )).scene];
 }
 
+let renderInterrupted=false;
+async function interruptViewer(error){
+ if(renderInterrupted)return;renderInterrupted=true;console.error(error);
+ try{const {showMissionInterruption}=await import('./mission-outcome.js');
+ showMissionInterruption({mission:'shaheen-c',error,checkpoint:false,description:'L’affichage de la visionneuse a été interrompu. Aucun résultat d’essai n’est enregistré.',onReload:()=>location.reload(),onHome:()=>location.assign('./index.html')});
+ }catch{ textError();$('load').hidden=false; }
+}
 async function start(){
  const [[T,model],{instruments,idle},{setupRange}]=await Promise.all([
   load(),import(moduleFile('instruments','./shaheen-c-instruments.js?v=2')),import(moduleFile('stand','./shaheen-c-stand.js?v=3'))]);
  const loadSound=async()=>assets?Uint8Array.from(atob(assets.pulse),v=>v.charCodeAt(0)).buffer:
    (await fetch('./audio/kenney/lance.wav')).arrayBuffer();
- const canvas=$('ship'),renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});
+ const canvas=$('ship'),renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();interruptViewer(Error('Contexte WebGL perdu'));});
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,80);
  const chase=new T.PerspectiveCamera(42,1,.1,250),front=chase.clone();
@@ -490,7 +497,7 @@ async function start(){
   if(landing&&altitude===0)setFlight(false);
  }
  function tick(t){
-  const dt=Math.max(0,Math.min(.33,(t-last)/1000));last=t;
+  if(renderInterrupted)return;try{const dt=Math.max(0,Math.min(.33,(t-last)/1000));last=t;
   if(open!==Number(opening)){
    open=toward(open,Number(opening),dt/.96);
    canopy.rotation.z=-.76*open*open*(3-2*open);dirty=true;
@@ -510,12 +517,13 @@ async function start(){
    paint();
   }
   requestAnimationFrame(tick);
+  }catch(error){interruptViewer(error);}
  }
  select(0);
  if(new URLSearchParams(location.search).get('vue')==='cockpit')$('cockpit').click();
  paint();$('load').hidden=true;last=performance.now();requestAnimationFrame(tick);
 }
-start().catch(e=>{console.error(e);textError()});
+start().catch(interruptViewer);
 function textError(){$('load').textContent='Chargement impossible. Ouvre la visionneuse dans un navigateur compatible WebGL 2.'}
 </script>
 </body></html>

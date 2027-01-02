@@ -1,3 +1,4 @@
+import {showMissionInterruption,showMissionResult} from './mission-outcome.js';
 import {mountOrdreAnimatic,ORDRE_ANIMATIC_SECONDS} from './m19-ordre-animatic.js?v=1';
 import {applyOrdreFilmFrame,mountOrdreFilmOverlay} from './m19-ordre-film-actors.js';
 import {readNanoProfile} from './nano-forge.js';
@@ -757,12 +758,9 @@ function fail(error){
  if(renderFailed)return;renderFailed=true;
  console.error(error);
  const retry=new URL(location.href);
- if(retry.searchParams.get('renderer')!=='webgl'){
-  if(window.__M19?.snapshot().ready)retry.searchParams.set('resume','1');
-  retry.searchParams.set('renderer','webgl');
-  location.replace(retry.href);
-  return;
- }
- loading.fail('Le rendu de la citadelle a été interrompu.');
+ retry.searchParams.set('renderer','webgl');
+ retry.searchParams.set('quality','low');
+ if(window.__M19?.snapshot().ready)retry.searchParams.set('resume','1');
+ showMissionInterruption({error:error,mission:19,characterId:characterId,checkpoint:!!window.__M19?.snapshot().ready,onReload:()=>location.replace(retry.href)});
 }
 boot().catch(fail);

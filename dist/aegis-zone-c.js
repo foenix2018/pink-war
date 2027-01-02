@@ -1,4 +1,5 @@
 import {mettreAuRepos} from './sortie-memoire.js?v=3';
+import {installZoneCSasSeal,nativeSealTriangleCount} from './aegis-native-door-seals.js?v=1';
 import {ZC_DATA} from './aegis-zone-c-data.js?v=3';
 import {ZC_STATIONS,zcPoint,zcLocal} from './aegis-zone-c-layout.js?v=3';
 import {readBlenderAsset} from './goeland.js?v=1';
@@ -87,6 +88,7 @@ function createZoneCWorkers(T,root,{low,nav,tenues=null,now=()=>new Date()}){
 }
 export function createZoneC(T,{outer,low=false,nav=()=>null,load=readBlenderAsset,renderer=null,onStatus=()=>{},tenues=null,now=()=>new Date()}){
  const airlock=createZoneCAirlock(outer);if(!airlock)return null;
+ installZoneCSasSeal(T,outer);
  const root=new T.Group();root.name=LABEL;root.position.set(ZC_DATA.origin.x,ZC_DATA.origin.y,ZC_DATA.origin.z);root.rotation.y=ZC_DATA.origin.yaw;root.userData.toujoursVu=true;root.userData.planqueVivant=true;root.visible=false;
  const peopleRoot=new T.Group();peopleRoot.name=LABEL+' / résidents';const lights=new T.Group();lights.name=LABEL+' / éclairage';root.add(lights);
  const lightList=[];for(const [u,s,h,color,power,radius]of [[0,5,3.8,0xffd5a1,30,8],[0,16,6.6,0xffe6c6,118,17],[-12,23,3.2,0xff76b2,100,14],[-15,40,4.6,0xff8fbd,100,15],[-9,48,4.7,0xf5b4df,95,13],[12,21,5.6,0xffd399,108,20],[13,36,5.8,0xffd399,115,16],[13,50,5.8,0xffd399,115,16],[0,57,6.6,0xe6f4ff,140,20],[-16,61,5.8,0xe1ecff,115,15]]){
@@ -113,6 +115,7 @@ export function createZoneC(T,{outer,low=false,nav=()=>null,load=readBlenderAsse
    if(disposed){disposeModel(asset);return false;}
    let count=0;asset.traverse(o=>{if(o.isMesh){count+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;o.castShadow=false;o.receiveShadow=!low;o.userData.noWorldShadow=true;}});
    if(count!==(low?356330:481345)||!airlock.attach(asset)){disposeModel(asset);throw Error('Paquet Zone C non conforme');}
+   count+=nativeSealTriangleCount(installZoneCSasSeal(T,asset,{inner:true}));
    animated=ZC_DATA.animated.map(d=>({d,node:asset.getObjectByName(d.name)||asset.getObjectByName(d.name.replace('+','_'))}));if(animated.some(a=>!a.node)){disposeModel(asset);throw Error('Animation Zone C manquante');}
    model=asset;bytes=byteLength;triangles=count;root.add(asset);invisibleSince=null;retryAt=0;updateSign(outer);onStatus('Zone C · installation prête');return true;
   }).catch(e=>{failure=true;console.warn('Zone C / sas reste fermé',e.message);onStatus('Zone C non chargée. Sas sécurisé ; réessaie.');return false;}).finally(()=>{loading=null;});return loading;

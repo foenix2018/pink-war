@@ -16,8 +16,9 @@ export function createGraphicsRecovery({page,store=sur(()=>localStorage),session
  const ecrire=actif=>{etat.actif=actif;etat.vu=maintenant();noter(store,CLE,etat);};
  const doc=fenetre.document,visible=()=>!doc?.hidden;
  const suivre=()=>{if(ouvert)ecrire(visible());};
- function relancer(sauver,echec){
+ function relancer(sauver,echec,manual=false){
   sur(sauver);etat.leger[page]=maintenant();ecrire(false);
+  if(manual)return echec?.(Error('L’affichage a été interrompu par l’appareil.'));
   // Deux relances en cinq minutes au plus : ensuite le joueur décide.
   const faites=(lire(session,RELANCES)||[]).filter(t=>maintenant()-t<3e5);
   if(faites.length>=2)return echec?.(Error('L’affichage a été interrompu par l’appareil.'));
@@ -32,5 +33,5 @@ export function createGraphicsRecovery({page,store=sur(()=>localStorage),session
   ouvrir(zone=null){if(ouvert)return;ouvert=true;etat.zone=zone;ecrire(visible());doc?.addEventListener('visibilitychange',suivre);fenetre.addEventListener?.('pagehide',()=>{if(ouvert)ecrire(false);});},
   battre(zone,t=maintenant()){if(!ouvert||t-battement<4000)return;battement=t;etat.zone=zone;ecrire(visible());},
   fermer(){if(ouvert)ecrire(false);ouvert=false;doc?.removeEventListener('visibilitychange',suivre);},
-  surveiller(canvas,{sauver,echec}={}){canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();relancer(sauver,echec);});}};
+  surveiller(canvas,{sauver,echec,manual=false}={}){canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();relancer(sauver,echec,manual);});}};
 }

@@ -1,3 +1,4 @@
+import {showMissionInterruption} from './mission-outcome.js';
 import {createActivityExplosions} from './activity-explosions.js';
 import {installShadowReach} from './shadow-reach.js';
 import {DOTO_CANVAS} from './doto-canvas.js';
@@ -33,7 +34,7 @@ $('at-home-character').textContent=hero.name+' · Laboratoire de l’IA · Aprè
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.025,650);
 scene.background=null;scene.add(camera,new THREE.HemisphereLight(0xc3d8ed,0x263239,1.8));
 const key=new THREE.DirectionalLight(0xdee9f0,2.1);key.position.set(2,5,3);scene.add(key);
-const renderer=new THREE.WebGLRenderer({canvas:$('at-home-world'),alpha:true,antialias:true,powerPreference:'high-performance'});
+let renderer;try{renderer=new THREE.WebGLRenderer({canvas:$('at-home-world'),alpha:true,antialias:true,powerPreference:'high-performance'});}catch(error){showMissionInterruption({error,mission:'at-home',characterId:hero.id,checkpoint:false});throw error;}
 installShadowReach(renderer);
 renderer.setClearColor(0x000000,0);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(innerWidth,innerHeight,false);
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
@@ -328,7 +329,14 @@ async function enter(){
 button.addEventListener('click',enter);$('at-home-end').addEventListener('click',()=>session?.end().catch(()=>{}));
 $('at-home-immersion')?.addEventListener('change',e=>{fullImmersion=e.target.value==='full';});
 window.addEventListener('resize',()=>{if(renderer.xr.isPresenting)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight,false);});
-renderer.setAnimationLoop(tick);
+let arInterrupted=false;
+async function interruptAR(error){
+ if(arInterrupted)return;arInterrupted=true;renderer.setAnimationLoop(null);cancelFire();ambience?.pause();button.disabled=true;
+ if(session)try{await session.end();}catch{} 
+ showMissionInterruption({error,mission:'at-home',characterId:hero.id,checkpoint:false,description:'L’affichage de la réalité augmentée a été interrompu. Ce n’est pas une défaite. Relance l’application puis autorise à nouveau la session AR.',reloadLabel:'Recharger la réalité augmentée',onReload:()=>location.reload(),onHome:()=>location.assign('./index.html')});
+}
+renderer.domElement.addEventListener('webglcontextlost',event=>{event.preventDefault();void interruptAR(Error('Contexte WebGL perdu'));});
+renderer.setAnimationLoop((ms,frame)=>{if(arInterrupted)return;try{tick(ms,frame);}catch(error){void interruptAR(error);}});
 async function checkSupport(){if(!navigator.xr||!window.isSecureContext){info('OUVRE AT HOME DANS LE NAVIGATEUR QUEST 3');return;}try{if(await navigator.xr.isSessionSupported('immersive-ar')){button.disabled=false;info('QUEST COMPATIBLE · PRÉPARE LE SCAN DE LA MAISON');}else info('RÉALITÉ MIXTE INDISPONIBLE SUR CE NAVIGATEUR');}catch{info('SUPPORT WEBXR INDISPONIBLE');}}
 checkSupport();
 window.__PINKWAR_HOME=Object.freeze({snapshot:()=>({version:GAME_VERSION,mode,frames,character:hero.id,floors:floors().length,surfaces:surfaces.size,meshes:meshes.size,decor:assets?.architecture.stats(),battlefield:room.stats(),playArea:{source:playAreaSource,polygon:playPolygon,boundary:boundary.stats()},startRequested,hands:mounts.filter(m=>m.anchor.visible).length,laser:laser.stats(),scope:scope?.stats(),...game.snapshot()})});

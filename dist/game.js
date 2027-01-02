@@ -1,3 +1,4 @@
+import {mountSessionOutcomeAppearance,showMissionInterruption,showMissionResult} from './mission-outcome.js';
 import {resetShoulderBoom,smoothShoulderBoom,shoulderClearance} from './shoulder-camera-boom.js';
 import {readMeleeBodyImpact} from './melee-body-contact.js';
 import {meleeCameraYaw} from './melee-camera.js';
@@ -405,7 +406,7 @@ function closeOutfit() {
   $('outfit-dialog').close();document.body.classList.remove('outfit-mode');world.setInspection(false);phase=outfitReturn;
   world.camera.clearViewOffset();world.setEquipment(game.equipment.level);resetInput();lastTime=0;
   if(phase==='lobby')world.lobby(clock,Math.max(1,game.wave));
-  else{world.sync(game,clock,0);updateCamera();if(phase==='paused')$('pause-dialog').showModal();else if(phase==='over')$('end-dialog').showModal();}
+  else{world.sync(game,clock,0);updateCamera();if(phase==='paused')$('pause-dialog').showModal();else if(phase==='over')openSessionEnd();}
 }
 $('outfit-button').onclick=$('hud-outfit-button').onclick=openOutfit;
 $('outfit-front').onclick=()=>{$('outfit-rotation').value=180;};$('outfit-back').onclick=()=>{$('outfit-rotation').value=0;};
@@ -684,7 +685,10 @@ function handleEvents() {
       vr.haptic('hit');
     }
     if(event.type==='lab-hit'){world.impact?.({...event,noDecal:true});world.burst(event.x,event.y,event.z,0x3dff7a,event.bullseye?20:10);tone(event.bullseye?980:720,520,.12,.04,'triangle');const marker=$('hit-marker');marker.classList.remove('hit');void marker.offsetWidth;marker.classList.add('hit');}
-    if(event.type==='lab-learned'){tone(520,1040,.32,.05,'sine');setTimeout(()=>tone(780,1300,.28,.04,'sine'),160);}
+    if(event.type==='lab-learned'){
+      tone(520,1040,.32,.05,'sine');setTimeout(()=>tone(780,1300,.28,.04,'sine'),160);
+      if(event.id==='diploma'&&game.mode==='noxlab'&&game.snapshot().lab.diploma&&vr?.mode!=='xr')showDiplomaResult();
+    }
     if(event.type==='lab-fail'){tone(260,120,.22,.04,'sawtooth');}
     if(event.type==='hideout-prepared')world.setEquipment(event.armorLevel);
     if(event.type==='range-exit'&&settings.sound&&audioContext)playDoorMotion(audioContext,'open',{id:'refuge-door',style:'gate',axis:'x',centre:event.x,fixed:event.z},{listener:game.player,yaw:listenerHeading()});
@@ -734,7 +738,15 @@ function handleEvents() {
     if (event.type === 'win'){portalAudio.closeAll();gameOver(true);}
   }
 }
+function showDiplomaResult(){
+  if(phase!=='playing')return;
+  phase='paused';resetInput();document.exitPointerLock?.();setScreenMusic('paused');ambience?.pause();
+  showMissionResult({kind:'success',mission:'noxlab',characterId:character.id,title:'Diplôme obtenu',description:'Les dix épreuves du laboratoire sont validées. La progression de NOX-1 est sauvegardée.',actions:[
+    {label:'Continuer librement',action:resume,primary:true},{label:'Retour à l’accueil',action:home}
+  ]});
+}
 function gameOver(won = false) {
+  if(phase==='over')return;
   portalAudio.closeAll();world.closePortals();
   clearHideoutDebrief($('end-dialog'));
   setScreenMusic('paused');ambience?.pause(); phase = 'over'; resetInput(); let best = game.score;
@@ -752,7 +764,20 @@ function gameOver(won = false) {
     if(selectedMode==='breach'){$('end-eyebrow').textContent='OPÉRATION BRÈCHE';$('end-title').textContent=won?'Extraction réussie.':'Opération interrompue.';$('end-message').textContent=won?'Les relais sont activés et le complexe neutralisé.':`Reprise au dernier secteur sécurisé : ${game.checkpoint}.`;$('retry-button').textContent=won?'REJOUER L’OPÉRATION':'REPRENDRE AU POINT DE CONTRÔLE';}
   }
   $('end-score').textContent = game.score; $('end-wave').textContent = game.wave; $('end-time').textContent = timeString(game.time); $('best-label').textContent = best;
-  if (vr?.mode !== 'xr') $('end-dialog').showModal();
+  if(game.mode==='arena'){
+    $('end-eyebrow').textContent=won?'ARÈNE · SURVIE RÉUSSIE':'ARÈNE · HORS DE COMBAT';
+    $('end-title').textContent=won?'Les vingt vagues sont terminées.':'Hors de combat';
+    $('end-message').textContent=won?'Votre score est enregistré. Continuez en survie ou relancez l’arène.':'Votre score de cette partie est enregistré. Rejouez quand vous êtes prêt.';
+    $('retry-button').textContent='REJOUER L’ARÈNE';
+    $('survival-button').textContent='CONTINUER EN SURVIE';
+  }
+  if (vr?.mode !== 'xr') openSessionEnd();
+}
+function openSessionEnd(){
+  const dialog=$('end-dialog');
+  if(!dialog.open)dialog.showModal();
+  const mode=game?.mode;
+  if(mode==='arena'||mode==='training'||mode==='noxlab')mountSessionOutcomeAppearance(dialog,{mission:mode==='training'?'range':mode,characterId:character.id,kind:game.state==='won'?'success':'failure',title:$('end-title').textContent});
 }
 function updateHud() {
   const train=game?.mode==='training';
@@ -898,11 +923,28 @@ function listenerHeading(){
   return Math.atan2(-portalForward.x,-portalForward.z);
 }
 let frames = 0, recovering = false,recoveryPromise=null,recoveryAttempts=0;
+function showSessionInterruption(error,stage='rendu',backend=world?.backend,afterXR=false){
+  if(!afterXR&&vr?.mode==='xr'){void Promise.resolve(vr.exit()).catch(()=>{}).finally(()=>showSessionInterruption(error,stage,backend,true));return;}
+  const mode=['arena','training','noxlab'].includes(selectedMode)?selectedMode:null;
+  if(!mode){showLaunchError(error,stage,backend);return;}
+  document.exitPointerLock?.();
+  $('loading-screen').hidden=true;$('loading-error').hidden=true;
+  const relaunch=safe=>{
+    const url=new URL(location.href);url.searchParams.set('mode',mode);url.searchParams.set('character',character.id);url.searchParams.set('retry-session','1');url.searchParams.set('weapon',String(game?.weaponIndex??trainingWeaponIndex??0));
+    if(safe){url.searchParams.set('renderer','webgl');url.searchParams.set('quality','low');}
+    url.searchParams.delete('resume');location.replace(url.href);
+  };
+  const returning=mode==='training'&&isRefugeRange(new URLSearchParams(location.search));
+  showMissionInterruption({error,mission:mode==='training'?'range':mode,characterId:character.id,checkpoint:false,
+    description:'L’affichage 3D a été interrompu. Il ne s’agit pas d’une défaite. Aucun résultat de cette session n’a été validé.',reloadLabel:'Relancer la session',onReload:()=>relaunch(false),
+    safeReloadLabel:'Relancer en mode sûr',onSafeReload:()=>relaunch(true),onHome:home,homeLabel:returning?'Retour au refuge AEGIS':'Retour à l’accueil',
+    diagnostics:{version:GAME_VERSION,stage,backend:backend||'inconnu'}});
+}
 async function recoverGraphics(error,stage='rendu'){
   if(recoveryPromise)return recoveryPromise;
   if(!world||!game||recoveryAttempts>=2){
     recovering=false;phase='error';resetInput();setScreenMusic('paused');ambience?.pause();
-    showLaunchError(error,stage,world?.backend);return false;
+    showSessionInterruption(error,stage,world?.backend);return false;
   }
   recoveryAttempts++;recovering=true;
   const returnPhase=phase==='loading'?'playing':phase;
@@ -927,7 +969,7 @@ async function recoverGraphics(error,stage='rendu'){
       updateHud();world.renderer.setAnimationLoop(frame);return true;
     }catch(failure){
       console.error('Rétablissement 3D',failure);recovering=false;phase='error';setScreenMusic('paused');ambience?.pause();
-      showLaunchError(failure,'rétablissement',world?.backend);return false;
+      showSessionInterruption(failure,'rétablissement',world?.backend);return false;
     }finally{$('loading-screen').hidden=true;recoveryPromise=null;}
   })();
   return recoveryPromise;
@@ -1008,6 +1050,7 @@ function stepFrame(timestamp, xrFrame) {
   syncRangeArmory();const vrInput = vr.input(xrFrame);
   skillMenu?.setVisible(phase==='playing');
   if(vr.mode!=='xr')skillMenu?.xrInput({enabled:false});
+  if(phase==='over'&&vr.mode!=='xr'&&$('end-dialog').open)return;
   // Illustrated menus do not need a full city render behind their opaque image.
   // Keep polling the controllers so the same entry actions remain responsive.
   if((phase==='lobby'||phase==='loading')&&!vr.active)return;
@@ -1172,7 +1215,7 @@ vr = new VRController({
   togglePause:()=>{ if(phase==='playing')pause();else if(phase==='paused')resume(); },
   begin:()=>{ if(phase==='over'&&game.state==='won'&&game.mode!=='campaign')continueSurvival();else if(phase==='lobby'||phase==='over')start();else resume();selectView('fps');resetInput(); },
   webGL:async()=>{ if(!world.renderer.isWebGLRenderer){recovering=true;world.renderer.setAnimationLoop(null);try{world=await world.recover();wireRobotShutdownAudio();game?.replaceObstacles(world.obstacles);window.dispatchEvent(new CustomEvent('rosee-renderer-recovered'));}finally{recovering=false;lastTime=0;world.renderer.setAnimationLoop(frame);}} },
-  afterExit:()=>{ resetInput();lastTime=0;updateHud();updateCamera();if(phase==='paused')$('pause-dialog').showModal();else if(phase==='over')$('end-dialog').showModal(); }
+  afterExit:()=>{ resetInput();lastTime=0;updateHud();updateCamera();if(phase==='paused')$('pause-dialog').showModal();else if(phase==='over')openSessionEnd(); }
 });
 $('pause-vr').onclick=()=>vr.open();
 try {
@@ -1198,7 +1241,7 @@ try {
   else if(boot?.intent==='vr')await vr.open();
   else if(boot?.intent==='outfit')openOutfit();
 } catch (error) {
-  console.error('Initialisation 3D', error);showLaunchError(error,'initialisation',world?.backend);
+  phase='error';console.error('Initialisation 3D', error);showSessionInterruption(error,'initialisation',world?.backend);
 }
 
 orderPauseButtons(document.querySelector('#pause-dialog .fracture-choices'));

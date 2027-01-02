@@ -74,11 +74,11 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     instance.shadowMap.enabled = shadowsEnabled()&&profile.shadows; instance.shadowMap.type = T.PCFShadowMap;
     instance.onDeviceLost = info => {
       instance._isDeviceLost = true;
-      if (instance === renderer&&!released) { lost = true; console.warn('Rétablissement automatique du rendu 3D.', info.reason || 'device lost'); }
+      if (instance === renderer&&!released&&!lost) { lost = true; console.warn('Rétablissement automatique du rendu 3D.', info.reason || 'device lost'); window.dispatchEvent(new CustomEvent('pink-war-context-lost')); }
     };
   };
   configure(renderer);
-  const contextLost=event=>{event.preventDefault();if(!released){lost=true;window.dispatchEvent(new CustomEvent('pink-war-context-lost'));}};
+  const contextLost=event=>{event.preventDefault();if(!released&&!lost){lost=true;window.dispatchEvent(new CustomEvent('pink-war-context-lost'));}};
   canvas.addEventListener('webglcontextlost',contextLost);
   const scene = new T.Scene(); scene.background = new T.Color(0x302439); scene.fog = new T.FogExp2(0x423042, .008);
   const surfaces=createSurfaceDetails();

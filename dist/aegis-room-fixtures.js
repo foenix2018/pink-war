@@ -1,3 +1,4 @@
+import {createWorkshopGeometry} from './aegis-workshop-tools-authored.js?v=1';
 import {workshopBenchPoint,attachWorkshopBench} from './aegis-workshop-placement.js';
 import {apartmentPoint,ROOM_MOVES} from './aegis-apartment-v3.js?v=carrelage-1';
 import {compactFixedVertices} from './fixed-vertex-packing.js';
@@ -147,11 +148,19 @@ function builder(T,low){
   housing('ochre',[x+Math.sin(yaw)*.105,y+.09,z+Math.cos(yaw)*.105],.189,.068,.011,yaw);
   for(const side of [-1,1])puck('steel',[x+Math.cos(yaw)*side*.13+Math.sin(yaw)*.11,y-.135,z-Math.sin(yaw)*side*.13+Math.cos(yaw)*.11],.024,.016,Math.abs(yaw)>.5?'x':'z',1);
  }
- return{pools,colors,put,plate,housing,slab,body,tube,elbow,puck,cup,dish,flask,folio,roll,caseKit,radio,cableBox};
+ function authored(role,pos,yaw=0,scale=null){
+  const g=createWorkshopGeometry(T,role,{low});if(scale)g.scale(...scale);if(yaw)g.rotateY(yaw);g.translate(...pos);
+  // Normalize the compact vertex attributes before merging them into the
+  // existing FLOAT pools. Preserve the actual Blender material colors.
+  const a=g.index?g.toNonIndexed():g;if(a!==g)g.dispose();const normal=a.attributes.normal,c=a.attributes.color,values=new Float32Array(normal.count*3);
+  for(let i=0;i<normal.count;i++){values.set([normal.getX(i),normal.getY(i),normal.getZ(i)],i*3);colors[1].push(c.getX(i),c.getY(i),c.getZ(i));}
+  a.setAttribute('normal',new T.BufferAttribute(values,3));pools[1].push(a);
+ }
+ return{pools,colors,put,plate,housing,slab,body,tube,elbow,puck,cup,dish,flask,folio,roll,caseKit,radio,cableBox,authored};
 }
 
 function makeFixtures(T,id,b,low,clinicBlender,sasBlender,planterBlender){
- const {housing,slab,body,tube,elbow,puck,cup,dish,flask,folio,roll,caseKit,radio,cableBox}=b;
+ const {housing,slab,body,tube,elbow,puck,cup,dish,flask,folio,roll,caseKit,radio,cableBox,authored}=b;
  switch(id){
  case 'dortoir': {
   // On the existing first nightstand, between the two beds.
@@ -249,7 +258,7 @@ function makeFixtures(T,id,b,low,clinicBlender,sasBlender,planterBlender){
   break;
  case 'aegis-intel':
   // Front faces the seated operator in the transmissions room.
-  caseKit('ochre',[-21.08,.783,8.46],.43,.41,.13);
+  authored('case',[-21.08,.783,8.46],.13,[.43,.22,.41]);
   puck('ink',[-20.26,.859,8.36],.075,.092,'x');
   puck('ink',[-20.04,.859,8.36],.075,.092,'x');
   elbow('steel',[[-20.26,.895,8.36],[-20.22,.993,8.29],[-20.15,1.028,8.266],[-20.08,.993,8.29],[-20.04,.895,8.36]],.025,1);
@@ -276,7 +285,7 @@ function makeFixtures(T,id,b,low,clinicBlender,sasBlender,planterBlender){
   }
   tube('teal',[18.14,1.25,8.52],[18.97,1.25,8.52],.107,.10);
   for(const u of [-.24,0,.24])puck('steel',[18.55+u,1.25,8.52],.112,.039,'x',1);
-  radio('salvage',[19.50,.987,8.61],.41);
+  authored('instrument',[19.50,.987,8.61]);
   elbow('ink',[[19.38,1.035,8.69],[19.27,1.011,8.77],[19.06,1.02,8.70],[19.041,1.138,8.60]],.017);
   break;
  case 'district-street':

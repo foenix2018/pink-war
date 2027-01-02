@@ -1,3 +1,4 @@
+import {showMissionInterruption,showMissionResult,mountMissionDebriefAppearance} from './mission-outcome.js';
 import {requireMissionCycleEntry} from './refuge-mission-entry.js';
 await requireMissionCycleEntry(16,'ordre-contre-attaque');
 import {missionReturnURL} from './refuge-mission-cycle.js';
@@ -223,7 +224,7 @@ function noterTasse(){try{localStorage.setItem('pink-wars-tasse-roche-v1-'+hero,
 function reglerZoom(sens=1){if(!auPoste)return;const n=ADMT.zooms.length;zoom=sens===2?(zoom+1)%n:clamp(zoom+sens,0,n-1);sons.coup('culasse',.12,2.2);}
 function perdre(cause){
  if(!running)return;running=false;document.exitPointerLock?.();lacher();sons.arreter();const mur=cause==='remparts';writeText($('echec-titre'),mur?'Les remparts ont cédé':'Tu es à terre');
- writeText($('echec-texte'),mur?'La porte du refuge est ouverte. Vise d’abord ceux qui l’attaquent.':'Quand l’ADMT est bloquée, quitte-la et mets-toi à couvert.');if(!$('echec').open)$('echec').showModal();
+ writeText($('echec-texte'),mur?'La porte du refuge est ouverte. Vise d’abord ceux qui l’attaquent.':'Quand l’ADMT est bloquée, quitte-la et mets-toi à couvert.');showMissionResult({kind:'failure',mission:'counterattack',characterId:hero,title:$('echec-titre').textContent,description:$('echec-texte').textContent,actions:[{label:'Reprendre à la dernière vague',action:()=>commencer()},{label:'Retour à la carte',href:'./index.html?screen=chapters'}]});
 }
 function gagner(){
  if(fini)return;fini=true;noterI3(hero,{vague:0,fini:true});rendusFin=assaut.rendus.length;attente=0;jouer(VOIX.APPEL,()=>void descendre());
@@ -231,6 +232,7 @@ function gagner(){
 function conclure(){
  $('noir').classList.remove('la');running=false;lacher();document.exitPointerLock?.();sons.arreter();hud.setVisible(false);pause.setVisible(false);writeHidden($('remparts'),true);writeHidden($('admt'),true);dire('');document.body.classList.remove('en-jeu');
  const F=$('fin');F.replaceChildren();writeHidden(F,false);const L=contreAttaqueLiens(hero,location.search),mandatory=missionReturnURL(hero,{level:16,beat:'ordre-contre-attaque',suit:game.nano?.profile?.equippedSuit,weapon:game.weaponIndex});if(mandatory)L.suite=L.planque=mandatory;const lien=(t,u,k)=>{const a=document.createElement('a');a.textContent=t;a.href=u;if(k)a.dataset[k]='';return a;};
+ mountMissionDebriefAppearance(F,{mission:'counterattack',characterId:hero});
  mountMissionSms(document,F,{level:16,characterId:hero,thread:contreAttaqueFil(hero,{tasse:geste==='garde',rendus:rendusFin}),stamp:'Interlude III · compte rendu',links:{home:lien('Accueil',L.accueil),next:lien('Mission suivante',L.suite),hideout:lien('Retour planque',L.planque,'hideoutReturn')}});
 }
 function evenementsAssaut(){
@@ -348,7 +350,7 @@ async function boot(){
  document.documentElement.dataset.universe=bleu?'blue':'pink';
  profile={...graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu},quality,true),preferWebGL:true};
  const mobile=!!(profile.phone||profile.tablet),low=mobile||profile.headset||['low','performance'].includes(profile.artQuality),compact=low||profile.economy===true;
- const fluide=await createLevelFluidity({canvas:$('world'),WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile});renderer=fluide.renderer;const canvas=fluide.canvas||$('world');
+ const fluide=await createLevelFluidity({canvas:$('world'),WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile});renderer=fluide.renderer;const canvas=fluide.canvas||$('world');canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();interruptAssault(Error('Contexte WebGL perdu'));});
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
  camera=new T.PerspectiveCamera(67,innerWidth/innerHeight,.065,900);camera.rotation.order='YXZ';scene.add(camera);scene.background=new T.Color(0x2b2438);scene.fog=new T.FogExp2(0x57455f,.0011);addEventListener('resize',resize);resize();
  lampe.castShadow=true;lampe.shadow.mapSize.setScalar(compact?1024:2048);Object.assign(lampe.shadow.camera,{near:1,far:140});lampe.shadow.bias=-.0004;lampe.shadow.normalBias=.03;scene.add(lampe,lampe.target,voute);preparerNuit();
@@ -413,7 +415,7 @@ async function boot(){
  if(compact)allege=rendreCopies(scene.children.filter(o=>/^(Humain|GHJU|LYLU|Articulated weapon|BR-11)/.test(o.name)));
  montagne.suivre(camera,0,true);await rendu.prechauffer({renderer,scene,camera});await fluide.prewarm(scene,camera).catch(()=>{});renderer.render(scene,camera);for(const o of caches)o.visible=false;
  const dessiner=()=>{ambiance(game.player);montagne.suivre(camera,1/60);if(compact)rendu.eloigner(camera.position,{pres:14,loin:auPoste?90:44});lampes.tenir();updateCampaignOptics(T,renderer,scene,camera,{enabled:running&&!paused&&!fini,walls:game?.obstacles||[],floor:game?.player?.elevation,mobile:profile.phone||profile.economy});renderer.render(scene,camera);};
- const frame=now=>{requestAnimationFrame(frame);try{const dt=fluide.tick(now)||1/60;if(document.hidden||frame.fige||!running||paused){suitLock.clear();return;}tick(dt,fluide);dessiner();}catch(e){if(!frame.vu){frame.vu=true;console.error(e);}}};
+ const frame=now=>{requestAnimationFrame(frame);try{const dt=fluide.tick(now)||1/60;if(document.hidden||frame.fige||!running||paused){suitLock.clear();return;}tick(dt,fluide);dessiner();}catch(e){if(!frame.vu){frame.vu=true;interruptAssault(e);}}};
  const s=lireI3(hero),d=params.get('resume')==='0'?0:s.vague;charger(1,'Prêt');$('partir').hidden=false;if(d)writeText($('partir'),'Reprendre à la vague '+(d+1));
  $('partir').onclick=()=>{son();$('load').hidden=true;document.body.classList.add('en-jeu');commencer(d);};$('admt').onclick=()=>{if(running&&!paused&&auPoste)admt.recharger();};$('reprendre').onclick=()=>{son();commencer();};
  if(params.get('autostart')==='1')$('partir').click();else $('partir').focus({preventScroll:true});requestAnimationFrame(frame);
@@ -433,4 +435,5 @@ function clavier(canvas,action){
  document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas&&!paused){const k=.00235*sens/Math.max(1,zoomFondu*.9);yaw-=e.movementX*k;pitch=clamp(pitch-e.movementY*k,-1.29,1.25);}});
  document.addEventListener('visibilitychange',()=>{if(document.hidden){lacher();if(running&&!paused&&etat!=='descente'&&etat!=='sortie')pause.show();audio?.suspend?.();}});
 }
-boot().catch(e=>{console.error(e);charger(1,'Le sommet n’a pas pu se charger.');$('load-secours').hidden=false;});
+let assaultInterrupted=false;function interruptAssault(error){if(assaultInterrupted)return;assaultInterrupted=true;running=false;console.error(error);showMissionInterruption({error:error,mission:'counterattack',characterId:hero,checkpoint:true,onReload:()=>{const u=new URL(location.href);u.searchParams.set('renderer','webgl');u.searchParams.set('quality','low');u.searchParams.set('resume','1');location.replace(u.href);}});}
+boot().catch(interruptAssault);

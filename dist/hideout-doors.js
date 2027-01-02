@@ -1,7 +1,8 @@
 import {installEntryLaps} from './aegis-apartment-door-laps.js';
+import {createDoorSealGeometry} from './aegis-door-seal-kit.js?v=1';
 import * as T from './vendor/three.webgpu.min.js';
 import {bevelBox,merge,matrix} from './geo.js';
-import {createDoorPanelArt,doorPanelTarget} from './aegis-door-controls.js?v=nano-docks-v1';
+import {createDoorPanelArt,doorPanelTarget} from './aegis-door-controls.js?v=lecteurs-blender-2';
 
 // Navigation can plan through a doorway. The real player still meets these
 // moving, solid leaves until their geometry has physically cleared the passage.
@@ -75,6 +76,22 @@ export function createHideoutDoors(layout,materials,{low=false,doorKit}={}){
  // while their colliders remain solid. Keep their own per-leaf frustum test.
  root.userData.toujoursVu=true;root.userData.planqueVivant=true;
  const entryLaps=installEntryLaps(T,root,state.states);
+ // The apparent white lines were actual unfilled joints: the Blender leaves
+ // were 2.53 m high in a 2.65 m masonry opening. Match the collider envelope
+ // and add the authored opaque rebates on all affected doors, including the
+ // compact fallback. The already approved apartment remains unchanged.
+ const otherDoors=state.states.filter(d=>d.id!=='aegis-apartment');
+ const jointMaterial=new T.MeshStandardMaterial({color:0x242e34,metalness:.10,roughness:.92});
+ const frameParts=otherDoors.map(d=>createDoorSealGeometry(T,'frame',{width:d.width,height:2.65})
+  .rotateY(d.axis==='x'?Math.PI/2:0).translate(d.x,d.y,d.z));
+ let jointFrames=null,jointMeeting=null;
+ if(frameParts.length){
+  const g=merge(frameParts);frameParts.forEach(g=>g.dispose());
+  jointFrames=new T.Mesh(g,jointMaterial);jointFrames.name='AEGIS / dormants étanches Blender';root.add(jointFrames);
+  jointMeeting=new T.InstancedMesh(createDoorSealGeometry(T,'leading',{height:2.6}),jointMaterial,otherDoors.length);jointMeeting.name='AEGIS / battues mobiles Blender';jointMeeting.frustumCulled=false;root.add(jointMeeting);
+  for(const m of [jointFrames,jointMeeting]){m.castShadow=false;m.receiveShadow=false;m.userData.noWorldShadow=true;}
+ }
+
  const box=(size,position)=>bevelBox(...size,.012,low?1:2).applyMatrix4(matrix(position));
  // A one-metre-wide leaf; instances scale to each doorway. Four shared draws
  // cover all leaves, rather than one draw for every rail, seal and glazing.
@@ -86,7 +103,7 @@ export function createHideoutDoors(layout,materials,{low=false,doorKit}={}){
  // Le rail métallique poli de l'appartement devenait une ligne blanche continue
  // en cel shading, même une fois le jour obturé. Patine le rail, sans toucher
  // au verre, aux poignées ni aux voyants des vantaux et des autres portes.
- const neutralRail=new T.Color(0xffffff),apartmentRail=new T.Color(0x38444a);
+ const satinRail=new T.Color(0x38444a);
  const pane=frittedGlass(glass,materials.get('Verre dépoli des portes'));
  const count=state.states.length*2,parts=[
   [glass,pane],
@@ -135,16 +152,22 @@ export function createHideoutDoors(layout,materials,{low=false,doorKit}={}){
   }
   if(previous.length===keys.length&&keys.every((v,i)=>v===previous[i]))return;
   previous=keys.slice();
-  let i=0,handleIndex=0,entryIndex=0;
+  let i=0,handleIndex=0,entryIndex=0,jointIndex=0;
   for(let j=0;j<shown.length;j+=2){
    const d=shown[j],leaf=shown[j+1];
    const exposed=Math.max(.0001,leaf.height/2.6),isPocket=d.retract==='pocket';
    const width=isPocket?2*(d.axis==='x'?leaf.hz:leaf.hx):d.width/2;
-   // Entrance only: align the existing Blender leaf to the 2.60m physical track.
-   // Preserve the shared leaf kit and original scale of every other refuge door.
    const entrance=d.id==='aegis-apartment';
-   transform.position.set(leaf.x,leaf.y+(entrance?1.30:1.29)*exposed,leaf.z);transform.rotation.y=d.axis==='x'?Math.PI/2:0;transform.scale.set(width,exposed*(entrance?2.60/2.53:1),1);transform.updateMatrix();
-   for(const mesh of parts)mesh.setMatrixAt(i,transform.matrix);parts[1].setColorAt(i,entrance?apartmentRail:neutralRail);if(entrance&&entranceSeal)entranceSeal.setMatrixAt(entryIndex++,transform.matrix);parts[3].setColorAt(i,tint.copy(closedTint).lerp(openTint,d.open));
+   transform.position.set(leaf.x,leaf.y+1.30*exposed,leaf.z);transform.rotation.y=d.axis==='x'?Math.PI/2:0;transform.scale.set(width,exposed*2.60/2.53,1);transform.updateMatrix();
+   for(const mesh of parts)mesh.setMatrixAt(i,transform.matrix);parts[1].setColorAt(i,satinRail);if(entrance&&entranceSeal)entranceSeal.setMatrixAt(entryIndex++,transform.matrix);parts[3].setColorAt(i,tint.copy(closedTint).lerp(openTint,d.open));
+   // One flexible overlap per pair. Its leading edge follows the *exposed*
+   // leaf, even in a short pocket; it cannot remain in the open doorway.
+   if(!entrance&&jointMeeting&&leaf.side===1){
+    const along=-width/2;
+    transform.position.set(leaf.x+(d.axis==='x'?0:along),leaf.y,leaf.z+(d.axis==='x'?along:0));
+    transform.rotation.y=d.axis==='x'?-Math.PI/2:0;transform.scale.set(1,exposed,1);transform.updateMatrix();jointMeeting.setMatrixAt(jointIndex++,transform.matrix);
+   }
+
    // The grip travels with the leading edge and disappears behind the
    // fixed side channel; no shrinking grip or residual floating handles.
    const inset=d.width*.075;
@@ -160,11 +183,12 @@ export function createHideoutDoors(layout,materials,{low=false,doorKit}={}){
   }
   for(const mesh of parts){mesh.count=i;mesh.instanceMatrix.needsUpdate=true;}
   if(entranceSeal){entranceSeal.count=entryIndex;entranceSeal.instanceMatrix.needsUpdate=true;}
+  if(jointMeeting){jointMeeting.count=jointIndex;jointMeeting.instanceMatrix.needsUpdate=true;}
   for(const mesh of handles){mesh.count=handleIndex;mesh.instanceMatrix.needsUpdate=true;}
   if(parts[1].instanceColor)parts[1].instanceColor.needsUpdate=true;
  if(parts[3].instanceColor)parts[3].instanceColor.needsUpdate=true;
  }
  const panelArt=createDoorPanelArt(T,state.states,{low});root.add(panelArt.root);
  sync();
- return{...state,root,panels:panelArt.snapshot,panelTarget:(p,yaw)=>doorPanelTarget(state.states,p,yaw),applyDoorCamera:low?sync:null,update(dt,player,options){state.update(dt,player,options);if(!low)sync();panelArt.update();},dispose(){entryLaps?.dispose();root.removeFromParent();panelArt.dispose();pocketRails?.geometry.dispose();for(const mesh of [...parts,...handles,...(entranceSeal?[entranceSeal]:[])]){mesh.dispose();mesh.geometry.dispose();}pane.map.dispose();pane.dispose();lightMaterial.dispose();}};
+ return{...state,root,panels:panelArt.snapshot,panelTarget:(p,yaw)=>doorPanelTarget(state.states,p,yaw),applyDoorCamera:low?sync:null,update(dt,player,options){state.update(dt,player,options);if(!low)sync();panelArt.update();},dispose(){entryLaps?.dispose();root.removeFromParent();panelArt.dispose();pocketRails?.geometry.dispose();jointFrames?.geometry.dispose();jointMeeting?.geometry.dispose();jointMeeting?.dispose();jointMaterial.dispose();for(const mesh of [...parts,...handles,...(entranceSeal?[entranceSeal]:[])]){mesh.dispose();mesh.geometry.dispose();}pane.map.dispose();pane.dispose();lightMaterial.dispose();}};
 }

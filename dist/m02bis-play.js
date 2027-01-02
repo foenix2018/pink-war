@@ -1,3 +1,4 @@
+import {showMissionInterruption,showMissionResult} from './mission-outcome.js';
 import {createCampaignVoicePlayer} from './campaign-voice.js?v=1';
 import {requireMissionCycleEntry} from './refuge-mission-entry.js';
 await requireMissionCycleEntry(2);
@@ -471,7 +472,7 @@ async function boot(){
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
  const surfaceLow=profile.artQuality==='low';
  const compact=compactMissionArt(profile,readMissionQuality(query))||(surfaceLow||profile.phone)&&!profile.mac;
- recovery.surveiller(canvas,{sauver:save,echec:e=>{failed=true;console.error(e);$('status').textContent='L’affichage a été interrompu par l’appareil. Recharge la page.';}});
+ recovery.surveiller(canvas,{manual:true,sauver:save,echec:e=>failFrame(e)});
  decor=createM02Decor(T,scene,{compact,renderer,economie:recovery.economie});
  // Téléphone : la tenue du héros en 512 px (640 px pour les bras tout près de l'œil) au lieu de 1024.
  const legere=profile.phone||profile.economy===true;if(legere)heroTextures=createRefugeHeroTextureLoader(T,512);
@@ -619,7 +620,7 @@ async function boot(){
  canvas.onpointermove=e=>{if(document.pointerLockElement!==canvas&&drag===e.pointerId)rotate(e);};
  document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas&&!dialog.open)rotate(e);});
  let time=0,pending=false,raf=0,endingXR=false;
- function failFrame(e){failed=true;console.error(e);$('status').textContent='Rendu interrompu. Recharge la page.';}
+ function failFrame(e){if(failed)return;failed=true;console.error(e);recovery.fermer();showMissionInterruption({error:e,mission:2,characterId:hero,checkpoint:true,onReload:()=>{const u=new URL(location.href);u.searchParams.set('renderer','webgl');u.searchParams.set('quality','low');u.searchParams.set('resume','1');location.replace(u.href);}});}
  scene.updateMatrixWorld(true);
  const grounding=createM02Grounding(T,scene);
  const shadowCoverage=createSoftShadowCoverage(T,scene,{compact:true});
@@ -1027,5 +1028,5 @@ boot().catch(error=>{
   const url=new URL(location.href);url.searchParams.set('renderer','webgl');
   const a=$('m02-load-compat');a.href=url.href;a.hidden=Array.isArray(error?.missing);
  }
- console.error('M02 bis',error);
+ console.error('M02 bis',error);showMissionInterruption({error:error,mission:2,characterId:hero,checkpoint:true,onReload:()=>{const u=new URL(location.href);u.searchParams.set('renderer','webgl');u.searchParams.set('quality','low');u.searchParams.set('resume','1');location.replace(u.href);}});
 });

@@ -1,3 +1,4 @@
+import {showMissionInterruption,showMissionResult} from './mission-outcome.js';
 import {loadGoelandFlight,spinGoeland} from './goeland.js?v=1';
 import {createFootfallCadence} from './player-footfall-cadence.js?v=allure-1';
 import {resetShoulderBoom,smoothShoulderBoom} from './shoulder-camera-boom.js';
@@ -250,7 +251,7 @@ function evenements(){
   if(e.type==='kill')abattus.add(e.id);
   fx.event(e);armor.handle(e);
   if(audio?.state==='running'){if(e.type==='shot'&&!e.hostile)playLaserShot(audio,e,e.power||1,game.weapon.id);else playEnemyEvent(audio,e,{game,yaw});}
-  if(e.type==='over'){running=false;document.exitPointerLock?.();lacher();sons.arreter();if(!$('echec').open)$('echec').showModal();return;}
+  if(e.type==='over'){running=false;document.exitPointerLock?.();lacher();sons.arreter();showMissionResult({kind:'failure',mission:'ile',characterId:hero,title:'Hors de combat',description:'Reprends l’assaut au dernier point de contrôle.',actions:[{label:'Reprendre au dernier checkpoint',action:()=>{son();commencer();},primary:true},{label:'Retour aux chapitres',action:()=>location.assign('./index.html?screen=chapters'),back:true}]});return;}
  }
 }
 function tick(dt,fluide){
@@ -305,11 +306,18 @@ function tick(dt,fluide){
 let profile=null;
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(renderPixelRatio(profile,devicePixelRatio,innerWidth,innerHeight));renderer.setSize(innerWidth,innerHeight,false);}
 const charger=(v,t)=>{const bar=$('load-bar');if(!/pas pu se charger/i.test(t))bar.value=Math.max(bar.value,v);writeText($('load-text'),t);};
+let renderInterrupted=false;
+function interruptIsland(error){
+ if(renderInterrupted||quitte)return;renderInterrupted=true;running=false;paused=true;
+ lacher();footfalls.reset();pas?.pause();audio?.suspend?.();hud?.setVisible(false);console.error(error);
+ const retry=new URL(location.href);if(lireIle(hero)>=0)retry.searchParams.set('resume','1');
+ showMissionInterruption({mission:'ile',characterId:hero,error,checkpoint:lireIle(hero)>=0,description:'Le rendu de l’île a été interrompu. La sauvegarde de campagne reste intacte.',onReload:()=>location.replace(retry.href),onHome:()=>location.assign('./index.html?screen=chapters'),homeLabel:'Retour aux chapitres'});
+}
 async function boot(){
  document.documentElement.dataset.universe=bleu?'blue':'pink';
  profile={...graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu},quality,true),preferWebGL:true};
  const mobile=!!(profile.phone||profile.tablet),low=mobile||profile.headset||['low','performance'].includes(profile.artQuality),compact=low||profile.economy===true;
- const fluide=await createLevelFluidity({canvas:$('world'),WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile});renderer=fluide.renderer;const canvas=fluide.canvas||$('world');
+ const fluide=await createLevelFluidity({canvas:$('world'),WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile});renderer=fluide.renderer;const canvas=fluide.canvas||$('world');canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();interruptIsland(Error('Contexte WebGL perdu'));});renderer.onDeviceLost=()=>interruptIsland(Error('Périphérique graphique perdu'));
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
  camera=new T.PerspectiveCamera(67,innerWidth/innerHeight,.065,5200);camera.rotation.order='YXZ';scene.add(camera);scene.background=new T.Color(0x2a2036);scene.fog=new T.FogExp2(0x4a3247,.00066);addEventListener('resize',resize);resize();
  lampe.castShadow=true;lampe.shadow.mapSize.setScalar(compact?1024:2048);Object.assign(lampe.shadow.camera,{left:-13,right:13,top:13,bottom:-13,near:1,far:90});lampe.shadow.bias=-.0004;lampe.shadow.normalBias=.03;scene.add(lampe,lampe.target,voute);
@@ -342,9 +350,9 @@ async function boot(){
  // Tout ce qui apparaîtra (flammes, nuages, poussière, ennemis) est compilé avant le départ : aucun à-coup à l'allumage.
  camera.position.set(0,60,60);camera.lookAt(0,20,-60);reacteurs.groupe.visible=reacteurs.poussiere.visible=true;lampes.tenir();
  await rendu.prechauffer({renderer,scene,camera});await fluide.prewarm(scene,camera).catch(()=>{});renderer.render(scene,camera);reacteurs.groupe.visible=reacteurs.poussiere.visible=false;
- const frame=now=>{requestAnimationFrame(frame);try{
+ const frame=now=>{if(renderInterrupted)return;requestAnimationFrame(frame);try{
   const dt=fluide.tick(now)||1/60;if(document.hidden||frame.fige||!running&&!quitte||paused)return;
-  if(running)tick(dt,fluide);dessiner();}catch(e){if(!frame.vu){frame.vu=true;console.error(e);}}};
+  if(running)tick(dt,fluide);dessiner();}catch(e){interruptIsland(e);}};
  const dessiner=()=>{
   const p=game.player,vol=enVol(),haut=camera.position.y;ambiance(p);mer.suivre(temps,camera.position.x,camera.position.z);
   rendu.zones.get('ile').group.visible=true;if(compact)rendu.eloigner(camera.position,{pres:vol?60:11,loin:vol?160:38});
@@ -367,4 +375,4 @@ function clavier(canvas,action){
  document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas&&!paused){yaw-=e.movementX*.00235*sens;pitch=clamp(pitch-e.movementY*.00235*sens,enVol()?-1.5:-1.29,1.25);}});
  document.addEventListener('visibilitychange',()=>{if(document.hidden){lacher();if(running&&!paused&&!quitte)pause.show();audio?.suspend?.();}});
 }
-boot().catch(e=>{console.error(e);charger(1,'L’île n’a pas pu se charger.');$('load-secours').hidden=false;});
+boot().catch(interruptIsland);

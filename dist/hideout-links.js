@@ -1,3 +1,4 @@
+import {mountMissionDebriefAppearance,clearMissionDebriefAppearance} from './mission-outcome.js';
 import {missionReturnURL} from './refuge-mission-cycle.js';
 import {creusetNextURL} from './m01-creuset-route.js';
 import {appendMissionQuality,readMissionQuality} from './mission-quality.js';
@@ -13,6 +14,7 @@ import {sablesCampaignURL,signatureCampaignURL} from './m21-campaign-route.js?v=
 
 const STYLE_ID='pink-wars-mission-debrief-style';
 const selector='.pw-debrief-sheet';
+const recordedGames=new WeakSet(),recordedHosts=new WeakMap();
 function styles(doc){
  if(doc.getElementById(STYLE_ID))return;
  const style=doc.createElement('style');style.id=STYLE_ID;
@@ -48,8 +50,10 @@ const safeStorage=()=>{try{return localStorage;}catch{return null;}};
 function node(doc,tag,txt,className){
  const el=doc.createElement(tag);if(txt)el.textContent=txt;if(className)el.className=className;return el;
 }
-export function clearHideoutDebrief(parent){
+export function clearHideoutDebrief(parent,{resetCredit=true}={}){
  if(!parent)return;
+ if(resetCredit&&recordedHosts.has(parent)){recordedGames.delete(recordedHosts.get(parent));recordedHosts.delete(parent);}
+ clearMissionDebriefAppearance(parent);
  parent.querySelector(selector)?.remove();parent.classList.remove('pw-debrief-host');
 }
 export function addHideoutDebrief(parent,{level,characterId='ghju',game=null,choice=null,record=true,noxFound=false}={}){
@@ -59,9 +63,10 @@ export function addHideoutDebrief(parent,{level,characterId='ghju',game=null,cho
  const doc=parent.ownerDocument??document;
  const existing=parent.querySelector(selector);
  if(existing?.dataset.level===String(level)&&existing.dataset.hero===characterId)return existing.querySelector('[data-hideout-return]');
- clearHideoutDebrief(parent);styles(doc);
- if(record)recordHideoutArrival({level,characterId,game,choice,noxFound,completed:true});
- if(record)try {
+ clearHideoutDebrief(parent,{resetCredit:false});styles(doc);
+ const shouldRecord=record&&(!game||!recordedGames.has(game));
+ if(shouldRecord){recordHideoutArrival({level,characterId,game,choice,noxFound,completed:true});if(game){recordedGames.add(game);recordedHosts.set(parent,game);}}
+ if(shouldRecord)try {
   const best=Number(localStorage.getItem('pink-wars-last-cleared'))||0;
   if(level>best)localStorage.setItem('pink-wars-last-cleared',String(level));
  }catch{}
@@ -84,8 +89,9 @@ export function addHideoutDebrief(parent,{level,characterId='ghju',game=null,cho
   const sms=mountMissionSms(doc,parent,{level,characterId,choice,noxFound:noxFound&&level===6,links:{home,next,hideout:link},instant:smsMode==='instant'});
   if(sms){
    parent.classList.add('pw-debrief-host');
+   mountMissionDebriefAppearance(parent,{mission:level,characterId});
    doc.dispatchEvent(new Event('pink-wars-mission-debrief'));
-   const shade=parent.closest('#shade');if(shade){shade.setAttribute('role','region');shade.setAttribute('aria-label','Compte rendu de la mission');}
+   const shade=parent.closest('#shade');if(shade){shade.setAttribute('role','dialog');shade.setAttribute('aria-modal','true');shade.setAttribute('aria-label','Compte rendu de la mission');}
    return link;
   }
  }
@@ -100,8 +106,9 @@ export function addHideoutDebrief(parent,{level,characterId='ghju',game=null,cho
  if((story&&nextURL&&!mandatoryReturn&&![1,2,3,4].includes(level))||filmURL){const next=node(doc,'a',filmURL?'Revoir l’épilogue':'Mission suivante');next.href=filmURL||nextURL;next.dataset.debriefNext='';actions.prepend(next);}
  article.append(node(doc,'p',contactForLevel(level).signature,'pw-debrief-signature'),actions);
  parent.classList.add('pw-debrief-host');parent.append(article);
+ mountMissionDebriefAppearance(parent,{mission:level,characterId});
  doc.dispatchEvent(new Event('pink-wars-mission-debrief'));
- const shade=parent.closest('#shade');if(shade){shade.setAttribute('role','region');shade.setAttribute('aria-label','Compte rendu de la mission');}
+ const shade=parent.closest('#shade');if(shade){shade.setAttribute('role','dialog');shade.setAttribute('aria-modal','true');shade.setAttribute('aria-label','Compte rendu de la mission');}
  requestAnimationFrame(()=>{if(link.isConnected&&link.getClientRects().length)link.focus({preventScroll:true});});
  return link;
 }

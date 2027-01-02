@@ -26,8 +26,9 @@ import {attachGalleyExhaust,GALLEY_EXHAUST_ID} from './aegis-canteen-exhaust.js'
 import {createForumWelcome} from './aegis-forum-welcome.js?v=accueil-2-rd3';
 import {createCanteenArt} from './aegis-canteen-art.js?v=blender-1';
 import {createCourTree} from './aegis-cour-tree.js?v=vie-2';
-import {AEGIS_LIFE,createRefugeLife,refugeLifePhase} from './aegis-refuge-life.js?v=nano-techniciens-1-tenues-boot-budget-1';
+import {AEGIS_LIFE,createRefugeLife,refugeLifePhase} from './aegis-refuge-life.js?v=nano-techniciens-1-tenues-boot-budget-1-n07-life2';
 import {bevelBox} from './geo.js';
+import {createWorkshopGeometry,createWorkshopMaterial} from './aegis-workshop-tools-authored.js?v=1';
 import {REFUGE_VENTS} from './aegis-refuge-acoustics.js?v=rd3';
 import {createMapInfoPanel} from './world-info-panel.js';
 import {aegisPlateFace,compactAegisPlateSize} from './aegis-wayfinding.js?v=1';
@@ -43,6 +44,8 @@ export function createRefugeArt(T,materials,{low=false,renderer=null,finishes,ap
  root.name='Refuge AEGIS / niveaux taillés dans la roche';ceilings.name='AEGIS / plafonds de service';root.add(ceilings);
  const [upper,social,service]=REFUGE_HEIGHTS;
  const own=[],textures=[],geometries=[],groups=new Map(),instanceMeshes=[],signs=[],lamps=[];
+ const shopMaterial=createWorkshopMaterial(T),shopGeometry=new Map();own.push(shopMaterial);
+ function shop(role,compact=low){const key=role+'/'+compact;if(!shopGeometry.has(key)){const g=createWorkshopGeometry(T,role,{low:compact});shopGeometry.set(key,g);geometries.push(g);}return shopGeometry.get(key);}
  const steel=materials.get('Acier patiné'),dark=materials.get('Cadres anthracite'),metal=materials.get('Métal brossé');
  const floor=materials.get('Sol graphite'),concrete=materials.get('Béton sombre'),rubber=materials.get('Cuir et joints');
  const paper=materials.get('Papier ivoire'),moss=materials.get('Végétation'),cloth=materials.get('Tissu rose');
@@ -308,14 +311,21 @@ export function createRefugeArt(T,materials,{low=false,renderer=null,finishes,ap
      beam(rubber,[xx+.068,foot+.322,zz+.04],[xx+.079,foot+.264,zz+.04],.012);
      box(ivory,xx,foot+.164,zz+.229,.089,.057,.003);
     }
+   }else if(a.id==='racks-1'&&j===2){
+    // Instruments actually sit on the two slots of the existing logistics
+    // rack. No footprint, shelf position or collider changes.
+    put(shop('instrument'),shopMaterial,x-w*.24,yy+.029,z+d*.05,1,1,1);
+    put(shop('handTray'),shopMaterial,x+w*.24,yy+.029,z+d*.05,1,1,1);
+   }else if(a.id==='racks-1'&&j===3){
+    put(shop('toolStand'),shopMaterial,x-w*.24,yy+.029,z+d*.05,1,1,1);
+    crate(x+w*.24,yy+.035,z+d*.05,w*.38,.32,d*.65);
    }else if(kind!=='locker'||w<3){for(const side of [-1,1])crate(x+side*w*.24,yy+.035,z+d*.05,w*.38,.32,d*.65);}
   }
  }
  function crate(x,y,z,w,h,d){
-  box(olive,x,y+h*.47,z,w,h*.92,d);box(steel,x,y+h-.032,z,w+.035,.064,d+.035);
-  for(const p of [-1,1])for(const q of [-1,1])box(dark,x+p*w*.42,y+h*.50,z+q*d*.42,w*.15,h*.98,d*.14);
-  box(rubber,x,y+h*.54,z+d*.50,w*.34,h*.16,.024);
-  box(paper,x-w*.20,y+h*.78,z+d*.51,w*.19,h*.13,.009);
+  // Authored handle, latches, lid and recessed ribs at the original bounds.
+  // Repeat only the compact model on the distant / densely stocked shelves.
+  put(shop('case',low||h<=.32),shopMaterial,x,y,z,w,h,d);
  }
  function cup(x,y,z,c=ivory){disc(c,x,y+.037,z,.042,.076);disc(dark,x,y+.076,z,.033,.006);beam(c,[x+.038,y+.025,z],[x+.061,y+.060,z],.009);}
  function chair(x,y,z,side=1){
@@ -678,7 +688,9 @@ export function createRefugeArt(T,materials,{low=false,renderer=null,finishes,ap
   box(rubber,d.x,d.y+.004,d.z+.065,Math.max(1,d.width-.20),.005,.074);
   if(!hasSas)box(dark,d.x,d.y+2.68,d.z,d.width+.33,.19,.38);
   fixture(d.x,d.y+2.57,d.z+.24,d.width*.83,0xa6c9df,d.manual?cyan:warm);
-  if(d.manual){
+  // Stand and mission readers are now the common Blender bank, attached
+  // to their original jambs by createHideoutDoors. Station actions are unchanged.
+  if(d.manual&&!['aegis-range','aegis-mission'].includes(d.id)){
    const x=d.x+d.width*.50+.34;box(dark,x,d.y+1.29,d.z+.204,.24,.31,.11);
    box(cyan,x,d.y+1.36,d.z+.267,.13,.093,.027);box(metal,x,d.y+1.19,d.z+.279,.075,.05,.038);
   }
@@ -1075,7 +1087,7 @@ export function createRefugeArt(T,materials,{low=false,renderer=null,finishes,ap
 
  }
  update(0);
- return{root,update,briefingDisplay,rdDialogue:life.rdDialogue,setResidentNavigation:life.setNavigation,residentOccupants:life.residentOccupants,tenues:life.tenues,habilleur:life.habilleur,updateDaylight:referenceLighting.updateDaylight,updateCeilings:publicCeilings.applyPlayer,ready:cavern.ready,setInterior(value,cutaway){ceilings.visible=!!value;cavern.setCutaway(cutaway);lanterns.setCutaway(cutaway);referenceLighting.setCutaway(cutaway);},snapshot:()=>({briefingFeed:briefingFeed.stats(),briefingMap:briefingDisplay?.snapshot(),upperGallery:upperGallery.stats(),revision:9,referenceLighting:referenceLighting.stats(),ceilings:publicCeilings.stats(),shaft:cavern.snapshot(),galleyExhaust:galleyExhaust.snapshot(),courtyardTree:{triangles:cour.triangles,batches:cour.batches,planterBlender:!!planterBlender},life:life.stats(),canteen:{...canteen.snapshot(),diningBlender:diningBlender?{assemblies:diningBlender.assemblies,batches:diningBlender.batches,triangles:diningBlender.triangles}:null},forum:forum.snapshot(),library:{stacks:libraryStacks,front:ARCHIVE_INDEX.front,index:true,taskFixtures:3,seats:ARCHIVE_CHAIRS.length},freightBays:1,sasBlender:!!sasBlender,briefingBlender:!!briefingBlender,vents:REFUGE_VENTS.length,levels:3,stairs:REFUGE_STAIRS.length,landingBlender:landingBlender?{rails:landingBlender.rails,posts:landingBlender.posts,batches:landingBlender.batches,triangles:landingBlender.triangles}:null,stairBlender:stairBlender?{flights:stairBlender.flights,batches:stairBlender.batches,triangles:stairBlender.triangles}:null,people:REFUGE_STAFF.length,instances,triangles,batches:instanceMeshes.length,rooms:REFUGE_ROOMS.length,lights:lights.length}),dispose(){briefingFeed.dispose();briefingDisplay?.dispose();upperGallery.dispose();publicCeilings.dispose();
+ return{root,update,briefingDisplay,rdDialogue:life.rdDialogue,setResidentNavigation:life.setNavigation,nanoStaffVisualsReady:life.nanoStaffVisualsReady,residentOccupants:life.residentOccupants,tenues:life.tenues,habilleur:life.habilleur,updateDaylight:referenceLighting.updateDaylight,updateCeilings:publicCeilings.applyPlayer,ready:cavern.ready,setInterior(value,cutaway){ceilings.visible=!!value;cavern.setCutaway(cutaway);lanterns.setCutaway(cutaway);referenceLighting.setCutaway(cutaway);},snapshot:()=>({briefingFeed:briefingFeed.stats(),briefingMap:briefingDisplay?.snapshot(),upperGallery:upperGallery.stats(),revision:9,referenceLighting:referenceLighting.stats(),ceilings:publicCeilings.stats(),shaft:cavern.snapshot(),galleyExhaust:galleyExhaust.snapshot(),courtyardTree:{triangles:cour.triangles,batches:cour.batches,planterBlender:!!planterBlender},life:life.stats(),canteen:{...canteen.snapshot(),diningBlender:diningBlender?{assemblies:diningBlender.assemblies,batches:diningBlender.batches,triangles:diningBlender.triangles}:null},forum:forum.snapshot(),library:{stacks:libraryStacks,front:ARCHIVE_INDEX.front,index:true,taskFixtures:3,seats:ARCHIVE_CHAIRS.length},freightBays:1,sasBlender:!!sasBlender,briefingBlender:!!briefingBlender,vents:REFUGE_VENTS.length,levels:3,stairs:REFUGE_STAIRS.length,landingBlender:landingBlender?{rails:landingBlender.rails,posts:landingBlender.posts,batches:landingBlender.batches,triangles:landingBlender.triangles}:null,stairBlender:stairBlender?{flights:stairBlender.flights,batches:stairBlender.batches,triangles:stairBlender.triangles}:null,people:REFUGE_STAFF.length,instances,triangles,batches:instanceMeshes.length,rooms:REFUGE_ROOMS.length,lights:lights.length}),dispose(){briefingFeed.dispose();briefingDisplay?.dispose();upperGallery.dispose();publicCeilings.dispose();
   galleyExhaust.dispose();life.dispose();canteen.dispose();forum.dispose();cour.dispose();cavern.dispose();lanterns.dispose();referenceLighting.dispose();root.removeFromParent();for(const mesh of instanceMeshes)mesh.dispose();
   for(const g of geometries)g.dispose();for(const m of own)m.dispose();for(const t of textures)t.dispose();
   const disposables=new Set();for(const s of signs)s.traverse(o=>{if(o.geometry)disposables.add(o.geometry);if(o.material){disposables.add(o.material);if(o.material.map)disposables.add(o.material.map);}});for(const d of disposables)d.dispose();

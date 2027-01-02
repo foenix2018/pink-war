@@ -55,3 +55,24 @@ test('N-07 staged installation, moving collision, machine interlock, restore on 
  room.update(.05,point(19.2),[],true,true);assert.equal(room.machine.snapshot().active,true);
  room.dispose();assert.deepEqual(rd.children,originalChildren);
 });
+
+test('N-07 daytime door sealed away from approach, holds real loading, never blocks safe exit',()=>{
+ let now=at(10),d=createNanoDoorState({clock:()=>now});
+ for(let i=0;i<60;i++)d.tick(.05,point(10),[point(21.3,42),point(21.3,50.8)]);
+ assert.equal(d.snapshot().open,0,'working technicians away from threshold do not leave gate open');
+ for(let i=0;i<60;i++)d.tick(.05,point(16.65),[],{entryReady:false,isLoading:true});
+ assert.equal(d.snapshot().open,0);assert.equal(d.snapshot().loading,true);
+ assert.equal(d.request(),true);
+ for(let i=0;i<60;i++)d.tick(.05,point(16.65),[],{entryReady:false,isLoading:true});
+ assert.equal(d.snapshot().open,0,'ACTION cannot bypass real loading');
+ for(let i=0;i<40;i++)d.tick(.05,point(16.65),[],{entryReady:true});
+ assert.equal(d.snapshot().open,1);
+ for(let i=0;i<40;i++)d.tick(.05,point(22,44),[point(21.3,42)]);
+ assert.equal(d.snapshot().open,0,'inside away from doorway, close and retain production');
+ now=at(22,30);
+ assert.equal(d.request(),false);
+ for(let i=0;i<40;i++)d.tick(.05,point(19.4),[],{entryReady:false,isLoading:true});
+ assert.equal(d.snapshot().open,1,'even failed GPU preparation cannot stop a safe egress');
+ for(let i=0;i<40;i++)d.tick(.05,point(16.65),[],{entryReady:true});
+ assert.equal(d.snapshot().open,0,'do not reopen externally after hours');
+});
