@@ -1,3 +1,4 @@
+import {loadNanoLogisticsArt} from './aegis-rd-nano-logistics.js?v=n07-collecte-1';
 import {loadNanoRoom} from './aegis-rd-nano-room.js?v=n07-recovery-1';
 import {partitionRDAirlockVisibility} from './aegis-rd-entrance-budget.js?v=2-nano';
 import {chargerBaie,chargerChasseur,garerChasseur} from './shaheen-c-hangar.js?v=1';
@@ -51,6 +52,7 @@ export async function loadAegisRD(T,{low=false,renderer=null}={}){
 
  root.userData.toujoursVu=true;root.userData.planqueVivant=true;
  const nanoRoom=await loadNanoRoom(T,root,{loadAsset:readRDAsset,low,renderer}).catch(error=>{console.warn("AEGIS N-07 indisponible : roche conservée",error);return null;});
+ const nanoLogisticsArt=nanoRoom?await loadNanoLogisticsArt(T,root,{loadAsset:readRDAsset,low}).catch(error=>{console.warn('AEGIS N-07 logistique indisponible',error);return null;}):null;
  let meshes=0,triangles=0;const indicators=[];
  root.traverse(o=>{if(o.isMesh){
   meshes++;triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;o.castShadow=false;o.receiveShadow=!low;o.userData.noWorldShadow=true;
@@ -91,7 +93,7 @@ export async function loadAegisRD(T,{low=false,renderer=null}={}){
  }
 
  const stats=()=>({loaded:true,meshes,triangles,bytes:byteLength,visible:body.visible,sasEntree:entryStats(),nanoTreatment:nanoRoom?.stats()??{loaded:false},animatedMaterials:indicators.length,airlock:airlock.snapshot(),hangar:hangar.snapshot(),research:research.snapshot(),chasse:chasse?.snapshot()??null,goeland:goeland?.snapshot()??null,shaheenStation:shaheenStation?.snapshot()??null,t01:t01?.snapshot()??null,cPortal:!!cPortal,gpu:{repos:gpuAsleep,evictions:gpuEvictions,texturesRestantes:gpuRest?.file?.length??0},signage});
- return {root,lights,stats,t01,goeland,chasse,shaheenStation,cPortal,airlock,hangar,sas:sasOK,research,noxDiagnostic,nanoRoom,update(p,wide=false,t=0){
+ return {root,lights,stats,t01,goeland,chasse,shaheenStation,cPortal,airlock,hangar,sas:sasOK,research,noxDiagnostic,nanoRoom,nanoLogisticsArt,update(p,wide=false,t=0){
   const l=rdLocal(p.x,p.z);body.visible=wide||(l.z>-15&&l.z<(sasOK?81:67)&&l.x>-33&&l.x<(nanoRoom?32:25)&&Math.abs((p.elevation??p.y??0)-RD_ORIGIN.y)<7);
   updateDoorStatus();budgetGPU(t);lights.visible=body.visible&&(!wide||l.z>0);if(body.visible){if(baie)baie.visible=wide||l.z>27;chasse?.update(l,wide);goeland?.update(l,wide);t01?.update(l,wide,t);}
   if(body.visible&&l.z>24)for(const {m,base,phase} of indicators)m.emissiveIntensity=base*(.91+.09*Math.sin(t*1.25+phase));

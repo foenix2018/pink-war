@@ -132,11 +132,19 @@ export async function attachTreatment(T,rdRoot,{loadAsset,position=TREATMENT_PLA
  const B=new T.Matrix4().makeRotationX(-Math.PI/2).multiply(new T.Matrix4().makeScale(1.3,1.2,1)),invB=B.clone().invert();
  const a=new T.Matrix4(),b=new T.Matrix4(),r=new T.Matrix4(),euler=new T.Euler();
  const fx=makeParticles(T,root,low),rack=new T.Group();rack.name='N-07 / pièces stockées';root.add(rack);
- const durations={recycle:23,print:12,hold:3};
+ const durations={recycle:23,print:12,hold:3,waiting:1};
  let phase='recycle',elapsed=0,time=0,frameBudget=0,active=false,visible=false,disposed=false,phaseCount=0,beltTravel=0,stock=4,waste=1.4,energy=8,bay=0,block=0,massIn=0,gridImported=0,recoveredEnergy=0,wasteRemoved=0,substrateExported=0,energyDispatched=0;
- const slots=[null,null,null];
+ // The three physical shelving bays are an authoritative, cosmetic inventory.
+ // The machine never recycles old blocks to free space. A lifted block reserves
+ // its original bay until the carrier confirms delivery or restores that token.
+ const slots=[null,null,null],reservations=[null,null,null],transit=new Map(),delivered=new Map();
+ let batchRemaining=null,totalBlocks=0,removedBlocks=0,collectionHold=false,requestedRun=false,restoreApplied=false;
+ const validBay=i=>Number.isInteger(i)&&i>=0&&i<slots.length;
+ const stocked=()=>slots.filter(Boolean).length;
+ const fullBatch=()=>stocked()===slots.length;
+ function availableBay(start=0){for(let j=0;j<slots.length;j++){const i=(start+j)%slots.length;if(!slots[i]&&!reservations[i])return i;}return -1;}
  function values(){
-  const p=clamp(elapsed/durations[phase]),progress=phase==='hold'?1:p,rec=phase==='recycle',manufacture=phase==='print'?smooth(.02,.65,p):0,recover=rec?smooth(.62,1,p):0,reject=rec?smooth(.24,.58,p):0;
+  const p=clamp(elapsed/durations[phase]),progress=phase==='hold'?1:phase==='waiting'?0:p,rec=phase==='recycle'||phase==='waiting',manufacture=phase==='print'?smooth(.02,.65,p):0,recover=rec?smooth(.62,1,p):0,reject=rec?smooth(.24,.58,p):0;
   return {mode:rec?'recycle':'print',progress,time,tankFill:clamp((stock+4*recover-(block===0?3:1.5)*manufacture)/24),wasteFill:clamp((waste+1.5*reject)/16),energyFill:clamp((energy+2*recover-.8*manufacture)/18),bay,block,phase,active,visible,beltTravel};
  }
  function matrixFor(carrier,pose){
@@ -144,11 +152,128 @@ export async function attachTreatment(T,rdRoot,{loadAsset,position=TREATMENT_PLA
   euler.set(...pose.rotate);a.makeTranslation(dx+px,dy+py,dz+pz);r.makeRotationFromEuler(euler);a.multiply(r);b.makeScale(sx,sy,sz);a.multiply(b);b.makeTranslation(-px,-py,-pz);a.multiply(b);
   carrier.matrix.copy(B).multiply(a).multiply(invB);carrier.matrixWorldNeedsUpdate=true;
  }
- function stockBlock(i,type){
-  if(slots[i])rack.remove(slots[i]);const carrier=merged.carriers.get(type===0?5:7);if(!carrier)return;
+ const blockCenters=new Map();
+ function centerFor(i,type){
+  const key=i+':'+type;if(blockCenters.has(key))return blockCenters.get(key).clone();
+  const carrier=merged.carriers.get(type===0?5:7);if(!carrier)return null;
+  const copy=carrier.clone(true);
+  matrixFor(copy,treatmentPose(type===0?5:7,{mode:'print',progress:1,block:type,bay:i}));
+  copy.updateMatrixWorld(true);
+  const center=new T.Box3().setFromObject(copy).getCenter(new T.Vector3());
+  blockCenters.set(key,center.clone());return center;
+ }
+ function rdPosition(center){root.updateMatrix();return center.clone().applyMatrix4(root.matrix);}
+ function rackPosition(i){
+  if(!validBay(i))return null;const token=slots[i]??reservations[i],center=centerFor(i,token?.type??0);
+  return center?rdPosition(center):null;
+ }
+ function putOnRack(token){
+  const center=centerFor(token.bay,token.type);const mesh=token.mesh;
+  mesh.removeFromParent();mesh.position.copy(center);mesh.quaternion.identity();mesh.scale.setScalar(1);
+  mesh.updateMatrix();rack.add(mesh);mesh.updateWorldMatrix(true,true);slots[token.bay]=token;
+ }
+ const descriptor=item=>({id:item.id,type:item.type,mass:item.mass,bay:item.bay});
+ function createToken(i,type,id){
+  const carrier=merged.carriers.get(type===0?5:7),center=centerFor(i,type);if(!carrier||!center)return null;
   const copy=carrier.clone(true);copy.visible=true;
   matrixFor(copy,treatmentPose(type===0?5:7,{mode:'print',progress:1,block:type,bay:i}));
-  rack.add(copy);slots[i]=copy;
+  copy.matrix.premultiply(new T.Matrix4().makeTranslation(-center.x,-center.y,-center.z));copy.matrixWorldNeedsUpdate=true;
+  const mesh=new T.Group();mesh.name='N-07 / bloc '+id;mesh.userData.nanoBlock=id;mesh.add(copy);
+  return Object.freeze({id,type,mass:type===0?3:1.5,bay:i,mesh});
+ }
+ function detachBlock(item){
+  // The actual Blender piece is centered at its physical shelf position in
+  // R&D-local coordinates; the cart can attach it with an ordinary transform.
+  const mesh=item.mesh,center=centerFor(item.bay,item.type);
+  mesh.removeFromParent();mesh.position.copy(rdPosition(center));mesh.quaternion.copy(root.quaternion);mesh.scale.copy(root.scale);mesh.updateMatrix();
+ }
+ function stockBlock(i,type){
+  // The pending manufacturing destination is selected only among free,
+  // unreserved bays. Never replace a live inventory item.
+  if(!validBay(i)||slots[i]||reservations[i])return false;
+  const id='n07-'+String(totalBlocks+1).padStart(6,'0'),token=createToken(i,type,id);if(!token)return false;
+  totalBlocks++;putOnRack(token);return true;
+ }
+ function takeBlock(i){
+  if(disposed||!validBay(i))return null;
+  // Collection starts only with all three slots stocked; the authorized IDs
+  // are latched so the second/third can be picked after the first was lifted.
+  if(!batchRemaining){if(!fullBatch())return null;batchRemaining=new Set(slots.map(q=>q.id));}
+  const item=slots[i];if(!item||!batchRemaining.has(item.id)||reservations[i])return null;
+  batchRemaining.delete(item.id);if(!batchRemaining.size)batchRemaining=null;
+  slots[i]=null;reservations[i]=item;transit.set(item.id,item);
+  detachBlock(item);return item;
+ }
+ function validTransit(item){return !disposed&&item&&transit.get(item.id)===item&&reservations[item.bay]===item;}
+ function returnBlock(item){
+  if(!validTransit(item)||slots[item.bay])return false;
+  reservations[item.bay]=null;transit.delete(item.id);putOnRack(item);
+  if(!collectionHold&&!transit.size)batchRemaining=null;
+  return true;
+ }
+ function commitBlock(item){
+  if(!validTransit(item))return false;
+  reservations[item.bay]=null;transit.delete(item.id);removedBlocks++;delivered.set(item.id,descriptor(item));
+  // Object remains owned by the caller's visible cart/wall storage. The
+  // machine no longer references it or counts it as available.
+  if(!collectionHold&&!transit.size)batchRemaining=null;
+  return true;
+ }
+ function setCollectionHold(value){
+  if(disposed)return false;collectionHold=!!value;
+  if(!collectionHold&&!transit.size)batchRemaining=null;
+  update(0,requestedRun,{visible});return collectionHold;
+ }
+ function inTransitTokens(){return [...transit.values()];}
+ function storedBlockVisual(meta){
+  // Only metadata for an already committed token can be re-created as a
+  // presentation mesh. This never creates, reserves or grants inventory.
+  const item=meta&&delivered.get(meta.id);if(!item||item.type!==meta.type||item.mass!==meta.mass||item.bay!==meta.bay)return null;
+  const token=createToken(item.bay,item.type,item.id);if(!token)return null;detachBlock(token);
+  return token.mesh;
+ }
+ const ledgerFields=['massIn','gridImported','recoveredEnergy','wasteRemoved','substrateExported','energyDispatched'];
+ function serializeStock(){
+  return {version:1,serial:totalBlocks,totalBlocks,removedBlocks,phase,elapsed,time,frameBudget,beltTravel,phaseCount,stock,waste,energy,bay,block,collectionHold,
+   slots:slots.map(item=>item?descriptor(item):null),transit:inTransitTokens().map(descriptor),delivered:[...delivered.values()].map(item=>({...item})),batchRemaining:batchRemaining?[...batchRemaining]:null,
+   ledger:{massIn,gridImported,recoveredEnergy,wasteRemoved,substrateExported,energyDispatched}};
+ }
+ function restoreStock(state){
+  // Only a freshly attached machine may import a state. This one-shot
+  // contract prevents a reload/duplicate call from duplicating live tokens.
+  if(disposed||restoreApplied||time!==0||totalBlocks!==0||stocked()||transit.size||!state||state.version!==1)return null;
+  const int=(v,lo=0,hi=100000)=>Number.isInteger(v)&&v>=lo&&v<=hi;
+  const num=(v,lo=0,hi=Number.MAX_SAFE_INTEGER)=>typeof v==='number'&&Number.isFinite(v)&&v>=lo&&v<=hi;
+  const total=state.totalBlocks,removed=state.removedBlocks,ledger=state.ledger;
+  if(!int(total)||state.serial!==total||state.phaseCount!==total||!int(removed,0,total)||!Object.hasOwn(durations,state.phase)||!num(state.elapsed,0,durations[state.phase])||
+   !num(state.time,state.elapsed)||!num(state.frameBudget,0,.5)||!num(state.beltTravel,0,beltSpan)||!num(state.stock,0,24)||!num(state.waste,0,16)||!num(state.energy,0,18)||
+   !validBay(state.bay)||!int(state.block,0,1)||typeof state.collectionHold!=='boolean'||!ledger||!ledgerFields.every(k=>num(ledger[k]))||
+   !Array.isArray(state.slots)||state.slots.length!==slots.length||!Array.isArray(state.transit)||state.transit.length>slots.length||!Array.isArray(state.delivered)||state.delivered.length!==removed)return null;
+  const seen=new Set(),occupied=new Set(),stockIds=new Set(),validItem=(item,location)=>{
+   if(!item||typeof item.id!=='string'||!/^n07-[0-9]{6,}$/.test(item.id)||!validBay(item.bay)||!int(item.type,0,1)||item.mass!==(item.type===0?3:1.5)||seen.has(item.id))return false;
+   const n=Number(item.id.slice(4));if(!int(n,1,total)||item.id!=='n07-'+String(n).padStart(6,'0'))return false;
+   if(location==='slot'||location==='transit'){if(occupied.has(item.bay))return false;occupied.add(item.bay);}
+   if(location==='slot')stockIds.add(item.id);seen.add(item.id);return true;
+  };
+  if(!state.slots.every((item,i)=>item===null||item?.bay===i&&validItem(item,'slot'))||
+   !state.transit.every(item=>validItem(item,'transit'))||!state.delivered.every(item=>validItem(item,'delivered'))||seen.size!==total||
+   state.phase!=='waiting'&&occupied.has(state.bay))return null;
+  if(state.batchRemaining!==null&&(!Array.isArray(state.batchRemaining)||!state.batchRemaining.length||new Set(state.batchRemaining).size!==state.batchRemaining.length||!state.batchRemaining.every(id=>stockIds.has(id))))return null;
+  // Build all real authored block visuals before writing any inventory.
+  let savedSlots,savedTransit;
+  try{
+   savedSlots=state.slots.map(item=>item?createToken(item.bay,item.type,item.id):null);
+   savedTransit=state.transit.map(item=>createToken(item.bay,item.type,item.id));
+   if(savedSlots.some((v,i)=>state.slots[i]&&!v)||savedTransit.some(v=>!v))return null;
+  }catch{return null;}
+  totalBlocks=total;removedBlocks=removed;phase=state.phase;elapsed=state.elapsed;time=state.time;frameBudget=state.frameBudget;beltTravel=state.beltTravel;phaseCount=state.phaseCount;
+  stock=state.stock;waste=state.waste;energy=state.energy;bay=state.bay;block=state.block;collectionHold=state.collectionHold;active=false;
+  ({massIn,gridImported,recoveredEnergy,wasteRemoved,substrateExported,energyDispatched}=ledger);
+  batchRemaining=state.batchRemaining?new Set(state.batchRemaining):null;
+  for(const item of savedSlots)if(item)putOnRack(item);
+  for(const item of savedTransit){reservations[item.bay]=item;transit.set(item.id,item);detachBlock(item);}
+  for(const item of state.delivered)delivered.set(item.id,descriptor(item));
+  restoreApplied=true;apply(values());return inTransitTokens();
  }
  function apply(s){
   for(const belt of merged.belts)moveBelt(belt,s.beltTravel);
@@ -172,20 +297,26 @@ export async function attachTreatment(T,rdRoot,{loadAsset,position=TREATMENT_PLA
    const excessReject=Math.max(0,waste+1.5-16);waste=Math.min(16,waste+1.5);wasteRemoved+=excessReject;
    const surplus=Math.max(0,energy+2-18);energy=Math.min(18,energy+2);energyDispatched+=surplus;phase='print';
   }else if(phase==='print'){stock=Math.max(0,stock-(block===0?3:1.5));energy=Math.max(0,energy-.8);phase='hold';}
-  else{stockBlock(bay,block);phase='recycle';phaseCount++;block=phaseCount%2;bay=phaseCount%3;if(slots[bay]){rack.remove(slots[bay]);slots[bay]=null;}if(stock>20){substrateExported+=stock-8;stock=8;}if(waste>14){wasteRemoved+=waste-2;waste=2;}if(energy>16){energyDispatched+=energy-12;energy=12;}}
+  else if(phase==='hold'){
+   if(!stockBlock(bay,block)){elapsed=durations.hold;return;}
+   phaseCount++;block=phaseCount%2;const next=availableBay((bay+1)%slots.length);phase=next<0?'waiting':'recycle';if(next>=0)bay=next;else elapsed=0;
+   if(stock>20){substrateExported+=stock-8;stock=8;}if(waste>14){wasteRemoved+=waste-2;waste=2;}if(energy>16){energyDispatched+=energy-12;energy=12;}
+  }
  }
  apply(values());
  function update(dt,shouldRun=true,{visible:show=true}={}){
   if(disposed)return false;
-  const run=!!shouldRun,changed=run!==active||!!show!==visible;active=run;visible=!!show;root.visible=visible;
+  requestedRun=!!shouldRun;
+  if(phase==='waiting'&&!collectionHold){const next=availableBay((bay+1)%slots.length);if(next>=0){bay=next;phase='recycle';elapsed=0;}}
+  const run=requestedRun&&!collectionHold&&phase!=='waiting',changed=run!==active||!!show!==visible;active=run;visible=!!show;root.visible=visible;
   if(!active){if(changed)apply(values());return false;}
   frameBudget+=clamp(finite(dt),0,.25);
   // Maintain cosmetic stock while unobserved, but throttle animation to budget.
   const step=show?1/(low?24:30):.25;
-  if(frameBudget<step&&!changed)return true;advance(frameBudget);frameBudget=0;if(show||changed)apply(values());return true;
+  if(frameBudget<step&&!changed)return true;advance(frameBudget);frameBudget=0;if(phase==='waiting')active=false;if(show||changed||!active)apply(values());return active;
  }
- function snapshot(){return {...values(),loaded:!disposed,triangles:merged.triangles,vertices:merged.vertices,batches:merged.batches,bytes:loaded?.byteLength??null,placement:{position:[...position],yaw,scale},cycles:phaseCount,stockedBlocks:slots.filter(Boolean).length,visualLedger:{massIn,gridImported,recoveredEnergy,wasteRemoved,substrateExported,energyDispatched}};}
- return {root,update,snapshot,setActive(on){return update(0,on,{visible});},dispose(){
+ function snapshot(){return {...values(),loaded:!disposed,triangles:merged.triangles,vertices:merged.vertices,batches:merged.batches,bytes:loaded?.byteLength??null,placement:{position:[...position],yaw,scale},cycles:phaseCount,stockedBlocks:stocked(),totalBlocks,removedBlocks,inTransitBlocks:transit.size,collectionHold,awaitingPickup:phase==='waiting'&&fullBatch(),bayInventory:slots.map((item,i)=>item?{id:item.id,type:item.type,mass:item.mass,position:rackPosition(i).toArray()}:null),reservedBays:reservations.map(item=>item?.id??null),visualLedger:{massIn,gridImported,recoveredEnergy,wasteRemoved,substrateExported,energyDispatched}};}
+ return {root,update,snapshot,fullBatch,takeBlock,returnBlock,commitBlock,rackPosition,setCollectionHold,serializeStock,restoreStock,inTransitTokens,storedBlockVisual,get stockedBlocks(){return stocked();},get totalBlocks(){return totalBlocks;},setActive(on){return update(0,on,{visible});},dispose(){
   if(disposed)return;disposed=true;root.removeFromParent();fx.dispose();for(const g of merged.geometries)g.dispose();for(const m of merged.materials)m.dispose();for(const t of merged.textures)t.dispose();
  }};
 }
