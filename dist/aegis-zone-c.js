@@ -20,10 +20,10 @@ export function createZoneCAirlock(outer){
  if(!bind('outer',outer))return null;
  let pending=null,prepared=false;
  function attach(root){if(!bind('inner',root))return false;prepared=true;return true;}
- function request(id){if(!prepared||!states[id])return false;const a=states[id],other=states[id==='outer'?'inner':'outer'];if(a.requested||pending===id){a.requested=0;pending=null;return true;}pending=id;other.requested=0;return true;}
+ function request(id,{ensure=false}={}){if(!prepared||!states[id])return false;const a=states[id],other=states[id==='outer'?'inner':'outer'];if(ensure&&(a.requested||pending===id))return true;if(a.requested||pending===id){a.requested=0;pending=null;return true;}pending=id;other.requested=0;return true;}
  function obstructed(id,p){if(!p)return false;const l=zcLocal(p),s=id==='outer'?0:8.5;return Math.abs(l.s-s)<.83&&Math.abs(l.u)<2.45&&l.h<3.45&&l.h+1.85>-.10;}
- function tick(dt,p){if(pending){const other=states[pending==='outer'?'inner':'outer'];other.requested=0;if(other.open<.0001){states[pending].requested=1;pending=null;}}
-  for(const [id,a] of Object.entries(states)){if(a.open>a.requested&&obstructed(id,p))continue;const step=Math.min(.2,Math.max(0,dt))/.95;a.open=clamp(a.open+Math.sign(a.requested-a.open)*Math.min(step,Math.abs(a.requested-a.open)));}
+ function tick(dt,p,extraOccupants=[]){if(pending){const other=states[pending==='outer'?'inner':'outer'];other.requested=0;if(other.open<.0001){states[pending].requested=1;pending=null;}}
+  for(const [id,a] of Object.entries(states)){if(a.open>a.requested&&[p,...extraOccupants].some(q=>obstructed(id,q)))continue;const step=Math.min(.2,Math.max(0,dt))/.95;a.open=clamp(a.open+Math.sign(a.requested-a.open)*Math.min(step,Math.abs(a.requested-a.open)));}
   for(const l of leaves){const offset=l.sign*1.94*states[l.id].open;if(l.node)l.node.position.x=l.origin+offset;l.b.z=zcPoint(-l.sign*.95-offset,l.s).z;}
  }
  function blockingDoor(p,g){if(!p||!g)return null;const a=zcLocal(p),b=zcLocal(g),dir=Math.sign(b.s-a.s);if(!dir||Math.abs(a.u)>2.7||Math.abs(a.h)>.7)return null;

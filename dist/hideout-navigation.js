@@ -1,3 +1,4 @@
+import {RD_NANO_DECKS} from './aegis-rd-layout.js';
 import {FORUM_BRIDGE_DECKS,FORUM_BRIDGE_STAIR,FORUM_BRIDGE_ROUTE,forumStairAt,forumStairHeight} from './aegis-forum-bridge.js';
 import {UPPER_GALLERY_HEIGHTS,UPPER_GALLERY_DECKS,UPPER_GALLERY_FLIGHTS,UPPER_GALLERY_CONNECTIONS,upperGallerySurfaces,upperStairContains,upperStairHeight} from './aegis-upper-gallery-layout.js?v=refuge-dortoir-lylu-1-raccords-3';
 import {footprintContains} from './world-collision.js';
@@ -44,7 +45,7 @@ function createRefugeNavigation(layout,options){
  const elevation=p=>p.elevation??p.y??0;
  const level=p=>REFUGE_HEIGHTS.reduce((a,y,i)=>Math.abs(y-elevation(p))<Math.abs(REFUGE_HEIGHTS[a]-elevation(p))?i:a,0);
  const floorGrids=REFUGE_HEIGHTS.map(y=>{
-  const surfaces=[...REFUGE_DECKS,...FORUM_BRIDGE_DECKS].filter(d=>d.y===y);
+  const surfaces=[...REFUGE_DECKS,...(layout.nanoTreatment?RD_NANO_DECKS:[]),...FORUM_BRIDGE_DECKS].filter(d=>d.y===y);
   const overheadFlight=REFUGE_STAIRS.find(s=>s.low===y);
   const underFlight=(x,z)=>overheadFlight&&Math.abs(x-overheadFlight.x)<overheadFlight.width/2+.63&&z>=overheadFlight.z0-.48&&z<=overheadFlight.z1+.50;
   const underUpper=(x,z)=>y===0&&UPPER_GALLERY_FLIGHTS.some(s=>s.low===0&&upperStairContains({...s,width:s.width+1.23},x,z)&&upperStairHeight(s,x)<2.06);
@@ -149,7 +150,7 @@ function connectUpperGallery(base,layout,options){
   if(![p?.x,p?.z,p?.y??p?.elevation].every(Number.isFinite))return null;
   const x=p.x,z=p.z,y=p.y??p.elevation;
   const heights=upperGallerySurfaces(x,z).map(s=>s.height);
-  for(const d of [...REFUGE_DECKS,...FORUM_BRIDGE_DECKS])if(insideRefugeRect(p,d))heights.push(d.y);
+  for(const d of [...REFUGE_DECKS,...(layout.nanoTreatment?RD_NANO_DECKS:[]),...FORUM_BRIDGE_DECKS])if(insideRefugeRect(p,d))heights.push(d.y);
   if(forumStairAt(x,z))heights.push(forumStairHeight(z));
   const f=stairAt(x,z);
   if(f)heights.push(stairY(f,z));

@@ -1,3 +1,5 @@
+import {loadNanoRoom} from './aegis-rd-nano-room.js?v=n07-recovery-1';
+import {partitionRDAirlockVisibility} from './aegis-rd-entrance-budget.js?v=2-nano';
 import {chargerBaie,chargerChasseur,garerChasseur} from './shaheen-c-hangar.js?v=1';
 import {mettreAuRepos} from './sortie-memoire.js?v=3';
 import {installShaheenStation} from './shaheen-refuge-station.js?v=grand-hall-1';
@@ -48,6 +50,7 @@ export async function loadAegisRD(T,{low=false,renderer=null}={}){
  const updateDoorStatus=()=>{const s=airlock.snapshot();for(const id of ['a','b'])for(const m of statusMaterials[id]){const color=s[id].open>.96?'#55e9c2':s.pending===id||s[id].requested!==s[id].open?'#ffbf6a':'#ee283e';m.emissive.set(color);m.color?.set(color);}};
 
  root.userData.toujoursVu=true;root.userData.planqueVivant=true;
+ const nanoRoom=await loadNanoRoom(T,root,{loadAsset:readRDAsset,low,renderer}).catch(error=>{console.warn("AEGIS N-07 indisponible : roche conservée",error);return null;});
  let meshes=0,triangles=0;const indicators=[];
  root.traverse(o=>{if(o.isMesh){
   meshes++;triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;o.castShadow=false;o.receiveShadow=!low;o.userData.noWorldShadow=true;
@@ -72,11 +75,13 @@ export async function loadAegisRD(T,{low=false,renderer=null}={}){
  const research=createRDResearch(T,{low});
  // Seules les pièces statiques propres au laboratoire B; les trois véhicules
  // et le portail C peuvent être partagés avec la vallée. On les conserve.
- const statiques=root.children.filter(o=>o!==chasse?.root&&o!==goeland?.root&&o!==t01?.root);
+ const {entry,body,nanoEntrance,stats:entryStats}=partitionRDAirlockVisibility(T,root,{portal:nanoRoom?.portal});
+ if(nanoRoom&&nanoEntrance.length){const dispose=nanoRoom.dispose.bind(nanoRoom);nanoRoom.dispose=()=>{for(const o of nanoEntrance){o.removeFromParent();o.geometry?.dispose();}dispose();};}
+ const statiques=body.children.filter(o=>o!==chasse?.root&&o!==goeland?.root&&o!==t01?.root);
  let gpuRest=null,gpuAsleep=false,absentDepuis=null,gpuEvictions=0,warmStamp=-Infinity,vueUneFois=false;
  function budgetGPU(t){
   if(!low||!renderer?.isWebGLRenderer)return;
-  if(root.visible){
+  if(body.visible){
    vueUneFois=true;gpuAsleep=false;absentDepuis=null;
    if(gpuRest&&t!==warmStamp){warmStamp=t;if(!gpuRest.reprendre(renderer,1))gpuRest=null;}
   }else{
@@ -85,10 +90,10 @@ export async function loadAegisRD(T,{low=false,renderer=null}={}){
   }
  }
 
- const stats=()=>({loaded:true,meshes,triangles,bytes:byteLength,visible:root.visible,animatedMaterials:indicators.length,airlock:airlock.snapshot(),hangar:hangar.snapshot(),research:research.snapshot(),chasse:chasse?.snapshot()??null,goeland:goeland?.snapshot()??null,shaheenStation:shaheenStation?.snapshot()??null,t01:t01?.snapshot()??null,cPortal:!!cPortal,gpu:{repos:gpuAsleep,evictions:gpuEvictions,texturesRestantes:gpuRest?.file?.length??0},signage});
- return {root,lights,stats,t01,goeland,chasse,shaheenStation,cPortal,airlock,hangar,sas:sasOK,research,noxDiagnostic,update(p,wide=false,t=0){
-  const l=rdLocal(p.x,p.z);root.visible=wide||(l.z>-15&&l.z<(sasOK?81:67)&&l.x>-33&&l.x<25&&Math.abs((p.elevation??p.y??0)-RD_ORIGIN.y)<7);
-  budgetGPU(t);lights.visible=root.visible&&(!wide||l.z>0);if(root.visible){updateDoorStatus();if(baie)baie.visible=wide||l.z>27;chasse?.update(l,wide);goeland?.update(l,wide);t01?.update(l,wide,t);}
-  if(root.visible&&l.z>24)for(const {m,base,phase} of indicators)m.emissiveIntensity=base*(.91+.09*Math.sin(t*1.25+phase));
+ const stats=()=>({loaded:true,meshes,triangles,bytes:byteLength,visible:body.visible,sasEntree:entryStats(),nanoTreatment:nanoRoom?.stats()??{loaded:false},animatedMaterials:indicators.length,airlock:airlock.snapshot(),hangar:hangar.snapshot(),research:research.snapshot(),chasse:chasse?.snapshot()??null,goeland:goeland?.snapshot()??null,shaheenStation:shaheenStation?.snapshot()??null,t01:t01?.snapshot()??null,cPortal:!!cPortal,gpu:{repos:gpuAsleep,evictions:gpuEvictions,texturesRestantes:gpuRest?.file?.length??0},signage});
+ return {root,lights,stats,t01,goeland,chasse,shaheenStation,cPortal,airlock,hangar,sas:sasOK,research,noxDiagnostic,nanoRoom,update(p,wide=false,t=0){
+  const l=rdLocal(p.x,p.z);body.visible=wide||(l.z>-15&&l.z<(sasOK?81:67)&&l.x>-33&&l.x<(nanoRoom?32:25)&&Math.abs((p.elevation??p.y??0)-RD_ORIGIN.y)<7);
+  updateDoorStatus();budgetGPU(t);lights.visible=body.visible&&(!wide||l.z>0);if(body.visible){if(baie)baie.visible=wide||l.z>27;chasse?.update(l,wide);goeland?.update(l,wide);t01?.update(l,wide,t);}
+  if(body.visible&&l.z>24)for(const {m,base,phase} of indicators)m.emissiveIntensity=base*(.91+.09*Math.sin(t*1.25+phase));
  }};
 }

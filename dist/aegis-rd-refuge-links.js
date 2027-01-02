@@ -32,8 +32,9 @@ export function rdRefugeIsolated(player,camera,wide,airlock){
  if(wide||!player||!camera||!airlock||!((airlock.a?.open??1)<=.004||(airlock.b?.open??1)<=.004))return false;
  const p=rdLocal(player.x,player.z),c=rdLocal(camera.x,camera.z),y=player.elevation??player.y??0;
  const hall=q=>q.z>59.9&&q.z<74.1&&q.x<24&&(q.x>-14.05||q.x>-32&&q.z>60.65&&q.z<73.15);
- const dedans=hall(p)||p.z>8.5&&p.z<60&&Math.abs(p.x)<14.8;
- const vue=hall(c)||c.z>8&&c.z<61&&Math.abs(c.x)<15;
+ const nano=q=>q.x>12&&q.x<32&&q.z>34&&q.z<59;
+ const dedans=hall(p)||nano(p)||p.z>8.5&&p.z<60&&Math.abs(p.x)<14.8;
+ const vue=hall(c)||nano(c)||c.z>8&&c.z<61&&Math.abs(c.x)<15;
  return dedans&&vue&&y>=RD_ORIGIN.y-.20&&y<RD_ORIGIN.y+7&&camera.y>RD_ORIGIN.y-.05&&camera.y<RD_ORIGIN.y+12;
 }
 // Keep simulation, colliders, textures, lighting and original visibility intact.

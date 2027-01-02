@@ -34,7 +34,7 @@ export const RD_STATIONS=Object.freeze([
   'Les ingénieurs comparent les assemblages et les matériaux des prototypes dans les cellules d’essai IMPACT et THERMIQUE, sous observation derrière les vitrages. Aucun équipement n’est remis ici ; les tests ne modifient pas les réserves ni les tenues débloquées.')
 ]);
 const staff=(id,x,z)=>Object.freeze({id,...rdLabPoint(x,z),yaw:Math.PI});
-export const RD_STAFF=Object.freeze([staff('rd-research-nano',-5.3,34.84),staff('rd-research-armor',3.55,34.84)]);
+export const RD_STAFF=Object.freeze([{id:'rd-research-nano',...rdPoint(21.38,42.0),yaw:Math.PI},{id:'rd-research-armor',...rdPoint(21.38,50.8),yaw:Math.PI}].map(Object.freeze));
 const box=(id,lx,lz,w,d,h,y=0,kind='rd-wall')=>({id,kind,...rdPoint(lx,lz,y),hx:d/2,hz:w/2,height:h,mantle:false,traversalFloor:true});
 const labBox=(id,lx,lz,w,d,h,y=0,kind='rd-wall')=>{const a=rdLabLocal(lx,lz);return box(id,a.x,a.z,d,w,h,y,kind);};
 // Monoplace stationné, nez vers +X. Les passages sous les extrémités suivent les quatre nacelles.
@@ -105,4 +105,28 @@ export function rdLocal(x,z){return {x:RD_ORIGIN.z-z,z:x-RD_ORIGIN.x};}
 // obstruct the bridge. All other furniture and volumes are retained.
 export function isRDPortalObstacle(c){
  return c.piece==='cour'&&c.x>=25.35&&c.x<=26.55&&c.z>=29.10&&c.z<=34.38&&c.y>=-4.61&&c.y+c.height<=-2.95;
+}
+
+
+// N-07 : nouvelle travée réellement creusée dans la roche par Blender.
+export const RD_NANO_DECKS=Object.freeze([
+ deck('rd-nano-corridor',12.825,45.30,18.48,48.70),
+ deck('rd-nano-floor',18.18,34.82,31.40,58.18)
+]);
+export const RD_NANO_ROOMS=Object.freeze([
+ room('rd-nano-corridor','Zone B — accès traitement nano',12.825,45.30,18.48,48.70),
+ room('rd-nano','Zone B — salle de traitement nano',18.18,34.82,31.40,58.18)
+]);
+export const RD_NANO_STATION=Object.freeze({id:'rd-nano-treatment',name:'Traitement nano N-07',action:'Consulter le journal de service',...rdPoint(16.45,47),room:'rd-nano-corridor',radius:1.55,actionId:'rd-nano-treatment'});
+export const RD_NANO_COLLIDERS=Object.freeze([
+ box('rd-grotte-est-nano-avant',15,32.65,.45,25.30,12),box('rd-grotte-est-nano-apres',15,54.35,.45,11.30,12),box('rd-grotte-est-nano-linteau',15,47,.42,3.40,7.80,4.20,'rd-ceiling'),
+ box('rd-nano-corridor-left',15.55,45.25,5.55,.24,3.92),box('rd-nano-corridor-right',15.55,48.75,5.55,.24,3.92),box('rd-nano-corridor-roof',15.55,47,5.55,3.78,.22,3.85,'rd-ceiling'),
+ box('rd-nano-front-avant',18.2,40.05,.24,10.5,5.56),box('rd-nano-front-apres',18.2,53.45,.24,9.5,5.56),box('rd-nano-front-linteau',18.2,47,.47,3.44,1.22,4.12,'rd-ceiling'),box('rd-nano-back',31.4,46.5,.24,23.5,5.56),box('rd-nano-end1',24.8,34.8,13.2,.25,5.56),box('rd-nano-end2',24.8,58.2,13.2,.25,5.56),box('rd-nano-roof',24.8,46.5,13.65,23.5,.26,5.56,'rd-ceiling'),
+ box('rd-nano-reject-bin',23.42,38.10,1.42,1.72,.80,0,'rd-equipment'),box('rd-nano-waste-conveyor',23.42,41.08,1.05,4.56,.84,0,'rd-equipment'),box('rd-nano-intake',26,40.70,2.4,4.96,3.05,0,'rd-equipment'),box('rd-nano-refinery',26,45.63,2.10,3.38,3.68,0,'rd-equipment'),box('rd-nano-energy-buffer',27.9,44.42,1.90,2.08,4.65,0,'rd-tank'),box('rd-nano-substrate-buffer',26.98,48.42,2.25,2.25,4.58,0,'rd-tank'),box('rd-nano-manifold',25.3,48.20,1.25,2.30,1.35,0,'rd-equipment'),box('rd-nano-print',26,51.25,2.16,3.01,3.42,0,'rd-equipment'),box('rd-nano-transfer',24.17,52.25,1.94,3.13,3.0,0,'rd-equipment'),box('rd-nano-rack',24.14,54.45,1.70,1.44,2.5,0,'rd-equipment'),box('rd-nano-back-services',28.86,45.70,1.10,16.9,2.81,0,'rd-equipment'),
+ ...[42.0,50.8].map((z,i)=>box('rd-nano-work-console-'+i,22.43,z,.70,.94,1.37,0,'rd-console'))
+]);
+export function installRDNanoLayout(layout){
+ if(layout.nanoTreatment)return;layout.nanoTreatment=true;layout.rooms.push(...RD_NANO_ROOMS);layout.stations.push({...RD_NANO_STATION});
+ layout.colliders=layout.colliders.filter(c=>c.id!=='rd-grotte-est'&&!RD_STAFF.some(s=>s.id===c.id));layout.colliders.push(...RD_NANO_COLLIDERS.map(c=>({...c})));
+ for(const a of RD_NANO_DECKS)layout.colliders.push({id:a.id,kind:'deck',x:(a.x1+a.x2)/2,z:(a.z1+a.z2)/2,y:a.y-.44,hx:(a.x2-a.x1)/2,hz:(a.z2-a.z1)/2,height:.44,walkableSurface:true});
 }

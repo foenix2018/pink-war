@@ -1,6 +1,6 @@
 import {zcSurfaces,zcSupport} from './aegis-zone-c-layout.js?v=3';
 import {RADIO_OPERATORS} from './refuge-radio-life.js?v=26';
-import {RD_DECKS,RD_ROOMS,RD_STATIONS,RD_STAFF,RD_COLLIDERS} from './aegis-rd-layout.js?v=rd7-b03';
+import {RD_DECKS,RD_ROOMS,RD_STATIONS,RD_STAFF,RD_COLLIDERS,RD_NANO_DECKS} from './aegis-rd-layout.js?v=rd7-b03';
 import {RESIDENT_DECK,RESIDENT_ROOMS,RESIDENT_DOORS,RESIDENT_BUNKS,RESIDENT_FIXTURES,RESIDENT_REST} from './aegis-lylu-dorm-layout.js?v=3';
 import {FORUM_BRIDGE_DECKS,FORUM_BRIDGE_STAIR,addForumBridgeColliders,forumStairAt,forumStairHeight} from './aegis-forum-bridge.js';
 import {addUpperGalleryLayout,upperGallerySurfaces} from './aegis-upper-gallery-layout.js?v=refuge-dortoir-lylu-1-raccords-3';
@@ -235,8 +235,8 @@ export const REFUGE_PLANTERS=Object.freeze([[-24.4,35.8],[-15.6,35.8],[13.17,30.
 export const insideRefugeRect=(p,b)=>p.x>=b.x1-1e-6&&p.x<=b.x2+1e-6&&p.z>=b.z1-1e-6&&p.z<=b.z2+1e-6;
 export function stairAt(x,z){return REFUGE_STAIRS.find(s=>Math.abs(x-s.x)<=s.width/2+1e-6&&z>=s.z0-1e-6&&z<=s.z1+1e-6);}
 export function stairY(s,z){const i=Math.min(s.steps,Math.max(0,Math.floor((z-s.z0)/(s.z1-s.z0)*s.steps+1e-6)));return s.high+(s.low-s.high)*i/s.steps;}
-function surfaces(x,z){
- const levels=REFUGE_DECKS.filter(r=>insideRefugeRect({x,z},r)).map(r=>({id:r.id,height:r.y})).concat(upperGallerySurfaces(x,z));
+function surfaces(x,z,nano=false){
+ const levels=[...REFUGE_DECKS,...(nano?RD_NANO_DECKS:[])].filter(r=>insideRefugeRect({x,z},r)).map(r=>({id:r.id,height:r.y})).concat(upperGallerySurfaces(x,z));
  const stair=stairAt(x,z);if(stair)levels.push({id:stair.id,height:stairY(stair,z)});
  for(const d of FORUM_BRIDGE_DECKS)if(insideRefugeRect({x,z},d))levels.push({id:d.id,height:d.y});
  if(forumStairAt(x,z))levels.push({id:FORUM_BRIDGE_STAIR.id,height:forumStairHeight(z)});
@@ -247,30 +247,30 @@ function surfaces(x,z){
 // walking surface (including a lower interior floor) exists beneath it.
 // This is an invisible movement constraint, not a raised physical railing:
 // the art, camera, companions and inner rail collisions stay unchanged.
-function refugeSupportBelow(x,z,max){
- for(const d of REFUGE_DECKS)if(d.y<=max&&insideRefugeRect({x,z},d))return true;
+function refugeSupportBelow(x,z,max,nano=false){
+ for(const d of [...REFUGE_DECKS,...(nano?RD_NANO_DECKS:[])])if(d.y<=max&&insideRefugeRect({x,z},d))return true;
  for(const d of FORUM_BRIDGE_DECKS)if(d.y<=max&&insideRefugeRect({x,z},d))return true;
  const stair=stairAt(x,z);if(stair&&stairY(stair,z)<=max)return true;
  if(forumStairAt(x,z)&&forumStairHeight(z)<=max)return true;
  return zcSupport(x,z,max)||upperGallerySurfaces(x,z).some(s=>s.height<=max);
 }
-export function refugePerimeterCanWalk(x,z,radius=0,player){
+export function refugePerimeterCanWalk(x,z,radius=0,player,nano=false){
  if(!Number.isFinite(x)||!Number.isFinite(z))return false;
  // A small headroom margin admits adjacent rising treads, even when the
  // player's circular footprint reaches several steps ahead of their feet.
  const max=Number.isFinite(player?.elevation)?player.elevation+1.25:Infinity;
- if(!refugeSupportBelow(x,z,max))return false;
+ if(!refugeSupportBelow(x,z,max,nano))return false;
  const r=Math.max(0,Number.isFinite(radius)?radius:0);
  if(!r)return true;
- const exposed=(a,b)=>Number(!refugeSupportBelow(a-r,b,max))+Number(!refugeSupportBelow(a+r,b,max))+Number(!refugeSupportBelow(a,b-r,max))+Number(!refugeSupportBelow(a,b+r,max));
+ const exposed=(a,b)=>Number(!refugeSupportBelow(a-r,b,max,nano))+Number(!refugeSupportBelow(a+r,b,max,nano))+Number(!refugeSupportBelow(a,b-r,max,nano))+Number(!refugeSupportBelow(a,b+r,max,nano));
  const next=exposed(x,z);
  if(next===0)return true;
  // Let a character already touching an edge move along it or back inside;
  // never move the centre outside, nor worsen the existing overhang.
- return Number.isFinite(player?.x)&&Number.isFinite(player?.z)&&refugeSupportBelow(player.x,player.z,max)&&next<=exposed(player.x,player.z);
+ return Number.isFinite(player?.x)&&Number.isFinite(player?.z)&&refugeSupportBelow(player.x,player.z,max,nano)&&next<=exposed(player.x,player.z);
 }
-export function createRefugeTraversal(){
- return{surfaces,canWalk:refugePerimeterCanWalk,height:(x,z,_time,max=Infinity)=>surfaces(x,z).find(s=>s.height<=max+1e-6)?.height??-24,
+export function createRefugeTraversal(layout={}){
+ const nano=!!layout.nanoTreatment;return{surfaces:(x,z)=>surfaces(x,z,nano),canWalk:(x,z,r,p)=>refugePerimeterCanWalk(x,z,r,p,nano),height:(x,z,_time,max=Infinity)=>surfaces(x,z,nano).find(s=>s.height<=max+1e-6)?.height??-24,
   bounds:{minX:-93,maxX:101,minZ:-29,maxZ:65},routes:[],lifts:[],routeForSurface:()=>null,maxMoveStep:.14};
 }
 export function extendRefugeLayout(layout){

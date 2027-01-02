@@ -18,6 +18,7 @@ const mealChairs=REFUGE_DINING_CHAIRS.filter(c=>c.table?.startsWith('repas-'));
 const MEALS=Object.freeze(Array.from(new Set(mealChairs.map(c=>c.table))).sort((a,b)=>[0,2,3,1,4].indexOf(Number(a.at(-1)))-[0,2,3,1,4].indexOf(Number(b.at(-1)))).flatMap((t,i)=>{const c=mealChairs.filter(c=>c.table===t),j=(i%2)*2;return [c[j],c[j+1]];}).concat(mealChairs).filter((c,i,a)=>a.indexOf(c)===i).map(c=>Object.freeze({
  slot:c.id,role:'meal',x:c.x,y:c.y,z:c.z,yaw:c.side>0?Math.PI:0
 })));
+export const REFUGE_MEAL_SLOTS=MEALS;
 // Existing Le Ralliement bar chairs and stools; face table or counter.
 export const REFUGE_BAR_SLOTS=Object.freeze(UPPER_BAR.seats.map(([x,z,stool],i)=>{
  const table=stool?(i<6?UPPER_BAR.round:UPPER_BAR.counter):UPPER_BAR.long;
@@ -63,10 +64,11 @@ export function planRefugeResidents(people,phase,period){
 // scans, skin duplication, or procedural geometry. The face is upward, head
 // on the pillow (negative z), feet toward the foot of the bunk.
 export function placeSleepingResident(T,root,bones,slot,{legacy=false}={}){
- root.rotation.set(legacy?-Math.PI/2:Math.PI/2,legacy?0:Math.PI,0,'YXZ');
- root.position.set(slot.x,slot.y+.14,slot.z+.90);root.updateWorldMatrix(true,true);
+ const axis=slot.sleepAxis==='x'?'x':'z';
+ root.rotation.set(legacy?-Math.PI/2:Math.PI/2,(legacy?0:Math.PI)+(axis==='x'?Math.PI/2:0),0,'YXZ');
+ root.position.set(slot.x+(axis==='x'?.90:0),slot.y+.14,slot.z+(axis==='z'?.90:0));root.updateWorldMatrix(true,true);
  const v=new T.Vector3(),head=bones.head??bones.Head;
- if(head){head.getWorldPosition(v);root.position.z+=Math.max(-.22,Math.min(.22,slot.headZ-v.z));}
+ if(head){head.getWorldPosition(v);root.position[axis]+=Math.max(-.22,Math.min(.22,(axis==='x'?slot.headX:slot.headZ)-v[axis]));}
  root.updateWorldMatrix(true,true);
  const contacts=legacy?[[bones.Pelvis,.11],[bones.Chest,.11],[bones.Head,.09],[bones.ThighL,.08],[bones.ThighR,.08],[bones.KneeL,.06],[bones.KneeR,.06]]:
  [[bones.pelvis,.11],[bones.spine2,.11],[bones.head,.09],[bones.thighL,.08],[bones.thighR,.08],[bones.calfL,.06],[bones.calfR,.06],[bones.foreL,.04],[bones.foreR,.04]];
